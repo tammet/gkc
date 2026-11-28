@@ -380,7 +380,7 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
     } else if (!strcmp(key,"para_into_ordered")) {
       // 1: paramodulation into the given clause also tests the ordering after the
       // substitution (the "from" side, for an unorientable equation); 2: also the
-      // test of the "into" literal, in both directions
+      // test of the "into" literal, in both directions (the default); 0: none of them
       (g->para_into_ordered)=(json_valueint(elem)==2 ? 2 : (json_valueint(elem) ? 1 : 0));
     } else if (!strcmp(key,"unit_propagate")) {
       // unit propagation: 0 off, 1 cut two-literal clauses, 2 cut all clauses
