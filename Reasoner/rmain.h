@@ -44,6 +44,8 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
 int wg_run_converter(void *db, char* inputname, char* stratfile, int informat, 
                      char* outfilename, char* guidestr);                    
 int wr_print_all_clauses(glb* g, void* child_db);
+void wr_print_clausify_counts(void* db);
+extern char* wr_addkeys_text;
 /*
 int wg_run_reasoner_onestrat(
   void* db, int pid, char* outfilename, int iter, cJSON *guide, int givenguide, char *guidebuf, char* filename,

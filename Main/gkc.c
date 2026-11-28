@@ -1023,6 +1023,7 @@ void usage(char *prog) {
          "  -strategy <strategy file>\n"\
          "     use the json <strategy file> to determine proof search strategy and options\n"\
          "  -strategytext 'strategy text in json' \n"\
+         "  -addkeys 'json object': strategy keys added to every run, also of the automatic mode (for tests)\n"\
          "     alternatively input strategy text directly from command line\n"\
          "\n"\
          "options and parameters for using the shared memory database of axioms:\n"\
@@ -1361,6 +1362,15 @@ char** parse_cmdline(int argc, char **argv, char** cmdstr, int* mbnr, int* mbsiz
           printf("Error: missing parameter to keyword %s\n",arg);
           exit(1);
         }    
+       } else if (!(strncmp(arg,"-addkeys",8))) {
+        // a test option: strategy keys added to every run (also of the automatic mode)
+        if ((i+1)<argc) {
+          wr_addkeys_text=argv[i+1];
+          i++;
+        } else {
+          printf("Error: missing parameter to keyword %s\n",arg);
+          exit(1);
+        }
        } else if (!(strncmp(arg,"-strategytext",13))) {        
         if ((i+1)<argc) {
           *strattext=argv[i+1];

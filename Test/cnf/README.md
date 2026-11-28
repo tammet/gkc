@@ -1,0 +1,19 @@
+# Unit formulas of the clausification
+
+Small first-order problems for the clausification (Parser/dbclausify.c). Each
+case has an unsatisfiable variant (`_unsat`, a theorem) and a satisfiable
+variant (`_sat`, the conjecture does not follow), built on the same axioms:
+
+* f1: nested equivalences;
+* f2: exclusive or;
+* f3: a disjunction of four conjunctions (deep alternation);
+* f4: a subformula that occurs twice, up to the name of the variable;
+* f5: a subformula of one polarity only;
+* f6: a quantifier inside a subformula that can be renamed;
+* f7: an existential quantifier under an equivalence.
+
+The comment of each file gives the number of clauses that a plain CNF without
+definitions gives, worked out by hand. E 3.5.11 and Vampire 5.1.0 agree on the
+status of each file, and on the status of the clause set that
+`gkc -tptp -clausify` prints for it. `-clausify` ends with the line
+`% clausified: clauses N literals M definitions D`.

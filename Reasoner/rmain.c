@@ -131,6 +131,8 @@ void sig_usr(int signo, siginfo_t *sinfo, void *context){
 */
 #endif
 
+static int wr_apply_addkeys(cJSON* guide); // the test option -addkeys
+
 int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,  
                     char* outfilename, char* guidestr) {
   glb* g;    // our g (globals)
@@ -238,6 +240,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
   if (outfilename) (analyze_g->outfilename)=outfilename;
   //printf("\nto call wr_analyze_clause_list\n");
   tmp=wr_analyze_clause_list(analyze_g,db,child_db);
+  if ((dbmemsegh(db)->printlevel)>15) wr_print_clausify_counts(child_db); // above the default level 15
   //printf("\nreturned from wr_analyze_clause_list\n");
   if (!givenguide) {
     if (guidestr && !strncmp(guidestr,"LTBSPECIAL",10)) {
@@ -259,6 +262,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       if (guidebuf!=NULL) { sys_free(guidebuf); guidebuf=NULL; }
     }
   }
+  if (wr_apply_addkeys(guide)) return -1; // the test option -addkeys
   
   int pid=1,stat;
   forkscreated=0;
@@ -1090,6 +1094,7 @@ int wg_run_converter(void *db, char* inputname, char* stratfile, int informat,
 #endif                
     clause_count=wr_print_all_clauses(g,db);      
   }    
+  if (clause_count>0) wr_print_clausify_counts(db!=child_db ? child_db : db);
   if (clause_count<0) {
     // error
     wr_errprint("error initializing clause lists");     
@@ -1643,6 +1648,60 @@ void wr_activate_from_termhash(glb* g, gint* hasharr) {
     tmp=wr_cl_create_propinst(g,res);    
     if (tmp==2) {  return;  }
 */
+
+/* the count line of the clausification: the input clauses of the database,
+   their literals, and the predicates introduced as definitions */
+
+void wr_print_clausify_counts(void* db) {
+  gint cell; gcell* cellptr; gptr rec; long ncl=0, nlit=0;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    rec=offsettoptr(db,cellptr->car);
+    ncl++;
+    nlit+=(wg_rec_is_rule_clause(db,rec) ? wg_count_clause_atoms(db,rec) : 1);
+  }
+  printf("%% clausified: clauses %ld literals %ld definitions %d\n",ncl,nlit,(int)(dbmemsegh(db)->parse_newpred_nr));
+}
+
+/* the test option -addkeys: a json object of strategy keys, put into the top
+   level and into every run of the strategy (also of the automatic schedule),
+   in place of a key of the same name; NULL when not given */
+
+char* wr_addkeys_text=NULL;
+
+static void wr_guide_add_keys(cJSON* obj, cJSON* add) {
+  cJSON *it, *runs, *s;
+  if (!obj || !cJSON_IsObject(obj)) return;
+  for(it=add->child; it; it=it->next) {
+    if (!(it->string) || !strcmp(it->string,"runs")) continue;
+    if (cJSON_GetObjectItem(obj,it->string)) cJSON_ReplaceItemInObject(obj,it->string,cJSON_Duplicate(it,1));
+    else cJSON_AddItemToObject(obj,it->string,cJSON_Duplicate(it,1));
+  }
+  runs=cJSON_GetObjectItem(obj,"runs");
+  if (runs && cJSON_IsArray(runs)) {
+    for(it=runs->child; it; it=it->next) {
+      if (cJSON_IsObject(it)) wr_guide_add_keys(it,add);
+      else if (cJSON_IsArray(it)) { for(s=it->child; s; s=s->next) wr_guide_add_keys(s,add); }
+    }
+  }
+}
+
+/* 0 when the keys of -addkeys are put into the guide, or there are none */
+
+static int wr_apply_addkeys(cJSON* guide) {
+  cJSON* add;
+  if (!wr_addkeys_text || !guide) return 0;
+  add=cJSON_Parse(wr_addkeys_text);
+  if (!add || !cJSON_IsObject(add)) {
+    if (add) cJSON_Delete(add);
+    wr_errprint("the value of -addkeys is not a json object");
+    return -1;
+  }
+  wr_guide_add_keys(guide,add);
+  cJSON_Delete(add);
+  return 0;
+}
 
 int wr_print_all_clauses(glb* g, void* child_db) {
   void* db=child_db;
