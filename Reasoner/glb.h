@@ -103,6 +103,9 @@
 #define KBO_PREC_FIELDS_GINT 0     // strategy key kbo_precedence "fields_gint": fewer fields is smaller, then the larger gint is smaller
 #define KBO_PREC_INVFREQ 1         // "invfreq" (E): a symbol with more occurrences is smaller; then the arity, then the first occurrence
 #define KBO_PREC_INVFREQCONSTMIN 2 // "invfreqconstmin" (E): as invfreq, but the constants below all other symbols
+#define KBO_SCHEME_EQUAL 0          // strategy key kbo_scheme "equal": kbo_weights equal, kbo_precedence fields_gint
+#define KBO_SCHEME_INVFREQ 1        // "invfreq": invfreqrank with invfreq, the main pair of E
+#define KBO_SCHEME_INVFREQCONSTMIN 2 // "invfreqconstmin": invfreqrank with invfreqconstmin
 #define WR_QF_NONE(g) ((g)->queryfocus_strat && (g)->sos_ordering==SOS_ORDERING_NONE)
 #define NROF_CLTERM_HASHVEC_ELS       1000000 // was 1000000
 #define NROF_ACTIVE_UNIT_HASHVEC_ELS  1000000 // was 1000000
@@ -733,6 +736,9 @@ typedef struct glb {
   int order_selftest;       // strategy key order_selftest: 1 the self test of the term ordering on the input, then stop
   int kbo_weights;          // strategy key kbo_weights: KBO_WEIGHTS_EQUAL or KBO_WEIGHTS_INVFREQRANK (only with term_ordering kbo)
   int kbo_precedence;       // strategy key kbo_precedence: KBO_PREC_FIELDS_GINT, KBO_PREC_INVFREQ, KBO_PREC_INVFREQCONSTMIN
+  int kbo_scheme;           // strategy key kbo_scheme: KBO_SCHEME_EQUAL (default), _INVFREQ, _INVFREQCONSTMIN: a pair of kbo_weights and kbo_precedence
+  int kbo_weights_set;      // 1 when the strategy has the key kbo_weights (it goes before kbo_scheme)
+  int kbo_precedence_set;   // 1 when the strategy has the key kbo_precedence (it goes before kbo_scheme)
   void* kbo_symtab;         // the weight and the precedence of each symbol, indexed by the URI id (wr_kbo_scheme_init), or NULL
   long kbo_symtab_n;        // the number of entries of kbo_symtab
   long kbo_unseen_weight;   // the weight of a symbol that does not occur in the input

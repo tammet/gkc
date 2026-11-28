@@ -1139,6 +1139,12 @@ int wr_kbo_scheme_init(glb* g, int haskb) {
   gint cell, atom; gcell* cellptr; gptr rec; int j, len;
   kbo_symcell* tab;
   if (g->kbo_symtab) { wr_free(g,g->kbo_symtab); (g->kbo_symtab)=NULL; (g->kbo_symtab_n)=0; }
+  // the key kbo_scheme gives the parts that kbo_weights and kbo_precedence do not set
+  if (!(g->kbo_weights_set))
+    (g->kbo_weights)=((g->kbo_scheme)==KBO_SCHEME_EQUAL ? KBO_WEIGHTS_EQUAL : KBO_WEIGHTS_INVFREQRANK);
+  if (!(g->kbo_precedence_set))
+    (g->kbo_precedence)=((g->kbo_scheme)==KBO_SCHEME_INVFREQ ? KBO_PREC_INVFREQ :
+                         ((g->kbo_scheme)==KBO_SCHEME_INVFREQCONSTMIN ? KBO_PREC_INVFREQCONSTMIN : KBO_PREC_FIELDS_GINT));
   if ((g->term_ordering)!=TERM_ORDER_KBO) return 0;
   if ((g->kbo_weights)==KBO_WEIGHTS_EQUAL && (g->kbo_precedence)==KBO_PREC_FIELDS_GINT) return 0;
   if (haskb) {

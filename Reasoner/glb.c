@@ -274,6 +274,9 @@ int wr_glb_init_simple(glb* g) {
   (g->sos_ordering)=SOS_ORDERING_TODAY; // strategy key sos_ordering
   (g->kbo_weights)=KBO_WEIGHTS_EQUAL; // strategy key kbo_weights
   (g->kbo_precedence)=KBO_PREC_FIELDS_GINT; // strategy key kbo_precedence
+  (g->kbo_scheme)=KBO_SCHEME_EQUAL; // strategy key kbo_scheme
+  (g->kbo_weights_set)=0;
+  (g->kbo_precedence_set)=0;
   (g->kbo_symtab)=NULL;
   (g->kbo_symtab_n)=0;
   (g->kbo_unseen_weight)=0;

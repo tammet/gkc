@@ -341,6 +341,18 @@ built-in symbol) weighs as a variable and is below every URI symbol. With an
 attached KB the two keys are not used: KBO with `"equal"` and
 `"fields_gint"`. Another value is an error of the strategy.
 
+### `kbo_scheme`
+
+A short form of `kbo_weights` and `kbo_precedence`; it applies only with
+`term_ordering` `"kbo"`. `"equal"` (the default, also when the key is
+absent): `kbo_weights` `"equal"` with `kbo_precedence` `"fields_gint"`.
+`"invfreq"`: `"invfreqrank"` with `"invfreq"`, the main pair of E.
+`"invfreqconstmin"`: `"invfreqrank"` with `"invfreqconstmin"`. When the
+strategy also has `kbo_weights` or `kbo_precedence`, that key goes before
+`kbo_scheme` for its part, in any order of the keys. With an attached KB the
+key is not used, as the other two. Another value is an error of the
+strategy.
+
 ### `sos_ordering` (experimental)
 
 The term ordering with the strategy `query_focus` (set of support). A
