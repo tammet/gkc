@@ -343,9 +343,11 @@ strategy.
   negative one, and both under an equivalence. Equal parts (up to the names
   of the variables) share one definition. With the key, tautologies and
   repeated literals are removed from the clauses. Vampire's default
-  threshold is 8, E's 24. In a TPTP proof a definition prints as
-  `fof('a_$dfK', plain, d <=> part, introduced(definition))`, and the
-  clausification step of the formula `a` cites it.
+  threshold is 8, E's 24. In a TPTP proof a definition prints as its own
+  formula, `fof('a_$dfK', definition, (d <=> part),
+  introduced(definition,[new_symbols(definition,[$dfK])]))`, printed only when
+  a step of the proof uses it, and the clausification steps of the formula `a`
+  that use it cite it.
 * `cnf_pure` 1: a predicate that occurs with one sign only in the input
   clauses makes every clause with it removable; repeated until none. Not
   for the equality predicate, answer literals (`$ans`) and built-in
