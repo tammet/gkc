@@ -2195,6 +2195,7 @@ void wr_show_stats(glb* g, int show_local_complex) {
     wr_printf("stat_ground_inst_active: %d\n",g->stat_ground_inst_active);
     wr_printf("stat_ground_inst_passive: %d\n",g->stat_ground_inst_passive);
     wr_printf("stat_ground_splits: %d\n",g->stat_ground_splits);
+    wr_printf("stat_ground_pos_restricted: %d\n",g->stat_ground_pos_restricted);
   }
   wr_printf("stat_given_used_at_endgame: %d\n",g->stat_given_used_at_endgame);
   wr_printf("stat_given_candidates:   %d\n",g->stat_given_candidates); 

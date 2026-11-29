@@ -312,6 +312,143 @@ static void wr_ground_count_kind(glb* g, gptr cl, int made) {
 int wr_cl_create_propinst(glb* g, gptr cl);
 static int wr_cl_create_propinst_all(glb* g, gptr cl);
 
+/* ======== the key ground_const_pos: constants by argument places ========
+   The structural constraints of Schulz (FLAIRS 2002): a variable at argument i
+   of a predicate P in a literal of one sign gets only the constants at argument
+   i of P in the input literals of the other sign; a variable or a compound term
+   there removes the restriction of the place; a variable at several places gets
+   the intersection. Equality atoms and variables inside a function term are not
+   restricted. A table of the places of the input clauses (one per run): an entry
+   per (P, i, sign of the literals), with the constants found there. */
+
+typedef struct { gint pred; int arg; int neg; int open; int n; int cap; gint* c; } wr_gp_entry;
+typedef struct { wr_gp_entry* e; int n; int cap; int* slots; int nslots; } wr_gp_table;
+
+static int wr_gp_slot(wr_gp_table* t, gint pred, int arg, int neg) {
+  unsigned long h=(((unsigned long)pred*2654435761UL)^((unsigned long)arg*40503UL)^(unsigned long)neg)%(unsigned long)(t->nslots);
+  while (t->slots[h]>=0) {
+    wr_gp_entry* x=&(t->e[t->slots[h]]);
+    if (x->pred==pred && x->arg==arg && x->neg==neg) break;
+    h=(h+1)%(unsigned long)(t->nslots);
+  }
+  return (int)h;
+}
+
+static wr_gp_entry* wr_gp_get(wr_gp_table* t, gint pred, int arg, int neg, int create) {
+  int s=wr_gp_slot(t,pred,arg,neg), i;
+  if (t->slots[s]>=0) return &(t->e[t->slots[s]]);
+  if (!create || t->n>=t->cap || 2*(t->n+1)>t->nslots) return NULL;
+  i=t->n++;
+  t->e[i].pred=pred; t->e[i].arg=arg; t->e[i].neg=neg; t->e[i].open=0; t->e[i].n=0; t->e[i].cap=0; t->e[i].c=NULL;
+  t->slots[s]=i;
+  return &(t->e[i]);
+}
+
+static void wr_gp_note(wr_gp_entry* x, gint t) {
+  int i;
+  if (!x || x->open) return;
+  if (isvar(t) || isdatarec(t)) { x->open=1; return; } // a variable or a compound term: no restriction
+  for(i=0;i<x->n;i++) if (x->c[i]==t) return;
+  if (x->n>=x->cap) {
+    int nc=(x->cap ? 2*x->cap : 8);
+    gint* nn=(gint*)sys_realloc(x->c,sizeof(gint)*nc);
+    if (!nn) { x->open=1; return; }
+    x->c=nn; x->cap=nc;
+  }
+  x->c[x->n++]=t;
+}
+
+static wr_gp_table* wr_ground_pos_table(glb* g) {
+  void* db=g->db;
+  wr_gp_table* t=(wr_gp_table*)(g->ground_pos_table);
+  gint cell, a; gcell* cellptr; gptr cl, ap;
+  int m, k, i, len, neg;
+  if (t) return t;
+  t=(wr_gp_table*)sys_malloc(sizeof(wr_gp_table));
+  if (!t) return NULL;
+  t->cap=50000; t->n=0; t->nslots=2*t->cap+1;
+  t->e=(wr_gp_entry*)sys_malloc(sizeof(wr_gp_entry)*t->cap);
+  t->slots=(int*)sys_malloc(sizeof(int)*t->nslots);
+  if (!t->e || !t->slots) { if (t->e) sys_free(t->e); if (t->slots) sys_free(t->slots); sys_free(t); return NULL; }
+  for(i=0;i<t->nslots;i++) t->slots[i]=-1;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    cl=offsettoptr(db,cellptr->car);
+    m=(wg_rec_is_rule_clause(db,cl) ? wg_count_clause_atoms(db,cl) : 1);
+    for(k=0;k<m;k++) {
+      a=(wg_rec_is_rule_clause(db,cl) ? wg_get_rule_clause_atom(db,cl,k) : encode_record(db,cl));
+      neg=(wg_rec_is_rule_clause(db,cl) ? (wg_atom_meta_is_neg(db,wg_get_rule_clause_atom_meta(db,cl,k)) ? 1 : 0) : 0);
+      if (!isdatarec(a) || wr_equality_atom(g,a)) continue;
+      ap=rotp(g,a); len=get_record_len(ap);
+      for(i=RECORD_HEADER_GINTS+(g->unify_funpos)+1; i<RECORD_HEADER_GINTS+len; i++)
+        wr_gp_note(wr_gp_get(t,ap[RECORD_HEADER_GINTS+(g->unify_funpos)],i,neg,1),ap[i]);
+    }
+  }
+  (g->ground_pos_table)=(void*)t;
+  return t;
+}
+
+void wr_ground_pos_free(glb* g) {
+  wr_gp_table* t=(wr_gp_table*)(g->ground_pos_table);
+  int i;
+  if (!t) return;
+  for(i=0;i<t->n;i++) if (t->e[i].c) sys_free(t->e[i].c);
+  sys_free(t->e); sys_free(t->slots); sys_free(t);
+  (g->ground_pos_table)=NULL;
+}
+
+/* the candidates of the variable number v of the clause cl: the constants of the
+   ordered list allowed at all its argument places, in the order of the list,
+   into cand (at most max); returns their number, or -1: no restriction */
+static int wr_ground_pos_cands(glb* g, gptr cl, int v, gint* cand, int max) {
+  void* db=g->db;
+  wr_gp_table* t=wr_ground_pos_table(g);
+  int m, k, i, len, neg, restricted=0, nc=0, j, q, ok;
+  gint a; gptr ap;
+  wr_gp_entry* places[64]; int np=0;
+  if (!t || !wg_rec_is_rule_clause(db,cl)) return -1;
+  UNUSED(db); // the clause macros do not use it
+  m=wg_count_clause_atoms(db,cl);
+  for(k=0;k<m;k++) {
+    a=wg_get_rule_clause_atom(db,cl,k);
+    neg=(wg_atom_meta_is_neg(db,wg_get_rule_clause_atom_meta(db,cl,k)) ? 1 : 0);
+    if (!isdatarec(a) || wr_equality_atom(g,a)) continue;
+    ap=rotp(g,a); len=get_record_len(ap);
+    for(i=RECORD_HEADER_GINTS+(g->unify_funpos)+1; i<RECORD_HEADER_GINTS+len; i++) {
+      if (!isvar(ap[i]) || decode_var(ap[i])!=v) continue;
+      { // the literals of the other sign at this place
+        wr_gp_entry* x=wr_gp_get(t,ap[RECORD_HEADER_GINTS+(g->unify_funpos)],i,!neg,0);
+        if (!x) {
+          // a predicate not in the input (a new predicate of ground_split): no
+          // restriction; a predicate of the input without literals of the other
+          // sign at this place: no constant
+          if (!wr_gp_get(t,ap[RECORD_HEADER_GINTS+(g->unify_funpos)],i,neg,0)) continue;
+          if (np<64) places[np++]=NULL;
+          restricted=1;
+          continue;
+        }
+        if (x->open) continue;
+        if (np<64) places[np++]=x;
+        restricted=1;
+      }
+    }
+  }
+  if (!restricted) return -1;
+  for(j=0;j<(g->ground_nconsts) && nc<max;j++) {
+    gint c=(g->ground_consts)[j];
+    ok=1;
+    for(q=0;q<np && ok;q++) {
+      int r, found=0;
+      if (!places[q]) { ok=0; break; }
+      for(r=0;r<places[q]->n;r++) if (places[q]->c[r]==c) { found=1; break; }
+      if (!found) ok=0;
+    }
+    if (ok) cand[nc++]=c;
+  }
+  return nc;
+}
+
 /* ======== the key ground_split: non-ground splitting before grounding ========
    The algorithm of Tammet (2003, section 3): a clause C with three and more
    variables is split over the smallest set V of variables such that the
@@ -487,6 +624,7 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
   int nv=0, i, k, m, len, res, maxlim, count=0, stage, maxnum=0, ok;
   gint subst[GROUND_MAX_VARS];
   gptr savesubst; int savelen; gint saveterm; int* savevars;
+  gint* cands=NULL; int candw=0; // the key ground_const_pos: the candidates of each variable
   if (!GROUND_INST_ON(g)) return wr_cl_create_propinst1(g,cl);
   if (!(g->ground_consts)) wr_ground_make_consts(g);
   if ((g->ground_nconsts)<1) return wr_cl_create_propinst1(g,cl);
@@ -553,7 +691,27 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
     if (lim[i]>(g->ground_nconsts)) lim[i]=(g->ground_nconsts);
     if (lim[i]>maxlim) maxlim=lim[i];
   }
-  for(i=0;i<nv;i++) subst[i]=(g->ground_consts)[0];
+  if (g->ground_const_pos && maxlim>0) {
+    // the key ground_const_pos: the candidates of each variable, by its argument places
+    cands=(gint*)sys_malloc(sizeof(gint)*nv*maxlim);
+    if (cands) {
+      int newmax=0;
+      candw=maxlim;
+      for(i=0;i<nv;i++) {
+        int nc=wr_ground_pos_cands(g,cl,nums[i],cands+i*candw,candw);
+        if (nc>=0) (g->stat_ground_pos_restricted)++;
+        if (nc<0) { // no restriction: the ordered list
+          for(k=0;k<candw && k<(g->ground_nconsts);k++) cands[i*candw+k]=(g->ground_consts)[k];
+          nc=k;
+        }
+        if (nc==0) { cands[i*candw]=(g->ground_consts)[0]; nc=1; } // none allowed: the first constant
+        if (lim[i]>nc) lim[i]=nc;
+        if (lim[i]>newmax) newmax=lim[i];
+      }
+      maxlim=newmax;
+    }
+  }
+  for(i=0;i<nv;i++) subst[i]=(cands ? cands[i*candw] : (g->ground_consts)[0]);
   savesubst=(g->prop_subst); savelen=(g->prop_subst_len); saveterm=(g->prop_subst_term); savevars=(g->prop_subst_vars);
   (g->prop_subst)=subst; (g->prop_subst_len)=nv; (g->prop_subst_vars)=nums;
   res=0;
@@ -566,7 +724,7 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
       for(i=0;i<nv;i++) if (idx[i]>top) top=idx[i];
       ok=(top==stage);
       if (ok) {
-        for(i=0;i<nv;i++) subst[i]=(g->ground_consts)[idx[i]];
+        for(i=0;i<nv;i++) subst[i]=(cands ? cands[i*candw+idx[i]] : (g->ground_consts)[idx[i]]);
         (g->prop_subst_term)=wr_ground_subst_term(g,nums,nv);
         m=wr_cl_create_propinst1(g,cl);
         count++;
@@ -584,6 +742,7 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
     }
   }
   (g->prop_subst)=savesubst; (g->prop_subst_len)=savelen; (g->prop_subst_term)=saveterm; (g->prop_subst_vars)=savevars;
+  if (cands) sys_free(cands);
   return res;
 }
 

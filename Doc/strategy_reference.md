@@ -760,6 +760,18 @@ argument place, a Skolem constant of the clausification included.
   definition (role definition, with new_symbols); the
   clause `~$gsK(V) | C2` follows from it, and `C1 | $gsK(V)` (`split`) from the
   clause and it. The statistics print `stat_ground_splits`.
+* `ground_const_pos` 1 (with several instances on): the constants of a variable
+  restricted by its argument places (the structural constraints of Schulz, FLAIRS
+  2002). A variable at argument i of a predicate P in a literal of one sign gets
+  only the constants that stand at argument i of P in the input literals of the
+  other sign; a variable or a compound term there removes the restriction of the
+  place; a variable at several places gets the intersection, in the order of the
+  list. A predicate of the input without literals of the other sign gives no
+  constant (every instance has a pure literal); a predicate not in the input
+  (`$gsK`) and the equality predicate restrict nothing; a variable inside a
+  function term is not restricted. A variable left without a constant gets the
+  first constant of the list. The statistics print
+  `stat_ground_pos_restricted`.
 * `ground_const_order`: the order of the list. `"freq_question_assumption"`
   (the default): the constant with the most occurrences, then the constants
   of the question (the clauses of the role goal), then of the assumptions

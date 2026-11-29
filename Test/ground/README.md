@@ -19,3 +19,6 @@ or list, worked out by hand. The regress cases are in `Test/regress_cases.tsv`
   variables split twice; the TPTP proof prints the definitions of the new
   predicates.
 * d3: `ground_split` on a derived clause of three variables (a short search).
+* e1: constants by argument places (`ground_const_pos`), counted by hand.
+* e2: `ground_const_pos` on derived clauses (a short search), by the counter of
+  the restricted variables.

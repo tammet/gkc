@@ -420,6 +420,9 @@ typedef struct glb {
   int ground_clset_n;       // the entries of ground_clset
   int ground_split;         // strategy key ground_split: 1 a clause of three and more variables is split before grounding (non-ground splitting)
   int stat_ground_splits;   // the splits made by ground_split
+  int ground_const_pos;     // strategy key ground_const_pos: 1 the constants of a variable restricted by its argument places
+  void* ground_pos_table;   // ground_const_pos: the constants at each argument place of the input (Reasoner/prop.c), or NULL
+  int stat_ground_pos_restricted; // ground_const_pos: the variables whose constants were restricted by their places
   int back_subsume;
   int forward_subsume_derived;
   int propagate;

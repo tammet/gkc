@@ -59,6 +59,7 @@ gint wr_prop_ground_term(glb* g, gint t, int isatom);
 int wr_cl_create_propinst1(glb* g, gptr cl);
 int wr_ground_add_stage(glb* g, int stage);
 int wr_ground_clset_find(glb* g, gint* lits, int n);
+void wr_ground_pos_free(glb* g);
 void wr_ground_clset_add(glb* g, int idx);
 int wr_ground_make_consts(glb* g);
 

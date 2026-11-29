@@ -275,6 +275,9 @@ int wr_glb_init_simple(glb* g) {
   (g->ground_clset_n)=0;
   (g->ground_split)=0;
   (g->stat_ground_splits)=0;
+  (g->ground_const_pos)=0;
+  (g->ground_pos_table)=NULL;
+  (g->stat_ground_pos_restricted)=0;
   (g->use_comp_funs_strat)=1;
   (g->use_comp_funs)=1;
   (g->use_comp_arithmetic)=1;
@@ -1370,6 +1373,7 @@ int wr_glb_free_shared_complex(glb* g) {
   if (g->ground_consts) { sys_free(g->ground_consts); (g->ground_consts)=NULL; (g->ground_nconsts)=0; }
   if (g->ground_sources) { sys_free(g->ground_sources); (g->ground_sources)=NULL; (g->ground_nsources)=0; (g->ground_capsources)=0; }
   if (g->ground_clset) { sys_free(g->ground_clset); (g->ground_clset)=NULL; (g->ground_clset_slots)=0; (g->ground_clset_n)=0; }
+  wr_ground_pos_free(g);
   // sine
   //wr_vec_free(g,rotp(g,(g->tmp_uriinfo)));
   return 0;
