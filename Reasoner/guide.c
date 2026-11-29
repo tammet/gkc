@@ -513,6 +513,8 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       (g->ground_inst_l2)=(json_valueint(elem)<1 ? 1 : json_valueint(elem));
     } else if (!strcmp(key,"ground_inst_lk")) {
       (g->ground_inst_lk)=(json_valueint(elem)<1 ? 1 : json_valueint(elem));
+    } else if (!strcmp(key,"ground_sat_exp")) {
+      (g->ground_sat_exp)=(json_valueint(elem) ? 1 : 0);
     } else if (!strcmp(key,"ground_pure")) {
       (g->ground_pure)=(json_valueint(elem) ? 1 : 0);
     } else if (!strcmp(key,"ground_const_pos")) {
@@ -522,7 +524,8 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
     } else if (!strcmp(key,"ground_stages")) {
       (g->ground_stages)=(json_valueint(elem) ? 1 : 0);
     } else if (!strcmp(key,"ground_inst_kind")) {
-      (g->ground_inst_kind)=(json_valueint(elem) ? 1 : 0);
+      // 0 off; 1, 2, 3: the shares of GROUND_KIND_SHARES (Reasoner/prop.h)
+      (g->ground_inst_kind)=((json_valueint(elem)>=0 && json_valueint(elem)<=3) ? json_valueint(elem) : 1);
     } else if (!strcmp(key,"ground_inst_cap")) {
       (g->ground_inst_cap)=(json_valueint(elem)<1 ? 1 : json_valueint(elem));
     } else if (!strcmp(key,"ground_const_order")) {

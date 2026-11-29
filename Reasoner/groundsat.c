@@ -59,6 +59,30 @@ static wr_ground_sat_state* wr_ground_sat_get(glb* g) {
   return st;
 }
 
+/* the end of the share of the slice of the run in clock() ticks, or 0: no
+   limit known. The share is ground_sat percent of the run limit (max_run_dseconds,
+   max_run_seconds, or for a run without one max_seconds); the step runs after the
+   search stopped at the rest, so the deadline is the end of the run limit; at the
+   check of the input clauses (before the search) the step gets the share itself. */
+long wr_ground_sat_deadline(glb* g) {
+  double lim=0, used;
+  clock_t start;
+  if (g->max_run_dseconds) lim=(g->max_run_dseconds)/10.0;
+  else if (g->max_run_seconds) lim=(double)(g->max_run_seconds);
+  if (lim>0) {
+    start=(g->run_start_clock);
+  } else if (g->max_seconds) {
+    lim=(double)(g->max_seconds);
+    start=(clock_t)(dbmemsegh(g->db)->allruns_start_clock);
+  } else return 0;
+  used=(double)(clock()-start)/(double)CLOCKS_PER_SEC;
+  if (!(g->ground_sat_done) && used<(1.0-(double)(g->ground_sat)/100.0)*lim) {
+    // before the search (the check of the input clauses): the share alone
+    return (long)(clock()+(clock_t)(((double)(g->ground_sat)/100.0)*lim*(double)CLOCKS_PER_SEC));
+  }
+  return (long)(start+(clock_t)(lim*(double)CLOCKS_PER_SEC));
+}
+
 int wr_ground_sat_active(glb* g) {
   if (!(g->ground_sat)) return 0;
   if ((g->ground_sat_min_slice)>0 && (g->max_run_dseconds)>0 &&
@@ -181,7 +205,13 @@ int wr_ground_sat_add(glb* g) {
   return n;
 }
 
-int wr_ground_sat_solve(glb* g, int decision_limit) {
+static int wr_ground_sat_solve_core(glb* g, int decision_limit, int repeat);
+
+int wr_ground_sat_solve_once(glb* g, int decision_limit) { return wr_ground_sat_solve_core(g,decision_limit,0); }
+
+int wr_ground_sat_solve(glb* g, int decision_limit) { return wr_ground_sat_solve_core(g,decision_limit,1); }
+
+static int wr_ground_sat_solve_core(glb* g, int decision_limit, int repeat) {
   wr_ground_sat_state* st=wr_ground_sat_get(g);
   int res, k, ncore=0;
   gptr parents;
@@ -190,6 +220,22 @@ int wr_ground_sat_solve(glb* g, int decision_limit) {
   (g->stat_ground_sat_steps)++;
   res=wr_sat_solve(st->solver,decision_limit);
   if (res==WR_SAT_UNKNOWN) (g->stat_ground_sat_unknown)++;
+  {
+    // the share of the slice: at the decision limit, solve again with a ten
+    // times larger limit until an answer or the end of the share (the deadline
+    // interrupts a solve)
+    long deadline=(repeat ? wr_ground_sat_deadline(g) : 0);
+    long limit=decision_limit;
+    if (deadline>0) {
+      wr_sat_set_deadline(st->solver,deadline);
+      while (res==WR_SAT_UNKNOWN && (long)clock()<deadline && limit>0 && limit<1000000000L) {
+        limit*=10;
+        (g->stat_ground_sat_resolves)++;
+        res=wr_sat_solve(st->solver,(int)(limit>2000000000L ? -1 : limit));
+      }
+      wr_sat_set_deadline(st->solver,0);
+    }
+  }
   if (res!=WR_SAT_UNSATISFIABLE) return res;
   // the proof: the empty clause from the ground clauses of the clausal core
   for(k=0;k<st->nsrcs;k++) if (wr_sat_in_core(st->solver,k)==1) ncore++;
@@ -212,6 +258,120 @@ void wr_ground_sat_end(glb* g) {
   sys_free(st->srcs);
   sys_free(st);
   (g->ground_sat_state)=NULL;
+}
+
+/* the experiment mode (the key ground_sat_exp): after a slice of N seconds
+   without a proof, the grounding for at most N seconds (the input clauses, the
+   given clauses as active ones, the kept clauses as passive ones, with the
+   options that are set), then the solver for at most N seconds (the decision
+   limit ten times larger after each solve that ends at it). With ground_stages
+   the stages alternate with the solves: the grounding of each stage takes its
+   time from the N seconds of the grounding, each solve from the N seconds of
+   the solver; the step ends when one of them is used up. Returns 2 when a proof
+   was found, 0 when not, -1 on an error. */
+
+static long wr_exp_ms(clock_t a, clock_t b) { return (long)(1000.0*(double)(b-a)/(double)CLOCKS_PER_SEC); }
+
+static int wr_ground_exp_ground(glb* g, clock_t deadline) {
+  // the clauses of the run: 1 when the deadline ended it
+  void* db=g->db;
+  gint cell; gcell* cellptr; cvec v; int i, r;
+  (g->ground_exp_grounding)=1;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    if (clock()>=deadline) { (g->ground_exp_grounding)=0; return 1; }
+    r=wr_cl_create_propinst(g,offsettoptr(db,cellptr->car));
+    if (r==2 || (g->proof_found)) { (g->ground_exp_grounding)=0; return 0; }
+  }
+  if (g->clactive) {
+    v=rotp(g,g->clactive);
+    (g->ground_kind)=GROUND_KIND_ACTIVE;
+    for(i=CVEC_START;i<CVEC_NEXT(v);i++) {
+      if (clock()>=deadline) { (g->ground_kind)=-1; (g->ground_exp_grounding)=0; return 1; }
+      r=wr_cl_create_propinst(g,(gptr)(v[i]));
+      if (r==2 || (g->proof_found)) break;
+    }
+    (g->ground_kind)=-1;
+  }
+  if (g->clqueue && !(g->proof_found)) {
+    v=rotp(g,g->clqueue);
+    (g->ground_kind)=GROUND_KIND_PASSIVE;
+    for(i=CVEC_START;i<CVEC_NEXT(v);i++) {
+      if (clock()>=deadline) { (g->ground_kind)=-1; (g->ground_exp_grounding)=0; return 1; }
+      r=wr_cl_create_propinst(g,(gptr)(v[i]));
+      if (r==2 || (g->proof_found)) break;
+    }
+    (g->ground_kind)=-1;
+  }
+  (g->ground_exp_grounding)=0;
+  return 0;
+}
+
+static int wr_ground_exp_solve(glb* g, clock_t deadline) {
+  // the solver until an answer or the deadline
+  wr_ground_sat_state* st;
+  int res;
+  long limit=(g->ground_sat_decisions);
+  if (wr_ground_sat_add(g)<0) return -1;
+  st=(wr_ground_sat_state*)(g->ground_sat_state);
+  if (!st) return -1;
+  wr_sat_set_deadline(st->solver,(long)deadline);
+  res=wr_ground_sat_solve_once(g,(int)limit);
+  while (res==WR_SAT_UNKNOWN && clock()<deadline && limit<1000000000L) {
+    limit*=10;
+    (g->stat_ground_sat_resolves)++;
+    res=wr_ground_sat_solve_once(g,(int)limit);
+  }
+  wr_sat_set_deadline(st->solver,0);
+  return res;
+}
+
+int wr_ground_sat_exp_step(glb* g) {
+  double n=0;
+  clock_t t0, gdl, sdl, a;
+  long gms=0, sms=0;
+  int res=WR_SAT_UNKNOWN, stage, hit=0;
+  if (!wr_ground_sat_active(g)) return 0;
+  if (g->max_run_dseconds) n=(g->max_run_dseconds)/10.0;
+  else if (g->max_run_seconds) n=(double)(g->max_run_seconds);
+  else if (g->max_seconds) n=(double)(g->max_seconds);
+  if (n<=0) n=1;
+  t0=clock();
+  gdl=t0+(clock_t)(n*(double)CLOCKS_PER_SEC);
+  hit=wr_ground_exp_ground(g,gdl);
+  a=clock(); gms+=wr_exp_ms(t0,a);
+  if (g->proof_found) { (g->stat_ground_exp_ground_ms)=(int)gms; (g->ground_sat_done)=1; return 2; }
+  sdl=a+(clock_t)(n*(double)CLOCKS_PER_SEC);
+  res=wr_ground_exp_solve(g,sdl);
+  sms+=wr_exp_ms(a,clock());
+  if ((g->ground_stages) && res!=WR_SAT_UNSATISFIABLE && !(g->proof_found)) {
+    // the stages: the grounding of a stage from the rest of the grounding time,
+    // its solve from the rest of the solver time
+    for(stage=1; !hit && res!=WR_SAT_UNSATISFIABLE && !(g->proof_found); stage++) {
+      clock_t b=clock(), gend=b+(clock_t)((n-gms/1000.0)*(double)CLOCKS_PER_SEC), send;
+      int sres;
+      if (gms>=(long)(n*1000)) { hit=1; break; }
+      (g->ground_exp_grounding)=1;
+      sres=wr_ground_add_stage(g,stage);
+      (g->ground_exp_grounding)=0;
+      gms+=wr_exp_ms(b,clock());
+      if (clock()>=gend) hit=1;
+      if (sres==2 || (g->proof_found)) break;
+      if (sres!=0) break;
+      if (sms>=(long)(n*1000)) break;
+      b=clock(); send=b+(clock_t)((n-sms/1000.0)*(double)CLOCKS_PER_SEC);
+      res=wr_ground_exp_solve(g,send);
+      sms+=wr_exp_ms(b,clock());
+    }
+  }
+  (g->stat_ground_exp_ground_ms)=(int)gms;
+  (g->stat_ground_exp_ground_limit)=hit;
+  (g->stat_ground_exp_solve_ms)=(int)sms;
+  (g->stat_ground_exp_solve_limit)=(res==WR_SAT_UNKNOWN ? 1 : 0);
+  (g->stat_ground_sat_ms)=(int)(gms+sms);
+  (g->ground_sat_done)=1;
+  return (res==WR_SAT_UNSATISFIABLE || (g->proof_found)) ? 2 : 0;
 }
 
 int wr_ground_sat_step(glb* g) {

@@ -840,7 +840,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       } else {  
       //printf("\nwg_run_reasoner about to call wr_genloop now db is %lx and db->kb_db is %lx and g->db is %lx\n",
       //  (unsigned long int)db,(unsigned long int)(dbmemsegh(db)->kb_db),(unsigned long int)(g->db));   
-        if (wr_ground_sat_active(g) && !wr_ground_sat_input_checked) {
+        if (wr_ground_sat_active(g) && !(g->ground_sat_exp) && !wr_ground_sat_input_checked) {
           // the key ground_sat: the ground instances of the input clauses are the
           // same in every run, so they are checked once per process, before the
           // first run (with -parallel each fork is a process and checks once)
@@ -863,8 +863,9 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
         } 
       }      
       if (res>0 && !(res==1 && wr_have_answers(g)) && wr_ground_sat_active(g)) {
-        // the key ground_sat: the ground clauses of the run to PicoSAT
-        propres=wr_ground_sat_step(g);
+        // the key ground_sat: the ground clauses of the run to PicoSAT (in the
+        // experiment mode the grounding and the solver with their own limits)
+        propres=((g->ground_sat_exp) ? wr_ground_sat_exp_step(g) : wr_ground_sat_step(g));
         if (propres==2) { res=0; (g->stat_ground_sat_run_proofs)++; }
       }
       wr_ground_sat_end(g);
@@ -2202,6 +2203,13 @@ void wr_show_stats(glb* g, int show_local_complex) {
     wr_printf("stat_ground_sat_unknown: %d\n",g->stat_ground_sat_unknown);
     wr_printf("stat_ground_sat_share_stops: %d\n",g->stat_ground_sat_share_stops);
     wr_printf("stat_ground_sat_ms: %d\n",g->stat_ground_sat_ms);
+    wr_printf("stat_ground_sat_resolves: %d\n",g->stat_ground_sat_resolves);
+    if (g->ground_sat_exp) {
+      wr_printf("stat_ground_exp_ground_ms: %d\n",g->stat_ground_exp_ground_ms);
+      wr_printf("stat_ground_exp_ground_limit: %d\n",g->stat_ground_exp_ground_limit);
+      wr_printf("stat_ground_exp_solve_ms: %d\n",g->stat_ground_exp_solve_ms);
+      wr_printf("stat_ground_exp_solve_limit: %d\n",g->stat_ground_exp_solve_limit);
+    }
     wr_printf("stat_ground_sat_made: %d\n",g->stat_prop_inst_derived_cl);
   }
   wr_printf("stat_given_used_at_endgame: %d\n",g->stat_given_used_at_endgame);

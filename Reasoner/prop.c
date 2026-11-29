@@ -594,6 +594,7 @@ static int wr_ground_split_clause(glb* g, gptr cl, gptr* out, int* nout) {
 
 int wr_cl_create_propinst(glb* g, gptr cl) {
   int before=(g->stat_prop_inst_derived_cl), res;
+  if ((g->ground_sat) && (g->ground_sat_exp) && !(g->ground_exp_grounding)) return 0; // the experiment mode: only after the search
   res=wr_cl_create_propinst_all(g,cl);
   if (g->ground_sat) wr_ground_count_kind(g,cl,(g->stat_prop_inst_derived_cl)-before);
   return res;
@@ -618,6 +619,15 @@ int wr_ground_add_stage(glb* g, int stage) {
   return ((g->stat_prop_inst_derived_cl)==before ? 1 : 0);
 }
 
+/* the key ground_inst_kind: 1 when the clause of this kind gets no instance */
+static int wr_ground_kind_none(glb* g, gptr cl) {
+  static const int shares[3][4]=GROUND_KIND_SHARES;
+  int kind;
+  if (!(g->ground_sat) || !(g->ground_inst_kind)) return 0;
+  kind=wr_ground_clause_kind(g,cl);
+  return (kind>=0 && kind<4 && shares[(g->ground_inst_kind)-1][kind]==GROUND_KIND_NONE);
+}
+
 static int wr_cl_create_propinst_all(glb* g, gptr cl) {
   void* db=g->db;
   int nums[GROUND_MAX_VARS], lits[GROUND_MAX_VARS], seen[GROUND_MAX_VARS], lim[GROUND_MAX_VARS], idx[GROUND_MAX_VARS];
@@ -625,6 +635,7 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
   gint subst[GROUND_MAX_VARS];
   gptr savesubst; int savelen; gint saveterm; int* savevars;
   gint* cands=NULL; int candw=0; // the key ground_const_pos: the candidates of each variable
+  if (wr_ground_kind_none(g,cl)) return 0; // a kind without instances (a passive clause)
   if (!GROUND_INST_ON(g)) return wr_cl_create_propinst1(g,cl);
   if (!(g->ground_consts)) wr_ground_make_consts(g);
   if ((g->ground_nconsts)<1) return wr_cl_create_propinst1(g,cl);
@@ -655,9 +666,9 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
   if (nv>=GROUND_MAX_VARS) return wr_cl_create_propinst1(g,cl);
   if (g->ground_inst_kind) {
     // the key ground_inst_kind: the limits by the kind of the clause
-    static const int shares[4]=GROUND_KIND_SHARES;
+    static const int shares[3][4]=GROUND_KIND_SHARES;
     int kind=wr_ground_clause_kind(g,cl);
-    if (kind>=0 && kind<4) wr_ground_kind_share=shares[kind];
+    if (kind>=0 && kind<4) wr_ground_kind_share=shares[(g->ground_inst_kind)-1][kind];
   } else wr_ground_kind_share=100;
   if (nv==2) {
     // the variable in more literals first (L1), on a tie the smaller number

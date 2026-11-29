@@ -253,7 +253,7 @@ int wr_genloop(glb* g) {
     total_seconds = (float)(curclock - (dbmemsegh(db)->allruns_start_clock)) / CLOCKS_PER_SEC;
     if ((g->max_run_seconds) && (run_seconds>(g->max_run_seconds))) return 2;
     if ((g->max_run_dseconds) && (run_dseconds>(g->max_run_dseconds))) return 2;
-    if ((g->ground_sat) && !(g->ground_sat_done) && wr_ground_sat_active(g)) {
+    if ((g->ground_sat) && !(g->ground_sat_exp) && !(g->ground_sat_done) && wr_ground_sat_active(g)) {
       // the key ground_sat: the share of the slice of the run is kept for the
       // ground step after the loop (Reasoner/groundsat.c)
       double keep=(100.0-(double)(g->ground_sat))/100.0;
@@ -608,7 +608,7 @@ int wr_genloop(glb* g) {
       if (g->alloc_err) return -1;
       continue; 
     }    
-    if ((g->ground_inst_kind) && GROUND_INST_ON(g)) {
+    if ((g->ground_sat) && (g->ground_inst_kind)) {
       // the key ground_inst_kind: a given clause is grounded again with the
       // limits of an active clause
       int gres;

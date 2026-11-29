@@ -30,6 +30,7 @@
 
 #include <stdlib.h>
 #include <stddef.h>
+#include <time.h>
 #include "mem.h"
 #include "satsolver.h"
 #include "../Picosat/picosat.h"
@@ -40,7 +41,14 @@ struct wr_satsolver {
   int nclauses;    // clauses added
   long bytes;      // bytes held now
   long maxbytes;   // bytes held at most
+  long deadline;   // clock() at which a solve is interrupted, or 0
 };
+
+/* the interrupt of PicoSAT (checked after some decisions): the deadline passed */
+static int wr_sat_interrupted(void* state) {
+  wr_satsolver* s=(wr_satsolver*)state;
+  return (s->deadline>0 && (long)clock()>=s->deadline) ? 1 : 0;
+}
 
 /* the memory functions of PicoSAT: the state is the solver */
 
@@ -74,7 +82,7 @@ static void wr_sat_mfree(void* state, void* ptr, size_t size) {
 wr_satsolver* wr_sat_new(int core) {
   wr_satsolver* s=(wr_satsolver*)sys_malloc(sizeof(wr_satsolver));
   if (!s) return NULL;
-  s->core=0; s->nclauses=0; s->bytes=0; s->maxbytes=0;
+  s->core=0; s->nclauses=0; s->bytes=0; s->maxbytes=0; s->deadline=0;
   s->ps=picosat_minit(s,wr_sat_malloc,wr_sat_realloc,wr_sat_mfree);
   if (!s->ps) { sys_free(s); return NULL; }
   // the trace must be switched on before any clause is added; it works only
@@ -117,6 +125,11 @@ int wr_sat_var_count(wr_satsolver* s) { return picosat_variables(s->ps); }
 long wr_sat_bytes(wr_satsolver* s) { return s->bytes; }
 
 long wr_sat_max_bytes(wr_satsolver* s) { return s->maxbytes; }
+
+void wr_sat_set_deadline(wr_satsolver* s, long deadline) {
+  s->deadline=deadline;
+  picosat_set_interrupt(s->ps,(deadline>0 ? (void*)s : NULL),(deadline>0 ? wr_sat_interrupted : NULL));
+}
 
 void wr_sat_free(wr_satsolver* s) {
   if (!s) return;

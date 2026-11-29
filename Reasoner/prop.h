@@ -55,7 +55,10 @@ gint wr_prop_ground_term(glb* g, gint t, int isatom);
 #define GROUND_KIND_INPUT 1     // another input clause
 #define GROUND_KIND_ACTIVE 2    // a given (active) clause
 #define GROUND_KIND_PASSIVE 3   // a kept clause not yet given (passive)
-#define GROUND_KIND_SHARES {100, 50, 50, 0}
+#define GROUND_KIND_NONE (-1)  // a share: no instance at all
+// the shares of the values 1, 2 and 3 of ground_inst_kind (by the kinds above): 1 the first
+// form; 2 full limits, passive none; 3 halves for other input and active, passive none
+#define GROUND_KIND_SHARES {{100, 50, 50, 0}, {100, 100, 100, GROUND_KIND_NONE}, {100, 50, 50, GROUND_KIND_NONE}}
 int wr_cl_create_propinst1(glb* g, gptr cl);
 int wr_ground_add_stage(glb* g, int stage);
 int wr_ground_clset_find(glb* g, gint* lits, int n);

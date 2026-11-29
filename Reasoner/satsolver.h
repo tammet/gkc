@@ -66,6 +66,10 @@ int wr_sat_var_count(wr_satsolver* s);
 long wr_sat_bytes(wr_satsolver* s);
 long wr_sat_max_bytes(wr_satsolver* s);
 
+/* a deadline in CPU time (clock()); a solve that passes it ends as
+   WR_SAT_UNKNOWN; 0: no deadline */
+void wr_sat_set_deadline(wr_satsolver* s, long deadline);
+
 /* free the solver and all its memory */
 void wr_sat_free(wr_satsolver* s);
 

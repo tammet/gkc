@@ -39,6 +39,11 @@
    WR_SAT_UNSATISFIABLE the proof is registered); end (frees the state) */
 int wr_ground_sat_add(glb* g);
 int wr_ground_sat_solve(glb* g, int decision_limit);
+int wr_ground_sat_solve_once(glb* g, int decision_limit); // without the repeats within the share
+
+/* the experiment mode (the key ground_sat_exp): the grounding for at most N
+   seconds after a slice of N seconds, then the solver for at most N seconds */
+int wr_ground_sat_exp_step(glb* g);
 void wr_ground_sat_end(glb* g);
 
 /* the step of a run: add, then solve with g->ground_sat_decisions. Returns
@@ -48,5 +53,8 @@ int wr_ground_sat_step(glb* g);
 /* 1 when the step runs in this run: the key is on and the slice of the run
    is not shorter than ground_sat_min_slice */
 int wr_ground_sat_active(glb* g);
+
+/* the end of the share of the slice of the run in clock() ticks, or 0 */
+long wr_ground_sat_deadline(glb* g);
 
 #endif

@@ -717,8 +717,20 @@ propositional variable, a ground `t = t` makes its clause true and a ground
 * `ground_sat_min_slice` T (tenths of a second; default 0): no step in a run
   whose slice is shorter than T.
 * `ground_sat_clauses` N (default 100000): the most ground clauses of one run.
-* `ground_sat_decisions` N (default 10000, E's limit): the decision limit of
-  the solver in one step.
+* `ground_sat_decisions` N (default 10000, E's limit): the first decision
+  limit of the solver in one step; when a solve ends at the limit and time of
+  the share is left, the step solves again with a ten times larger limit,
+  until an answer or the end of the share.
+* `ground_sat_exp` 1: an experiment mode, for the search of useful settings
+  under looser limits; not for the final schedule. The search of a run gets its
+  whole slice of N seconds and no ground clause is made during it; after a slice
+  without a proof the grounding runs for at most N seconds (the input clauses,
+  the given clauses as active ones, the kept clauses as passive ones, with the
+  options that are set), then the solver for at most N seconds (the decision
+  limit ten times larger after each solve that ends at it). With `ground_stages`
+  the stages alternate with the solves, each from the rest of its N seconds. A
+  run takes up to 3 N seconds. The statistics print the time of the grounding
+  and of the solver and whether each ended at its limit.
 
 Without the keys below every variable of a clause gets one constant: the
 constant with the most occurrences in the input (else the integer 1). With
@@ -738,12 +750,14 @@ argument place, a Skolem constant of the clausification included.
 * `ground_inst_cap` N (default 64): the most instances of one clause. The
   instances come by stages of the largest index of the tuple: (0,0), then
   (0,1), (1,0), (1,1), and so on.
-* `ground_inst_kind` 1: the limits above by the kind of a clause: an input
-  clause of the question or of an assumption gets them in full, another input
-  clause and a given (active) clause half of them (at least 1), a kept clause
-  that is not yet given (passive) one instance. A given clause is grounded
-  again when it becomes active. The shares are `GROUND_KIND_SHARES` in
-  `Reasoner/prop.h`.
+* `ground_inst_kind` 1, 2 or 3: the limits above by the kind of a clause (the
+  shares `GROUND_KIND_SHARES` in `Reasoner/prop.h`). 1: an input clause of the
+  question or of an assumption gets them in full, another input clause and a
+  given (active) clause half of them (at least 1), a kept clause that is not yet
+  given (passive) one instance. 2: all in full, a passive clause no instance.
+  3: as 1, but a passive clause no instance. A given clause is grounded again
+  when it becomes active, so with 2 and 3 a kept clause is grounded only when it
+  is given. 2 and 3 work with one instance per clause as well.
 * `ground_stages` 1: the instances by stages of the largest index instead of
   the limits above: a new clause gets one instance (the first constant for
   every variable); the ground step then adds stage after stage (all tuples of

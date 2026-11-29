@@ -13,3 +13,6 @@ the interface to PicoSAT (Reasoner/satsolver.c).
 * g4: the instances are satisfiable; the ground step finds no proof.
 
 The regress cases are in `Test/regress_cases.tsv` (names `sat_*`).
+* g5: the pigeonhole problem (8 pigeons, 7 holes): a solve ends at a small
+  decision limit, and the step solves again with larger limits within its
+  share; also the experiment mode (`ground_sat_exp`).
