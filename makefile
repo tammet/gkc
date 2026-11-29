@@ -48,7 +48,7 @@ sources = Main/gkc.c \
   Reasoner/resolve.c Reasoner/simp.c Reasoner/strat.c Reasoner/rewrite.c Reasoner/history.c Reasoner/prob.c Reasoner/hash.c \
   Reasoner/clmeta.c Reasoner/guide.c  Reasoner/propagate.c Reasoner/init.c\
   Reasoner/analyze.c Reasoner/chains.c Reasoner/prop.c\
-  Reasoner/makeguide.c\
+  Reasoner/makeguide.c Reasoner/satsolver.c\
   Printer/dbotterprint.c
 # Test/dbtest.c
 
@@ -100,8 +100,14 @@ parserobjects = $(subst .c,.o,$(parsersources))
 
 # main compilation rules
 
-gkc: $(objects) $(parserobjects)
+gkc: $(objects) $(parserobjects) Picosat/picosat.o
 	$(CC) -o $@ $^ $(CFLAGS) $(LIBS)
+
+# PicoSAT (Picosat/, MIT licence) with the flags E uses: -DTRACE keeps the trace
+# code that the clausal core needs, -DNDEBUG drops its asserts
+
+Picosat/picosat.o: Picosat/picosat.c Picosat/picosat.h
+	$(CC) -O3 -DTRACE -DNDEBUG -c -o $@ $<
 
 %.o: %.c $(dependencies) $(parserheaders)
 	$(CC) -c -o $@ $< $(CFLAGS)   

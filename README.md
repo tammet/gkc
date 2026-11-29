@@ -47,3 +47,5 @@ Doc/           user and implementation documentation
 
 GKC is licensed under the GNU Affero General Public License version 3. Tanel
 Tammet is the author and maintainer.
+The folder `Picosat/` holds the SAT solver PicoSAT (version 965) by Armin
+Biere, Johannes Kepler University, under the MIT licence in `Picosat/LICENSE`.

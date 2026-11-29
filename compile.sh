@@ -22,6 +22,11 @@ fi
 #   remove it if the compiler or linker lacks LTO support
 # * optionally add other switches, like -pg switch for profiling:
 
+# PicoSAT (Picosat/, MIT licence) is compiled on its own, with the flags E uses:
+# -DTRACE keeps the trace code that the clausal core needs, -DNDEBUG drops its asserts
+
+${CC} -O3 -DTRACE -DNDEBUG -c -o Picosat/picosat.o Picosat/picosat.c || exit 1
+
 ${CC} -O3 -flto=auto -Wall -Wmissing-field-initializers -static -o gkc \
   Main/gkc.c \
   Db/dbmem.c \
@@ -37,6 +42,7 @@ ${CC} -O3 -flto=auto -Wall -Wmissing-field-initializers -static -o gkc \
   Reasoner/prob.c Reasoner/hash.c \
   Reasoner/clmeta.c Reasoner/guide.c  Reasoner/propagate.c Reasoner/init.c \
   Reasoner/analyze.c Reasoner/chains.c Reasoner/prop.c Reasoner/makeguide.c\
+  Reasoner/satsolver.c Picosat/picosat.o \
   Printer/dbotterprint.c \
   Builtparser/dbotter.tab.c  Builtparser/dbotter.yy.c  Builtparser/dbparse.c  Builtparser/dbprolog.tab.c \
   Builtparser/dbprolog.yy.c Builtparser/dbclausify.c Builtparser/jsparse.c \

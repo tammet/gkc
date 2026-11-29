@@ -21,6 +21,8 @@ for Linux, Windows and macOS:
 
 GKC is licenced under [AGPL v3](https://www.gnu.org/licenses/agpl-3.0.en.html). 
 The author of GKC is Tanel Tammet (tanel.tammet@gmail.com).
+The folder Picosat/ holds the SAT solver PicoSAT (version 965) by Armin Biere,
+Johannes Kepler University, under the MIT licence in Picosat/LICENSE.
 
 GKC is used as a building block for developing specialized methods 
 and strategies for commonsense reasoning, including nonmonotonic reasoning,

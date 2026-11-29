@@ -5,6 +5,8 @@
 @rem * configuration is set in config-w32.h
 @rem * compiler switches /w... suppress specific unnecessary warnings
 
+@rem PicoSAT (Picosat/, MIT licence) on its own, with the flags E uses (TRACE for the clausal core)
+cl /O2 /DTRACE /DNDEBUG /c /FoPicosat/picosat.obj Picosat/picosat.c
 cl /O2 /W2 /w34005 /wd4477 /wd4311 /wd4133 /Fegkc ^
   Main/gkc.c ^
   Db/dbmem.c Db/dballoc.c Db/dbdata.c ^
@@ -18,6 +20,7 @@ cl /O2 /W2 /w34005 /wd4477 /wd4311 /wd4133 /Fegkc ^
   Reasoner/simp.c Reasoner/strat.c Reasoner/rewrite.c Reasoner/history.c Reasoner/prob.c ^
   Reasoner/hash.c Reasoner/clmeta.c Reasoner/guide.c  Reasoner/propagate.c ^
   Reasoner/analyze.c Reasoner/chains.c Reasoner/prop.c Reasoner/makeguide.c ^
+  Reasoner/satsolver.c Picosat/picosat.obj ^
   Reasoner/init.c ^
   Printer/dbotterprint.c ^
   Builtparser/dbotter.tab.c  Builtparser/dbotter.yy.c  Builtparser/dbparse.c ^

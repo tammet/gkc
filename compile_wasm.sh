@@ -24,6 +24,10 @@
 [ -z "$EMCC" ] && EMCC="/opt/gkcjs/emsdk/upstream/emscripten/emcc"
 CC="$EMCC"
 
+# PicoSAT (Picosat/, MIT licence) on its own, with the flags E uses (-DTRACE for the clausal core)
+
+${CC} -O2 -DTRACE -DNDEBUG -c -o Picosat/picosat.wasm.o Picosat/picosat.c || exit 1
+
 ${CC} -Wall -Wmissing-field-initializers -Wno-unused-variable -O2 \
   Main/gkc.c \
   Db/dbmem.c \
@@ -39,6 +43,7 @@ ${CC} -Wall -Wmissing-field-initializers -Wno-unused-variable -O2 \
   Reasoner/prob.c Reasoner/hash.c \
   Reasoner/clmeta.c Reasoner/guide.c  Reasoner/propagate.c Reasoner/init.c \
   Reasoner/analyze.c Reasoner/chains.c Reasoner/prop.c Reasoner/makeguide.c\
+  Reasoner/satsolver.c Picosat/picosat.wasm.o \
   Printer/dbotterprint.c \
   Builtparser/dbotter.tab.c  Builtparser/dbotter.yy.c  Builtparser/dbparse.c \
   Builtparser/dbclausify.c \
