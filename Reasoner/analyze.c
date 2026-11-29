@@ -1734,6 +1734,8 @@ void make_ltb_guide(glb* g, char** strats, int stratscount) {
    A propositional atom $pr(p) counts as the predicate p. Returns the
    number of removed clauses. */
 
+gint wr_encode_priority(glb* g, gint priority); // history.c
+
 static gint wr_pure_key(glb* g, gint atom) {
   void* db=g->db;
   gptr tptr=rotp(g,atom);
@@ -2065,6 +2067,22 @@ static int pe_resolvent(glb* g, gptr c, int ci, gptr d, int di, int* len, int bu
   }
   h=wr_build_resolve_history(g,c,d,ci,di,NULL);
   wr_set_history(g,rec,h);
+  { // the role of an input resolvent of two axioms is the class of its parents
+    // (extaxiom when both are, else axiom), not "from axioms": the initial
+    // selection of query_focus puts an extaxiom into the active set and a
+    // clause from axioms into the set of support, so the set of support stays
+    // as without the elimination. With a goal or an assumption as a parent the
+    // rule of the search (wr_calc_history_priority2) stays.
+    gint p1=wr_get_history_record_field(g,rotp(g,wr_get_history(g,c)),HISTORY_PRIORITY_POS);
+    gint p2=wr_get_history_record_field(g,rotp(g,wr_get_history(g,d)),HISTORY_PRIORITY_POS);
+    gint d1=(p1 ? wr_decode_priority(g,p1) : WR_HISTORY_AXIOM_ROLENR), d2=(p2 ? wr_decode_priority(g,p2) : WR_HISTORY_AXIOM_ROLENR);
+    int ax1=(d1==WR_HISTORY_AXIOM_ROLENR || d1==WR_HISTORY_EXTAXIOM_ROLENR);
+    int ax2=(d2==WR_HISTORY_AXIOM_ROLENR || d2==WR_HISTORY_EXTAXIOM_ROLENR);
+    if (h && isdatarec(h) && ax1 && ax2)
+      wr_set_history_record_field(g,rotp(g,h),HISTORY_PRIORITY_POS,
+        wr_encode_priority(g,(d1==WR_HISTORY_EXTAXIOM_ROLENR && d2==WR_HISTORY_EXTAXIOM_ROLENR) ?
+                             WR_HISTORY_EXTAXIOM_ROLENR : WR_HISTORY_AXIOM_ROLENR));
+  }
   *res=rec;
   return 1;
 }
