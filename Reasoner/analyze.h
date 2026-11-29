@@ -76,6 +76,11 @@ int wr_cnf_pure_eliminate(glb* g, void* db);
 int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb);
 int wr_cnf_eq_res_delete(glb* g, void* db, int* nlits);
 gint wr_cnf_has_equality(glb* g, void* db);
+/* the key cnf_eq_axioms: the equality axioms for instgen runs (the names
+   encoded before the runs; the clauses made by a run in g->build_buffer) */
+extern int wr_cnf_eq_axioms;
+void wr_cnf_eq_axioms_prepare(glb* g, void* db);
+int wr_cnf_make_eq_axioms(glb* g, void* db, gint eqsymb, gptr** out);
 int wr_cnf_has_arith(glb* g, void* db);
 
 #endif

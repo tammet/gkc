@@ -31,3 +31,9 @@ The regress cases are in `Test/regress_cases.tsv` (names `sat_*`).
   longer than `GROUND_SAT_MAX_LEN` reaches the solver (with `instgen` the
   grounder does not skip it). Before the repair the solver got 71 of the 73
   ground clauses and the input check found no proof.
+* i3: the equality axioms (`cnf_eq_axioms` 1) with `instgen` 3: a = b and
+  p(f(a)) give p(f(b)) only through the congruence axioms of f and p (5 axioms);
+  no paramodulation in the run; the axioms print as
+  `introduced(tautology,[equality_axiom])`.
+* i4: a run without `instgen` has the same search with `cnf_eq_axioms` on and
+  off (7 given and 9 kept clauses); with `instgen` 3 the run makes 8 axioms.

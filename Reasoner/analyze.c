@@ -2395,3 +2395,167 @@ int wr_cnf_has_arith(glb* g, void* db) {
   }
   return 0;
 }
+
+/* ======== the key cnf_eq_axioms: the equality axioms for the runs with instgen ========
+   As iProver does for its instantiation part (iprover.ml, Eq_axioms.eq_axiom_list):
+   reflexivity, symmetry, transitivity, and for each function symbol and each
+   predicate symbol of the input clauses the congruence one argument at a time
+   (iProver's eq_ax_congr_red). A run with instgen builds them at its start in
+   its own buffer (g->queue_termbuf) and adds them to its input clauses
+   (Reasoner/rmain.c); they are not in the clause list of the database, so a run
+   without instgen has the same search as without the key. Each axiom has an
+   input history with one of the names of wr_cnf_eq_axioms_prepare. */
+
+int wr_cnf_eq_axioms=0; // the key cnf_eq_axioms (0 or 1)
+static gint eqax_names[4]; // $eqax_reflexivity, _symmetry, _transitivity, _congruence (encoded once)
+
+typedef struct { gint sym; int ar; int pred; } eqax_entry;
+static eqax_entry* eqax_e=NULL; static long eqax_n=0, eqax_cap=0;
+static gptr* eqax_out=NULL; static int eqax_nout=0, eqax_capout=0;
+
+/* the names of the axioms, encoded once before the runs (an encoding of a
+   string allocates in the database) */
+void wr_cnf_eq_axioms_prepare(glb* g, void* db) {
+  UNUSED(g);
+  eqax_names[0]=wg_encode_str(db,"$eqax_reflexivity",NULL);
+  eqax_names[1]=wg_encode_str(db,"$eqax_symmetry",NULL);
+  eqax_names[2]=wg_encode_str(db,"$eqax_transitivity",NULL);
+  eqax_names[3]=wg_encode_str(db,"$eqax_congruence",NULL);
+}
+
+static int eqax_cmp(const void* a, const void* b) {
+  const eqax_entry* x=(const eqax_entry*)a; const eqax_entry* y=(const eqax_entry*)b;
+  if (x->pred!=y->pred) return x->pred-y->pred;
+  if (x->sym!=y->sym) return (x->sym<y->sym) ? -1 : 1;
+  return x->ar-y->ar;
+}
+
+static int eqax_push(gint sym, int ar, int pred) {
+  if (eqax_n>=eqax_cap) {
+    long nc=(eqax_cap ? 2*eqax_cap : 4096);
+    eqax_entry* ne=(eqax_entry*)sys_realloc(eqax_e,sizeof(eqax_entry)*nc);
+    if (!ne) return -1;
+    eqax_e=ne; eqax_cap=nc;
+  }
+  eqax_e[eqax_n].sym=sym; eqax_e[eqax_n].ar=ar; eqax_e[eqax_n].pred=pred; eqax_n++;
+  return 0;
+}
+
+// the function symbols of the arguments of a term or an atom
+static int eqax_walk(glb* g, gint t, int isatom, gint eqsymb) {
+  gptr tp; int i, len, n;
+  if (!isdatarec(t)) return 0;
+  tp=decode_record(g->db,t); len=get_record_len(tp);
+  n=len-(g->unify_firstuseterm)-(g->unify_footerlen); // the symbol and the arguments
+  if (n<1) return 0;
+  if (isatom) {
+    gint s=tp[RECORD_HEADER_GINTS+(g->unify_funpos)];
+    if (s!=eqsymb && n>1 && eqax_push(s,n-1,1)<0) return -1;
+  } else if (n>1) {
+    if (eqax_push(tp[RECORD_HEADER_GINTS+(g->unify_funpos)],n-1,0)<0) return -1;
+  }
+  for(i=1;i<n;i++) if (eqax_walk(g,tp[RECORD_HEADER_GINTS+(g->unify_firstuseterm)+i],0,eqsymb)<0) return -1;
+  return 0;
+}
+
+static gint eqax_eq(glb* g, gint eqsymb, gint a, gint b) {
+  gptr ap;
+  if (a==WG_ILLEGAL || b==WG_ILLEGAL) return WG_ILLEGAL;
+  ap=wr_create_atom(g,3);
+  if (!ap) return WG_ILLEGAL;
+  wr_set_atom_subterm(g,ap,0,eqsymb);
+  wr_set_atom_subterm(g,ap,1,a);
+  wr_set_atom_subterm(g,ap,2,b);
+  return encode_record(g->db,ap);
+}
+
+// sym(X0,...,Xn-1), with the variable Xn at the place i when other is 1
+static gint eqax_app(glb* g, gint sym, int ar, int place, int other, int isatom) {
+  gptr rp=(isatom ? wr_create_atom(g,ar+1) : wr_create_term(g,ar+1)); int k;
+  if (!rp) return WG_ILLEGAL;
+  rp[RECORD_HEADER_GINTS+TERM_META_POS]=0;
+  if (isatom) wr_set_atom_subterm(g,rp,0,sym); else wr_set_term_subterm(g,rp,0,sym);
+  for(k=0;k<ar;k++) {
+    gint v=encode_var((k==place && other) ? ar : k);
+    if (isatom) wr_set_atom_subterm(g,rp,k+1,v); else wr_set_term_subterm(g,rp,k+1,v);
+  }
+  return encode_record(g->db,rp);
+}
+
+// the input history of an axiom, with an encoded name (as wr_build_input_history)
+static gint eqax_history(glb* g, gint encname) {
+  gptr rec;
+  if (!(g->store_history)) return wg_encode_int(g->db,1);
+  rec=wr_create_raw_history_record(g,HISTORY_PREFIX_LEN,g->build_buffer);
+  if (rec==NULL) return wg_encode_null(g->db,NULL);
+  wr_set_input_history_clid(g,rec);
+  wr_set_history_record_field(g,rec,HISTORY_PRIORITY_POS,wr_encode_priority(g,WR_HISTORY_AXIOM_ROLENR));
+  wr_set_history_record_field(g,rec,HISTORY_NAME_POS,encname);
+  wr_set_history_record_derived_order(g,rec);
+  return wg_encode_record(g->db,rec);
+}
+
+static int eqax_add(glb* g, gint* atoms, int* negs, int n, int nameidx) {
+  gptr rec; int i;
+  for(i=0;i<n;i++) if (atoms[i]==WG_ILLEGAL) return -1;
+  rec=wr_create_rule_clause(g,n);
+  if (!rec) return -1;
+  for(i=0;i<n;i++) {
+    wr_set_rule_clause_atom_meta(g,rec,i,(negs[i] ? ATOM_META_NEG : 0));
+    wr_set_rule_clause_atom(g,rec,i,atoms[i]);
+  }
+  wr_set_history(g,rec,eqax_history(g,eqax_names[nameidx]));
+  if (eqax_nout>=eqax_capout) {
+    int nc=(eqax_capout ? 2*eqax_capout : 1024);
+    gptr* no=(gptr*)sys_realloc(eqax_out,sizeof(gptr)*nc);
+    if (!no) return -1;
+    eqax_out=no; eqax_capout=nc;
+  }
+  eqax_out[eqax_nout++]=rec;
+  return 1;
+}
+
+/* the axioms for the input clauses of db, built in g->build_buffer; *out gets
+   the array of the clauses. Returns their number, -1 on an error. */
+int wr_cnf_make_eq_axioms(glb* g, void* db, gint eqsymb, gptr** out) {
+  gint cell; gcell* cellptr; gptr rec; long i, j; int k, n;
+  gint at[3]; int ng[3];
+  eqax_n=0; eqax_nout=0; *out=NULL;
+  if (!eqsymb || !eqax_names[0]) return 0;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    rec=offsettoptr(db,cellptr->car);
+    n=pe_nlits(db,rec);
+    for(k=0;k<n;k++) if (eqax_walk(g,pe_atom(db,rec,k),1,eqsymb)<0) return -1;
+  }
+  qsort(eqax_e,eqax_n,sizeof(eqax_entry),eqax_cmp);
+  // reflexivity, symmetry, transitivity
+  at[0]=eqax_eq(g,eqsymb,encode_var(0),encode_var(0)); ng[0]=0;
+  if (eqax_add(g,at,ng,1,0)<0) return -1;
+  at[0]=eqax_eq(g,eqsymb,encode_var(0),encode_var(1)); ng[0]=1;
+  at[1]=eqax_eq(g,eqsymb,encode_var(1),encode_var(0)); ng[1]=0;
+  if (eqax_add(g,at,ng,2,1)<0) return -1;
+  at[0]=eqax_eq(g,eqsymb,encode_var(0),encode_var(1)); ng[0]=1;
+  at[1]=eqax_eq(g,eqsymb,encode_var(1),encode_var(2)); ng[1]=1;
+  at[2]=eqax_eq(g,eqsymb,encode_var(0),encode_var(2)); ng[2]=0;
+  if (eqax_add(g,at,ng,3,2)<0) return -1;
+  // the congruence of each symbol, one argument at a time: X = Y at the place k
+  for(i=0;i<eqax_n;i=j) {
+    eqax_entry e=eqax_e[i];
+    for(j=i+1;j<eqax_n && eqax_e[j].pred==e.pred && eqax_e[j].sym==e.sym && eqax_e[j].ar==e.ar;j++);
+    for(k=0;k<e.ar;k++) {
+      at[0]=eqax_eq(g,eqsymb,encode_var(k),encode_var(e.ar)); ng[0]=1;
+      if (e.pred) {
+        at[1]=eqax_app(g,e.sym,e.ar,k,0,1); ng[1]=1;
+        at[2]=eqax_app(g,e.sym,e.ar,k,1,1); ng[2]=0;
+        if (eqax_add(g,at,ng,3,3)<0) return -1;
+      } else {
+        at[1]=eqax_eq(g,eqsymb,eqax_app(g,e.sym,e.ar,k,0,0),eqax_app(g,e.sym,e.ar,k,1,0)); ng[1]=0;
+        if (eqax_add(g,at,ng,2,3)<0) return -1;
+      }
+    }
+  }
+  *out=eqax_out;
+  return eqax_nout;
+}

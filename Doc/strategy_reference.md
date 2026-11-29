@@ -726,8 +726,20 @@ parent. Every kept clause is grounded with one constant (`Reasoner/prop.c`).
   `inst_subs_given` and `inst_subs_new` false). A proof by the solver during
   the search counts in `stat_ground_sat_run_proofs`; the statistics print
   `stat_instgen_derived_cl`, `stat_instgen_solves` and
-  `stat_instgen_reselected`. Equality literals are ordinary literals of the
-  pairs; there are no equality axioms and no congruence.
+  `stat_instgen_reselected`. Without `cnf_eq_axioms`, equality literals are
+  ordinary literals of the pairs and paramodulation runs as usual.
+
+### `cnf_eq_axioms`
+
+`1`: the equality axioms for the runs with `instgen`, as iProver adds them to
+its instantiation part: reflexivity, symmetry, transitivity, and for each
+function symbol and each predicate symbol of the input clauses the congruence
+one argument at a time. A run with `instgen` makes them at its start in its own
+buffer and takes them as input clauses; they are not in the clause list of the
+database, so a run without `instgen` has the same search as without the key. In
+a run with `instgen` 3 and the axioms, equality is a predicate only: no
+paramodulation and no rewriting. A proof prints an axiom as
+`introduced(tautology,[equality_axiom])`. Default 0.
 
 ### `propgen`
 

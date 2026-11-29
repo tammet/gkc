@@ -260,6 +260,11 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     if ((dbmemsegh(db)->printlevel)>15) printf("%% cnf_pred_elim: eliminated %d predicates\n",nelim);
   }
   tmp=wr_analyze_clause_list(analyze_g,db,child_db);
+  if (wr_cnf_eq_axioms && db==child_db && kb_g==NULL) {
+    // the key cnf_eq_axioms: the names of the equality axioms that the runs with
+    // instgen make (before the forks: an encoding of a string allocates)
+    wr_cnf_eq_axioms_prepare(analyze_g,db);
+  }
   if ((dbmemsegh(db)->printlevel)>15) wr_print_clausify_counts(child_db); // above the default level 15
   //printf("\nreturned from wr_analyze_clause_list\n");
   if (!givenguide) {
@@ -701,6 +706,11 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       if (!(g->in_poseq_clause_count) && !(rglb->in_poseq_clause_count) &&
           !(g->in_negeq_clause_count) && !(rglb->in_negeq_clause_count)) (g->use_equality)=0;
       else (g->use_equality)=(g->use_equality_strat);
+      if ((g->instgen_strat)==3 && wr_cnf_eq_axioms) {
+        // instgen 3 with the equality axioms: equality is a predicate only, no
+        // paramodulation and no rewriting (as iProver's instantiation part)
+        (g->use_equality)=0; (g->use_rewrite_terms_strat)=0;
+      }
       
       // if two db-s, this will take the clauses from the local db:
 #ifdef DEBUG 
@@ -735,6 +745,11 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       //if (!(g->in_poseq_clause_count)) (g->use_equality)=0;
       if (!(g->in_poseq_clause_count) &&  !(g->in_negeq_clause_count)) (g->use_equality)=0;
       else (g->use_equality)=(g->use_equality_strat);
+      if ((g->instgen_strat)==3 && wr_cnf_eq_axioms) {
+        // instgen 3 with the equality axioms: equality is a predicate only, no
+        // paramodulation and no rewriting (as iProver's instantiation part)
+        (g->use_equality)=0; (g->use_rewrite_terms_strat)=0;
+      }
       
       /// ----
 #ifdef DEBUG       
@@ -1375,6 +1390,22 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
       cell2=cellptr2->cdr;         
       n++;
     }       
+    if (wr_cnf_eq_axioms && (g->instgen_strat) && (g->db)==child_db) {
+      // the key cnf_eq_axioms: a run with instgen makes the equality axioms in
+      // its own buffer and takes them as input clauses
+      gptr* ax=NULL; gptr savebuf=(g->build_buffer); int na, ai;
+      (g->build_buffer)=(g->queue_termbuf);
+      na=wr_cnf_make_eq_axioms(g,child_db,wr_cnf_has_equality(g,child_db),&ax);
+      (g->build_buffer)=savebuf;
+      if ((g->print_flag) && (g->print_level_flag)>=15) wr_printf("%% cnf_eq_axioms: %d axioms\n",na);
+      for(ai=0;ai<na;ai++) {
+        j=(n*2)+1;
+        weight=2*wr_calc_clause_weight(g,ax[ai],&size,&depth,&length);
+        (g->tmp_sort_vec)=wr_vec_store(g,g->tmp_sort_vec,j,(gint)weight);
+        (g->tmp_sort_vec)=wr_vec_store(g,g->tmp_sort_vec,j+1,(gint)(ax[ai]));
+        n++;
+      }
+    }
     // sort    
     if (!(g->reverse_clauselist_strat)) {
       wr_qsort_metaclvec(g,(g->tmp_sort_vec),0,n-1);

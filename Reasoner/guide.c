@@ -706,7 +706,7 @@ int wr_parse_guide_strategy_set(glb* g, char* stratname) {
 int wr_set_clausify_keys(char* text) {
   cJSON *obj, *it;
   int res=0;
-  extern int wr_cnf_naming, wr_cnf_pure, wr_cnf_pred_elim, wr_cnf_eq_res_del, wr_cnf_neg_eqv, wr_cnf_def_onedir;
+  extern int wr_cnf_naming, wr_cnf_pure, wr_cnf_pred_elim, wr_cnf_eq_res_del, wr_cnf_neg_eqv, wr_cnf_def_onedir, wr_cnf_eq_axioms;
   if (!text) return 0;
   obj=cJSON_Parse(text);
   if (!obj) return 0; // not json here: the strategy parser reports it
@@ -725,6 +725,11 @@ int wr_set_clausify_keys(char* text) {
     if (it) {
       if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=2) wr_cnf_pred_elim=it->valueint;
       else { wr_errprint("the value of cnf_pred_elim must be 0, 1 or 2"); res=-1; }
+    }
+    it=cJSON_GetObjectItem(obj,"cnf_eq_axioms");
+    if (it) {
+      if (cJSON_IsNumber(it) && (it->valueint==0 || it->valueint==1)) wr_cnf_eq_axioms=it->valueint;
+      else { wr_errprint("the value of cnf_eq_axioms must be 0 or 1"); res=-1; }
     }
     it=cJSON_GetObjectItem(obj,"cnf_eq_res_del");
     if (it) {

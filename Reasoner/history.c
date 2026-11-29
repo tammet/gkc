@@ -2327,7 +2327,12 @@ int wr_strprint_one_history
               bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",%s%s",namestr,SKOLEM_CLNAME_SUFFIX);
             }
           } else {
-            if (g->print_proof_tptp) {
+            if (g->print_proof_tptp && !strncmp(namestr,"$eqax",5)) {
+              // the key cnf_eq_axioms: an equality axiom is valid in logic with
+              // equality and has no input formula
+              bpos+=snprintf((*buf)+bpos,(*blen)-bpos,
+                ",\n  introduced(tautology,[equality_axiom]))");
+            } else if (g->print_proof_tptp) {
               bpos+=snprintf((*buf)+bpos,(*blen)-bpos,
                 ",\n  inference(cnf_transformation,[],['%s']))",namestr);
             } else {
