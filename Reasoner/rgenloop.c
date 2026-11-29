@@ -606,7 +606,7 @@ int wr_genloop(glb* g) {
       continue; 
     }    
     if ((g->ground_inst_kind) && GROUND_INST_ON(g)) {
-      // option c of the ground step: a given clause is grounded again with the
+      // the key ground_inst_kind: a given clause is grounded again with the
       // limits of an active clause
       int gres;
       (g->ground_kind)=GROUND_KIND_ACTIVE;

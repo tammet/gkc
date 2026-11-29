@@ -395,9 +395,10 @@ typedef struct glb {
   int ground_sat_decisions; // strategy key ground_sat_decisions: the decision limit of the solver in one step
   void* ground_sat_state;   // the state of the ground step (Reasoner/groundsat.c), or NULL
   int ground_sat_done;      // 1 when the ground step of this run has run
-  gint* prop_subst;         // the grounder (Reasoner/prop.c): a constant per variable number of the clause, or NULL: g->prop_constant for every variable
+  gint* prop_subst;         // the grounder (Reasoner/prop.c): a constant per variable of the clause (see prop_subst_vars), or NULL: g->prop_constant for every variable
   int prop_subst_len;       // the entries of prop_subst
-  int ground_inst_l;        // strategy key ground_inst_l: the constants of the variable of a clause with one variable (option a of the ground step)
+  int* prop_subst_vars;     // the variable numbers of the entries of prop_subst (prop_subst[i] is the constant of the variable prop_subst_vars[i])
+  int ground_inst_l;        // strategy key ground_inst_l: the constants of the variable of a clause with one variable (several instances per clause)
   int ground_inst_l1;       // strategy key ground_inst_l1: two variables: the constants of the variable in more literals
   int ground_inst_l2;       // strategy key ground_inst_l2: two variables: the constants of the other variable
   int ground_inst_lk;       // strategy key ground_inst_lk: three and more variables: the constants of each variable
@@ -407,8 +408,16 @@ typedef struct glb {
   int ground_nconsts;       // the entries of ground_consts
   gint ground_subst_symbol; // the symbol of the term that records a substitution of several constants in a history
   gint prop_subst_term;    // the grounder: the term of the substitution for the history of an instance (a constant or a $subst term), or 0: g->prop_constant
-  int ground_inst_kind;     // strategy key ground_inst_kind: 1 the limits of option a by the kind of a clause (option c)
+  int ground_inst_kind;     // strategy key ground_inst_kind: 1 the limits ground_inst_* by the kind of a clause
   int ground_kind;          // the kind of the clause the caller grounds (GROUND_KIND_*), or -1: from its history
+  int ground_stages;        // strategy key ground_stages: 1 the instances by stages of the largest index, until ground_sat_clauses
+  int ground_stage_now;     // the stage being made (0: the instance of a new clause)
+  gint* ground_sources;     // ground_stages: the clauses grounded so far (pointers as gint), for the later stages
+  int ground_nsources;      // the entries of ground_sources
+  int ground_capsources;    // the size of ground_sources
+  int* ground_clset;        // the key ground_sat: a hash set of the ground clauses of the run (indexes of prop_clauses), or NULL
+  int ground_clset_slots;   // the size of ground_clset
+  int ground_clset_n;       // the entries of ground_clset
   int back_subsume;
   int forward_subsume_derived;
   int propagate;
@@ -544,6 +553,11 @@ typedef struct glb {
   int stat_ground_sat_steps;      // ground steps with PicoSAT
   int stat_ground_sat_given;      // ground clauses given to PicoSAT
   int stat_ground_sat_skipped;    // ground clauses not made: the cap ground_sat_clauses
+  int stat_ground_sat_repeated;   // ground clauses dropped: the same ground clause was made before
+  int stat_ground_inst_qa;        // ground clauses made from input clauses of the question or an assumption
+  int stat_ground_inst_input;     // ground clauses made from other input clauses
+  int stat_ground_inst_active;    // ground clauses made from given (active) clauses
+  int stat_ground_inst_passive;   // ground clauses made from kept clauses (passive)
   int stat_propagated_derived_cl;
   int stat_factor_derived_cl;
   int stat_para_derived_cl;

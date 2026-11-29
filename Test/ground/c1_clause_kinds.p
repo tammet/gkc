@@ -1,4 +1,4 @@
-% Option c of the ground step: the limits of option a by the kind of a clause. The list of
+% The key ground_inst_kind: the limits ground_inst_* by the kind of a clause. The list of
 % constants is [d, c, b, a] (the hypotheses h(a) .. h(d); each constant occurs once, and on a tie
 % the order of the clause list decides, the reverse of the input).
 % With ground_inst_l 4 and ground_inst_kind 0: the 4 ground hypotheses, 4 instances of the axiom

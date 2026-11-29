@@ -513,12 +513,14 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       (g->ground_inst_l2)=(json_valueint(elem)<1 ? 1 : json_valueint(elem));
     } else if (!strcmp(key,"ground_inst_lk")) {
       (g->ground_inst_lk)=(json_valueint(elem)<1 ? 1 : json_valueint(elem));
+    } else if (!strcmp(key,"ground_stages")) {
+      (g->ground_stages)=(json_valueint(elem) ? 1 : 0);
     } else if (!strcmp(key,"ground_inst_kind")) {
       (g->ground_inst_kind)=(json_valueint(elem) ? 1 : 0);
     } else if (!strcmp(key,"ground_inst_cap")) {
       (g->ground_inst_cap)=(json_valueint(elem)<1 ? 1 : json_valueint(elem));
     } else if (!strcmp(key,"ground_const_order")) {
-      // the order of the list of constants (option b of the ground step)
+      // the order of the list of constants of the ground step
       if (cJSON_IsString(elem) && !strcmp(elem->valuestring,"freq_question_assumption")) (g->ground_const_order)=GROUND_ORDER_FQA;
       else if (cJSON_IsString(elem) && !strcmp(elem->valuestring,"freq_question_assumption_rest")) (g->ground_const_order)=GROUND_ORDER_FQA_REST;
       else if (cJSON_IsString(elem) && !strcmp(elem->valuestring,"rarest_conjecture")) (g->ground_const_order)=GROUND_ORDER_RAREST_CONJ;

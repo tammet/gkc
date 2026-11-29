@@ -11,3 +11,7 @@ or list, worked out by hand. The regress cases are in `Test/regress_cases.tsv`
 * b1: the three orders of the list of constants (`ground_const_order`).
 * c1: the limits by the kind of a clause (`ground_inst_kind`): the question
   gets the full limit, another input clause half of it.
+* c2: the counters of the ground clauses by the kind of their clause
+  (question and assumption, other input, active, passive) on a short search.
+* d1: the stages of the largest index (`ground_stages`) and the cap
+  `ground_sat_clauses`.

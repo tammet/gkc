@@ -1,4 +1,4 @@
-% Option a of the ground step: the refutation needs the instance of the second axiom with X := a,
+% Several instances per clause (the keys ground_inst_l1, ground_inst_l2): the refutation needs the instance of the second axiom with X := a,
 % Y := b. The list of constants is [a, b] (a and b occur twice each, a first; b is a constant of
 % the question). With one constant (a) the ground instances are p(a,b), ~p(a,a) | q(a,a), ~q(b,a):
 % satisfiable. With ground_inst_l1 2 and ground_inst_l2 2 the instances of the second axiom are, by

@@ -744,6 +744,11 @@ argument place, a Skolem constant of the clausification included.
   that is not yet given (passive) one instance. A given clause is grounded
   again when it becomes active. The shares are `GROUND_KIND_SHARES` in
   `Reasoner/prop.h`.
+* `ground_stages` 1: the instances by stages of the largest index instead of
+  the limits above: a new clause gets one instance (the first constant for
+  every variable); the ground step then adds stage after stage (all tuples of
+  all clauses whose largest index is the stage), each followed by a solve,
+  until a proof, the cap `ground_sat_clauses` or the end of the list.
 * `ground_const_order`: the order of the list. `"freq_question_assumption"`
   (the default): the constant with the most occurrences, then the constants
   of the question (the clauses of the role goal), then of the assumptions
@@ -752,6 +757,12 @@ argument place, a Skolem constant of the clausification included.
   constants by the number of occurrences. `"rarest_conjecture"` (the rule of
   E): the constants of the question, the rarest first, then the others by
   the number of occurrences.
+
+A ground clause made before (for example the first tuple of a given clause,
+grounded again as an active clause) is dropped and not counted. The
+statistics print `stat_ground_inst_qa`, `_input`, `_active`, `_passive` (the
+ground clauses made by the kind of their clause) and
+`stat_ground_sat_repeated`.
 
 In a proof an instance with several variables shows its substitution as
 `$subst(c1,...,ck)` in the order of the variable numbers, in TPTP as

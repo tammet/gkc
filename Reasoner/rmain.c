@@ -2185,6 +2185,16 @@ void wr_show_stats(glb* g, int show_local_complex) {
   wr_printf("total seconds: %f\n",
    (float)(clock() - (g->allruns_start_clock)) / (float)CLOCKS_PER_SEC);
   wr_printf("stat_given_used: %d\n",g->stat_given_used);
+  if (g->ground_sat) {
+    wr_printf("stat_ground_sat_steps: %d\n",g->stat_ground_sat_steps);
+    wr_printf("stat_ground_sat_given: %d\n",g->stat_ground_sat_given);
+    wr_printf("stat_ground_sat_skipped: %d\n",g->stat_ground_sat_skipped);
+    wr_printf("stat_ground_sat_repeated: %d\n",g->stat_ground_sat_repeated);
+    wr_printf("stat_ground_inst_qa: %d\n",g->stat_ground_inst_qa);
+    wr_printf("stat_ground_inst_input: %d\n",g->stat_ground_inst_input);
+    wr_printf("stat_ground_inst_active: %d\n",g->stat_ground_inst_active);
+    wr_printf("stat_ground_inst_passive: %d\n",g->stat_ground_inst_passive);
+  }
   wr_printf("stat_given_used_at_endgame: %d\n",g->stat_given_used_at_endgame);
   wr_printf("stat_given_candidates:   %d\n",g->stat_given_candidates); 
   wr_printf("stat_given_candidates_at_endgame: %d\n",g->stat_given_candidates_at_endgame);

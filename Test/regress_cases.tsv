@@ -270,7 +270,7 @@ sat_g1_proof	-seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g1_instances_unsat
 sat_g2_eq_order_proof	-seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g2_eq_order_unsat.p	proof	10
 sat_g3_refl_proof	-seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g3_refl_unsat.p	proof	10
 sat_g4_satisfiable	-print 20 -strategytext '{"ground_sat":20,"strategy":["negative_pref"],"query_preference":1,"max_dseconds":5}' Test/sat/g4_sat.p	output:ground clauses, 4 atoms, satisfiable;;proof not found	10
-# options a and b of the ground step (Test/ground)
+# the ground step: several instances per clause, the order of the constants (Test/ground)
 ground_a1_two_constants	-tptp -seconds 2 -addkeys '{"ground_sat":20,"ground_inst_l1":2,"ground_inst_l2":2}' Test/ground/a1_two_constants_unsat.p	proof	10
 ground_a2_l1_variable	-seconds 2 -addkeys '{"ground_sat":20,"ground_inst_l1":2,"ground_inst_l2":1}' Test/ground/a2_l1_variable_unsat.p	output:[inst, 1, $subst(b,a),	10
 ground_a2_l1_variable_tptp	-tptp -seconds 2 -addkeys '{"ground_sat":20,"ground_inst_l1":2,"ground_inst_l2":1}' Test/ground/a2_l1_variable_unsat.p	output:inference(instantiation,[ground_with(b,a)],	10
@@ -278,7 +278,14 @@ ground_a2_l2_other_variable	-print 20 -seconds 2 -addkeys '{"ground_sat":20,"gro
 ground_b1_order_fqa	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_inst_l":2,"ground_const_order":"freq_question_assumption"}' Test/ground/b1_const_order.p	output:% ground_sat: 4 constants in the list: c e d f	10
 ground_b1_order_fqa_rest	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_inst_l":2,"ground_const_order":"freq_question_assumption_rest"}' Test/ground/b1_const_order.p	output:% ground_sat: 5 constants in the list: c e d f g	10
 ground_b1_order_rarest	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_inst_l":2,"ground_const_order":"rarest_conjecture"}' Test/ground/b1_const_order.p	output:% ground_sat: 5 constants in the list: d e c g f	10
-# option c of the ground step
+# the ground step: the limits by the kind of a clause
 ground_c1_kinds_off	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_inst_l":4}' Test/ground/c1_clause_kinds.p	output:% ground_sat: 12 ground clauses, 17 atoms, satisfiable	10
 ground_c1_kinds_on	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_inst_l":4,"ground_inst_kind":1}' Test/ground/c1_clause_kinds.p	output:% ground_sat: 10 ground clauses, 13 atoms, satisfiable	10
 ground_c1_kinds_on_proof	-seconds 2 -addkeys '{"ground_sat":20,"ground_inst_l":4,"ground_inst_kind":1}' Test/sat/g1_instances_unsat.p	proof	10
+ground_c2_counters_off	-print 15 -strategytext '{"ground_sat":20,"ground_inst_l":4,"strategy":["negative_pref"],"max_dseconds":5}' Test/ground/c2_active_passive.p	output:stat_ground_inst_active: 0;;stat_ground_inst_passive: 8	10
+ground_c2_counters_on	-print 15 -strategytext '{"ground_sat":20,"ground_inst_l":4,"ground_inst_kind":1,"strategy":["negative_pref"],"max_dseconds":5}' Test/ground/c2_active_passive.p	output:stat_ground_inst_active: 2;;stat_ground_inst_passive: 2;;stat_ground_inst_input: 10;;stat_ground_sat_repeated: 14	10
+# the ground step: the stages of the largest index (the key ground_stages)
+ground_d1_stages_off	-print 20 -seconds 1 -addkeys '{"ground_sat":20}' Test/ground/d1_stages.p	output:% ground_sat: 4 ground clauses, 6 atoms, satisfiable	10
+ground_d1_stages_on	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_stages":1}' Test/ground/d1_stages.p	output:% ground_sat: 12 ground clauses, 22 atoms, satisfiable	10
+ground_d1_stages_cap	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_stages":1,"ground_sat_clauses":7}' Test/ground/d1_stages.p	output:% ground_sat: 7 ground clauses, 12 atoms, satisfiable	10
+ground_d1_stages_a1_proof	-seconds 2 -addkeys '{"ground_sat":20,"ground_stages":1}' Test/ground/a1_two_constants_unsat.p	proof	10

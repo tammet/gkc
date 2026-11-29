@@ -59,7 +59,74 @@ extern "C" {
      2: contradiction found
  */
 
-/* ======== options a and b of the ground step (the key ground_sat) ========
+/* ======== the key ground_sat: a hash set of the ground clauses of a run ========
+   The literals of a ground clause are sorted (by the signed number of the
+   propositional variable), so two equal ground clauses have equal arrays. The
+   set keeps the indexes in g->prop_clauses. */
+
+static int wr_ground_lit_cmp(const void* a, const void* b) {
+  gint x=*(const gint*)a, y=*(const gint*)b;
+  return (x<y) ? -1 : ((x>y) ? 1 : 0);
+}
+
+static unsigned long wr_ground_cl_hash(gint* lits, int n) {
+  unsigned long h=1469598103934665603UL; int i;
+  for(i=0;i<n;i++) { h^=(unsigned long)lits[i]; h*=1099511628211UL; }
+  return h;
+}
+
+static int wr_ground_clset_equal(glb* g, int idx, gint* lits, int n) {
+  void* db=g->db; cvec clauses=rotp(g,g->prop_clauses); gptr rec=rotp(g,clauses[idx]); int i;
+  UNUSED(db);
+  if (wg_count_prop_clause_atoms(db,rec)!=n) return 0;
+  for(i=0;i<n;i++) if (wg_get_prop_clause_atom(db,rec,i)!=lits[i]) return 0;
+  return 1;
+}
+
+/* sorts lits[0..n-1]; 1 when the same ground clause is in the set, else 0 */
+int wr_ground_clset_find(glb* g, gint* lits, int n) {
+  unsigned long h; int s;
+  qsort(lits,n,sizeof(gint),wr_ground_lit_cmp);
+  if (!(g->ground_clset)) return 0;
+  h=wr_ground_cl_hash(lits,n)%(unsigned long)(g->ground_clset_slots);
+  for(s=(int)h; (g->ground_clset)[s]>=0; s=(s+1)%(g->ground_clset_slots))
+    if (wr_ground_clset_equal(g,(g->ground_clset)[s],lits,n)) return 1;
+  return 0;
+}
+
+static void wr_ground_clset_put(glb* g, int idx) {
+  void* db=g->db; cvec clauses=rotp(g,g->prop_clauses); gptr rec=rotp(g,clauses[idx]);
+  gint lits[GROUND_SAT_MAX_LEN+1]; int n, i, s;
+  UNUSED(db);
+  n=wg_count_prop_clause_atoms(db,rec);
+  if (n>GROUND_SAT_MAX_LEN) return;
+  for(i=0;i<n;i++) lits[i]=wg_get_prop_clause_atom(db,rec,i);
+  s=(int)(wr_ground_cl_hash(lits,n)%(unsigned long)(g->ground_clset_slots));
+  while ((g->ground_clset)[s]>=0) s=(s+1)%(g->ground_clset_slots);
+  (g->ground_clset)[s]=idx;
+  (g->ground_clset_n)++;
+}
+
+/* adds the ground clause with the index idx of g->prop_clauses */
+void wr_ground_clset_add(glb* g, int idx) {
+  int i;
+  if (!(g->ground_clset) || 2*((g->ground_clset_n)+1)>(g->ground_clset_slots)) {
+    // a new table of twice the size, the entries again
+    int nslots=((g->ground_clset_slots) ? 2*(g->ground_clset_slots) : 4096);
+    int* old=(g->ground_clset); int oldslots=(g->ground_clset_slots);
+    int* nt=(int*)sys_malloc(sizeof(int)*nslots);
+    if (!nt) return;
+    for(i=0;i<nslots;i++) nt[i]=-1;
+    (g->ground_clset)=nt; (g->ground_clset_slots)=nslots; (g->ground_clset_n)=0;
+    if (old) {
+      for(i=0;i<oldslots;i++) if (old[i]>=0) wr_ground_clset_put(g,old[i]);
+      sys_free(old);
+    }
+  }
+  wr_ground_clset_put(g,idx);
+}
+
+/* ======== several instances per clause, and the order of the constants (the key ground_sat) ========
 
    The ordered list of constants of the run (g->ground_consts): every
    constant (a symbol without arguments at an argument place, a Skolem
@@ -193,7 +260,7 @@ static void wr_gv_walk(glb* g, gint x, int* nums, int* lits, int* nv, int* seen,
 
 static gint wr_ground_subst_term(glb* g, int* nums, int nv) {
   gptr rp; int i, j, k, ord[GROUND_MAX_VARS];
-  if (nv==1) return (g->prop_subst)[nums[0]];
+  if (nv==1) return (g->prop_subst)[0];
   if (!(g->ground_subst_symbol)) (g->ground_subst_symbol)=wg_encode_uri(g->db,"$subst",NULL);
   if (!(g->ground_subst_symbol)) return (g->prop_constant);
   for(i=0;i<nv;i++) ord[i]=i;
@@ -202,25 +269,83 @@ static gint wr_ground_subst_term(glb* g, int* nums, int nv) {
   if (!rp) return (g->prop_constant);
   rp[RECORD_HEADER_GINTS+TERM_META_POS]=0;
   wr_set_term_subterm(g,rp,0,(g->ground_subst_symbol));
-  for(i=0;i<nv;i++) wr_set_term_subterm(g,rp,i+1,(g->prop_subst)[nums[ord[i]]]);
+  for(i=0;i<nv;i++) wr_set_term_subterm(g,rp,i+1,(g->prop_subst)[ord[i]]);
   return encode_record(g->db,rp);
 }
 
 /* the ground instances of a clause: one (wr_cl_create_propinst1) unless option
-   a is on; with option a the tuples of constants from g->ground_consts: L for
+   limits of ground_inst_* are 1; else the tuples of constants from g->ground_consts: L for
    one variable; L1 for the variable of two that occurs in more literals (on a
    tie the smaller number) and L2 for the other; lk for each of three and more;
    the tuples in the order of their largest index, at most ground_inst_cap.
    Returns as wr_cl_create_propinst1 (2: a contradiction, -1: an error; else 0) */
 
-static int wr_ground_kind_share=100; // option c: the share of the limits for the clause being grounded
+static int wr_ground_kind_share=100; // the key ground_inst_kind: the share of the limits for the clause being grounded
+
+/* the kind of a clause (GROUND_KIND_*): the caller's g->ground_kind, else from
+   the history: an input clause (no derivation tag) of the role goal or
+   assumption, another input clause, or a derived clause (passive) */
+static int wr_ground_clause_kind(glb* g, gptr cl) {
+  void* db=g->db; gint h, prio; int dec;
+  if ((g->ground_kind)>=0) return (g->ground_kind);
+  h=wr_get_history(g,cl);
+  if (h && isdatarec(h) && wg_get_record_len(db,rotp(g,h))<=HISTORY_DERIVATION_TAG_POS) {
+    prio=wr_get_history_record_field(g,rotp(g,h),HISTORY_PRIORITY_POS);
+    dec=(prio ? wr_decode_priority(g,prio) : 0);
+    return ((dec==WR_HISTORY_GOAL_ROLENR || dec==WR_HISTORY_ASSUMPTION_ROLENR) ? GROUND_KIND_QA : GROUND_KIND_INPUT);
+  }
+  return GROUND_KIND_PASSIVE;
+}
+
+/* the counters of the ground clauses made, by the kind of their clause */
+static void wr_ground_count_kind(glb* g, gptr cl, int made) {
+  if (made<=0) return;
+  switch (wr_ground_clause_kind(g,cl)) {
+    case GROUND_KIND_QA: (g->stat_ground_inst_qa)+=made; break;
+    case GROUND_KIND_INPUT: (g->stat_ground_inst_input)+=made; break;
+    case GROUND_KIND_ACTIVE: (g->stat_ground_inst_active)+=made; break;
+    default: (g->stat_ground_inst_passive)+=made; break;
+  }
+}
+
+int wr_cl_create_propinst(glb* g, gptr cl);
+static int wr_cl_create_propinst_all(glb* g, gptr cl);
+
+/* the key ground_sat: the ground instances of a clause, with the counters of
+   the ground clauses made by the kind of the clause */
 
 int wr_cl_create_propinst(glb* g, gptr cl) {
+  int before=(g->stat_prop_inst_derived_cl), res;
+  res=wr_cl_create_propinst_all(g,cl);
+  if (g->ground_sat) wr_ground_count_kind(g,cl,(g->stat_prop_inst_derived_cl)-before);
+  return res;
+}
+
+/* the stages: the instances of stage s (the tuples whose largest
+   index is s) of every source clause. Returns 2 when the grounding found a
+   contradiction, -1 on an error, 1 when the stage made nothing (the list of
+   constants or the cap ground_sat_clauses is used up), else 0. */
+
+int wr_ground_add_stage(glb* g, int stage) {
+  int i, res=0, before=(g->stat_prop_inst_derived_cl);
+  if (stage>=(g->ground_nconsts)) return 1;
+  if ((g->ground_sat_clauses)>0 && (g->stat_prop_inst_derived_cl)>=(g->ground_sat_clauses)) return 1;
+  (g->ground_stage_now)=stage;
+  for(i=0;i<(g->ground_nsources) && res!=2 && res>=0;i++) {
+    res=wr_cl_create_propinst(g,(gptr)((g->ground_sources)[i]));
+    if ((g->ground_sat_clauses)>0 && (g->stat_prop_inst_derived_cl)>=(g->ground_sat_clauses)) break;
+  }
+  (g->ground_stage_now)=0;
+  if (res==2 || res<0) return res;
+  return ((g->stat_prop_inst_derived_cl)==before ? 1 : 0);
+}
+
+static int wr_cl_create_propinst_all(glb* g, gptr cl) {
   void* db=g->db;
   int nums[GROUND_MAX_VARS], lits[GROUND_MAX_VARS], seen[GROUND_MAX_VARS], lim[GROUND_MAX_VARS], idx[GROUND_MAX_VARS];
   int nv=0, i, k, m, len, res, maxlim, count=0, stage, maxnum=0, ok;
-  gint subst[GROUND_MAX_VARS*4];
-  gptr savesubst; int savelen; gint saveterm;
+  gint subst[GROUND_MAX_VARS];
+  gptr savesubst; int savelen; gint saveterm; int* savevars;
   if (!GROUND_INST_ON(g)) return wr_cl_create_propinst1(g,cl);
   if (!(g->ground_consts)) wr_ground_make_consts(g);
   if ((g->ground_nconsts)<1) return wr_cl_create_propinst1(g,cl);
@@ -231,20 +356,11 @@ int wr_cl_create_propinst(glb* g, gptr cl) {
   }
   if (nv==0) return wr_cl_create_propinst1(g,cl);
   for(i=0;i<nv;i++) if (nums[i]>maxnum) maxnum=nums[i];
-  if (nv>=GROUND_MAX_VARS || maxnum>=GROUND_MAX_VARS*4) return wr_cl_create_propinst1(g,cl);
+  if (nv>=GROUND_MAX_VARS) return wr_cl_create_propinst1(g,cl);
   if (g->ground_inst_kind) {
-    // option c: the limits by the kind of the clause
+    // the key ground_inst_kind: the limits by the kind of the clause
     static const int shares[4]=GROUND_KIND_SHARES;
-    int kind=(g->ground_kind);
-    if (kind<0) {
-      gint h=wr_get_history(g,cl), prio;
-      int dec;
-      if (h && isdatarec(h) && wg_get_record_len(db,rotp(g,h))<=HISTORY_DERIVATION_TAG_POS) {
-        prio=wr_get_history_record_field(g,rotp(g,h),HISTORY_PRIORITY_POS);
-        dec=(prio ? wr_decode_priority(g,prio) : 0);
-        kind=((dec==WR_HISTORY_GOAL_ROLENR || dec==WR_HISTORY_ASSUMPTION_ROLENR) ? GROUND_KIND_QA : GROUND_KIND_INPUT);
-      } else kind=GROUND_KIND_PASSIVE;
-    }
+    int kind=wr_ground_clause_kind(g,cl);
     if (kind>=0 && kind<4) wr_ground_kind_share=shares[kind];
   } else wr_ground_kind_share=100;
   if (nv==2) {
@@ -256,6 +372,22 @@ int wr_cl_create_propinst(glb* g, gptr cl) {
   } else {
     for(i=0;i<nv;i++) lim[i]=(nv==1 ? (g->ground_inst_l) : (g->ground_inst_lk));
   }
+  if (g->ground_stages) {
+    // the key ground_stages: a new clause gets stage 0 and becomes a source of
+    // the later stages; stage s>0: the tuples of the largest index s
+    if (!(g->ground_stage_now)) {
+      if ((g->ground_nsources)>=(g->ground_capsources)) {
+        int nc=((g->ground_capsources) ? 2*(g->ground_capsources) : 1024);
+        gint* ns=(gint*)sys_realloc(g->ground_sources,sizeof(gint)*nc);
+        if (ns) { (g->ground_sources)=ns; (g->ground_capsources)=nc; }
+      }
+      if ((g->ground_nsources)<(g->ground_capsources)) (g->ground_sources)[(g->ground_nsources)++]=(gint)cl;
+      for(i=0;i<nv;i++) lim[i]=1;
+    } else {
+      for(i=0;i<nv;i++) lim[i]=(g->ground_stage_now)+1;
+    }
+    wr_ground_kind_share=100;
+  }
   maxlim=0;
   for(i=0;i<nv;i++) {
     if (wr_ground_kind_share<=0) lim[i]=1;
@@ -263,24 +395,26 @@ int wr_cl_create_propinst(glb* g, gptr cl) {
     if (lim[i]>(g->ground_nconsts)) lim[i]=(g->ground_nconsts);
     if (lim[i]>maxlim) maxlim=lim[i];
   }
-  for(i=0;i<=maxnum;i++) subst[i]=(g->ground_consts)[0];
-  savesubst=(g->prop_subst); savelen=(g->prop_subst_len); saveterm=(g->prop_subst_term);
-  (g->prop_subst)=subst; (g->prop_subst_len)=maxnum+1;
+  for(i=0;i<nv;i++) subst[i]=(g->ground_consts)[0];
+  savesubst=(g->prop_subst); savelen=(g->prop_subst_len); saveterm=(g->prop_subst_term); savevars=(g->prop_subst_vars);
+  (g->prop_subst)=subst; (g->prop_subst_len)=nv; (g->prop_subst_vars)=nums;
   res=0;
   // stage s: the tuples whose largest index is s, in the order of the indexes
-  for(stage=0; stage<maxlim && count<(g->ground_inst_cap) && res!=2 && res>=0; stage++) {
+  for(stage=((g->ground_stages) ? (g->ground_stage_now) : 0);
+      stage<maxlim && ((g->ground_stages) || count<(g->ground_inst_cap)) && res!=2 && res>=0; stage++) {
     for(i=0;i<nv;i++) idx[i]=0;
     for(;;) {
       int top=0;
       for(i=0;i<nv;i++) if (idx[i]>top) top=idx[i];
       ok=(top==stage);
       if (ok) {
-        for(i=0;i<nv;i++) subst[nums[i]]=(g->ground_consts)[idx[i]];
+        for(i=0;i<nv;i++) subst[i]=(g->ground_consts)[idx[i]];
         (g->prop_subst_term)=wr_ground_subst_term(g,nums,nv);
         m=wr_cl_create_propinst1(g,cl);
         count++;
         if (m==2 || m<0) { res=m; break; }
-        if (count>=(g->ground_inst_cap)) break;
+        if (!(g->ground_stages) && count>=(g->ground_inst_cap)) break;
+        if ((g->ground_stages) && (g->ground_sat_clauses)>0 && (g->stat_prop_inst_derived_cl)>=(g->ground_sat_clauses)) break;
       }
       // the next tuple, the last variable fastest
       for(i=nv-1;i>=0;i--) {
@@ -291,7 +425,7 @@ int wr_cl_create_propinst(glb* g, gptr cl) {
       if (i<0) break;
     }
   }
-  (g->prop_subst)=savesubst; (g->prop_subst_len)=savelen; (g->prop_subst_term)=saveterm;
+  (g->prop_subst)=savesubst; (g->prop_subst_len)=savelen; (g->prop_subst_term)=saveterm; (g->prop_subst_vars)=savevars;
   return res;
 }
 
@@ -315,8 +449,13 @@ gint wr_prop_ground_term(glb* g, gint t, int isatom) {
   gptr tp, rp; int i, len, n, v;
   gint x;
   if (isvar(t)) {
+    // the variable numbers of a derived clause can be large (a variable bank):
+    // the constant of a variable is found by its number in prop_subst_vars
     v=decode_var(t);
-    if ((g->prop_subst) && v>=0 && v<(g->prop_subst_len)) return (g->prop_subst)[v];
+    if ((g->prop_subst) && (g->prop_subst_vars)) {
+      int j;
+      for(j=0;j<(g->prop_subst_len);j++) if ((g->prop_subst_vars)[j]==v) return (g->prop_subst)[j];
+    }
     return (g->prop_constant);
   }
   if (!isdatarec(t) || !wr_prop_has_var(g,t)) return t;
@@ -496,6 +635,17 @@ int wr_cl_create_propinst1(glb* g, gptr cl) {
     (g->build_buffer)=tmp_build_buffer;
     return 2;    
   }  
+  if (g->ground_sat) {
+    // the key ground_sat: the literals sorted, and a ground clause made before is
+    // dropped (a given clause is grounded again as an active clause, and its
+    // first tuple comes twice); a dropped clause is not counted
+    int r=wr_ground_clset_find(g,store+1,length);
+    if (r>0) {
+      (g->stat_ground_sat_repeated)++;
+      (g->build_buffer)=tmp_build_buffer;
+      return 1;
+    }
+  }
   rec=wr_create_raw_record(g,CLAUSE_EXTRAHEADERLEN+(length*PROP_LIT_WIDTH),
                            RECORD_META_PROP_CLAUSE,g->queue_termbuf);
   if (rec==NULL) {
@@ -522,6 +672,7 @@ int wr_cl_create_propinst1(glb* g, gptr cl) {
   tmp=wr_cvec_push(g,vecptr,rpto(g,rec));
   if (tmp==NULL) return -1;
   if (vecptr!=tmp) (g->prop_clauses)=rpto(g,tmp);
+  if (g->ground_sat) wr_ground_clset_add(g,(int)(tmp[1]-1));
   if (storepos==2) {
     // unit clause, store value and corresponding clause
     vecptr=rotp(g,g->prop_varvals);

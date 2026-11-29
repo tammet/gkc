@@ -135,6 +135,19 @@ int wr_ground_sat_step(glb* g) {
   if (!wr_ground_sat_active(g)) return 0;
   if (wr_ground_sat_add(g)<0) return -1;
   res=wr_ground_sat_solve(g,g->ground_sat_decisions);
+  if ((g->ground_stages) && res!=WR_SAT_UNSATISFIABLE && !(g->proof_found)) {
+    // the key ground_stages: the later stages, each followed by a solve, until a proof, the
+    // cap ground_sat_clauses or the end of the list of constants
+    int stage, sres;
+    for(stage=1; ; stage++) {
+      sres=wr_ground_add_stage(g,stage);
+      if (sres==2) return 2;     // a contradiction found by the grounding
+      if (sres!=0) break;
+      if (wr_ground_sat_add(g)<0) return -1;
+      res=wr_ground_sat_solve(g,g->ground_sat_decisions);
+      if (res==WR_SAT_UNSATISFIABLE) break;
+    }
+  }
   (g->ground_sat_done)=1;
   if ((g->print_flag) && (g->print_level_flag)>=20) {
     wr_ground_sat_state* st=(wr_ground_sat_state*)(g->ground_sat_state);

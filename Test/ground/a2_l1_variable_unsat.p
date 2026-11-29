@@ -1,4 +1,4 @@
-% Option a: of two variables, the one in more literals gets L1 constants. In the third axiom Y
+% The keys ground_inst_l1, ground_inst_l2: of two variables, the one in more literals gets L1 constants. In the third axiom Y
 % occurs in three literals, X in one: with ground_inst_l1 2 and ground_inst_l2 1, Y gets [a, b] and
 % X gets [a]. The list is [a, b]: a occurs 4 times, b 4 times... a first (t1, t2, t3 make a the most
 % frequent: a 5 times, b 4 times). The refutation needs X := a, Y := b: ~p(a,b) | r(b) | s(b) with

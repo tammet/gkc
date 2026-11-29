@@ -1,4 +1,4 @@
-% Option b of the ground step: the order of the list of constants. Occurrences: c 4 (axioms),
+% The key ground_const_order: the order of the list of constants. Occurrences: c 4 (axioms),
 % g 3 (axioms), e 2 (the question), d 1 (the question), f 1 (a hypothesis, an assumption).
 % freq_question_assumption: the most frequent (c), the question by frequency (e, d), the
 %   assumptions (f): [c, e, d, f].
