@@ -409,6 +409,8 @@ typedef struct glb {
   gint ground_subst_symbol; // the symbol of the term that records a substitution of several constants in a history
   gint prop_subst_term;    // the grounder: the term of the substitution for the history of an instance (a constant or a $subst term), or 0: g->prop_constant
   int ground_inst_kind;     // strategy key ground_inst_kind: 1 the limits ground_inst_* by the kind of a clause
+  int ground_inst_budget[5]; // strategy key ground_inst_budget: the ground instances of one clause by its kind (question, assumption, other input, active, passive); 0 none
+  int ground_inst_budget_on; // 1 when the key ground_inst_budget is given
   int ground_kind;          // the kind of the clause the caller grounds (GROUND_KIND_*), or -1: from its history
   int ground_stages;        // strategy key ground_stages: 1 the instances by stages of the largest index, until ground_sat_clauses
   int ground_stage_now;     // the stage being made (0: the instance of a new clause)

@@ -608,7 +608,7 @@ int wr_genloop(glb* g) {
       if (g->alloc_err) return -1;
       continue; 
     }    
-    if ((g->ground_sat) && (g->ground_inst_kind)) {
+    if ((g->ground_sat) && ((g->ground_inst_kind) || (g->ground_inst_budget_on))) {
       // the key ground_inst_kind: a given clause is grounded again with the
       // limits of an active clause
       int gres;

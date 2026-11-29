@@ -264,6 +264,8 @@ int wr_glb_init_simple(glb* g) {
   (g->ground_subst_symbol)=0;
   (g->prop_subst_term)=0;
   (g->ground_inst_kind)=0;
+  { int bi; for(bi=0;bi<5;bi++) (g->ground_inst_budget)[bi]=0; }
+  (g->ground_inst_budget_on)=0;
   (g->ground_kind)=-1;
   (g->ground_stages)=0;
   (g->ground_stage_now)=0;

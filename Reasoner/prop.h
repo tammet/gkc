@@ -46,7 +46,19 @@ gint wr_prop_ground_term(glb* g, gint t, int isatom);
 #define GROUND_ORDER_RAREST_CONJ 1   // "rarest_conjecture": the constants of the question, the rarest first (E), then the rest
 #define GROUND_ORDER_FQA_REST 2      // "freq_question_assumption_rest": FQA, then the other constants by frequency
 // several instances per clause are on: ground_stages, or some limit ground_inst_* above 1
-#define GROUND_INST_ON(g) ((g)->ground_sat && ((g)->ground_stages || (g)->ground_inst_l>1 || (g)->ground_inst_l1>1 || (g)->ground_inst_l2>1 || (g)->ground_inst_lk>1))
+#define GROUND_INST_ON(g) ((g)->ground_sat && ((g)->ground_stages || (g)->ground_inst_budget_on || (g)->ground_inst_l>1 || (g)->ground_inst_l1>1 || (g)->ground_inst_l2>1 || (g)->ground_inst_lk>1))
+
+/* the five kinds of the key ground_inst_budget, in the order of priority */
+#define GROUND_BUDGET_QUESTION 0
+#define GROUND_BUDGET_ASSUMPTION 1
+#define GROUND_BUDGET_INPUT 2
+#define GROUND_BUDGET_ACTIVE 3
+#define GROUND_BUDGET_PASSIVE 4
+
+/* the kind of a clause for the key ground_inst_budget (GROUND_BUDGET_*): an
+   input clause by its role, a derived clause by g->ground_kind (active or
+   passive; passive when not set) */
+int wr_ground_budget_kind(glb* g, gptr cl);
 #define GROUND_MAX_VARS 64           // several instances: a clause with more variables gets one instance
 // the key ground_inst_kind: the kinds of a clause and the share of the limits ground_inst_*
 // for each, in percent; 0: one instance. The shares are here, in one place, so that

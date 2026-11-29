@@ -29,3 +29,10 @@ or list, worked out by hand. The regress cases are in `Test/regress_cases.tsv`
   all 36 ground clauses, the 8 instances of the kept clauses among them.
 * c2 also with `ground_inst_kind` 2 and 3 (passive clauses get no instance):
   the counters by hand.
+* c2 with `ground_inst_budget`, counted by hand (4 constants a, b, c, d):
+  [8,4,2,1,0]: the question clause 4 instances (only 4 constants), the four
+  ground hypotheses 1 each (qa 8), the five other axioms 2 each (input 10),
+  the two derived clauses that are given 1 each (active 2), kept clauses none.
+  [1,1,1,2,0]: qa 5, input 5, active 4. In the experiment mode with a cap of 6
+  ground clauses the question and the assumptions take all 6 (the order of
+  the kinds).

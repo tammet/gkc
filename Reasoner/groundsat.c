@@ -275,21 +275,28 @@ static long wr_exp_ms(clock_t a, clock_t b) { return (long)(1000.0*(double)(b-a)
 static int wr_ground_exp_ground(glb* g, clock_t deadline) {
   // the clauses of the run: 1 when the deadline ended it
   void* db=g->db;
-  gint cell; gcell* cellptr; cvec v; int i, r;
+  gint cell; gcell* cellptr; cvec v; int i, r, pass;
+  int budget=(g->ground_inst_budget_on) && !(g->ground_stages);
   (g->ground_exp_grounding)=1;
   wr_ground_set_deadline((long)deadline);
-  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
-    cellptr=(gcell*)offsettoptr(db,cell);
-    if (!(cellptr->car)) continue;
-    if (clock()>=deadline || wr_ground_deadline_passed()) { wr_ground_set_deadline(0); (g->ground_exp_grounding)=0; return 1; }
-    r=wr_cl_create_propinst(g,offsettoptr(db,cellptr->car));
-    if (r==2 || (g->proof_found)) { (g->ground_exp_grounding)=0; return 0; }
+  // the input clauses; with the key ground_inst_budget in the order of the
+  // kinds: the question, the assumptions, the other input clauses
+  for(pass=0; pass<(budget ? 3 : 1); pass++) {
+    for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+      cellptr=(gcell*)offsettoptr(db,cell);
+      if (!(cellptr->car)) continue;
+      if (budget && wr_ground_budget_kind(g,offsettoptr(db,cellptr->car))!=pass) continue;
+      if (clock()>=deadline || wr_ground_deadline_passed()) { wr_ground_set_deadline(0); (g->ground_exp_grounding)=0; return 1; }
+      r=wr_cl_create_propinst(g,offsettoptr(db,cellptr->car));
+      if (r==2 || (g->proof_found)) { wr_ground_set_deadline(0); (g->ground_exp_grounding)=0; return 0; }
+    }
   }
   if (g->clactive) {
     v=rotp(g,g->clactive);
     (g->ground_kind)=GROUND_KIND_ACTIVE;
     for(i=CVEC_START;i<CVEC_NEXT(v);i++) {
       if (clock()>=deadline || wr_ground_deadline_passed()) { wr_ground_set_deadline(0); (g->ground_kind)=-1; (g->ground_exp_grounding)=0; return 1; }
+      if (budget && wr_ground_budget_kind(g,(gptr)(v[i]))<GROUND_BUDGET_ACTIVE) continue; // an input clause: grounded above
       r=wr_cl_create_propinst(g,(gptr)(v[i]));
       if (r==2 || (g->proof_found)) break;
     }
@@ -300,6 +307,7 @@ static int wr_ground_exp_ground(glb* g, clock_t deadline) {
     (g->ground_kind)=GROUND_KIND_PASSIVE;
     for(i=CVEC_START;i<CVEC_NEXT(v);i++) {
       if (clock()>=deadline || wr_ground_deadline_passed()) { wr_ground_set_deadline(0); (g->ground_kind)=-1; (g->ground_exp_grounding)=0; return 1; }
+      if (budget && wr_ground_budget_kind(g,(gptr)(v[i]))<GROUND_BUDGET_ACTIVE) continue; // an input clause: grounded above
       r=wr_cl_create_propinst(g,(gptr)(v[i]));
       if (r==2 || (g->proof_found)) break;
     }

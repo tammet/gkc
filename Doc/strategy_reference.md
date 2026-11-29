@@ -723,6 +723,20 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   limit of the solver in one step; when a solve ends at the limit and time of
   the share is left, the step solves again with a ten times larger limit,
   until an answer or the end of the share.
+* `ground_inst_budget` [q, a, i, c, p]: the most ground instances of one
+  clause by its kind, in the order of priority: q a clause of the question,
+  a an assumption (also a hypothesis), i another input clause, c a given
+  (active) clause, p a kept clause not yet given (passive); 0 is no instance,
+  also for a ground clause. The tuples of a clause come in the order of the
+  list of constants (all tuples whose largest index is 0, then 1, and so on)
+  until the budget of its kind is used. The limits `ground_inst_l`, `_l1`,
+  `_l2`, `_lk` stay upper bounds per variable; a limit not given is all
+  constants. A given clause is grounded again with the budget of an active
+  clause. In the experiment mode the grounding goes by kind: the question,
+  the assumptions, the other input clauses, the active, then the passive
+  clauses, so a time limit or the cap `ground_sat_clauses` leaves out the low
+  kinds. With `ground_stages` the budget is not used, and it replaces
+  `ground_inst_cap` and `ground_inst_kind`.
 * `ground_sat_exp` 1: an experiment mode, for the search of useful settings
   under looser limits; not for the final schedule. The search of a run gets its
   whole slice of N seconds and no ground clause is made during it; after a slice

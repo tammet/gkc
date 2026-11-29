@@ -283,6 +283,7 @@ static gint wr_ground_subst_term(glb* g, int* nums, int nv) {
 
 static int wr_ground_kind_share=100; // the key ground_inst_kind: the share of the limits for the clause being grounded
 static int wr_ground_in_split=0;      // the key ground_split: 1 while the pieces of a split are grounded
+static int wr_ground_split_bkind=-1;  // the key ground_inst_budget: the kind of the clause whose pieces are grounded
 static long wr_ground_deadline=0;     // the experiment mode: clock() at which the grounding stops, or 0
 static int wr_ground_deadline_hit=0;  // 1 when the grounding stopped at the deadline
 
@@ -308,6 +309,19 @@ static int wr_ground_clause_kind(glb* g, gptr cl) {
     return ((dec==WR_HISTORY_GOAL_ROLENR || dec==WR_HISTORY_ASSUMPTION_ROLENR) ? GROUND_KIND_QA : GROUND_KIND_INPUT);
   }
   return GROUND_KIND_PASSIVE;
+}
+
+int wr_ground_budget_kind(glb* g, gptr cl) {
+  void* db=g->db; gint h, prio; int dec;
+  h=wr_get_history(g,cl);
+  if (h && isdatarec(h) && wg_get_record_len(db,rotp(g,h))<=HISTORY_DERIVATION_TAG_POS) {
+    prio=wr_get_history_record_field(g,rotp(g,h),HISTORY_PRIORITY_POS);
+    dec=(prio ? wr_decode_priority(g,prio) : 0);
+    if (dec==WR_HISTORY_GOAL_ROLENR) return GROUND_BUDGET_QUESTION;
+    if (dec==WR_HISTORY_ASSUMPTION_ROLENR) return GROUND_BUDGET_ASSUMPTION;
+    return GROUND_BUDGET_INPUT;
+  }
+  return ((g->ground_kind)==GROUND_KIND_ACTIVE ? GROUND_BUDGET_ACTIVE : GROUND_BUDGET_PASSIVE);
 }
 
 /* the counters of the ground clauses made, by the kind of their clause */
@@ -637,6 +651,7 @@ static int wr_ground_kind_none(glb* g, gptr cl) {
   static const int shares[3][4]=GROUND_KIND_SHARES;
   int kind;
   if (!(g->ground_sat) || !(g->ground_inst_kind)) return 0;
+  if ((g->ground_inst_budget_on) && !(g->ground_stages)) return 0; // the budget decides
   kind=wr_ground_clause_kind(g,cl);
   return (kind>=0 && kind<4 && shares[(g->ground_inst_kind)-1][kind]==GROUND_KIND_NONE);
 }
@@ -649,8 +664,15 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
   gptr savesubst; int savelen; gint saveterm; int* savevars;
   gint* cands=NULL; int candw=0; // the key ground_const_pos: the candidates of each variable
   long tuples=0; // the tuples looked at, for the check of the deadline
+  int budget=-1; // the key ground_inst_budget: the instances of this clause
   if (wr_ground_kind_none(g,cl)) return 0; // a kind without instances (a passive clause)
   if (!GROUND_INST_ON(g)) return wr_cl_create_propinst1(g,cl);
+  if ((g->ground_inst_budget_on) && !(g->ground_stages)) {
+    int bk=((wr_ground_in_split && wr_ground_split_bkind>=0) ? wr_ground_split_bkind : wr_ground_budget_kind(g,cl));
+    budget=(g->ground_inst_budget)[bk];
+    if (budget<=0) return 0;
+    if (!wr_ground_in_split) wr_ground_split_bkind=bk; // for the pieces of a split of this clause
+  }
   if (!(g->ground_consts)) wr_ground_make_consts(g);
   if ((g->ground_nconsts)<1) return wr_cl_create_propinst1(g,cl);
   len=(wg_rec_is_rule_clause(db,cl) ? wg_count_clause_atoms(db,cl) : 1);
@@ -672,6 +694,7 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
       wr_ground_in_split=1;
       for(i=0;i<np && r!=2 && r>=0;i++) r=wr_cl_create_propinst_all(g,pieces[i]);
       wr_ground_in_split=0;
+      wr_ground_split_bkind=-1;
       (g->ground_kind)=savekind;
       return r;
     }
@@ -686,12 +709,17 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
   } else wr_ground_kind_share=100;
   if (nv==2) {
     // the variable in more literals first (L1), on a tie the smaller number
+    // (with the key ground_inst_budget a limit not given is all constants)
     if (lits[1]>lits[0] || (lits[1]==lits[0] && nums[1]<nums[0])) {
       k=nums[0]; nums[0]=nums[1]; nums[1]=k; k=lits[0]; lits[0]=lits[1]; lits[1]=k;
     }
     lim[0]=(g->ground_inst_l1); lim[1]=(g->ground_inst_l2);
   } else {
     for(i=0;i<nv;i++) lim[i]=(nv==1 ? (g->ground_inst_l) : (g->ground_inst_lk));
+  }
+  if (budget>0) {
+    for(i=0;i<nv;i++) if (lim[i]<=1) lim[i]=(g->ground_nconsts);
+    wr_ground_kind_share=100;
   }
   if (g->ground_stages) {
     // the key ground_stages: a new clause gets stage 0 and becomes a source of
@@ -743,7 +771,7 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
   tuples=0;
   // stage s: the tuples whose largest index is s, in the order of the indexes
   for(stage=((g->ground_stages) ? (g->ground_stage_now) : 0);
-      stage<maxlim && ((g->ground_stages) || count<(g->ground_inst_cap)) && res!=2 && res>=0; stage++) {
+      stage<maxlim && ((g->ground_stages) || count<(budget>0 ? budget : (g->ground_inst_cap))) && res!=2 && res>=0; stage++) {
     for(i=0;i<nv;i++) idx[i]=0;
     for(;;) {
       int top=0;
@@ -756,7 +784,7 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
         m=wr_cl_create_propinst1(g,cl);
         count++;
         if (m==2 || m<0) { res=m; break; }
-        if (!(g->ground_stages) && count>=(g->ground_inst_cap)) break;
+        if (!(g->ground_stages) && count>=(budget>0 ? budget : (g->ground_inst_cap))) break;
         if ((g->ground_stages) && (g->ground_sat_clauses)>0 && (g->stat_prop_inst_derived_cl)>=(g->ground_sat_clauses)) break;
       }
       // the next tuple, the last variable fastest
