@@ -325,9 +325,9 @@ precedence is the number of fields of a term, then the `gint` of the symbol
 (the larger `gint` is the smaller symbol). Another value is an error of the
 strategy.
 
-### The keys of the clausification: `cnf_naming`, `cnf_pure`, `cnf_pred_elim`
+### The keys of the clausification: `cnf_naming`, `cnf_pure`, `cnf_pred_elim`, `cnf_eq_res_del`
 
-The input is clausified before the search, once. These three keys are read
+The input is clausified before the search, once. These four keys are read
 before the input is parsed: from the top level of `-strategytext`, of a
 strategy file (`-strategy`), and of `-addkeys`. In the sections of a run they
 have no effect. All are off when absent. Another value is an error of the
@@ -360,6 +360,15 @@ strategy.
   `cnf_pure` hold too. `2`: also for a problem with equality: a resolvent then
   gets the disequalities `si != ti` of the arguments that are not bound.
   A resolvent prints in a proof as a resolution step from its two parents.
+* `cnf_eq_res_del` 1: equality resolution with deletion, as Vampire's
+  `EqResWithDeletion` (its option `equality_resolution_with_deletion`). In an
+  input clause the first literal `X != t` with the variable `X` not in `t` is
+  removed and `t` is put for `X` in the other literals; this repeats until no
+  such literal is left. It runs after the clausification, before `cnf_pure`
+  and `cnf_pred_elim`. A clause of one such literal (`X != c`) and a clause
+  with an answer literal stay. Each step prints in a proof as a
+  `reflexivity` step from the clause before it, with the role of the input
+  clause.
 
 ### The test option `-addkeys`
 
