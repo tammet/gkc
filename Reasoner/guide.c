@@ -305,6 +305,8 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       // 1: the unit trees accept only what the unit tables accept (an equal
       // atom, or a variant with unit_variant_hash): the same search as the tables
       (g->unit_match_equal)=(json_valueint(elem) ? 1 : 0);
+    } else if (!strcmp(key,"cnf_naming") || !strcmp(key,"cnf_pure") || !strcmp(key,"cnf_pred_elim")) {
+      // read before the input is parsed (wr_set_clausify_keys); no effect here
     } else if (!strcmp(key,"kbo_scheme")) {
       // a short form of kbo_weights and kbo_precedence (only with term_ordering
       // kbo): "equal" (equal, fields_gint; the default), "invfreq" (invfreqrank,
@@ -644,3 +646,38 @@ int wr_parse_guide_strategy_set(glb* g, char* stratname) {
 #ifdef __cplusplus
 }
 #endif
+
+
+/* the keys of the clausification, read from the top level of a strategy text
+   (or of -addkeys) before the input is parsed: cnf_naming N (0 off, N the
+   naming threshold of the definitional clausification), cnf_pure 1 (the
+   removal of clauses with a pure predicate, Reasoner/analyze.c). 0: ok, -1: an error
+   of the strategy (printed). */
+
+int wr_set_clausify_keys(char* text) {
+  cJSON *obj, *it;
+  int res=0;
+  extern int wr_cnf_naming, wr_cnf_pure, wr_cnf_pred_elim;
+  if (!text) return 0;
+  obj=cJSON_Parse(text);
+  if (!obj) return 0; // not json here: the strategy parser reports it
+  if (cJSON_IsObject(obj)) {
+    it=cJSON_GetObjectItem(obj,"cnf_naming");
+    if (it) {
+      if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<1000000) wr_cnf_naming=it->valueint;
+      else { wr_errprint("the value of cnf_naming must be a number from 0 on"); res=-1; }
+    }
+    it=cJSON_GetObjectItem(obj,"cnf_pure");
+    if (it) {
+      if (cJSON_IsNumber(it) && (it->valueint==0 || it->valueint==1)) wr_cnf_pure=it->valueint;
+      else { wr_errprint("the value of cnf_pure must be 0 or 1"); res=-1; }
+    }
+    it=cJSON_GetObjectItem(obj,"cnf_pred_elim");
+    if (it) {
+      if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=2) wr_cnf_pred_elim=it->valueint;
+      else { wr_errprint("the value of cnf_pred_elim must be 0, 1 or 2"); res=-1; }
+    }
+  }
+  cJSON_Delete(obj);
+  return res;
+}

@@ -239,6 +239,18 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
   (analyze_g->in_has_fof)=informat;
   if (outfilename) (analyze_g->outfilename)=outfilename;
   //printf("\nto call wr_analyze_clause_list\n");
+  if (wr_cnf_pure && db==child_db && kb_g==NULL) {
+    // the key cnf_pure: the clauses with a pure predicate, before the analysis
+    int npure=wr_cnf_pure_eliminate(analyze_g,db);
+    if ((dbmemsegh(db)->printlevel)>15) printf("%% cnf_pure: removed %d clauses\n",npure);
+  }
+  if (wr_cnf_pred_elim && db==child_db && kb_g==NULL) {
+    // the key cnf_pred_elim: bounded predicate elimination; 1 only for a problem
+    // without equality, 2 also with equality (flattened resolvents)
+    gint eqsymb=wr_cnf_has_equality(analyze_g,db);
+    int nelim=(((!eqsymb || wr_cnf_pred_elim==2) && !wr_cnf_has_arith(analyze_g,db)) ? wr_cnf_pred_eliminate(analyze_g,db,eqsymb) : 0);
+    if ((dbmemsegh(db)->printlevel)>15) printf("%% cnf_pred_elim: eliminated %d predicates\n",nelim);
+  }
   tmp=wr_analyze_clause_list(analyze_g,db,child_db);
   if ((dbmemsegh(db)->printlevel)>15) wr_print_clausify_counts(child_db); // above the default level 15
   //printf("\nreturned from wr_analyze_clause_list\n");
@@ -1092,6 +1104,12 @@ int wg_run_converter(void *db, char* inputname, char* stratfile, int informat,
 #ifdef DEBUG 
       wr_printf("\n external kb NOT found\n");      
 #endif                
+    if (wr_cnf_pure) printf("%% cnf_pure: removed %d clauses\n",wr_cnf_pure_eliminate(g,db));
+    if (wr_cnf_pred_elim) {
+      gint eqsymb=wr_cnf_has_equality(g,db);
+      if ((!eqsymb || wr_cnf_pred_elim==2) && !wr_cnf_has_arith(g,db))
+        printf("%% cnf_pred_elim: eliminated %d predicates\n",wr_cnf_pred_eliminate(g,db,eqsymb));
+    }
     clause_count=wr_print_all_clauses(g,db);      
   }    
   if (clause_count>0) wr_print_clausify_counts(db!=child_db ? child_db : db);

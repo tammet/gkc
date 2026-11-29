@@ -1720,3 +1720,533 @@ void make_ltb_guide(glb* g, char** strats, int stratscount) {
 #ifdef __cplusplus
 }
 #endif
+
+
+/* ============ pure predicates (the key cnf_pure) ============
+
+   cnf_pure 1: a predicate that occurs with one sign only in the input
+   clauses makes every clause with it removable; repeated until no clause
+   is removed. This keeps satisfiability: a model of the remaining clauses
+   is extended by making the pure predicate true (or false) everywhere. An
+   unused definition ($df) becomes pure and goes too. Not for equality,
+   answer literals and built-in predicates (a name starting with '$', other
+   than a definition), and not with an attached KB (the caller checks it).
+   A propositional atom $pr(p) counts as the predicate p. Returns the
+   number of removed clauses. */
+
+static gint wr_pure_key(glb* g, gint atom) {
+  void* db=g->db;
+  gptr tptr=rotp(g,atom);
+  gint fun=tptr[RECORD_HEADER_GINTS+(g->unify_funpos)];
+  char* s;
+  if (wr_equality_atom(g,atom) || wr_answer_lit(g,atom)) return 0;
+  if (wg_get_encoded_type(db,fun)!=WG_URITYPE) return 0;
+  s=wg_decode_uri(db,fun);
+  if (s && !strcmp(s,"$pr") && get_record_len(tptr)>(g->unify_funpos)+1) {
+    // a propositional atom: the argument is the predicate
+    fun=tptr[RECORD_HEADER_GINTS+(g->unify_funpos)+1];
+    if (wg_get_encoded_type(db,fun)!=WG_URITYPE) return 0;
+    s=wg_decode_uri(db,fun);
+  }
+  if (s && s[0]=='$' && strncmp(s,"$df",3)) return 0; // a built-in predicate
+  return fun;
+}
+
+static int wr_pure_slot(gint* keys, int size, gint key) {
+  int i=(int)(((uint64_t)key*0x9E3779B97F4A7C15ULL)>>40)&(size-1);
+  while(keys[i] && keys[i]!=key) i=(i+1)&(size-1);
+  return i;
+}
+
+int wr_cnf_pure_eliminate(glb* g, void* db) {
+  gint cell, prev, atom, meta, key;
+  gcell* cellptr;
+  gptr rec, *cls=NULL;
+  gint *keys=NULL;
+  int *masks=NULL, *removed=NULL;
+  long ncl=0, nlit=0, i, j, n, total=0, changed;
+  int size, s, neg;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    rec=offsettoptr(db,cellptr->car);
+    ncl++;
+    nlit+=(wg_rec_is_rule_clause(db,rec) ? wg_count_clause_atoms(db,rec) : 1);
+  }
+  if (!ncl) return 0;
+  for(size=16; size<4*nlit+16; size*=2);
+  cls=sys_malloc(ncl*sizeof(gptr)); removed=sys_malloc(ncl*sizeof(int));
+  keys=sys_malloc(size*sizeof(gint)); masks=sys_malloc(size*sizeof(int));
+  if (!cls || !removed || !keys || !masks) {
+    if (cls) sys_free(cls);
+    if (removed) sys_free(removed);
+    if (keys) sys_free(keys);
+    if (masks) sys_free(masks);
+    return 0;
+  }
+  i=0;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    cls[i]=offsettoptr(db,cellptr->car); removed[i]=0; i++;
+  }
+  do {
+    changed=0;
+    for(j=0;j<size;j++) { keys[j]=0; masks[j]=0; }
+    // the signs of each predicate in the clauses still present
+    for(i=0;i<ncl;i++) {
+      if (removed[i]) continue;
+      rec=cls[i];
+      n=(wg_rec_is_rule_clause(db,rec) ? wg_count_clause_atoms(db,rec) : 1);
+      for(j=0;j<n;j++) {
+        if (wg_rec_is_rule_clause(db,rec)) {
+          atom=wg_get_rule_clause_atom(db,rec,j); meta=wg_get_rule_clause_atom_meta(db,rec,j);
+          neg=wg_atom_meta_is_neg(db,meta);
+        } else {
+          atom=encode_record(db,rec); neg=0;
+        }
+        if (!isdatarec(atom)) continue;
+        key=wr_pure_key(g,atom);
+        if (!key) continue;
+        s=wr_pure_slot(keys,size,key);
+        keys[s]=key; masks[s]|=(neg ? 2 : 1);
+      }
+    }
+    // the clauses with a pure literal
+    for(i=0;i<ncl;i++) {
+      if (removed[i]) continue;
+      rec=cls[i];
+      n=(wg_rec_is_rule_clause(db,rec) ? wg_count_clause_atoms(db,rec) : 1);
+      for(j=0;j<n;j++) {
+        atom=(wg_rec_is_rule_clause(db,rec) ? wg_get_rule_clause_atom(db,rec,j) : encode_record(db,rec));
+        if (!isdatarec(atom)) continue;
+        key=wr_pure_key(g,atom);
+        if (!key) continue;
+        s=wr_pure_slot(keys,size,key);
+        if (masks[s]!=3) { removed[i]=1; changed++; break; }
+      }
+    }
+    total+=changed;
+  } while(changed);
+  if (total) {
+    // the list without the removed clauses, in the same order
+    i=0; prev=0;
+    for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+      cellptr=(gcell*)offsettoptr(db,cell);
+      if (!(cellptr->car)) continue;
+      if (removed[i++]) {
+        if (prev) ((gcell*)offsettoptr(db,prev))->cdr=cellptr->cdr;
+        else (dbmemsegh(db)->clauselist)=cellptr->cdr;
+      } else {
+        prev=cell;
+      }
+    }
+    (dbmemsegh(db)->cl_count)-=total;
+    if ((dbmemsegh(db)->cl_count)<0) (dbmemsegh(db)->cl_count)=0;
+  }
+  sys_free(cls); sys_free(removed); sys_free(keys); sys_free(masks);
+  return (int)total;
+}
+
+
+/* ============ bounded predicate elimination (the key cnf_pred_elim) ============
+
+   cnf_pred_elim 1: a predicate P (as for cnf_pure: not equality, answer
+   or built-in) is removed from the input clauses by all its resolvents,
+   when no clause has P twice (so no clause has it with both signs), no
+   resolvent is empty, and neither the number of clauses nor the number of
+   literals grows. This keeps satisfiability (Davis-Putnam elimination; P
+   occurs once per clause, so no factor is needed). Value 1 only for a
+   problem without equality: with equality, syntactic unification is not
+   enough. Value 2, for a problem with equality (eqsymb its equality
+   symbol): the resolvents are flattened (pe_unify_flat). A resolvent gets the history of a
+   resolution step from its two parents, so its role follows the parents
+   as in the search. Tautologies and repeated literals are removed from a
+   resolvent. Several predicates are eliminated in one round when their
+   clauses do not overlap; the rounds repeat until none is eliminated.
+   Returns the number of eliminated predicates. */
+
+#define PE_VOFF 1000      // the variables of the second parent
+#define PE_MAXV 2000
+#define PE_MAXPAIRS 4000  // the pairs of a predicate
+#define PE_MAXRESLEN 30   // the literals of a resolvent
+#define PE_MAXROUNDS 50
+
+typedef struct { gint val; int off; int bound; } pe_bind;
+static pe_bind pe_b[PE_MAXV];
+static int pe_trail[PE_MAXV];
+static int pe_ntrail;
+
+static void pe_undo(void) {
+  while(pe_ntrail>0) pe_b[pe_trail[--pe_ntrail]].bound=0;
+}
+
+static gint pe_deref(gint t, int* off) {
+  int idx;
+  while(isvar(t)) {
+    idx=decode_var(t)+*off;
+    if (idx<0 || idx>=PE_MAXV || !pe_b[idx].bound) return t;
+    *off=pe_b[idx].off; t=pe_b[idx].val;
+  }
+  return t;
+}
+
+static int pe_occurs(glb* g, int idx, gint t, int off) {
+  gptr tp; int i, len;
+  t=pe_deref(t,&off);
+  if (isvar(t)) return (decode_var(t)+off)==idx;
+  if (!isdatarec(t)) return 0;
+  tp=decode_record(g->db,t); len=get_record_len(tp);
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm); i<RECORD_HEADER_GINTS+len; i++)
+    if (pe_occurs(g,idx,tp[i],off)) return 1;
+  return 0;
+}
+
+static int pe_unify(glb* g, gint x, int xo, gint y, int yo) {
+  gptr xp, yp; int i, len, idx;
+  x=pe_deref(x,&xo); y=pe_deref(y,&yo);
+  if (isvar(x) && isvar(y) && decode_var(x)+xo==decode_var(y)+yo) return 1;
+  if (isvar(x) || isvar(y)) {
+    gint v=(isvar(x) ? x : y), t=(isvar(x) ? y : x); int vo=(isvar(x) ? xo : yo), to=(isvar(x) ? yo : xo);
+    idx=decode_var(v)+vo;
+    if (idx<0 || idx>=PE_MAXV) return 0;
+    if (pe_occurs(g,idx,t,to)) return 0;
+    pe_b[idx].val=t; pe_b[idx].off=to; pe_b[idx].bound=1; pe_trail[pe_ntrail++]=idx;
+    return 1;
+  }
+  if (!isdatarec(x) || !isdatarec(y)) return x==y; // a constant has one encoding
+  xp=decode_record(g->db,x); yp=decode_record(g->db,y);
+  len=get_record_len(xp);
+  if (len!=get_record_len(yp)) return 0;
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm); i<RECORD_HEADER_GINTS+len; i++)
+    if (!pe_unify(g,xp[i],xo,yp[i],yo)) return 0;
+  return 1;
+}
+
+/* cnf_pred_elim 2, a problem with equality: the arguments of P(s1..sn) and
+   P(t1..tn) are matched pair by pair: a pair with a variable side (that
+   does not occur in the other side) is bound, an equal pair is dropped,
+   and every other pair stays as a disequality si != ti of the resolvent
+   (the flattening of Vampire's PredicateElimination and of Khasidashvili
+   and Korovin); no pair is decomposed. The pairs are in pe_dx..pe_dyo. */
+
+#define PE_MAXDIS 32
+static gint pe_dx[PE_MAXDIS], pe_dy[PE_MAXDIS];
+static int pe_dxo[PE_MAXDIS], pe_dyo[PE_MAXDIS], pe_ndis;
+static gint pe_eqsymb=0; // the equality symbol of the problem
+
+static int pe_equal(glb* g, gint x, int xo, gint y, int yo);
+
+static int pe_unify_flat(glb* g, gint x, int xo, gint y, int yo) {
+  gptr xp, yp; int i, len;
+  pe_ndis=0;
+  if (!isdatarec(x) || !isdatarec(y)) return x==y;
+  xp=decode_record(g->db,x); yp=decode_record(g->db,y);
+  len=get_record_len(xp);
+  if (len!=get_record_len(yp)) return 0;
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; i<RECORD_HEADER_GINTS+len; i++) {
+    gint a=xp[i], b=yp[i]; int ao=xo, bo=yo;
+    a=pe_deref(a,&ao); b=pe_deref(b,&bo);
+    if (pe_equal(g,a,ao,b,bo)) continue;
+    if ((isvar(a) && !pe_occurs(g,decode_var(a)+ao,b,bo)) || (isvar(b) && !pe_occurs(g,decode_var(b)+bo,a,ao))) {
+      if (!pe_unify(g,a,ao,b,bo)) return 0;
+      continue;
+    }
+    if (pe_ndis>=PE_MAXDIS) return 0;
+    pe_dx[pe_ndis]=a; pe_dxo[pe_ndis]=ao; pe_dy[pe_ndis]=b; pe_dyo[pe_ndis]=bo; pe_ndis++;
+  }
+  return 1;
+}
+
+/* two terms are equal under the bindings */
+static int pe_equal(glb* g, gint x, int xo, gint y, int yo) {
+  gptr xp, yp; int i, len;
+  x=pe_deref(x,&xo); y=pe_deref(y,&yo);
+  if (isvar(x) || isvar(y)) return isvar(x) && isvar(y) && decode_var(x)+xo==decode_var(y)+yo;
+  if (!isdatarec(x) || !isdatarec(y)) return x==y;
+  xp=decode_record(g->db,x); yp=decode_record(g->db,y);
+  len=get_record_len(xp);
+  if (len!=get_record_len(yp)) return 0;
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm); i<RECORD_HEADER_GINTS+len; i++)
+    if (!pe_equal(g,xp[i],xo,yp[i],yo)) return 0;
+  return 1;
+}
+
+/* the term under the bindings, built as new records; the variables numbered again from 0 */
+static gint pe_build(glb* g, gint t, int off, int* renum, int* nnew, int isatom) {
+  gptr tp, rp; int i, len, n, idx;
+  gint v;
+  t=pe_deref(t,&off);
+  if (isvar(t)) {
+    idx=decode_var(t)+off;
+    if (idx<0 || idx>=PE_MAXV) return WG_ILLEGAL;
+    if (renum[idx]<0) renum[idx]=(*nnew)++;
+    return encode_var(renum[idx]);
+  }
+  if (!isdatarec(t)) return t;
+  tp=decode_record(g->db,t); len=get_record_len(tp);
+  n=len-(g->unify_firstuseterm)-(g->unify_footerlen);
+  rp=(isatom ? wr_create_atom(g,n) : wr_create_term(g,n));
+  if (!rp) return WG_ILLEGAL;
+  for(i=RECORD_HEADER_GINTS; i<RECORD_HEADER_GINTS+(g->unify_firstuseterm); i++) rp[i]=tp[i];
+  rp[RECORD_HEADER_GINTS+TERM_META_POS]=0;
+  for(i=0;i<n;i++) {
+    v=pe_build(g,tp[RECORD_HEADER_GINTS+(g->unify_firstuseterm)+i],off,renum,nnew,0);
+    if (v==WG_ILLEGAL) return WG_ILLEGAL;
+    if (isatom) wr_set_atom_subterm(g,rp,i,v); else wr_set_term_subterm(g,rp,i,v);
+  }
+  return encode_record(g->db,rp);
+}
+
+static int pe_nlits(void* db, gptr cl) { return wg_rec_is_rule_clause(db,cl) ? wg_count_clause_atoms(db,cl) : 1; }
+static gint pe_atom(void* db, gptr cl, int i) { return wg_rec_is_rule_clause(db,cl) ? wg_get_rule_clause_atom(db,cl,i) : encode_record(db,cl); }
+static int pe_isneg(void* db, gptr cl, int i) { return wg_rec_is_rule_clause(db,cl) ? wg_atom_meta_is_neg(db,wg_get_rule_clause_atom_meta(db,cl,i)) : 0; }
+
+/* the resolvent of c (literal ci) and d (literal di) under the current
+   bindings: *len its literals; 0 a tautology. With build, the clause is
+   made (*res) with the history of the step. */
+static int pe_resolvent(glb* g, gptr c, int ci, gptr d, int di, int* len, int build, gptr* res) {
+  void* db=g->db;
+  gint atoms[2*PE_MAXRESLEN]; int offs[2*PE_MAXRESLEN], negs[2*PE_MAXRESLEN];
+  int n=0, i, j, k, renum[PE_MAXV], nnew=0;
+  gptr rec; gint a, h;
+  for(k=0;k<2;k++) {
+    gptr cl=(k ? d : c); int skip=(k ? di : ci), m=pe_nlits(db,cl);
+    for(i=0;i<m;i++) {
+      if (i==skip) continue;
+      a=pe_atom(db,cl,i);
+      // a repeated literal is left out; a complementary one makes a tautology
+      for(j=0;j<n;j++) if (pe_equal(g,atoms[j],offs[j],a,(k ? PE_VOFF : 0))) break;
+      if (j<n) {
+        if (negs[j]!=pe_isneg(db,cl,i)) return 0;
+        continue;
+      }
+      if (n>=2*PE_MAXRESLEN) { *len=PE_MAXRESLEN+1; return 1; }
+      atoms[n]=a; offs[n]=(k ? PE_VOFF : 0); negs[n]=pe_isneg(db,cl,i); n++;
+    }
+  }
+  *len=n+pe_ndis; // the disequalities of cnf_pred_elim 2 (pe_ndis is 0 otherwise)
+  if (*len>PE_MAXRESLEN) return 1;
+  if (!build) return 1;
+  for(i=0;i<PE_MAXV;i++) renum[i]=-1;
+  rec=wr_create_rule_clause(g,n+pe_ndis);
+  if (!rec) return -1;
+  for(i=0;i<n;i++) {
+    a=pe_build(g,atoms[i],offs[i],renum,&nnew,1);
+    if (a==WG_ILLEGAL) return -1;
+    wr_set_rule_clause_atom_meta(g,rec,i,(negs[i] ? ATOM_META_NEG : 0));
+    wr_set_rule_clause_atom(g,rec,i,a);
+  }
+  for(i=0;i<pe_ndis;i++) {
+    // the disequality s != t: an atom with the equality symbol of the problem
+    gptr ap=wr_create_atom(g,3);
+    gint sx, sy;
+    if (!ap) return -1;
+    sx=pe_build(g,pe_dx[i],pe_dxo[i],renum,&nnew,0);
+    sy=pe_build(g,pe_dy[i],pe_dyo[i],renum,&nnew,0);
+    if (sx==WG_ILLEGAL || sy==WG_ILLEGAL) return -1;
+    wr_set_atom_subterm(g,ap,0,pe_eqsymb);
+    wr_set_atom_subterm(g,ap,1,sx);
+    wr_set_atom_subterm(g,ap,2,sy);
+    wr_set_rule_clause_atom_meta(g,rec,n+i,ATOM_META_NEG);
+    wr_set_rule_clause_atom(g,rec,n+i,encode_record(g->db,ap));
+  }
+  h=wr_build_resolve_history(g,c,d,ci,di,NULL);
+  wr_set_history(g,rec,h);
+  *res=rec;
+  return 1;
+}
+
+int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb) {
+  gint cell, prev, key, atom;
+  gcell* cellptr;
+  gptr *cls=NULL, rec;
+  gint *keys=NULL;
+  int *cnt=NULL, *twice=NULL, *removed=NULL, *touched=NULL, *done=NULL;
+  long ncl, nlit, i, j, k, m, total=0, round, elim, nadded=0;
+  int size, s;
+  pe_eqsymb=eqsymb;
+  for(round=0; round<PE_MAXROUNDS; round++) {
+    // the clauses of the list
+    ncl=0; nlit=0;
+    for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+      cellptr=(gcell*)offsettoptr(db,cell);
+      if (!(cellptr->car)) continue;
+      ncl++; nlit+=pe_nlits(db,offsettoptr(db,cellptr->car));
+    }
+    if (!ncl) break;
+    for(size=16; size<4*nlit+16; size*=2);
+    cls=sys_malloc(ncl*sizeof(gptr)); removed=sys_calloc(ncl,sizeof(int)); touched=sys_calloc(ncl,sizeof(int));
+    keys=sys_calloc(size,sizeof(gint)); cnt=sys_calloc(size,sizeof(int)); twice=sys_calloc(size,sizeof(int));
+    done=sys_calloc(size,sizeof(int));
+    if (!cls || !removed || !touched || !keys || !cnt || !twice || !done) break;
+    i=0;
+    for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+      cellptr=(gcell*)offsettoptr(db,cell);
+      if (!(cellptr->car)) continue;
+      cls[i++]=offsettoptr(db,cellptr->car);
+    }
+    // the occurrences of each predicate; a predicate twice in a clause is not eliminated
+    for(i=0;i<ncl;i++) {
+      int hasans=0;
+      m=pe_nlits(db,cls[i]);
+      for(j=0;j<m;j++) { atom=pe_atom(db,cls[i],j); if (isdatarec(atom) && wr_answer_lit(g,atom)) hasans=1; }
+      for(j=0;j<m;j++) {
+        atom=pe_atom(db,cls[i],j);
+        if (!isdatarec(atom) || !(key=wr_pure_key(g,atom))) continue;
+        s=wr_pure_slot(keys,size,key); keys[s]=key; cnt[s]++;
+        // a predicate of a question (a clause with an answer literal) is not
+        // eliminated: its resolvents would be answers found before the search
+        if (hasans) twice[s]=1;
+        for(k=0;k<j;k++) { gint a2=pe_atom(db,cls[i],k); if (isdatarec(a2) && wr_pure_key(g,a2)==key) twice[s]=1; }
+      }
+    }
+    elim=0; nadded=0;
+    for(s=0;s<size;s++) {
+      // a candidate: its positive and negative clauses, none touched in this round
+      int np=0, nn=0, pairs, ok=1, nres=0, rlits=0, olits=0, len, r;
+      long *pc, *nc; int *pl, *nl;
+      if (!keys[s] || twice[s] || done[s] || cnt[s]>2*PE_MAXPAIRS) continue;
+      key=keys[s];
+      pc=sys_malloc(cnt[s]*sizeof(long)); nc=sys_malloc(cnt[s]*sizeof(long));
+      pl=sys_malloc(cnt[s]*sizeof(int)); nl=sys_malloc(cnt[s]*sizeof(int));
+      if (!pc || !nc || !pl || !nl) { if (pc) sys_free(pc); if (nc) sys_free(nc); if (pl) sys_free(pl); if (nl) sys_free(nl); continue; }
+      for(i=0;i<ncl && ok;i++) {
+        if (removed[i]) continue;
+        m=pe_nlits(db,cls[i]);
+        for(j=0;j<m;j++) {
+          atom=pe_atom(db,cls[i],j);
+          if (!isdatarec(atom) || wr_pure_key(g,atom)!=key) continue;
+          if (touched[i]) { ok=0; break; }
+          if (pe_isneg(db,cls[i],j)) { nc[nn]=i; nl[nn]=j; nn++; } else { pc[np]=i; pl[np]=j; np++; }
+          olits+=m;
+        }
+      }
+      pairs=np*nn;
+      if (!ok || !np || !nn || pairs>PE_MAXPAIRS) { sys_free(pc); sys_free(nc); sys_free(pl); sys_free(nl); continue; }
+      // count the resolvents
+      for(i=0;i<np && ok;i++) for(j=0;j<nn && ok;j++) {
+        pe_ntrail=0; pe_ndis=0;
+        if ((eqsymb ? pe_unify_flat(g,pe_atom(db,cls[pc[i]],pl[i]),0,pe_atom(db,cls[nc[j]],nl[j]),PE_VOFF)
+                    : pe_unify(g,pe_atom(db,cls[pc[i]],pl[i]),0,pe_atom(db,cls[nc[j]],nl[j]),PE_VOFF))) {
+          r=pe_resolvent(g,cls[pc[i]],pl[i],cls[nc[j]],nl[j],&len,0,NULL);
+          if (r==1) {
+            if (len==0 || len>PE_MAXRESLEN) ok=0; // an empty resolvent: left to the search
+            nres++; rlits+=len;
+          }
+        }
+        pe_undo();
+      }
+      if (ok && nres<=np+nn && rlits<=olits) {
+        // eliminate: the resolvents into the list, the parents out
+        for(i=0;i<np && ok;i++) for(j=0;j<nn && ok;j++) {
+          gptr res=NULL;
+          pe_ntrail=0; pe_ndis=0;
+          if ((eqsymb ? pe_unify_flat(g,pe_atom(db,cls[pc[i]],pl[i]),0,pe_atom(db,cls[nc[j]],nl[j]),PE_VOFF)
+                      : pe_unify(g,pe_atom(db,cls[pc[i]],pl[i]),0,pe_atom(db,cls[nc[j]],nl[j]),PE_VOFF))) {
+            r=pe_resolvent(g,cls[pc[i]],pl[i],cls[nc[j]],nl[j],&len,1,&res);
+            if (r<0) ok=0;
+            else if (r==1 && res) {
+              nadded++;
+              gint nc2=alloc_listcell(db);
+              if (!nc2) ok=0;
+              else {
+                gcell* cp2=(gcell*)offsettoptr(db,nc2);
+                cp2->car=ptrtooffset(db,res); cp2->cdr=(dbmemsegh(db)->clauselist);
+                (dbmemsegh(db)->clauselist)=nc2; (dbmemsegh(db)->cl_count)++;
+              }
+            }
+          }
+          pe_undo();
+        }
+        for(i=0;i<np;i++) { removed[pc[i]]=1; touched[pc[i]]=1; }
+        for(i=0;i<nn;i++) { removed[nc[i]]=1; touched[nc[i]]=1; }
+        elim++;
+        // every predicate of the parents (so every predicate of the new
+        // resolvents, which this round has not counted) waits for the next round
+        for(i=0;i<np+nn;i++) {
+          long ci=(i<np ? pc[i] : nc[i-np]); int mm=pe_nlits(db,cls[ci]);
+          for(j=0;j<mm;j++) {
+            gint a3=pe_atom(db,cls[ci],j), k3;
+            if (isdatarec(a3) && (k3=wr_pure_key(g,a3))) done[wr_pure_slot(keys,size,k3)]=1;
+          }
+        }
+      }
+      sys_free(pc); sys_free(nc); sys_free(pl); sys_free(nl);
+      if (!ok) break;
+    }
+    // the removed clauses out of the list (the new ones are at its head)
+    if (elim) {
+      // the list is: the nadded new clauses, then the clauses of cls in order
+      i=0; k=0; prev=0;
+      for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+        cellptr=(gcell*)offsettoptr(db,cell);
+        if (!(cellptr->car)) continue;
+        if (k<nadded) { k++; prev=cell; continue; }
+        rec=offsettoptr(db,cellptr->car);
+        if (i<ncl && cls[i]==rec && removed[i++]) {
+          if (prev) ((gcell*)offsettoptr(db,prev))->cdr=cellptr->cdr;
+          else (dbmemsegh(db)->clauselist)=cellptr->cdr;
+          (dbmemsegh(db)->cl_count)--;
+        } else prev=cell;
+      }
+    }
+    sys_free(cls); sys_free(removed); sys_free(touched); sys_free(keys); sys_free(cnt); sys_free(twice); sys_free(done);
+    cls=NULL;
+    total+=elim;
+    if (!elim) break;
+  }
+  if (cls) { sys_free(cls); }
+  return (int)total;
+}
+
+/* the equality symbol of an equality atom of the input clauses, 0 when there is none */
+gint wr_cnf_has_equality(glb* g, void* db) {
+  gint cell; gcell* cellptr; gptr rec; int i, n; gint a;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    rec=offsettoptr(db,cellptr->car);
+    n=pe_nlits(db,rec);
+    for(i=0;i<n;i++) {
+      a=pe_atom(db,rec,i);
+      if (isdatarec(a) && wr_equality_atom(g,a)) return ((gptr)rotp(g,a))[RECORD_HEADER_GINTS+(g->unify_funpos)];
+    }
+  }
+  return 0;
+}
+
+/* 1 when a term of the input clauses has arithmetic: a number, or a built-in
+   function symbol (+ - * / or a $ name other than gkc's own $pr, $sk, $df,
+   $ans): predicate elimination needs syntactic unification and is not used
+   then (1+1 and 2 do not unify) */
+
+static int wr_cnf_term_arith(glb* g, gint t) {
+  void* db=g->db; gptr tp; int i, len; char* s;
+  if (isvar(t)) return 0;
+  if (!isdatarec(t)) {
+    if (issmallint(t) || isfullint(t) || isfulldouble(t)) return 1;
+    if (wg_get_encoded_type(db,t)==WG_URITYPE) {
+      s=wg_decode_uri(db,t);
+      if (s && (!strcmp(s,"+") || !strcmp(s,"-") || !strcmp(s,"*") || !strcmp(s,"/"))) return 1;
+      if (s && s[0]=='$' && strncmp(s,"$pr",3) && strncmp(s,"$sk",3) && strncmp(s,"$df",3) && strcmp(s,"$ans")) return 1;
+    }
+    return 0;
+  }
+  tp=decode_record(db,t); len=get_record_len(tp);
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm); i<RECORD_HEADER_GINTS+len; i++)
+    if (wr_cnf_term_arith(g,tp[i])) return 1;
+  return 0;
+}
+
+int wr_cnf_has_arith(glb* g, void* db) {
+  gint cell; gcell* cellptr; gptr rec; int i, n; gint a;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    rec=offsettoptr(db,cellptr->car);
+    n=pe_nlits(db,rec);
+    for(i=0;i<n;i++) { a=pe_atom(db,rec,i); if (isdatarec(a) && wr_cnf_term_arith(g,a)) return 1; }
+  }
+  return 0;
+}

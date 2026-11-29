@@ -46,6 +46,9 @@ int wg_run_converter(void *db, char* inputname, char* stratfile, int informat,
 int wr_print_all_clauses(glb* g, void* child_db);
 void wr_print_clausify_counts(void* db);
 extern char* wr_addkeys_text;
+int wr_set_clausify_keys(char* text); // guide.c
+extern int wr_cnf_pure; // the key cnf_pure (Parser/dbclausify.c)
+extern int wr_cnf_pred_elim; // the key cnf_pred_elim (Parser/dbclausify.c)
 /*
 int wg_run_reasoner_onestrat(
   void* db, int pid, char* outfilename, int iter, cJSON *guide, int givenguide, char *guidebuf, char* filename,

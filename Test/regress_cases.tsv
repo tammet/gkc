@@ -216,3 +216,29 @@ ord_s1_pos_lit_neg_pref	-strategytext '{"strategy":["negative_pref"],"query_pref
 ord_s4_under_fun_neg_pref	-strategytext '{"strategy":["negative_pref"],"query_preference":0}' Test/ordering/s4_under_fun.p	noproof	10
 ord_v2_xa_unit	-strategytext '{"strategy":["unit"],"query_preference":0}' Test/ordering/v2_xa.p	proof	10
 ord_v6_xfy_unit	-strategytext '{"strategy":["unit"],"query_preference":0}' Test/ordering/v6_xfy.p	proof	10
+# the clausification: the count line of the unit formulas of Test/cnf/, with cnf_naming absent and 8
+cnf_f1_nested_eqv_count	-tptp -clausify Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 47 literals 127 definitions 10	10
+cnf_f1_nested_eqv_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
+cnf_f1_nested_eqv_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f1_nested_eqv_unsat.p	proof	10
+cnf_f2_xor_count	-tptp -clausify Test/cnf/f2_xor_unsat.p	output:% clausified: clauses 12 literals 24 definitions 0	10
+cnf_f2_xor_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f2_xor_unsat.p	output:% clausified: clauses 6 literals 12 definitions 0	10
+cnf_f2_xor_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f2_xor_unsat.p	proof	10
+cnf_f3_alternation_count	-tptp -clausify Test/cnf/f3_alternation_unsat.p	output:% clausified: clauses 75 literals 222 definitions 14	10
+cnf_f3_alternation_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f3_alternation_unsat.p	output:% clausified: clauses 14 literals 40 definitions 1	10
+cnf_f3_alternation_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f3_alternation_unsat.p	proof	10
+cnf_f4_shared_count	-tptp -clausify Test/cnf/f4_shared_unsat.p	output:% clausified: clauses 11 literals 27 definitions 0	10
+cnf_f4_shared_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f4_shared_unsat.p	output:% clausified: clauses 11 literals 27 definitions 0	10
+cnf_f4_shared_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f4_shared_unsat.p	proof	10
+cnf_f5_one_polarity_count	-tptp -clausify Test/cnf/f5_one_polarity_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
+cnf_f5_one_polarity_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f5_one_polarity_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
+cnf_f5_one_polarity_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f5_one_polarity_unsat.p	proof	10
+cnf_f6_quant_inside_count	-tptp -clausify Test/cnf/f6_quant_inside_unsat.p	output:% clausified: clauses 7 literals 15 definitions 0	10
+cnf_f6_quant_inside_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f6_quant_inside_unsat.p	output:% clausified: clauses 7 literals 15 definitions 0	10
+cnf_f6_quant_inside_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f6_quant_inside_unsat.p	proof	10
+cnf_f7_exists_under_eqv_count	-tptp -clausify Test/cnf/f7_exists_under_eqv_unsat.p	output:% clausified: clauses 4 literals 6 definitions 0	10
+cnf_f7_exists_under_eqv_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f7_exists_under_eqv_unsat.p	output:% clausified: clauses 4 literals 6 definitions 0	10
+cnf_f7_exists_under_eqv_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f7_exists_under_eqv_unsat.p	proof	10
+# cnf_naming 2: the sharing (f4), one direction per polarity (f5), the free variable of a definition (f6)
+cnf_f4_shared_count_naming2	-tptp -clausify -strategytext '{"cnf_naming":2}' Test/cnf/f4_shared_unsat.p	output:% clausified: clauses 9 literals 19 definitions 1	10
+cnf_f5_one_polarity_count_naming2	-tptp -clausify -strategytext '{"cnf_naming":2}' Test/cnf/f5_one_polarity_unsat.p	output:% clausified: clauses 10 literals 20 definitions 2	10
+cnf_f6_quant_inside_count_naming2	-tptp -clausify -strategytext '{"cnf_naming":2}' Test/cnf/f6_quant_inside_unsat.p	output:% clausified: clauses 7 literals 13 definitions 1	10

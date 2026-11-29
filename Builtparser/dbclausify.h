@@ -36,6 +36,9 @@
 #define NEWVAR_PREFIX "X"
 
 void* wr_clausify_formula(glb* g, void* mpool, void* frm, void* clrole, void* skname);
+extern int wr_cnf_pred_elim; // the key cnf_pred_elim: 1 bounded predicate elimination, without equality
+extern int wr_cnf_pure; // the key cnf_pure: 1 the removal of clauses with a pure predicate
+extern int wr_cnf_naming; // the key cnf_naming: 0 off, N the naming threshold (set before the import)
 void* wr_clausify_negpush(glb* g, void* mpool, void* frm, int sign);
 void* wr_clausify_copy(glb* g, void* mpool, void* term);
 

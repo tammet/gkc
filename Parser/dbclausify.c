@@ -39,6 +39,7 @@ extern "C" {
 #include <string.h>
 #include <errno.h>
 #include <stdarg.h>
+#include <ctype.h>
 
 #include "../Db/dbdata.h"
 #include "../Db/dbmem.h"
@@ -81,6 +82,409 @@ static void* show_clausify_warning(glb* g, char* format, ...);
 
 /* ====== Functions ============== */
 
+/* ======== the definitional clausification of the key cnf_naming ========
+
+   cnf_naming N (0: off, the clausification as before): before the negation
+   is pushed in, a bottom-up pass estimates for each subformula F the number
+   of clauses of F and of its negation (the rules of Vampire's Naming: a
+   conjunction adds the clauses of its parts, a disjunction multiplies them,
+   an equivalence A <=> B gives nA*pB + pA*nB, each capped at
+   CNF_COUNT_CAP). When a count that the context multiplies reaches N + 1,
+   the part with the largest count is replaced by a new predicate
+   $dfK(free variables of the part), and a definition is added: d => F for a
+   positive occurrence, F => d for a negative one, both under an
+   equivalence. Equal parts (the same formula up to the names of the
+   variables) share one definition. The formula and the definitions are
+   then clausified as before, without the old definitions of the
+   distribution phase. The key is read before the input is parsed
+   (wr_set_clausify_keys). */
+
+int wr_cnf_naming=0; // the key cnf_naming, set before the import
+int wr_cnf_pure=0;   // the key cnf_pure (Reasoner/analyze.c), set before the import
+int wr_cnf_pred_elim=0; // the key cnf_pred_elim (Reasoner/analyze.c), set before the import
+
+#define CNF_COUNT_CAP 1000000L
+#define CNF_CANON_MAX 4000
+#define CNF_MAXOPS 1000
+
+typedef struct cnf_shared_s {
+  char* canon;     // the formula with the variables numbered by first occurrence
+  void* name;      // the predicate symbol of the definition
+  int pols;        // the directions added: 1 d => F, 2 F => d
+  struct cnf_shared_s* next;
+} cnf_shared;
+
+static cnf_shared* cnf_table=NULL;
+static void* cnf_table_mpool=NULL;
+
+static long cnf_add(long a, long b) { long c=a+b; return (c>CNF_COUNT_CAP ? CNF_COUNT_CAP : c); }
+static long cnf_mul(long a, long b) {
+  if (a>=CNF_COUNT_CAP || b>=CNF_COUNT_CAP) return CNF_COUNT_CAP;
+  if (a && b>CNF_COUNT_CAP/a) return CNF_COUNT_CAP;
+  return a*b;
+}
+
+static int cnf_isvar(glb* g, void* x) {
+  void* db=g->db;
+  char* s;
+  if (!x || !wg_isatom(db,x)) return 0;
+  if (wg_atomtype(db,x)==WG_VARTYPE) return 1;
+  if (wg_atomtype(db,x)!=WG_URITYPE || wg_atomstr2(db,x)!=NULL) return 0;
+  s=wg_atomstr1(db,x);
+  if (!s) return 0;
+  if ((g->parse_caps_as_var) && isupper((unsigned char)s[0])) return 1;
+  if ((g->parse_question_as_var) && s[0]=='?') return 1;
+  return 0;
+}
+
+/* the printed form of frm with every variable numbered by its first occurrence
+   (names in vnames, nv of them); the free variables (not bound by a quantifier
+   inside frm) are collected in fvars in the order of first occurrence. 0 when
+   the form does not fit the buffer. */
+
+static int cnf_canon(glb* g, void* frm, char* buf, int* pos, char** vnames, int* nv, int maxv,
+                     void** fvars, int* nf, char** bound, int nb) {
+  void* db=g->db;
+  void *part, *op;
+  int k, i;
+  char* s;
+  if (*pos>CNF_CANON_MAX-80) return 0;
+  if (!frm) { *pos+=sprintf(buf+*pos,"()"); return 1; }
+  if (wg_isatom(db,frm)) {
+    if (cnf_isvar(g,frm)) {
+      s=wg_atomstr1(db,frm);
+      if (!s) return 0;
+      for(k=0;k<*nv;k++) if (!strcmp(vnames[k],s)) break;
+      if (k==*nv) {
+        if (*nv>=maxv) return 0;
+        vnames[(*nv)++]=s;
+        for(i=nb-1;i>=0;i--) if (!strcmp(bound[i],s)) break;
+        if (i<0) { if (*nf>=maxv) return 0; fvars[(*nf)++]=frm; }
+      }
+      *pos+=sprintf(buf+*pos," V%d",k);
+      return 1;
+    }
+    s=wg_atomstr1(db,frm);
+    if (wg_atomtype(db,frm)==WG_URITYPE || wg_atomtype(db,frm)==WG_STRTYPE) {
+      if (!s || strlen(s)>60) return 0;
+      *pos+=sprintf(buf+*pos," %c%s",(wg_atomtype(db,frm)==WG_URITYPE ? 'u' : 's'),s);
+    } else if (wg_islogconnective(db,frm)) {
+      *pos+=sprintf(buf+*pos," L%s",(s ? s : "?"));
+    } else {
+      // a number or another constant: its type and its printed value
+      if (!s || strlen(s)>60) return 0;
+      *pos+=sprintf(buf+*pos," t%d:%s",wg_atomtype(db,frm),s);
+    }
+    return 1;
+  }
+  op=wg_first(db,frm);
+  *pos+=sprintf(buf+*pos," (");
+  if (wg_isatom(db,op) && (wg_islogall(db,op) || wg_islogexists(db,op))) {
+    // the bound variables are numbered here; they are bound inside
+    void* vars=wg_first(db,wg_rest(db,frm));
+    char* nbound[VARCOLLECT_SIZE];
+    int nnb=nb;
+    for(i=0;i<nb && i<VARCOLLECT_SIZE;i++) nbound[i]=bound[i];
+    *pos+=sprintf(buf+*pos," L%s",(wg_islogall(db,op) ? "all" : "ex"));
+    *pos+=sprintf(buf+*pos," (");
+    for(part=vars; part; part=wg_rest(db,part)) {
+      void* v=wg_first(db,part);
+      if (!cnf_isvar(g,v) || nnb>=VARCOLLECT_SIZE) return 0;
+      s=wg_atomstr1(db,v);
+      nbound[nnb++]=s;
+      for(k=0;k<*nv;k++) if (!strcmp(vnames[k],s)) break;
+      if (k==*nv) { if (*nv>=maxv) return 0; vnames[(*nv)++]=s; }
+      *pos+=sprintf(buf+*pos," V%d",k);
+    }
+    *pos+=sprintf(buf+*pos," )");
+    if (!cnf_canon(g,wg_first(db,wg_rest(db,wg_rest(db,frm))),buf,pos,vnames,nv,maxv,fvars,nf,nbound,nnb)) return 0;
+  } else {
+    for(part=frm; part; part=wg_rest(db,part)) {
+      if (!cnf_canon(g,wg_first(db,part),buf,pos,vnames,nv,maxv,fvars,nf,bound,nb)) return 0;
+    }
+  }
+  *pos+=sprintf(buf+*pos," )");
+  return (*pos<CNF_CANON_MAX-80);
+}
+
+/* the definition of a renamed part frm at the polarity pol (1, -1 or 0):
+   returns the atom that replaces frm; the definition formulas go to *defs (a
+   list) */
+
+static void* cnf_define(glb* g, void* mpool, void* frm, int pol, void** defs) {
+  void* db=g->db;
+  char buf[CNF_CANON_MAX];
+  char* vnames[VARCOLLECT_SIZE];
+  void* fvars[VARCOLLECT_SIZE];
+  int pos=0, nv=0, nf=0, i, need, have=0, ok;
+  void *name=NULL, *atom, *args, *vlist, *dfrm;
+  char nbuf[40];
+  cnf_shared* e=NULL;
+  if (cnf_table_mpool!=mpool) { cnf_table=NULL; cnf_table_mpool=mpool; }
+  ok=cnf_canon(g,frm,buf,&pos,vnames,&nv,VARCOLLECT_SIZE,fvars,&nf,NULL,0);
+  need=(pol>0 ? 1 : (pol<0 ? 2 : 3));
+  if (ok) {
+    for(e=cnf_table; e; e=e->next) if (!strcmp(e->canon,buf)) break;
+  } else {
+    // no form: the free variables by the parser's collector, no sharing
+    int flag=0;
+    void* fl=wr_parse_freeoccs(g,mpool,NULL,frm,&flag);
+    nf=0;
+    for(; fl && nf<VARCOLLECT_SIZE; fl=wg_rest(db,fl)) fvars[nf++]=wg_first(db,fl);
+  }
+  if (e) {
+    name=e->name; have=e->pols;
+  } else {
+    (dbmemsegh(db)->parse_newpred_nr)++;
+    snprintf(nbuf,39,"%s%d",g->parse_newpred_prefix,dbmemsegh(db)->parse_newpred_nr);
+    name=wg_mkatom(db,mpool,WG_URITYPE,nbuf,NULL);
+    if (!name) return NULL;
+    if (ok) {
+      e=wg_alloc_mpool(db,mpool,sizeof(cnf_shared));
+      if (e) {
+        e->canon=wg_alloc_mpool(db,mpool,strlen(buf)+1);
+        if (e->canon) {
+          strcpy(e->canon,buf); e->name=name; e->pols=0; e->next=cnf_table; cnf_table=e;
+        } else e=NULL;
+      }
+    }
+  }
+  // the atom: the name with the free variables of this occurrence
+  args=NULL;
+  for(i=nf-1;i>=0;i--) { args=wg_mkpair(db,mpool,fvars[i],args); if (!args) return NULL; }
+  atom=(args ? wg_mkpair(db,mpool,name,args) : name);
+  if (!atom) return NULL;
+  vlist=NULL;
+  for(i=nf-1;i>=0;i--) { vlist=wg_mkpair(db,mpool,fvars[i],vlist); if (!vlist) return NULL; }
+  // the missing directions; each formula gets its own copies of the atom and
+  // of the part, because the skolemization replaces variables in place
+  if ((need&1) && !(have&1)) {
+    dfrm=wg_mklist3(db,mpool,wg_makelogimp(db,mpool),wr_clausify_copy(g,mpool,atom),wr_clausify_copy(g,mpool,frm));
+    if (dfrm && vlist) dfrm=wg_mklist3(db,mpool,wg_makelogall(db,mpool),vlist,dfrm);
+    if (!dfrm) return NULL;
+    *defs=wg_mkpair(db,mpool,dfrm,*defs);
+  }
+  if ((need&2) && !(have&2)) {
+    dfrm=wg_mklist3(db,mpool,wg_makelogimp(db,mpool),wr_clausify_copy(g,mpool,frm),wr_clausify_copy(g,mpool,atom));
+    if (dfrm && vlist) dfrm=wg_mklist3(db,mpool,wg_makelogall(db,mpool),vlist,dfrm);
+    if (!dfrm) return NULL;
+    *defs=wg_mkpair(db,mpool,dfrm,*defs);
+  }
+  if (e) e->pols|=need;
+  return atom;
+}
+
+/* the naming pass: frm at the polarity pol (1, -1, 0 for both); top: the
+   clauses of this occurrence go into the clause set without other literals.
+   Returns the rewritten formula and its counts *p (clauses of frm) and *n
+   (clauses of its negation). */
+
+static void* cnf_name(glb* g, void* mpool, void* frm, int pol, int top, long* p, long* n, void** defs) {
+  void* db=g->db;
+  void *op, *a, *b, *res;
+  long pa, na, pb, nb;
+  int len;
+  *p=1; *n=1;
+  if (g->parse_errflag || !frm || wg_isatom(db,frm)) return frm;
+  op=wg_first(db,frm);
+  len=wg_list_len(db,frm);
+  if (wg_ispair(db,op) && len<2) return cnf_name(g,mpool,op,pol,top,p,n,defs);
+  if (!wg_isatom(db,op) || !wg_islogconnective(db,op)) return frm; // an atom
+  if (wg_islogneg(db,op) && len==2) {
+    a=cnf_name(g,mpool,wg_first(db,wg_rest(db,frm)),-pol,top,&pa,&na,defs);
+    if (!a) return NULL;
+    *p=na; *n=pa;
+    return wg_mklist2(db,mpool,op,a);
+  }
+  if ((wg_islogall(db,op) || wg_islogexists(db,op)) && len==3) {
+    a=cnf_name(g,mpool,wg_first(db,wg_rest(db,wg_rest(db,frm))),pol,top,p,n,defs);
+    if (!a) return NULL;
+    return wg_mklist3(db,mpool,op,wg_first(db,wg_rest(db,frm)),a);
+  }
+  if (wg_islogeqv(db,op) && len==3) {
+    int nm;
+    a=cnf_name(g,mpool,wg_first(db,wg_rest(db,frm)),0,0,&pa,&na,defs);
+    b=cnf_name(g,mpool,wg_first(db,wg_rest(db,wg_rest(db,frm))),0,0,&pb,&nb,defs);
+    if (!a || !b) return NULL;
+    for(nm=0;nm<2;nm++) {
+      *p=cnf_add(cnf_mul(na,pb),cnf_mul(pa,nb));
+      *n=cnf_add(cnf_mul(pa,pb),cnf_mul(na,nb));
+      if (!((pol>=0 && *p>wr_cnf_naming) || (pol<=0 && *n>wr_cnf_naming))) break;
+      // the side with the larger count is named, with both directions
+      if ((pa>na ? pa : na)>=(pb>nb ? pb : nb) && (pa>1 || na>1)) {
+        a=cnf_define(g,mpool,a,0,defs); pa=1; na=1;
+      } else if (pb>1 || nb>1) {
+        b=cnf_define(g,mpool,b,0,defs); pb=1; nb=1;
+      } else break;
+      if (!a || !b) return NULL;
+    }
+    *p=cnf_add(cnf_mul(na,pb),cnf_mul(pa,nb));
+    *n=cnf_add(cnf_mul(pa,pb),cnf_mul(na,nb));
+    return wg_mklist3(db,mpool,op,a,b);
+  }
+  if ((wg_islogand(db,op) || wg_islogor(db,op) || wg_islogimp(db,op)) && len==3) {
+    // a chain of the same connective is one node: its operands, with an
+    // implication A => B as the disjunction of ~A and B
+    void* ops[CNF_MAXOPS];
+    long ps[CNF_MAXOPS], ns[CNF_MAXOPS];
+    int isand=wg_islogand(db,op), nops=0, i, best, ctop, cpol;
+    void* stack[CNF_MAXOPS];
+    int sp=0;
+    long tp, tn, mx;
+    stack[sp++]=frm;
+    while(sp>0) {
+      void* x=stack[--sp];
+      void* xop=(wg_ispair(db,x) ? wg_first(db,x) : NULL);
+      if (x && wg_ispair(db,x) && wg_list_len(db,x)==3 && xop && wg_isatom(db,xop) &&
+          ((isand && wg_islogand(db,xop)) || (!isand && (wg_islogor(db,xop) || wg_islogimp(db,xop)))) &&
+          sp+2<CNF_MAXOPS) {
+        a=wg_first(db,wg_rest(db,x));
+        b=wg_first(db,wg_rest(db,wg_rest(db,x)));
+        if (!isand && wg_islogimp(db,xop)) {
+          a=wg_mklist2(db,mpool,wg_makelogneg(db,mpool),a);
+          if (!a) return NULL;
+        }
+        stack[sp++]=b; stack[sp++]=a;
+      } else {
+        if (nops>=CNF_MAXOPS) return frm;
+        ops[nops++]=x;
+      }
+    }
+    // the operands: the context of an operand is additive only for a
+    // conjunction at a positive top (or a disjunction at a negative top)
+    ctop=(top && ((isand && pol>0) || (!isand && pol<0)));
+    cpol=pol;
+    for(i=0;i<nops;i++) {
+      ops[i]=cnf_name(g,mpool,ops[i],cpol,ctop,&ps[i],&ns[i],defs);
+      if (!ops[i]) return NULL;
+    }
+    for(;;) {
+      tp=(isand ? 0 : 1); tn=(isand ? 1 : 0);
+      for(i=0;i<nops;i++) {
+        if (isand) { tp=cnf_add(tp,ps[i]); tn=cnf_mul(tn,ns[i]); }
+        else { tp=cnf_mul(tp,ps[i]); tn=cnf_add(tn,ns[i]); }
+      }
+      best=-1; mx=1;
+      if (pol>=0 && tp>wr_cnf_naming && !(top && isand)) {
+        for(i=0;i<nops;i++) if (ps[i]>mx) { mx=ps[i]; best=i; }
+        if (best>=0) {
+          ops[best]=cnf_define(g,mpool,ops[best],(pol>0 ? 1 : 0),defs);
+          if (!ops[best]) return NULL;
+          ps[best]=1; ns[best]=1;
+          continue;
+        }
+      }
+      if (pol<=0 && tn>wr_cnf_naming && !(top && !isand)) {
+        best=-1; mx=1;
+        for(i=0;i<nops;i++) if (ns[i]>mx) { mx=ns[i]; best=i; }
+        if (best>=0) {
+          ops[best]=cnf_define(g,mpool,ops[best],(pol<0 ? -1 : 0),defs);
+          if (!ops[best]) return NULL;
+          ps[best]=1; ns[best]=1;
+          continue;
+        }
+      }
+      break;
+    }
+    *p=tp; *n=tn;
+    // the chain again, binary from the right
+    res=ops[nops-1];
+    for(i=nops-2;i>=0;i--) {
+      res=wg_mklist3(db,mpool,(isand ? wg_makelogand(db,mpool) : wg_makelogor(db,mpool)),ops[i],res);
+      if (!res) return NULL;
+    }
+    return res;
+  }
+  return frm;
+}
+
+/* two terms of the clausified formula are equal: the same structure, atoms
+   with the same type and printed value (a variable by its name) */
+
+static int cnf_term_equal(void* db, void* x, void* y) {
+  char *sx, *sy;
+  if (x==y) return 1;
+  if (!x || !y) return 0;
+  if (wg_isatom(db,x) || wg_isatom(db,y)) {
+    if (!wg_isatom(db,x) || !wg_isatom(db,y)) return 0;
+    if (wg_atomtype(db,x)!=wg_atomtype(db,y)) return 0;
+    if (wg_islogconnective(db,x) || wg_islogconnective(db,y))
+      return wg_islogconnective(db,x) && wg_islogconnective(db,y) &&
+             wg_islogneg(db,x)==wg_islogneg(db,y) && wg_islogand(db,x)==wg_islogand(db,y) &&
+             wg_islogor(db,x)==wg_islogor(db,y);
+    sx=wg_atomstr1(db,x); sy=wg_atomstr1(db,y);
+    if (!sx || !sy || strcmp(sx,sy)) return 0;
+    sx=wg_atomstr2(db,x); sy=wg_atomstr2(db,y);
+    if ((sx==NULL)!=(sy==NULL)) return 0;
+    return (!sx || !strcmp(sx,sy));
+  }
+  for(; x && y; x=wg_rest(db,x), y=wg_rest(db,y)) {
+    if (!cnf_term_equal(db,wg_first(db,x),wg_first(db,y))) return 0;
+  }
+  return (x==NULL && y==NULL);
+}
+
+/* a literal: 1 positive, 0 negative; *atom its atom */
+
+static int cnf_literal(void* db, void* lit, void** atom) {
+  if (wg_ispair(db,lit) && wg_isatom(db,wg_first(db,lit)) && wg_islogneg(db,wg_first(db,lit))) {
+    *atom=wg_first(db,wg_rest(db,lit));
+    return 0;
+  }
+  *atom=lit;
+  return 1;
+}
+
+static int cnf_collect_lits(void* db, void* frm, void** lits, int* n, int max) {
+  if (frm && wg_ispair(db,frm) && wg_list_len(db,frm)==3 && wg_isatom(db,wg_first(db,frm)) &&
+      wg_islogor(db,wg_first(db,frm))) {
+    return cnf_collect_lits(db,wg_first(db,wg_rest(db,frm)),lits,n,max) &&
+           cnf_collect_lits(db,wg_first(db,wg_rest(db,wg_rest(db,frm))),lits,n,max);
+  }
+  if (*n>=max) return 0;
+  lits[(*n)++]=frm;
+  return 1;
+}
+
+/* the clauses of the clausified formula frm (a conjunction of disjunctions)
+   without tautologies and without repeated literals; a clause that is a
+   tautology is left out (*removed counts them); NULL when every clause is a
+   tautology */
+
+static void* cnf_clean(glb* g, void* mpool, void* frm, int* removed) {
+  void* db=g->db;
+  void *a, *b, *lits[VARCOLLECT_SIZE], *res, *ai, *aj;
+  int n=0, i, j, k, si, sj;
+  if (!frm) return NULL;
+  if (wg_ispair(db,frm) && wg_list_len(db,frm)==3 && wg_isatom(db,wg_first(db,frm)) &&
+      wg_islogand(db,wg_first(db,frm))) {
+    a=cnf_clean(g,mpool,wg_first(db,wg_rest(db,frm)),removed);
+    b=cnf_clean(g,mpool,wg_first(db,wg_rest(db,wg_rest(db,frm))),removed);
+    if (!a) return b;
+    if (!b) return a;
+    return wg_mklist3(db,mpool,wg_first(db,frm),a,b);
+  }
+  if (!cnf_collect_lits(db,frm,lits,&n,VARCOLLECT_SIZE)) return frm; // too long: as it is
+  for(i=0;i<n;i++) {
+    si=cnf_literal(db,lits[i],&ai);
+    for(j=i+1;j<n;j++) {
+      sj=cnf_literal(db,lits[j],&aj);
+      if (si!=sj && cnf_term_equal(db,ai,aj)) { (*removed)++; return NULL; }
+    }
+  }
+  // the repeated literals
+  for(i=0,k=0;i<n;i++) {
+    for(j=0;j<k;j++) if (cnf_term_equal(db,lits[i],lits[j])) break;
+    if (j==k) lits[k++]=lits[i];
+  }
+  if (k==n) return frm;
+  res=lits[k-1];
+  for(i=k-2;i>=0;i--) {
+    res=wg_mklist3(db,mpool,wg_makelogor(db,mpool),lits[i],res);
+    if (!res) return frm;
+  }
+  return res;
+}
 
 void* wr_clausify_formula(glb* g, void* mpool, void* frm, 
       void* clrole, void* skname) {
@@ -132,6 +536,32 @@ void* wr_clausify_formula(glb* g, void* mpool, void* frm,
     }
   }
   // here we have a logical formula with head being connector
+  if (wr_cnf_naming>0) {
+    // the definitional clausification: name, then clausify the formula and
+    // each definition as before, without the old definitions
+    void *ndefs=NULL, *part, *one, *all;
+    long cp, cn;
+    int oldnewpred=(g->parse_newpred_strat);
+    void* named=cnf_name(g,mpool,frm,1,1,&cp,&cn,&ndefs);
+    if (!named) return show_clausify_warning(g,"memory pool full in naming");
+    (g->parse_newpred_strat)=0;
+    wr_cnf_naming=-wr_cnf_naming; // the definitions and the formula are not named again
+    all=wr_clausify_formula(g,mpool,named,clrole,skname);
+    for(part=ndefs; part && all; part=wg_rest(db,part)) {
+      one=wr_clausify_formula(g,mpool,wg_first(db,part),clrole,NULL);
+      if (!one) { all=NULL; break; }
+      all=wg_mklist3(db,mpool,wg_makelogand(db,mpool),all,one);
+    }
+    wr_cnf_naming=-wr_cnf_naming;
+    (g->parse_newpred_strat)=oldnewpred;
+    if (!all) return show_clausify_warning(g,"memory pool full in naming");
+    { // the tautologies and the repeated literals
+      int removed=0;
+      void* cleaned=cnf_clean(g,mpool,all,&removed);
+      if (cleaned) all=cleaned;
+    }
+    return all;
+  }
   res=wr_clausify_negpush(g,mpool,frm,1);
   if (g->parse_errflag) return NULL;
 #ifdef TDEBUG  
