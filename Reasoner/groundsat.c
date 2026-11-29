@@ -31,6 +31,7 @@
  * of the clausal core.
  */
 
+#include <time.h>
 #include "rincludes.h"
 #include "satsolver.h"
 #include "groundsat.h"
@@ -188,6 +189,7 @@ int wr_ground_sat_solve(glb* g, int decision_limit) {
   if (!st) return WR_SAT_UNKNOWN;
   (g->stat_ground_sat_steps)++;
   res=wr_sat_solve(st->solver,decision_limit);
+  if (res==WR_SAT_UNKNOWN) (g->stat_ground_sat_unknown)++;
   if (res!=WR_SAT_UNSATISFIABLE) return res;
   // the proof: the empty clause from the ground clauses of the clausal core
   for(k=0;k<st->nsrcs;k++) if (wr_sat_in_core(st->solver,k)==1) ncore++;
@@ -214,6 +216,7 @@ void wr_ground_sat_end(glb* g) {
 
 int wr_ground_sat_step(glb* g) {
   int res;
+  clock_t t0=clock();
   if (!wr_ground_sat_active(g)) return 0;
   if (wr_ground_sat_add(g)<0) return -1;
   res=wr_ground_sat_solve(g,g->ground_sat_decisions);
@@ -249,5 +252,6 @@ int wr_ground_sat_step(glb* g) {
       res==WR_SAT_UNSATISFIABLE ? "unsatisfiable" : (res==WR_SAT_SATISFIABLE ? "satisfiable" : "unknown"),
       st ? wr_sat_max_bytes(st->solver) : 0L);
   }
-  return res==WR_SAT_UNSATISFIABLE ? 2 : 0;
+  (g->stat_ground_sat_ms)+=(int)(1000.0*(double)(clock()-t0)/(double)CLOCKS_PER_SEC);
+  return (res==WR_SAT_UNSATISFIABLE || (g->proof_found)) ? 2 : 0;
 }

@@ -845,7 +845,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
           // same in every run, so they are checked once per process, before the
           // first run (with -parallel each fork is a process and checks once)
           wr_ground_sat_input_checked=1;
-          if (wr_ground_sat_step(g)==2) res=0;
+          if (wr_ground_sat_step(g)==2) { res=0; (g->stat_ground_sat_input_proofs)++; }
           else { (g->ground_sat_done)=0; res=wr_genloop(g); }
         } else {
           res=wr_genloop(g);
@@ -865,7 +865,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       if (res>0 && !(res==1 && wr_have_answers(g)) && wr_ground_sat_active(g)) {
         // the key ground_sat: the ground clauses of the run to PicoSAT
         propres=wr_ground_sat_step(g);
-        if (propres==2) res=0;
+        if (propres==2) { res=0; (g->stat_ground_sat_run_proofs)++; }
       }
       wr_ground_sat_end(g);
     } else {
@@ -2197,6 +2197,12 @@ void wr_show_stats(glb* g, int show_local_complex) {
     wr_printf("stat_ground_splits: %d\n",g->stat_ground_splits);
     wr_printf("stat_ground_pos_restricted: %d\n",g->stat_ground_pos_restricted);
     wr_printf("stat_ground_pure_removed: %d\n",g->stat_ground_pure_removed);
+    wr_printf("stat_ground_sat_input_proofs: %d\n",g->stat_ground_sat_input_proofs);
+    wr_printf("stat_ground_sat_run_proofs: %d\n",g->stat_ground_sat_run_proofs);
+    wr_printf("stat_ground_sat_unknown: %d\n",g->stat_ground_sat_unknown);
+    wr_printf("stat_ground_sat_share_stops: %d\n",g->stat_ground_sat_share_stops);
+    wr_printf("stat_ground_sat_ms: %d\n",g->stat_ground_sat_ms);
+    wr_printf("stat_ground_sat_made: %d\n",g->stat_prop_inst_derived_cl);
   }
   wr_printf("stat_given_used_at_endgame: %d\n",g->stat_given_used_at_endgame);
   wr_printf("stat_given_candidates:   %d\n",g->stat_given_candidates); 

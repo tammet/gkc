@@ -257,8 +257,8 @@ int wr_genloop(glb* g) {
       // the key ground_sat: the share of the slice of the run is kept for the
       // ground step after the loop (Reasoner/groundsat.c)
       double keep=(100.0-(double)(g->ground_sat))/100.0;
-      if ((g->max_run_seconds) && run_seconds>keep*(double)(g->max_run_seconds)) return 2;
-      if ((g->max_run_dseconds) && run_dseconds>keep*(double)(g->max_run_dseconds)) return 2;
+      if ((g->max_run_seconds) && run_seconds>keep*(double)(g->max_run_seconds)) { (g->stat_ground_sat_share_stops)++; return 2; }
+      if ((g->max_run_dseconds) && run_dseconds>keep*(double)(g->max_run_dseconds)) { (g->stat_ground_sat_share_stops)++; return 2; }
     }
     if ((g->max_seconds) && (total_seconds>(g->max_seconds))) return 2;
     // stop after max_given given clauses with the return code of a time limit

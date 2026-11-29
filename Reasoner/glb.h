@@ -425,6 +425,11 @@ typedef struct glb {
   int stat_ground_pos_restricted; // ground_const_pos: the variables whose constants were restricted by their places
   int ground_pure;          // strategy key ground_pure: 1 the repeated pure-literal filter on the ground clauses, units first
   int stat_ground_pure_removed;   // ground_pure: the ground clauses left out by the filter in the last solve
+  int stat_ground_sat_input_proofs; // the ground step: a proof at the check of the input clauses
+  int stat_ground_sat_run_proofs;   // the ground step: a proof at the end of the run
+  int stat_ground_sat_unknown;      // the ground step: solves that reached the decision limit
+  int stat_ground_sat_share_stops;  // the ground step: the search stopped for the share of the slice
+  int stat_ground_sat_ms;           // the ground step: the CPU time of the steps of the run (milliseconds)
   int back_subsume;
   int forward_subsume_derived;
   int propagate;

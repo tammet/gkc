@@ -280,6 +280,11 @@ int wr_glb_init_simple(glb* g) {
   (g->stat_ground_pos_restricted)=0;
   (g->ground_pure)=0;
   (g->stat_ground_pure_removed)=0;
+  (g->stat_ground_sat_input_proofs)=0;
+  (g->stat_ground_sat_run_proofs)=0;
+  (g->stat_ground_sat_unknown)=0;
+  (g->stat_ground_sat_share_stops)=0;
+  (g->stat_ground_sat_ms)=0;
   (g->use_comp_funs_strat)=1;
   (g->use_comp_funs)=1;
   (g->use_comp_arithmetic)=1;
