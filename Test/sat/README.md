@@ -40,3 +40,5 @@ The regress cases are in `Test/regress_cases.tsv` (names `sat_*`).
   off (7 given and 9 kept clauses); with `instgen` 3 the run makes 8 axioms.
 * i2 also with `instgen` 4 and 5. With 5 the proof has both kinds of steps:
   9 resolution steps and 4 instances (59 resolvents and 54 instances made).
+* i2 with `instgen` 5 and its two pick queues: 10 given clauses from the
+  queues of the instances and input clauses, 9 from those of the resolvents.

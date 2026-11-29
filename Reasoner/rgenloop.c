@@ -230,6 +230,17 @@ int wr_ig5_pair_kind(glb* g, int i, gptr ycl, gint yatom) {
   return kind;
 }
 
+/* instgen 5: a pick from ig5_clpick_queues, with its own state of the block cycle */
+static gptr wr_ig5_pick(glb* g, gptr metablock) {
+  int save=(g->next_pick_given_queue_block_nr);
+  gptr cl;
+  (g->next_pick_given_queue_block_nr)=(g->ig5_block_nr);
+  cl=wr_pick_from_clpick_queues(g,rotp(g,g->ig5_clpick_queues),metablock);
+  (g->ig5_block_nr)=(g->next_pick_given_queue_block_nr);
+  (g->next_pick_given_queue_block_nr)=save;
+  return cl;
+}
+
 static void wr_ig_reset(void) {
   if (wr_ig_act) sys_free(wr_ig_act);
   if (wr_ig_sel) sys_free(wr_ig_sel);
@@ -354,6 +365,11 @@ int wr_genloop(glb* g) {
   g->proof_found=0;
   g->clqueue_given=CVEC_START;
   wr_ig_reset(); // instgen 3: the selected literals of the active clauses of this run
+  if ((g->instgen_strat)==5) {
+    // instgen 5: the queues of the resolvents, factors and paramodulants
+    (g->ig5_clpick_queues)=wr_create_clpick_queues(g,4);
+    (g->ig5_block_nr)=0; (g->ig5_ratio_counter)=0;
+  } else (g->ig5_clpick_queues)=(gint)NULL;
   
   (g->stat_given_candidates)=0;
   (g->stat_given_used)=0;
@@ -503,6 +519,24 @@ int wr_genloop(glb* g) {
     picked_given_cl_cand=wr_pick_from_hyper_queue(g,(g->hyper_queue),given_cl_metablock);  
     if (picked_given_cl_cand==NULL) {
       //printf("\ncandidate NOT from hyper_queue:\n");
+      if ((g->instgen_strat)==5 && (g->ig5_clpick_queues)) {
+        // instgen 5: instgen_ratio clauses of clpick_queues (the instances and the
+        // input clauses) for each clause of ig5_clpick_queues (the resolvents);
+        // when one side is empty, the other
+        picked_given_cl_cand=NULL;
+        if ((g->ig5_ratio_counter)>=(g->instgen_ratio)) {
+          picked_given_cl_cand=wr_ig5_pick(g,given_cl_metablock);
+          if (picked_given_cl_cand) { (g->ig5_ratio_counter)=0; (g->stat_ig5_given_res)++; }
+        }
+        if (!picked_given_cl_cand) {
+          picked_given_cl_cand=wr_pick_from_clpick_queues(g,rotp(g,g->clpick_queues),given_cl_metablock);
+          if (picked_given_cl_cand) { (g->ig5_ratio_counter)++; (g->stat_ig5_given_inst)++; }
+        }
+        if (!picked_given_cl_cand) {
+          picked_given_cl_cand=wr_ig5_pick(g,given_cl_metablock);
+          if (picked_given_cl_cand) { (g->ig5_ratio_counter)=0; (g->stat_ig5_given_res)++; }
+        }
+      } else
       picked_given_cl_cand=wr_pick_from_clpick_queues(g,rotp(g,g->clpick_queues),given_cl_metablock);
     } else {
       //printf("\ncandidate from hyper_queue:\n");

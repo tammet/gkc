@@ -393,7 +393,12 @@ static void wr_process_derived_final(glb* g, gptr res, gint* lithash, gint histo
 #endif
     }
     if (g->use_strong_unit_cutoff) wr_cl_store_res_units(g,res);
-    wr_push_cl_clpick_queues(g,(g->clpick_queues),res,weight);
+    if ((g->instgen_strat)==5 && (g->ig5_clpick_queues) && wr_get_cl_history_tag(g,res)!=WR_HISTORY_TAG_INSTGEN) {
+      // instgen 5: a resolvent, factor or paramodulant goes to the queues of its own
+      wr_push_cl_clpick_queues(g,(g->ig5_clpick_queues),res,weight);
+    } else {
+      wr_push_cl_clpick_queues(g,(g->clpick_queues),res,weight);
+    }
     if ((g->demod_source)==2) wr_demod_file_kept(g,res); // the kept clause is a demodulator now
     tmp=wr_cl_create_propinst(g,res);
     if (tmp==2) {  return;  }

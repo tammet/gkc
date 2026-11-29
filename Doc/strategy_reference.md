@@ -741,6 +741,13 @@ parent. Every kept clause is grounded with one constant (`Reasoner/prop.c`).
   only. Compared with 1, which made the resolvents and the instances from the
   strategy's literals without a model, 5 keeps the resolvents of 1 and takes
   the instances from the model's literals instead.
+  With 5 the passive clauses are in two sets of pick queues, as iProver's two
+  loops have their own queues: the instances and the input clauses in the
+  usual queues, the resolvents, factors and paramodulants in a second set (the
+  same kind of queues, each in the weight order of the strategy). The key
+  `instgen_ratio` k (default 1) gives k given clauses of the first set for each
+  one of the second; when one set is empty the other gives. The statistics
+  print `stat_ig5_given_inst` and `stat_ig5_given_res`.
 
 ### `cnf_eq_axioms`
 

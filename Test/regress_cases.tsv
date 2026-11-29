@@ -335,3 +335,5 @@ eq_axioms_not_used_on	-print 15 -strategytext '{"cnf_eq_axioms":1,"strategy":["n
 instgen4_i2	-tptp -print 15 -strategytext '{"instgen":4,"ground_sat":20,"strategy":["negative_pref"],"max_dseconds":30}' Test/sat/i2_instgen_pigeons_unsat.p	output:SZS status Theorem;;inference(instgen	10
 instgen5_i2	-tptp -print 15 -strategytext '{"instgen":5,"ground_sat":20,"strategy":["negative_pref"],"max_dseconds":30}' Test/sat/i2_instgen_pigeons_unsat.p	output:SZS status Theorem;;inference(instgen;;inference(resolution	10
 instgen5_i2_proof	-print 15 -strategytext '{"instgen":5,"ground_sat":20,"strategy":["negative_pref"],"max_dseconds":30}' Test/sat/i2_instgen_pigeons_unsat.p	proof	10
+# instgen 5 with its two pick queues: the instances with the input clauses, and the resolvents (instgen_ratio k of the first for one of the second)
+instgen5_queues	-tptp -print 15 -strategytext '{"instgen":5,"ground_sat":20,"strategy":["negative_pref"],"max_dseconds":30}' Test/sat/i2_instgen_pigeons_unsat.p	output:SZS status Theorem;;stat_ig5_given_inst: 10;;stat_ig5_given_res: 9	10

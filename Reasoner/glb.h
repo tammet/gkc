@@ -560,6 +560,12 @@ typedef struct glb {
   int stat_instgen_derived_cl;
   int stat_instgen_solves;     // instgen 3: the solver calls during the search
   int stat_instgen_reselected; // instgen 3: active clauses whose selected literal became false in a new model and got a new one
+  gint ig5_clpick_queues;     // instgen 5: the pick queues of the resolvents, factors and paramodulants (the instances and the input clauses are in clpick_queues)
+  int ig5_block_nr;           // instgen 5: the block of the next pick from ig5_clpick_queues
+  int instgen_ratio;          // strategy key instgen_ratio: instgen 5 gives k clauses of clpick_queues for each clause of ig5_clpick_queues (default 1)
+  int ig5_ratio_counter;      // instgen 5: the picks from clpick_queues since the last pick from ig5_clpick_queues
+  int stat_ig5_given_inst;    // instgen 5: the given clauses from clpick_queues
+  int stat_ig5_given_res;     // instgen 5: the given clauses from ig5_clpick_queues
   int stat_arithinst_clauses_scanned;
   int stat_arithinst_frontiers;
   int stat_arithinst_candidates;

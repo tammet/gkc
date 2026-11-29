@@ -289,6 +289,12 @@ int wr_glb_init_simple(glb* g) {
   (g->stat_ground_sat_ms)=0;
   (g->stat_ground_sat_resolves)=0;
   (g->stat_instgen_solves)=0;
+  (g->ig5_clpick_queues)=(gint)NULL;
+  (g->ig5_block_nr)=0;
+  (g->instgen_ratio)=1;
+  (g->ig5_ratio_counter)=0;
+  (g->stat_ig5_given_inst)=0;
+  (g->stat_ig5_given_res)=0;
   (g->stat_instgen_reselected)=0;
   (g->ground_sat_exp)=0;
   (g->ground_exp_grounding)=0;

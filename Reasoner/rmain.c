@@ -2243,6 +2243,10 @@ void wr_show_stats(glb* g, int show_local_complex) {
       wr_printf("stat_instgen_derived_cl: %d\n",g->stat_instgen_derived_cl);
       wr_printf("stat_instgen_solves: %d\n",g->stat_instgen_solves);
       wr_printf("stat_instgen_reselected: %d\n",g->stat_instgen_reselected);
+      if ((g->instgen_strat)==5) {
+        wr_printf("stat_ig5_given_inst: %d\n",g->stat_ig5_given_inst);
+        wr_printf("stat_ig5_given_res: %d\n",g->stat_ig5_given_res);
+      }
     }
     if (g->ground_sat_exp) {
       wr_printf("stat_ground_exp_ground_ms: %d\n",g->stat_ground_exp_ground_ms);
