@@ -32,6 +32,7 @@
 extern "C" {
 #endif
 
+#include <time.h>
 #include "rincludes.h"  
 
 
@@ -282,6 +283,17 @@ static gint wr_ground_subst_term(glb* g, int* nums, int nv) {
 
 static int wr_ground_kind_share=100; // the key ground_inst_kind: the share of the limits for the clause being grounded
 static int wr_ground_in_split=0;      // the key ground_split: 1 while the pieces of a split are grounded
+static long wr_ground_deadline=0;     // the experiment mode: clock() at which the grounding stops, or 0
+static int wr_ground_deadline_hit=0;  // 1 when the grounding stopped at the deadline
+
+void wr_ground_set_deadline(long deadline) { wr_ground_deadline=deadline; wr_ground_deadline_hit=0; }
+
+int wr_ground_deadline_passed(void) { return wr_ground_deadline_hit; }
+
+static int wr_ground_past_deadline(void) {
+  if (wr_ground_deadline>0 && (long)clock()>=wr_ground_deadline) wr_ground_deadline_hit=1;
+  return wr_ground_deadline_hit;
+}
 
 /* the kind of a clause (GROUND_KIND_*): the caller's g->ground_kind, else from
    the history: an input clause (no derivation tag) of the role goal or
@@ -611,6 +623,7 @@ int wr_ground_add_stage(glb* g, int stage) {
   if ((g->ground_sat_clauses)>0 && (g->stat_prop_inst_derived_cl)>=(g->ground_sat_clauses)) return 1;
   (g->ground_stage_now)=stage;
   for(i=0;i<(g->ground_nsources) && res!=2 && res>=0;i++) {
+    if (wr_ground_past_deadline()) break;
     res=wr_cl_create_propinst(g,(gptr)((g->ground_sources)[i]));
     if ((g->ground_sat_clauses)>0 && (g->stat_prop_inst_derived_cl)>=(g->ground_sat_clauses)) break;
   }
@@ -635,6 +648,7 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
   gint subst[GROUND_MAX_VARS];
   gptr savesubst; int savelen; gint saveterm; int* savevars;
   gint* cands=NULL; int candw=0; // the key ground_const_pos: the candidates of each variable
+  long tuples=0; // the tuples looked at, for the check of the deadline
   if (wr_ground_kind_none(g,cl)) return 0; // a kind without instances (a passive clause)
   if (!GROUND_INST_ON(g)) return wr_cl_create_propinst1(g,cl);
   if (!(g->ground_consts)) wr_ground_make_consts(g);
@@ -726,12 +740,14 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
   savesubst=(g->prop_subst); savelen=(g->prop_subst_len); saveterm=(g->prop_subst_term); savevars=(g->prop_subst_vars);
   (g->prop_subst)=subst; (g->prop_subst_len)=nv; (g->prop_subst_vars)=nums;
   res=0;
+  tuples=0;
   // stage s: the tuples whose largest index is s, in the order of the indexes
   for(stage=((g->ground_stages) ? (g->ground_stage_now) : 0);
       stage<maxlim && ((g->ground_stages) || count<(g->ground_inst_cap)) && res!=2 && res>=0; stage++) {
     for(i=0;i<nv;i++) idx[i]=0;
     for(;;) {
       int top=0;
+      if (((++tuples)&1023)==0 && wr_ground_past_deadline()) break; // the experiment mode: the time limit
       for(i=0;i<nv;i++) if (idx[i]>top) top=idx[i];
       ok=(top==stage);
       if (ok) {
@@ -751,6 +767,7 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
       }
       if (i<0) break;
     }
+    if (wr_ground_deadline_hit) break;
   }
   (g->prop_subst)=savesubst; (g->prop_subst_len)=savelen; (g->prop_subst_term)=saveterm; (g->prop_subst_vars)=savevars;
   if (cands) sys_free(cands);
@@ -900,7 +917,8 @@ int wr_cl_create_propinst1(glb* g, gptr cl) {
       return -1;
     }
     abspropvar=propvar;
-    value=varvals[(int)propvar];    
+    varvals=rotp(g,g->prop_varvals); // a new atom may have moved the vector
+    value=varvals[(int)propvar];
     if (negflag) { sign=0-1; propvar=0-propvar; }
     else { sign=1; }
     //printf("\n for atom in pos %d created propvar %ld\n",i,propvar);
@@ -1065,8 +1083,9 @@ gint wr_make_get_propvar_eq(glb* g, gint atom) {
   vecptr=rotp(g,g->prop_groundings);
   tmp=wr_cvec_store(g,vecptr,(propvar*2)+1,gconst);
   if (tmp==NULL) return 0;
-  wr_cvec_store(g,vecptr,(propvar*2),atom);
+  // the store above may move the vector: the atom goes to the new one
   if (vecptr!=tmp) (g->prop_groundings)=rpto(g,tmp);
+  wr_cvec_store(g,tmp,(propvar*2),atom);
   return propvar;
 }
 
@@ -1110,8 +1129,10 @@ gint wr_make_get_propvar(glb* g, gint atom) {
     vecptr=rotp(g,g->prop_groundings);
     tmp=wr_cvec_store(g,vecptr,(propvar*2)+1,gconst);
     if (tmp==NULL) return 0;
-    wr_cvec_store(g,vecptr,(propvar*2),atom); // no need to check if succeeds
-    if (vecptr!=tmp) (g->prop_groundings)=rpto(g,tmp);   
+    // the store above may move the vector: the atom goes to the new one
+    // (position propvar*2 is below propvar*2+1, so no move here)
+    if (vecptr!=tmp) (g->prop_groundings)=rpto(g,tmp);
+    wr_cvec_store(g,tmp,(propvar*2),atom);
     // set atom/term pair
     return propvar;
   }

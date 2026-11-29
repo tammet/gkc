@@ -277,10 +277,11 @@ static int wr_ground_exp_ground(glb* g, clock_t deadline) {
   void* db=g->db;
   gint cell; gcell* cellptr; cvec v; int i, r;
   (g->ground_exp_grounding)=1;
+  wr_ground_set_deadline((long)deadline);
   for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
     cellptr=(gcell*)offsettoptr(db,cell);
     if (!(cellptr->car)) continue;
-    if (clock()>=deadline) { (g->ground_exp_grounding)=0; return 1; }
+    if (clock()>=deadline || wr_ground_deadline_passed()) { wr_ground_set_deadline(0); (g->ground_exp_grounding)=0; return 1; }
     r=wr_cl_create_propinst(g,offsettoptr(db,cellptr->car));
     if (r==2 || (g->proof_found)) { (g->ground_exp_grounding)=0; return 0; }
   }
@@ -288,7 +289,7 @@ static int wr_ground_exp_ground(glb* g, clock_t deadline) {
     v=rotp(g,g->clactive);
     (g->ground_kind)=GROUND_KIND_ACTIVE;
     for(i=CVEC_START;i<CVEC_NEXT(v);i++) {
-      if (clock()>=deadline) { (g->ground_kind)=-1; (g->ground_exp_grounding)=0; return 1; }
+      if (clock()>=deadline || wr_ground_deadline_passed()) { wr_ground_set_deadline(0); (g->ground_kind)=-1; (g->ground_exp_grounding)=0; return 1; }
       r=wr_cl_create_propinst(g,(gptr)(v[i]));
       if (r==2 || (g->proof_found)) break;
     }
@@ -298,14 +299,16 @@ static int wr_ground_exp_ground(glb* g, clock_t deadline) {
     v=rotp(g,g->clqueue);
     (g->ground_kind)=GROUND_KIND_PASSIVE;
     for(i=CVEC_START;i<CVEC_NEXT(v);i++) {
-      if (clock()>=deadline) { (g->ground_kind)=-1; (g->ground_exp_grounding)=0; return 1; }
+      if (clock()>=deadline || wr_ground_deadline_passed()) { wr_ground_set_deadline(0); (g->ground_kind)=-1; (g->ground_exp_grounding)=0; return 1; }
       r=wr_cl_create_propinst(g,(gptr)(v[i]));
       if (r==2 || (g->proof_found)) break;
     }
     (g->ground_kind)=-1;
   }
   (g->ground_exp_grounding)=0;
-  return 0;
+  i=wr_ground_deadline_passed();
+  wr_ground_set_deadline(0);
+  return i;
 }
 
 static int wr_ground_exp_solve(glb* g, clock_t deadline) {
@@ -353,7 +356,10 @@ int wr_ground_sat_exp_step(glb* g) {
       int sres;
       if (gms>=(long)(n*1000)) { hit=1; break; }
       (g->ground_exp_grounding)=1;
+      wr_ground_set_deadline((long)gend);
       sres=wr_ground_add_stage(g,stage);
+      if (wr_ground_deadline_passed()) hit=1;
+      wr_ground_set_deadline(0);
       (g->ground_exp_grounding)=0;
       gms+=wr_exp_ms(b,clock());
       if (clock()>=gend) hit=1;
@@ -368,7 +374,9 @@ int wr_ground_sat_exp_step(glb* g) {
   (g->stat_ground_exp_ground_ms)=(int)gms;
   (g->stat_ground_exp_ground_limit)=hit;
   (g->stat_ground_exp_solve_ms)=(int)sms;
-  (g->stat_ground_exp_solve_limit)=(res==WR_SAT_UNKNOWN ? 1 : 0);
+  // the solver ended at its limit: the last solve without an answer, or (with
+  // the stages) the N seconds of the solver used up
+  (g->stat_ground_exp_solve_limit)=((res==WR_SAT_UNKNOWN || sms>=(long)(n*1000)) ? 1 : 0);
   (g->stat_ground_sat_ms)=(int)(gms+sms);
   (g->ground_sat_done)=1;
   return (res==WR_SAT_UNSATISFIABLE || (g->proof_found)) ? 2 : 0;

@@ -16,3 +16,7 @@ The regress cases are in `Test/regress_cases.tsv` (names `sat_*`).
 * g5: the pigeonhole problem (8 pigeons, 7 holes): a solve ends at a small
   decision limit, and the step solves again with larger limits within its
   share; also the experiment mode (`ground_sat_exp`).
+* g6: 800 constants and about a million atoms, so the vectors of the atom
+  table of Reasoner/prop.c move when they grow (before the repair the grounder
+  stored into the old vector and failed); also the time limits of the
+  experiment mode with the stages.

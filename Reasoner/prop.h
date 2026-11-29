@@ -61,6 +61,12 @@ gint wr_prop_ground_term(glb* g, gint t, int isatom);
 #define GROUND_KIND_SHARES {{100, 50, 50, 0}, {100, 100, 100, GROUND_KIND_NONE}, {100, 50, 50, GROUND_KIND_NONE}}
 int wr_cl_create_propinst1(glb* g, gptr cl);
 int wr_ground_add_stage(glb* g, int stage);
+
+/* the experiment mode (ground_sat_exp): a deadline in clock() ticks for the
+   grounding (0: none); the grounder stops at it, and wr_ground_deadline_passed
+   then returns 1 until the next wr_ground_set_deadline */
+void wr_ground_set_deadline(long deadline);
+int wr_ground_deadline_passed(void);
 int wr_ground_clset_find(glb* g, gint* lits, int n);
 void wr_ground_pos_free(glb* g);
 void wr_ground_clset_add(glb* g, int idx);
