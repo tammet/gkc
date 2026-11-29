@@ -59,6 +59,220 @@ extern "C" {
      2: contradiction found
  */
 
+/* ======== options a and b of the ground step (the key ground_sat) ========
+
+   The ordered list of constants of the run (g->ground_consts): every
+   constant (a symbol without arguments at an argument place, a Skolem
+   constant included) of the input clauses, with its number of occurrences
+   and whether it occurs in a question clause (the role goal) or an
+   assumption clause. The order is the key ground_const_order. */
+
+typedef struct { gint c; int count; int first; int inq; int ina; } wr_gc_entry;
+typedef struct { wr_gc_entry* e; int n; int cap; int* slots; int nslots; } wr_gc_table;
+
+static int wr_gc_slot(wr_gc_table* t, gint c) {
+  // open addressing on the gint of the constant (a constant has one encoding)
+  unsigned long h=((unsigned long)c*2654435761UL)%(unsigned long)(t->nslots);
+  while (t->slots[h]>=0 && t->e[t->slots[h]].c!=c) h=(h+1)%(unsigned long)(t->nslots);
+  return (int)h;
+}
+
+static int wr_gc_add(wr_gc_table* t, gint c, int inq, int ina) {
+  int s=wr_gc_slot(t,c), i;
+  if (t->slots[s]<0) {
+    if (t->n>=t->cap || 2*(t->n+1)>t->nslots) return 0; // full: the constant is left out
+    i=t->n++;
+    t->e[i].c=c; t->e[i].count=0; t->e[i].first=i; t->e[i].inq=0; t->e[i].ina=0;
+    t->slots[s]=i;
+  }
+  i=t->slots[s];
+  t->e[i].count++;
+  if (inq) t->e[i].inq=1;
+  if (ina) t->e[i].ina=1;
+  return 1;
+}
+
+static void wr_gc_walk(glb* g, wr_gc_table* t, gint x, int inq, int ina) {
+  gptr xp; int i, len, start;
+  if (isvar(x)) return;
+  if (!isdatarec(x)) { wr_gc_add(t,x,inq,ina); return; }
+  xp=decode_record(g->db,x); len=get_record_len(xp);
+  start=RECORD_HEADER_GINTS+(g->unify_firstuseterm);
+  for(i=start+1; i<RECORD_HEADER_GINTS+len; i++) wr_gc_walk(g,t,xp[i],inq,ina); // the symbol is left out
+}
+
+static int wr_gc_cmp_freq;  // 1: by decreasing count, -1: by increasing count; then by the first occurrence
+static wr_gc_entry* wr_gc_base;
+static int wr_gc_cmp(const void* a, const void* b) {
+  const wr_gc_entry* x=&wr_gc_base[*(const int*)a]; const wr_gc_entry* y=&wr_gc_base[*(const int*)b];
+  if (x->count!=y->count) return wr_gc_cmp_freq*((x->count<y->count) ? 1 : -1);
+  return x->first-y->first;
+}
+
+int wr_ground_make_consts(glb* g) {
+  void* db=g->db;
+  wr_gc_table t;
+  gint cell, prio, h;
+  gcell* cellptr;
+  gptr cl;
+  int i, m, k, n, *byfreq=NULL, *list=NULL, *used=NULL, nl=0, inq, ina, dec;
+  if (g->ground_consts) return g->ground_nconsts;
+  t.cap=100000; t.n=0; t.nslots=2*t.cap+1;
+  t.e=(wr_gc_entry*)sys_malloc(sizeof(wr_gc_entry)*t.cap);
+  t.slots=(int*)sys_malloc(sizeof(int)*t.nslots);
+  if (!t.e || !t.slots) { if (t.e) sys_free(t.e); if (t.slots) sys_free(t.slots); return 0; }
+  for(i=0;i<t.nslots;i++) t.slots[i]=-1;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    cl=offsettoptr(db,cellptr->car);
+    h=wr_get_history(g,cl);
+    prio=((h && isdatarec(h)) ? wr_get_history_record_field(g,rotp(g,h),HISTORY_PRIORITY_POS) : 0);
+    dec=(prio ? wr_decode_priority(g,prio) : 0);
+    inq=(dec==WR_HISTORY_GOAL_ROLENR); ina=(dec==WR_HISTORY_ASSUMPTION_ROLENR);
+    if (wg_rec_is_rule_clause(db,cl)) {
+      m=wg_count_clause_atoms(db,cl);
+      for(k=0;k<m;k++) wr_gc_walk(g,&t,wg_get_rule_clause_atom(db,cl,k),inq,ina);
+    } else wr_gc_walk(g,&t,encode_record(db,cl),inq,ina);
+  }
+  n=t.n;
+  byfreq=(int*)sys_malloc(sizeof(int)*(n+1)); list=(int*)sys_malloc(sizeof(int)*(n+1)); used=(int*)sys_malloc(sizeof(int)*(n+1));
+  if (!byfreq || !list || !used) n=0;
+  for(i=0;i<n;i++) { byfreq[i]=i; used[i]=0; }
+  wr_gc_base=t.e; wr_gc_cmp_freq=1;
+  if (n) qsort(byfreq,n,sizeof(int),wr_gc_cmp);
+  if ((g->ground_const_order)==GROUND_ORDER_RAREST_CONJ) {
+    // the constants of the question, the rarest first (E's rule), then the rest by frequency
+    int* byrare=(int*)sys_malloc(sizeof(int)*(n+1));
+    if (byrare) {
+      for(i=0;i<n;i++) byrare[i]=i;
+      wr_gc_cmp_freq=-1;
+      if (n) qsort(byrare,n,sizeof(int),wr_gc_cmp);
+      for(i=0;i<n;i++) if (t.e[byrare[i]].inq) { list[nl++]=byrare[i]; used[byrare[i]]=1; }
+      sys_free(byrare);
+    }
+    for(i=0;i<n;i++) if (!used[byfreq[i]]) { list[nl++]=byfreq[i]; used[byfreq[i]]=1; }
+  } else {
+    // the most frequent constant, then the question, then the assumptions (each by frequency)
+    if (n) { list[nl++]=byfreq[0]; used[byfreq[0]]=1; }
+    for(i=0;i<n;i++) if (t.e[byfreq[i]].inq && !used[byfreq[i]]) { list[nl++]=byfreq[i]; used[byfreq[i]]=1; }
+    for(i=0;i<n;i++) if (t.e[byfreq[i]].ina && !used[byfreq[i]]) { list[nl++]=byfreq[i]; used[byfreq[i]]=1; }
+    if ((g->ground_const_order)==GROUND_ORDER_FQA_REST)
+      for(i=0;i<n;i++) if (!used[byfreq[i]]) { list[nl++]=byfreq[i]; used[byfreq[i]]=1; }
+  }
+  (g->ground_consts)=(gint*)sys_malloc(sizeof(gint)*(nl+1));
+  if (g->ground_consts) {
+    for(i=0;i<nl;i++) (g->ground_consts)[i]=t.e[list[i]].c;
+    (g->ground_nconsts)=nl;
+  }
+  if (byfreq) sys_free(byfreq);
+  if (list) sys_free(list);
+  if (used) sys_free(used);
+  sys_free(t.e); sys_free(t.slots);
+  return (g->ground_nconsts);
+}
+
+/* the variables of a clause: their numbers, and in how many literals each occurs */
+
+static void wr_gv_walk(glb* g, gint x, int* nums, int* lits, int* nv, int* seen, int litnr) {
+  gptr xp; int i, len, v, j;
+  if (isvar(x)) {
+    v=decode_var(x);
+    for(j=0;j<*nv;j++) if (nums[j]==v) break;
+    if (j==*nv) { if (*nv>=GROUND_MAX_VARS) return; nums[j]=v; lits[j]=0; seen[j]=-1; (*nv)++; }
+    if (seen[j]!=litnr) { lits[j]++; seen[j]=litnr; }
+    return;
+  }
+  if (!isdatarec(x)) return;
+  xp=decode_record(g->db,x); len=get_record_len(xp);
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm); i<RECORD_HEADER_GINTS+len; i++) wr_gv_walk(g,xp[i],nums,lits,nv,seen,litnr);
+}
+
+/* the term of a substitution for the history: the constant of one variable,
+   or $subst(c1,...,ck) with the constants in the order of the variable numbers */
+
+static gint wr_ground_subst_term(glb* g, int* nums, int nv) {
+  gptr rp; int i, j, k, ord[GROUND_MAX_VARS];
+  if (nv==1) return (g->prop_subst)[nums[0]];
+  if (!(g->ground_subst_symbol)) (g->ground_subst_symbol)=wg_encode_uri(g->db,"$subst",NULL);
+  if (!(g->ground_subst_symbol)) return (g->prop_constant);
+  for(i=0;i<nv;i++) ord[i]=i;
+  for(i=0;i<nv;i++) for(j=i+1;j<nv;j++) if (nums[ord[j]]<nums[ord[i]]) { k=ord[i]; ord[i]=ord[j]; ord[j]=k; }
+  rp=wr_create_term(g,nv+1); // the symbol, then the constants
+  if (!rp) return (g->prop_constant);
+  rp[RECORD_HEADER_GINTS+TERM_META_POS]=0;
+  wr_set_term_subterm(g,rp,0,(g->ground_subst_symbol));
+  for(i=0;i<nv;i++) wr_set_term_subterm(g,rp,i+1,(g->prop_subst)[nums[ord[i]]]);
+  return encode_record(g->db,rp);
+}
+
+/* the ground instances of a clause: one (wr_cl_create_propinst1) unless option
+   a is on; with option a the tuples of constants from g->ground_consts: L for
+   one variable; L1 for the variable of two that occurs in more literals (on a
+   tie the smaller number) and L2 for the other; lk for each of three and more;
+   the tuples in the order of their largest index, at most ground_inst_cap.
+   Returns as wr_cl_create_propinst1 (2: a contradiction, -1: an error; else 0) */
+
+int wr_cl_create_propinst(glb* g, gptr cl) {
+  void* db=g->db;
+  int nums[GROUND_MAX_VARS], lits[GROUND_MAX_VARS], seen[GROUND_MAX_VARS], lim[GROUND_MAX_VARS], idx[GROUND_MAX_VARS];
+  int nv=0, i, k, m, len, res, maxlim, count=0, stage, maxnum=0, ok;
+  gint subst[GROUND_MAX_VARS*4];
+  gptr savesubst; int savelen; gint saveterm;
+  if (!GROUND_INST_ON(g)) return wr_cl_create_propinst1(g,cl);
+  if (!(g->ground_consts)) wr_ground_make_consts(g);
+  if ((g->ground_nconsts)<1) return wr_cl_create_propinst1(g,cl);
+  len=(wg_rec_is_rule_clause(db,cl) ? wg_count_clause_atoms(db,cl) : 1);
+  for(k=0;k<len;k++) {
+    gint a=(wg_rec_is_rule_clause(db,cl) ? wg_get_rule_clause_atom(db,cl,k) : encode_record(db,cl));
+    wr_gv_walk(g,a,nums,lits,&nv,seen,k);
+  }
+  if (nv==0) return wr_cl_create_propinst1(g,cl);
+  for(i=0;i<nv;i++) if (nums[i]>maxnum) maxnum=nums[i];
+  if (nv>=GROUND_MAX_VARS || maxnum>=GROUND_MAX_VARS*4) return wr_cl_create_propinst1(g,cl);
+  if (nv==2) {
+    // the variable in more literals first (L1), on a tie the smaller number
+    if (lits[1]>lits[0] || (lits[1]==lits[0] && nums[1]<nums[0])) {
+      k=nums[0]; nums[0]=nums[1]; nums[1]=k; k=lits[0]; lits[0]=lits[1]; lits[1]=k;
+    }
+    lim[0]=(g->ground_inst_l1); lim[1]=(g->ground_inst_l2);
+  } else {
+    for(i=0;i<nv;i++) lim[i]=(nv==1 ? (g->ground_inst_l) : (g->ground_inst_lk));
+  }
+  maxlim=0;
+  for(i=0;i<nv;i++) { if (lim[i]>(g->ground_nconsts)) lim[i]=(g->ground_nconsts); if (lim[i]>maxlim) maxlim=lim[i]; }
+  for(i=0;i<=maxnum;i++) subst[i]=(g->ground_consts)[0];
+  savesubst=(g->prop_subst); savelen=(g->prop_subst_len); saveterm=(g->prop_subst_term);
+  (g->prop_subst)=subst; (g->prop_subst_len)=maxnum+1;
+  res=0;
+  // stage s: the tuples whose largest index is s, in the order of the indexes
+  for(stage=0; stage<maxlim && count<(g->ground_inst_cap) && res!=2 && res>=0; stage++) {
+    for(i=0;i<nv;i++) idx[i]=0;
+    for(;;) {
+      int top=0;
+      for(i=0;i<nv;i++) if (idx[i]>top) top=idx[i];
+      ok=(top==stage);
+      if (ok) {
+        for(i=0;i<nv;i++) subst[nums[i]]=(g->ground_consts)[idx[i]];
+        (g->prop_subst_term)=wr_ground_subst_term(g,nums,nv);
+        m=wr_cl_create_propinst1(g,cl);
+        count++;
+        if (m==2 || m<0) { res=m; break; }
+        if (count>=(g->ground_inst_cap)) break;
+      }
+      // the next tuple, the last variable fastest
+      for(i=nv-1;i>=0;i--) {
+        idx[i]++;
+        if (idx[i]<lim[i] && idx[i]<=stage) break;
+        idx[i]=0;
+      }
+      if (i<0) break;
+    }
+  }
+  (g->prop_subst)=savesubst; (g->prop_subst_len)=savelen; (g->prop_subst_term)=saveterm;
+  return res;
+}
+
 /* the grounder with a constant per variable (g->prop_subst, set): the ground
    instance of a term or an atom as a new record (in g->build_buffer); a
    subterm without variables is shared. A variable without an entry gets
@@ -98,7 +312,7 @@ gint wr_prop_ground_term(glb* g, gint t, int isatom) {
   return encode_record(g->db,rp);
 }
 
-int wr_cl_create_propinst(glb* g, gptr cl) {
+int wr_cl_create_propinst1(glb* g, gptr cl) {
   int len;
   gint atom;
   gint meta;
@@ -255,7 +469,7 @@ int wr_cl_create_propinst(glb* g, gptr cl) {
     //wr_print_term_otter(g,(g->prop_constant),(g->print_clause_detaillevel));
     //printf("\n");
     g->proof_found=1;
-    g->proof_history=wr_build_propinst_history(g,cl,(g->prop_constant),g->cut_clvec);
+    g->proof_history=wr_build_propinst_history(g,cl,((g->prop_subst_term) ? (g->prop_subst_term) : (g->prop_constant)),g->cut_clvec);
     wr_register_answer(g,NULL,g->proof_history);
     (g->build_buffer)=tmp_build_buffer;
     return 2;    
@@ -270,7 +484,7 @@ int wr_cl_create_propinst(glb* g, gptr cl) {
   for(i=1;i<storepos;i++) {
     wg_set_prop_clause_atom(db,rec,i-1,store[i]);    
   }  
-  history=wr_build_propinst_history(g,cl,(g->prop_constant),g->cut_clvec);  
+  history=wr_build_propinst_history(g,cl,((g->prop_subst_term) ? (g->prop_subst_term) : (g->prop_constant)),g->cut_clvec);  
   wr_set_history(g,rec,history);
   
   if ((g->print_flag) && (g->print_level_flag)>=40) {

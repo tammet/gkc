@@ -2355,9 +2355,21 @@ int wr_strprint_one_history
     if (tag==WR_HISTORY_TAG_PROPINST) {
       // a ground instance: the substitution (every variable gets the constant)
       // is the useful information
+      gint sterm=wr_get_history_record_field(g,otp(db,history),HISTORY_PARENT2_POS);
       bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",\n  inference(%s,[ground_with(",rulestr);
-      bpos=wr_strprint_term_otter(g,wr_get_history_record_field(g,otp(db,history),HISTORY_PARENT2_POS),
-                                  (g->print_clause_detaillevel),buf,blen,bpos);
+      if (isdatarec(sterm) && (g->ground_subst_symbol) &&
+          ((gptr)rotp(g,sterm))[RECORD_HEADER_GINTS+(g->unify_funpos)]==(g->ground_subst_symbol)) {
+        // several variables: the constants in the order of the variable numbers
+        gptr sp=rotp(g,sterm); int si, slen=get_record_len(sp);
+        for(si=RECORD_HEADER_GINTS+(g->unify_funpos)+1; si<RECORD_HEADER_GINTS+slen; si++) {
+          if (si>RECORD_HEADER_GINTS+(g->unify_funpos)+1) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",");
+          bpos=wr_strprint_term_otter(g,sp[si],(g->print_clause_detaillevel),buf,blen,bpos);
+          if (bpos<0) return bpos;
+          if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
+        }
+      } else {
+        bpos=wr_strprint_term_otter(g,sterm,(g->print_clause_detaillevel),buf,blen,bpos);
+      }
       if (bpos<0) return bpos;
       if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
       bpos+=snprintf((*buf)+bpos,(*blen)-bpos,")],[");

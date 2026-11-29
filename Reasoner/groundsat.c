@@ -138,6 +138,14 @@ int wr_ground_sat_step(glb* g) {
   (g->ground_sat_done)=1;
   if ((g->print_flag) && (g->print_level_flag)>=20) {
     wr_ground_sat_state* st=(wr_ground_sat_state*)(g->ground_sat_state);
+    if (GROUND_INST_ON(g)) {
+      int ci;
+      if (!(g->ground_consts)) wr_ground_make_consts(g);
+      printf("%% ground_sat: %d constants in the list:",(g->ground_nconsts));
+      for(ci=0; ci<(g->ground_nconsts) && ci<20; ci++) { printf(" "); wr_print_term(g,(g->ground_consts)[ci]); }
+      if ((g->ground_nconsts)>20) printf(" ...");
+      printf("\n");
+    }
     printf("%% ground_sat: the constant ");
     wr_print_term(g,(g->in_max_const_ucount) ? (g->in_max_occ_const) : encode_smallint(1));
     printf(" (counted occurrences %d)\n",(int)(g->in_max_const_ucount));

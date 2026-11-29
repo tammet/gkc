@@ -41,6 +41,16 @@ gint wr_prop_ground_term(glb* g, gint t, int isatom);
 
 #define GROUND_SAT_MAX_LEN 30 // the key ground_sat: a longer clause is not grounded
 
+// the key ground_const_order: the order of the list of constants (option b)
+#define GROUND_ORDER_FQA 0           // "freq_question_assumption": the most frequent, then the question, then the assumptions
+#define GROUND_ORDER_RAREST_CONJ 1   // "rarest_conjecture": the constants of the question, the rarest first (E), then the rest
+#define GROUND_ORDER_FQA_REST 2      // "freq_question_assumption_rest": FQA, then the other constants by frequency
+// option a is on: some limit above 1
+#define GROUND_INST_ON(g) ((g)->ground_sat && ((g)->ground_inst_l>1 || (g)->ground_inst_l1>1 || (g)->ground_inst_l2>1 || (g)->ground_inst_lk>1))
+#define GROUND_MAX_VARS 64           // option a: a clause with more variables gets one instance
+int wr_cl_create_propinst1(glb* g, gptr cl);
+int wr_ground_make_consts(glb* g);
+
 void wr_free_prop_clauses(glb* g, gptr arr);
 
 gint* wr_push_prop_termhash(glb* g, gint* hasharr, int hash, gptr term, gint gconst, gint pvar);

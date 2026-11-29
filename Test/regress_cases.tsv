@@ -270,3 +270,11 @@ sat_g1_proof	-seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g1_instances_unsat
 sat_g2_eq_order_proof	-seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g2_eq_order_unsat.p	proof	10
 sat_g3_refl_proof	-seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g3_refl_unsat.p	proof	10
 sat_g4_satisfiable	-print 20 -strategytext '{"ground_sat":20,"strategy":["negative_pref"],"query_preference":1,"max_dseconds":5}' Test/sat/g4_sat.p	output:ground clauses, 4 atoms, satisfiable;;proof not found	10
+# options a and b of the ground step (Test/ground)
+ground_a1_two_constants	-tptp -seconds 2 -addkeys '{"ground_sat":20,"ground_inst_l1":2,"ground_inst_l2":2}' Test/ground/a1_two_constants_unsat.p	proof	10
+ground_a2_l1_variable	-seconds 2 -addkeys '{"ground_sat":20,"ground_inst_l1":2,"ground_inst_l2":1}' Test/ground/a2_l1_variable_unsat.p	output:[inst, 1, $subst(b,a),	10
+ground_a2_l1_variable_tptp	-tptp -seconds 2 -addkeys '{"ground_sat":20,"ground_inst_l1":2,"ground_inst_l2":1}' Test/ground/a2_l1_variable_unsat.p	output:inference(instantiation,[ground_with(b,a)],	10
+ground_a2_l2_other_variable	-print 20 -seconds 2 -addkeys '{"ground_sat":20,"ground_inst_l1":1,"ground_inst_l2":2}' Test/ground/a2_l1_variable_unsat.p	output:% ground_sat: 8 ground clauses, 11 atoms, satisfiable	10
+ground_b1_order_fqa	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_inst_l":2,"ground_const_order":"freq_question_assumption"}' Test/ground/b1_const_order.p	output:% ground_sat: 4 constants in the list: c e d f	10
+ground_b1_order_fqa_rest	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_inst_l":2,"ground_const_order":"freq_question_assumption_rest"}' Test/ground/b1_const_order.p	output:% ground_sat: 5 constants in the list: c e d f g	10
+ground_b1_order_rarest	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_inst_l":2,"ground_const_order":"rarest_conjecture"}' Test/ground/b1_const_order.p	output:% ground_sat: 5 constants in the list: d e c g f	10

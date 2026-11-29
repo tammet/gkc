@@ -397,6 +397,16 @@ typedef struct glb {
   int ground_sat_done;      // 1 when the ground step of this run has run
   gint* prop_subst;         // the grounder (Reasoner/prop.c): a constant per variable number of the clause, or NULL: g->prop_constant for every variable
   int prop_subst_len;       // the entries of prop_subst
+  int ground_inst_l;        // strategy key ground_inst_l: the constants of the variable of a clause with one variable (option a of the ground step)
+  int ground_inst_l1;       // strategy key ground_inst_l1: two variables: the constants of the variable in more literals
+  int ground_inst_l2;       // strategy key ground_inst_l2: two variables: the constants of the other variable
+  int ground_inst_lk;       // strategy key ground_inst_lk: three and more variables: the constants of each variable
+  int ground_inst_cap;      // strategy key ground_inst_cap: the most ground instances of one clause
+  int ground_const_order;   // strategy key ground_const_order: GROUND_ORDER_* (Reasoner/prop.h)
+  gint* ground_consts;      // the ordered list of constants of the run (Reasoner/prop.c), or NULL
+  int ground_nconsts;       // the entries of ground_consts
+  gint ground_subst_symbol; // the symbol of the term that records a substitution of several constants in a history
+  gint prop_subst_term;    // the grounder: the term of the substitution for the history of an instance (a constant or a $subst term), or 0: g->prop_constant
   int back_subsume;
   int forward_subsume_derived;
   int propagate;

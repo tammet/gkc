@@ -699,6 +699,58 @@ If nonzero, enable propositional-generation behavior and the follow-up
 `wr_prop_solve_current()` call after a run. This path is experimental in this
 checkout.
 
+### The ground step with PicoSAT: `ground_sat` and its keys
+
+`ground_sat` N (percent; 0 or absent: off): the grounder of `Reasoner/prop.c`
+makes a ground instance of every input clause and every kept clause, and
+`Reasoner/groundsat.c` gives the ground clauses to the SAT solver PicoSAT
+(`Picosat/`). The ground clauses of the input are checked once per process
+before the first run (with `-parallel` each fork checks once); at the end of
+a run the search stops at (100-N)% of the slice of the run and the step
+checks all ground clauses of the run. When they are unsatisfiable the proof
+is the empty clause (`cdclpropres`) from the ground clauses of the clausal
+core, each an `instantiation` step from its source clause; a ground clause
+prints as its ground atoms. With the key `a = b` and `b = a` are one
+propositional variable, a ground `t = t` makes its clause true and a ground
+`t != t` is left out. A clause of more than 30 literals is not grounded.
+
+* `ground_sat_min_slice` T (tenths of a second; default 0): no step in a run
+  whose slice is shorter than T.
+* `ground_sat_clauses` N (default 100000): the most ground clauses of one run.
+* `ground_sat_decisions` N (default 10000, E's limit): the decision limit of
+  the solver in one step.
+
+Without the keys below every variable of a clause gets one constant: the
+constant with the most occurrences in the input (else the integer 1). With
+`ground_inst_l`, `ground_inst_l1`, `ground_inst_l2` or `ground_inst_lk`
+above 1 a clause gets several ground instances, from an ordered list of the
+constants of the input. A constant here is a symbol without arguments at an
+argument place, a Skolem constant of the clausification included.
+
+* `ground_inst_l` L (default 1): a clause with one variable gets the first L
+  constants of the list.
+* `ground_inst_l1` L1 and `ground_inst_l2` L2 (default 1): a clause with two
+  variables: the variable in more literals of the clause (on a tie the one
+  with the smaller number) gets the first L1 constants, the other the first
+  L2.
+* `ground_inst_lk` K (default 1): a clause with three and more variables:
+  each variable gets the first K constants.
+* `ground_inst_cap` N (default 64): the most instances of one clause. The
+  instances come by stages of the largest index of the tuple: (0,0), then
+  (0,1), (1,0), (1,1), and so on.
+* `ground_const_order`: the order of the list. `"freq_question_assumption"`
+  (the default): the constant with the most occurrences, then the constants
+  of the question (the clauses of the role goal), then of the assumptions
+  (the roles hypothesis and assumption), each part by the number of
+  occurrences. `"freq_question_assumption_rest"`: the same, then the other
+  constants by the number of occurrences. `"rarest_conjecture"` (the rule of
+  E): the constants of the question, the rarest first, then the others by
+  the number of occurrences.
+
+In a proof an instance with several variables shows its substitution as
+`$subst(c1,...,ck)` in the order of the variable numbers, in TPTP as
+`ground_with(c1,...,ck)`.
+
 ### Numeric instantiation
 
 Numeric instantiation is a bounded arithmetic aid. It generates
