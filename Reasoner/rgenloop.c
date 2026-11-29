@@ -259,6 +259,9 @@ int wr_genloop(glb* g) {
       double keep=(100.0-(double)(g->ground_sat))/100.0;
       if ((g->max_run_seconds) && run_seconds>keep*(double)(g->max_run_seconds)) { (g->stat_ground_sat_share_stops)++; return 2; }
       if ((g->max_run_dseconds) && run_dseconds>keep*(double)(g->max_run_dseconds)) { (g->stat_ground_sat_share_stops)++; return 2; }
+      // a run without its own limit (one strategy, total_seconds): the share of the total limit
+      if (!(g->max_run_seconds) && !(g->max_run_dseconds) && (g->max_seconds) &&
+          total_seconds>keep*(double)(g->max_seconds)) { (g->stat_ground_sat_share_stops)++; return 2; }
     }
     if ((g->max_seconds) && (total_seconds>(g->max_seconds))) return 2;
     // stop after max_given given clauses with the return code of a time limit
