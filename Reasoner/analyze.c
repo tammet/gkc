@@ -2092,7 +2092,8 @@ int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb) {
   gcell* cellptr;
   gptr *cls=NULL, rec;
   gint *keys=NULL;
-  int *cnt=NULL, *twice=NULL, *removed=NULL, *touched=NULL, *done=NULL;
+  int *cnt=NULL, *twice=NULL, *removed=NULL, *touched=NULL, *done=NULL, *occlit=NULL;
+  long *occstart=NULL, *occcl=NULL;
   long ncl, nlit, i, j, k, m, total=0, round, elim, nadded=0;
   int size, s;
   pe_eqsymb=eqsymb;
@@ -2131,6 +2132,30 @@ int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb) {
         for(k=0;k<j;k++) { gint a2=pe_atom(db,cls[i],k); if (isdatarec(a2) && wr_pure_key(g,a2)==key) twice[s]=1; }
       }
     }
+    // the occurrences of each predicate in clause order: a list per slot, so a
+    // candidate reads only its own clauses (a scan of all clauses per candidate
+    // took 11 s on 21,819 clauses)
+    if (occstart) sys_free(occstart);
+    if (occcl) sys_free(occcl);
+    if (occlit) sys_free(occlit);
+    occstart=sys_calloc(size+1,sizeof(long)); occcl=sys_malloc((nlit+1)*sizeof(long)); occlit=sys_malloc((nlit+1)*sizeof(int));
+    if (!occstart || !occcl || !occlit) break;
+    for(s=0;s<size;s++) occstart[s+1]=occstart[s]+cnt[s];
+    {
+      long *fill=sys_malloc((size+1)*sizeof(long));
+      if (!fill) break;
+      for(s=0;s<size;s++) fill[s]=occstart[s];
+      for(i=0;i<ncl;i++) {
+        m=pe_nlits(db,cls[i]);
+        for(j=0;j<m;j++) {
+          atom=pe_atom(db,cls[i],j);
+          if (!isdatarec(atom) || !(key=wr_pure_key(g,atom))) continue;
+          s=wr_pure_slot(keys,size,key);
+          occcl[fill[s]]=i; occlit[fill[s]]=j; fill[s]++;
+        }
+      }
+      sys_free(fill);
+    }
     elim=0; nadded=0;
     for(s=0;s<size;s++) {
       // a candidate: its positive and negative clauses, none touched in this round
@@ -2141,12 +2166,11 @@ int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb) {
       pc=sys_malloc(cnt[s]*sizeof(long)); nc=sys_malloc(cnt[s]*sizeof(long));
       pl=sys_malloc(cnt[s]*sizeof(int)); nl=sys_malloc(cnt[s]*sizeof(int));
       if (!pc || !nc || !pl || !nl) { if (pc) sys_free(pc); if (nc) sys_free(nc); if (pl) sys_free(pl); if (nl) sys_free(nl); continue; }
-      for(i=0;i<ncl && ok;i++) {
+      for(k=occstart[s];k<occstart[s+1] && ok;k++) {
+        i=occcl[k]; j=occlit[k];
         if (removed[i]) continue;
         m=pe_nlits(db,cls[i]);
-        for(j=0;j<m;j++) {
-          atom=pe_atom(db,cls[i],j);
-          if (!isdatarec(atom) || wr_pure_key(g,atom)!=key) continue;
+        {
           if (touched[i]) { ok=0; break; }
           { // a parent with a variable number of PE_VOFF or more would clash with the
             // offset of the second parent: the predicate is not eliminated
@@ -2233,6 +2257,9 @@ int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb) {
     if (!elim) break;
   }
   if (cls) { sys_free(cls); }
+  if (occstart) sys_free(occstart);
+  if (occcl) sys_free(occcl);
+  if (occlit) sys_free(occlit);
   return (int)total;
 }
 
