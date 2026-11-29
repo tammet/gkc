@@ -490,6 +490,41 @@ gint wr_build_groundsat_history(glb* g, gptr parents, int n) {
   }
 }
 
+/* the key ground_split. C1 | S(V): parents the split clause and the definition
+   clause. ~S(V) | C2, the definition clause: no parent in the proof walk; the
+   field after the tag is the clause C2 alone (for the print of the
+   definition), the next one the split clause (for the role) */
+
+gint wr_build_groundsplit_history(glb* g, gptr cl, gptr defcl) {
+  void* db=g->db;
+  gptr rec;
+  if (!(g->store_history)) return wg_encode_int(g->db,1);
+  rec=wr_create_raw_history_record(g,HISTORY_PREFIX_LEN+3,g->build_buffer);
+  if (rec==NULL) return wg_encode_null(db,NULL);
+  wr_set_history_clid(g,rec);
+  wr_set_history_record_field(g,rec,HISTORY_DERIVATION_TAG_POS,wg_encode_int(db,WR_HISTORY_TAG_GROUNDSPLIT<<WR_HISTORY_TAG_SHIFT));
+  wr_set_history_record_field(g,rec,HISTORY_PARENT1_POS,wg_encode_record(db,cl));
+  wr_set_history_record_field(g,rec,HISTORY_PARENT2_POS,wg_encode_record(db,defcl));
+  wr_set_history_record_field(g,rec,HISTORY_PRIORITY_POS,wr_get_history_record_field(g,rotp(g,wr_get_history(g,cl)),HISTORY_PRIORITY_POS));
+  wr_set_history_record_derived_order(g,rec);
+  return wg_encode_record(db,rec);
+}
+
+gint wr_build_groundsplitdef_history(glb* g, gptr c2cl, gptr parentcl) {
+  void* db=g->db;
+  gptr rec;
+  if (!(g->store_history)) return wg_encode_int(g->db,1);
+  rec=wr_create_raw_history_record(g,HISTORY_PREFIX_LEN+3,g->build_buffer);
+  if (rec==NULL) return wg_encode_null(db,NULL);
+  wr_set_history_clid(g,rec);
+  wr_set_history_record_field(g,rec,HISTORY_DERIVATION_TAG_POS,wg_encode_int(db,WR_HISTORY_TAG_GROUNDSPLITDEF<<WR_HISTORY_TAG_SHIFT));
+  wr_set_history_record_field(g,rec,HISTORY_PARENT1_POS,wg_encode_record(db,c2cl));
+  wr_set_history_record_field(g,rec,HISTORY_PARENT2_POS,wg_encode_record(db,parentcl));
+  wr_set_history_record_field(g,rec,HISTORY_PRIORITY_POS,wr_get_history_record_field(g,rotp(g,wr_get_history(g,parentcl)),HISTORY_PRIORITY_POS));
+  wr_set_history_record_derived_order(g,rec);
+  return wg_encode_record(db,rec);
+}
+
 gint wr_build_para_history(glb* g, gptr cl1, gptr cl2, int pos1, int pos2, gptr cut_clvec,
                           gint path, int leftflag, int fromflag) {  
   void* db=g->db;
@@ -912,7 +947,7 @@ static void wr_flat_frame_init(glb* g, wr_flat_frame* f, gint history) {
              f->tag==WR_HISTORY_TAG_PARA || f->tag==WR_HISTORY_TAG_EQUALITY_REFLEXIVE ||
              f->tag==WR_HISTORY_TAG_SIMPLIFY || f->tag==WR_HISTORY_TAG_PROPAGATE ||
              f->tag==WR_HISTORY_TAG_PROPINST || f->tag==WR_HISTORY_TAG_INSTGEN ||
-             f->tag==WR_HISTORY_TAG_GROUNDSAT) {
+             f->tag==WR_HISTORY_TAG_GROUNDSAT || f->tag==WR_HISTORY_TAG_GROUNDSPLIT) {
     f->kind=3;
     if (f->tag==WR_HISTORY_TAG_PARA) f->i=HISTORY_PARA_PARENT1_POS;
     else f->i=HISTORY_PARENT1_POS;
@@ -1352,6 +1387,19 @@ char* wr_print_one_history
     } else {
       wr_print_clause(g,cl);
     }
+  } else if (tag==WR_HISTORY_TAG_GROUNDSPLIT) {
+    // the key ground_split: C1 | S(V) from the split clause and the definition clause
+    for(i=HISTORY_PARENT1_POS;i<=HISTORY_PARENT2_POS;i++) {
+      cl1=wr_get_history_record_field(g,otp(db,history),i);
+      tmp1=wg_get_assoc(db,(void *)cl1,*assoc);
+      num=(int)(gint)(wg_nth(db,tmp1,2));
+      if (i==HISTORY_PARENT1_POS) { wr_printf("\n %s:%s [split, %d, ",clns,orderbuf,num); }
+      else { wr_printf("%d] ",num); }
+    }
+    wr_print_clause(g,cl);
+  } else if (tag==WR_HISTORY_TAG_GROUNDSPLITDEF) {
+    wr_printf("\n %s:%s [splitdef] ",clns,orderbuf);
+    wr_print_clause(g,cl);
   }
   return clns;
 }
@@ -2157,6 +2205,22 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
 }
 
 
+/* the key ground_split: the variables of the term t that are not in v[0..nv-1],
+   each once, into w[*wn] */
+void wr_groundsplit_vars(glb* g, gint t, int* w, int* wn, int* v, int nv) {
+  gptr tp; int i, len, x;
+  if (isvar(t)) {
+    x=decode_var(t);
+    for(i=0;i<nv;i++) if (v[i]==x) return;
+    for(i=0;i<*wn;i++) if (w[i]==x) return;
+    if (*wn<64) w[(*wn)++]=x;
+    return;
+  }
+  if (!isdatarec(t)) return;
+  tp=decode_record(g->db,t); len=get_record_len(tp);
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; i<RECORD_HEADER_GINTS+len; i++) wr_groundsplit_vars(g,tp[i],w,wn,v,nv);
+}
+
 int wr_strprint_one_history
         (glb* g, void* mpool, char** buf, int* blen, int bpos, 
          gint history, gptr cl, char* clns, int maxclnr, void **assoc,
@@ -2347,6 +2411,75 @@ int wr_strprint_one_history
     else if (tag==WR_HISTORY_TAG_ARITHINST) { rulestr="arithinst"; extrastr="[]"; }
     else if (tag==WR_HISTORY_TAG_EXTPROP) { rulestr="extprop"; }
     else { rulestr="unknown"; }        
+
+    if (tag==WR_HISTORY_TAG_GROUNDSPLIT || tag==WR_HISTORY_TAG_GROUNDSPLITDEF) {
+      // the key ground_split: the definition clause ~S(V) | C2 prints after the
+      // definition S(V) <=> ![W]: C2 (printed as an introduced definition, role
+      // definition, with new_symbols), and C1 | S(V) is a step
+      // from the split clause and the definition
+      gptr defcl=(tag==WR_HISTORY_TAG_GROUNDSPLITDEF ? cl :
+                  rotp(g,wr_get_history_record_field(g,otp(db,history),HISTORY_PARENT2_POS)));
+      gint satom=wg_get_rule_clause_atom(db,defcl,0);
+      gptr sp=rotp(g,satom);
+      char* sname=wg_decode_uri(db,sp[RECORD_HEADER_GINTS+(g->unify_funpos)]);
+      if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
+      if (tag==WR_HISTORY_TAG_GROUNDSPLITDEF) {
+        gptr c2cl=rotp(g,wr_get_history_record_field(g,otp(db,history),HISTORY_PARENT1_POS));
+        int nv=0, k, m, slen=get_record_len(sp), vi;
+        int vnums[64];
+        // the variables of S (V) and the other variables of C2 (W)
+        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\nfof('%s_def', definition, (",sname);
+        if (slen>(g->unify_firstuseterm)+1) {
+          bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"! [");
+          for(k=RECORD_HEADER_GINTS+(g->unify_funpos)+1; k<RECORD_HEADER_GINTS+slen; k++) {
+            if (k>RECORD_HEADER_GINTS+(g->unify_funpos)+1) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",");
+            bpos=wg_nice_strprint_var(g,decode_var(sp[k]),buf,blen,bpos);
+            if (bpos<0) return bpos;
+            if (nv<64) vnums[nv++]=decode_var(sp[k]);
+          }
+          bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"] : ");
+        }
+        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"(");
+        bpos=wr_strprint_term_otter(g,satom,(g->print_clause_detaillevel),buf,blen,bpos);
+        if (bpos<0) return bpos;
+        if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
+        bpos+=snprintf((*buf)+bpos,(*blen)-bpos," <=> ");
+        { // W: the variables of C2 that are not in V
+          int wn=0, w[64], q;
+          int c2len=wg_count_clause_atoms(db,c2cl);
+          for(m=0;m<c2len;m++) wr_groundsplit_vars(g,wg_get_rule_clause_atom(db,c2cl,m),w,&wn,vnums,nv);
+          if (wn>0) {
+            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"! [");
+            for(q=0;q<wn;q++) {
+              if (q>0) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",");
+              bpos=wg_nice_strprint_var(g,w[q],buf,blen,bpos);
+              if (bpos<0) return bpos;
+            }
+            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"] : ");
+          }
+        }
+        bpos=wr_strprint_clause(g,c2cl,buf,blen,bpos);
+        if (bpos<0) return bpos;
+        if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
+        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,")),\n  introduced(definition,[new_symbols(definition,[%s])])).",sname);
+        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\ncnf('%s', plain, ",clns);
+        bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
+        if (bpos<0) return bpos;
+        if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
+        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",\n  inference(cnf_transformation,[],['%s_def'])).",sname);
+        UNUSED(vi);
+      } else {
+        cl1=wr_get_history_record_field(g,otp(db,history),HISTORY_PARENT1_POS);
+        tmp1=wg_get_assoc(db,(void *)cl1,*assoc);
+        num=(int)(gint)(wg_nth(db,tmp1,2));
+        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\ncnf('%s', plain, ",clns);
+        bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
+        if (bpos<0) return bpos;
+        if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
+        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",\n  inference(split,[],['%d','%s_def'])).",num,sname);
+      }
+      return bpos;
+    }
 
     // print out
     bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\ncnf('%s', plain, ",clns);
@@ -2803,6 +2936,24 @@ int wr_strprint_one_history
     bpos=wr_strprint_clause(g,cl,buf,blen,bpos); 
     if (bpos<0) return bpos;
       
+  } else if (tag==WR_HISTORY_TAG_GROUNDSPLIT || tag==WR_HISTORY_TAG_GROUNDSPLITDEF) {
+    // the key ground_split: C1 | S(V) from the split clause and the definition
+    // clause; the definition clause ~S(V) | C2
+    if (!wr_str_guarantee_space(g,buf,blen,bpos+200)) return -1;
+    if (tag==WR_HISTORY_TAG_GROUNDSPLIT) {
+      int n1, n2;
+      cl1=wr_get_history_record_field(g,otp(db,history),HISTORY_PARENT1_POS);
+      tmp1=wg_get_assoc(db,(void *)cl1,*assoc); n1=(int)(gint)(wg_nth(db,tmp1,2));
+      cl1=wr_get_history_record_field(g,otp(db,history),HISTORY_PARENT2_POS);
+      tmp1=wg_get_assoc(db,(void *)cl1,*assoc); n2=(int)(gint)(wg_nth(db,tmp1,2));
+      if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"split\", %d, %d], ",clns,orderbuf,n1,n2);
+      else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [split, %d, %d] ",clns,orderbuf,n1,n2);
+    } else {
+      if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"splitdef\"], ",clns,orderbuf);
+      else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [splitdef] ",clns,orderbuf);
+    }
+    bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
+    if (bpos<0) return bpos;
   }
   if (g->print_json) {
     bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"]");

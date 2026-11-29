@@ -749,6 +749,17 @@ argument place, a Skolem constant of the clausification included.
   every variable); the ground step then adds stage after stage (all tuples of
   all clauses whose largest index is the stage), each followed by a solve,
   until a proof, the cap `ground_sat_clauses` or the end of the list.
+* `ground_split` 1 (with several instances on): a clause of three to 20
+  variables is split before grounding (non-ground splitting, Tammet 2003): over
+  the smallest set V of variables (up to 3) such that its literals fall into two
+  parts C1, C2 whose other variables are disjoint, into `C1 | $gsK(V)` and
+  `~$gsK(V) | C2`, each with fewer variables; C1 is the part with the fewest
+  variables; the split is repeated on the new clauses. The pieces are grounded
+  in place of the clause. In a TPTP proof `$gsK` has the definition
+  `$gsK(V) <=> ![W]: C2` (W: the other variables of C2), printed as an introduced
+  definition (role definition, with new_symbols); the
+  clause `~$gsK(V) | C2` follows from it, and `C1 | $gsK(V)` (`split`) from the
+  clause and it. The statistics print `stat_ground_splits`.
 * `ground_const_order`: the order of the list. `"freq_question_assumption"`
   (the default): the constant with the most occurrences, then the constants
   of the question (the clauses of the role goal), then of the assumptions

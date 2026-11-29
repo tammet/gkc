@@ -418,6 +418,8 @@ typedef struct glb {
   int* ground_clset;        // the key ground_sat: a hash set of the ground clauses of the run (indexes of prop_clauses), or NULL
   int ground_clset_slots;   // the size of ground_clset
   int ground_clset_n;       // the entries of ground_clset
+  int ground_split;         // strategy key ground_split: 1 a clause of three and more variables is split before grounding (non-ground splitting)
+  int stat_ground_splits;   // the splits made by ground_split
   int back_subsume;
   int forward_subsume_derived;
   int propagate;

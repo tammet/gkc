@@ -281,6 +281,7 @@ static gint wr_ground_subst_term(glb* g, int* nums, int nv) {
    Returns as wr_cl_create_propinst1 (2: a contradiction, -1: an error; else 0) */
 
 static int wr_ground_kind_share=100; // the key ground_inst_kind: the share of the limits for the clause being grounded
+static int wr_ground_in_split=0;      // the key ground_split: 1 while the pieces of a split are grounded
 
 /* the kind of a clause (GROUND_KIND_*): the caller's g->ground_kind, else from
    the history: an input clause (no derivation tag) of the role goal or
@@ -310,6 +311,146 @@ static void wr_ground_count_kind(glb* g, gptr cl, int made) {
 
 int wr_cl_create_propinst(glb* g, gptr cl);
 static int wr_cl_create_propinst_all(glb* g, gptr cl);
+
+/* ======== the key ground_split: non-ground splitting before grounding ========
+   The algorithm of Tammet (2003, section 3): a clause C with three and more
+   variables is split over the smallest set V of variables such that the
+   literals fall into two parts C1, C2 whose other variables are disjoint:
+   C1 | S(V) and ~S(V) | C2 with a new predicate S, each with fewer variables
+   than C; the split is repeated on the two new clauses. Of several parts, C1 is
+   the one with the fewest variables (Paradox's rule, the least connected
+   part); a literal whose variables are all in V goes to C2. The definition of
+   S is S(V) <=> ![W]: C2 (W: the other variables of C2): the clause
+   ~S(V) | C2 follows from it, and C1 | S(V) from C and it. */
+
+#define GROUND_SPLIT_MAXV 20  // a clause with more variables is not split
+#define GROUND_SPLIT_MAXN 3   // the largest joining set tried
+#define GROUND_SPLIT_MAXOUT 64
+
+static int wr_ground_split_symcount=0;
+
+static void wr_gs_litvars(glb* g, gint x, int* nums, int nv, unsigned long* mask) {
+  gptr xp; int i, len, v;
+  if (isvar(x)) {
+    v=decode_var(x);
+    for(i=0;i<nv;i++) if (nums[i]==v) { *mask|=(1UL<<i); return; }
+    return;
+  }
+  if (!isdatarec(x)) return;
+  xp=decode_record(g->db,x); len=get_record_len(xp);
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm); i<RECORD_HEADER_GINTS+len; i++) wr_gs_litvars(g,xp[i],nums,nv,mask);
+}
+
+static int wr_gs_bits(unsigned long m) { int n=0; while (m) { n+=(int)(m&1UL); m>>=1; } return n; }
+
+/* a new clause of the literals of cl in sel (a bit per literal), with the extra
+   literal extra (0: none) first; NULL on an error */
+static gptr wr_gs_make(glb* g, gptr cl, unsigned long sel, gint extra, int extraneg) {
+  void* db=g->db; int len=wg_count_clause_atoms(db,cl), n=wr_gs_bits(sel)+(extra ? 1 : 0), i, k=0;
+  gptr rec=wr_create_rule_clause(g,n);
+  UNUSED(db); // the clause macros do not use it
+  if (!rec) return NULL;
+  if (extra) {
+    wr_set_rule_clause_atom_meta(g,rec,k,(extraneg ? ATOM_META_NEG : 0));
+    wr_set_rule_clause_atom(g,rec,k,extra); k++;
+  }
+  for(i=0;i<len;i++) if (sel & (1UL<<i)) {
+    wr_set_rule_clause_atom_meta(g,rec,k,wg_get_rule_clause_atom_meta(db,cl,i));
+    wr_set_rule_clause_atom(g,rec,k,wg_get_rule_clause_atom(db,cl,i)); k++;
+  }
+  return rec;
+}
+
+/* splits cl as far as it goes; the pieces into out[*nout]. Returns 1 when cl
+   was split, 0 when not, -1 on an error. */
+static int wr_ground_split_clause(glb* g, gptr cl, gptr* out, int* nout) {
+  void* db=g->db;
+  int nums[GROUND_MAX_VARS], lits[GROUND_MAX_VARS], seen[GROUND_MAX_VARS];
+  unsigned long lm[64], allv, vset, c1, comp[64], used;
+  int nv=0, len, i, j, k, n, ncomp, best, comb[GROUND_SPLIT_MAXN+1];
+  if (!wg_rec_is_rule_clause(db,cl)) return 0;
+  len=wg_count_clause_atoms(db,cl);
+  if (len<2 || len>63) return 0;
+  for(i=0;i<len;i++) {
+    gint a=wg_get_rule_clause_atom(db,cl,i);
+    if (wr_answer_lit(g,a)) return 0;
+    wr_gv_walk(g,a,nums,lits,&nv,seen,i);
+  }
+  if (nv<3 || nv>GROUND_SPLIT_MAXV) return 0;
+  for(i=0;i<len;i++) { lm[i]=0; wr_gs_litvars(g,wg_get_rule_clause_atom(db,cl,i),nums,nv,&lm[i]); }
+  allv=(nv==64 ? ~0UL : ((1UL<<nv)-1));
+  for(n=0; n<=GROUND_SPLIT_MAXN && n<nv-1; n++) {
+    for(i=0;i<n;i++) comb[i]=i;
+    for(;;) {
+      vset=0;
+      for(i=0;i<n;i++) vset|=(1UL<<comb[i]);
+      // the parts: literals joined when they share a variable outside V
+      ncomp=0; used=0;
+      for(i=0;i<len;i++) {
+        unsigned long cv;
+        if (!(lm[i] & ~vset) || (used & (1UL<<i))) continue;
+        c1=(1UL<<i); cv=lm[i] & ~vset; used|=(1UL<<i);
+        for(;;) {
+          int grew=0;
+          for(j=0;j<len;j++) if (!(used & (1UL<<j)) && (lm[j] & cv)) {
+            c1|=(1UL<<j); cv|=(lm[j] & ~vset); used|=(1UL<<j); grew=1;
+          }
+          if (!grew) break;
+        }
+        comp[ncomp++]=c1;
+      }
+      if (ncomp>=2) {
+        // C1: the part with the fewest variables; C2: all other literals
+        unsigned long c2=0, v1=0;
+        int bv=999;
+        best=0;
+        for(k=0;k<ncomp;k++) {
+          unsigned long vk=0; int b;
+          for(i=0;i<len;i++) if (comp[k] & (1UL<<i)) vk|=lm[i];
+          b=wr_gs_bits(vk & ~vset);
+          if (b<bv) { bv=b; best=k; v1=vk; }
+        }
+        c1=comp[best];
+        for(i=0;i<len;i++) if (!(c1 & (1UL<<i))) c2|=(1UL<<i);
+        UNUSED(v1); UNUSED(allv);
+        {
+          // the atom S(V) of a new predicate
+          char sname[40]; gint sym, satom; gptr sp, a, b, c2cl; int si=0;
+          int vn[GROUND_SPLIT_MAXN+1], vc=0, t;
+          for(i=0;i<nv;i++) if (vset & (1UL<<i)) vn[vc++]=nums[i];
+          for(i=0;i<vc;i++) for(j=i+1;j<vc;j++) if (vn[j]<vn[i]) { t=vn[i]; vn[i]=vn[j]; vn[j]=t; }
+          snprintf(sname,39,"$gs%d",++wr_ground_split_symcount);
+          sym=wg_encode_uri(db,sname,NULL);
+          if (!sym) return -1;
+          sp=wr_create_atom(g,vc+1);
+          if (!sp) return -1;
+          sp[RECORD_HEADER_GINTS+TERM_META_POS]=0;
+          wr_set_atom_subterm(g,sp,si++,sym);
+          for(i=0;i<vc;i++) wr_set_atom_subterm(g,sp,si++,encode_var(vn[i]));
+          satom=encode_record(db,sp);
+          b=wr_gs_make(g,cl,c2,satom,1);          // ~S(V) | C2, the definition clause
+          c2cl=wr_gs_make(g,cl,c2,0,0);           // C2 alone, for the print of the definition
+          a=wr_gs_make(g,cl,c1,satom,0);          // S(V) | C1
+          if (!a || !b || !c2cl) return -1;
+          wr_set_history(g,c2cl,wr_get_history(g,cl));
+          wr_set_history(g,b,wr_build_groundsplitdef_history(g,c2cl,cl));
+          wr_set_history(g,a,wr_build_groundsplit_history(g,cl,b));
+          (g->stat_ground_splits)++;
+          if (wr_ground_split_clause(g,a,out,nout)==0 && *nout<GROUND_SPLIT_MAXOUT) out[(*nout)++]=a;
+          if (wr_ground_split_clause(g,b,out,nout)==0 && *nout<GROUND_SPLIT_MAXOUT) out[(*nout)++]=b;
+          return 1;
+        }
+      }
+      // the next set V of n variables
+      if (n==0) break;
+      for(i=n-1;i>=0 && comb[i]==nv-n+i;i--);
+      if (i<0) break;
+      comb[i]++;
+      for(j=i+1;j<n;j++) comb[j]=comb[j-1]+1;
+    }
+  }
+  return 0;
+}
 
 /* the key ground_sat: the ground instances of a clause, with the counters of
    the ground clauses made by the kind of the clause */
@@ -355,6 +496,23 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
     wr_gv_walk(g,a,nums,lits,&nv,seen,k);
   }
   if (nv==0) return wr_cl_create_propinst1(g,cl);
+  if ((g->ground_split) && nv>=3 && !wr_ground_in_split) {
+    // the key ground_split: the pieces of the split are grounded in place of the
+    // clause, with the kind of the clause
+    gptr pieces[GROUND_SPLIT_MAXOUT]; int np=0, sres, savekind=(g->ground_kind), r=0;
+    gptr savebuf=(g->build_buffer);
+    (g->build_buffer)=(g->queue_termbuf);
+    sres=wr_ground_split_clause(g,cl,pieces,&np);
+    (g->build_buffer)=savebuf;
+    if (sres==1 && np>0) {
+      if ((g->ground_kind)<0) (g->ground_kind)=wr_ground_clause_kind(g,cl);
+      wr_ground_in_split=1;
+      for(i=0;i<np && r!=2 && r>=0;i++) r=wr_cl_create_propinst_all(g,pieces[i]);
+      wr_ground_in_split=0;
+      (g->ground_kind)=savekind;
+      return r;
+    }
+  }
   for(i=0;i<nv;i++) if (nums[i]>maxnum) maxnum=nums[i];
   if (nv>=GROUND_MAX_VARS) return wr_cl_create_propinst1(g,cl);
   if (g->ground_inst_kind) {

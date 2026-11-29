@@ -289,3 +289,8 @@ ground_d1_stages_off	-print 20 -seconds 1 -addkeys '{"ground_sat":20}' Test/grou
 ground_d1_stages_on	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_stages":1}' Test/ground/d1_stages.p	output:% ground_sat: 12 ground clauses, 22 atoms, satisfiable	10
 ground_d1_stages_cap	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_stages":1,"ground_sat_clauses":7}' Test/ground/d1_stages.p	output:% ground_sat: 7 ground clauses, 12 atoms, satisfiable	10
 ground_d1_stages_a1_proof	-seconds 2 -addkeys '{"ground_sat":20,"ground_stages":1}' Test/ground/a1_two_constants_unsat.p	proof	10
+# the ground step: non-ground splitting before grounding (the key ground_split)
+ground_d2_split_proof	-tptp -seconds 2 -addkeys '{"ground_sat":20,"ground_stages":1,"ground_split":1,"ground_const_order":"freq_question_assumption_rest"}' Test/ground/d2_split_unsat.p	output:inference(split,[],[;;$gs1_def', definition, (! [X0] : ($gs1(X0) <=> ! [X2,X3] :	10
+ground_d2_split_plain	-seconds 2 -addkeys '{"ground_sat":20,"ground_stages":1,"ground_split":1,"ground_const_order":"freq_question_assumption_rest"}' Test/ground/d2_split_unsat.p	proof	10
+ground_d3_split_derived_off	-print 15 -strategytext '{"ground_sat":20,"ground_inst_l1":2,"ground_inst_l2":2,"ground_inst_lk":2,"strategy":["negative_pref"],"max_dseconds":5}' Test/ground/d3_split_derived.p	output:stat_ground_splits: 0;;stat_ground_inst_passive: 8	10
+ground_d3_split_derived_on	-print 15 -strategytext '{"ground_sat":20,"ground_inst_l1":2,"ground_inst_l2":2,"ground_inst_lk":2,"ground_split":1,"strategy":["negative_pref"],"max_dseconds":5}' Test/ground/d3_split_derived.p	output:stat_ground_splits: 1;;stat_ground_inst_passive: 8	10

@@ -15,3 +15,7 @@ or list, worked out by hand. The regress cases are in `Test/regress_cases.tsv`
   (question and assumption, other input, active, passive) on a short search.
 * d1: the stages of the largest index (`ground_stages`) and the cap
   `ground_sat_clauses`.
+* d2: non-ground splitting before grounding (`ground_split`): a clause of four
+  variables split twice; the TPTP proof prints the definitions of the new
+  predicates.
+* d3: `ground_split` on a derived clause of three variables (a short search).

@@ -273,6 +273,8 @@ int wr_glb_init_simple(glb* g) {
   (g->ground_clset)=NULL;
   (g->ground_clset_slots)=0;
   (g->ground_clset_n)=0;
+  (g->ground_split)=0;
+  (g->stat_ground_splits)=0;
   (g->use_comp_funs_strat)=1;
   (g->use_comp_funs)=1;
   (g->use_comp_arithmetic)=1;
