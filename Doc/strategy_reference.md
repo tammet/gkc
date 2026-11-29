@@ -708,7 +708,26 @@ parent. Every kept clause is grounded with one constant (`Reasoner/prop.c`).
   clause takes part in the pairs. Use it with `ground_sat`: the ground set of
   the run, with the instances, goes to PicoSAT in the ground step, and a proof
   prints the instances as `instgen` steps and the refutation as
-  `cdclpropres`.
+  `cdclpropres`. With 2 and 3 the instance of a clause is made only when the
+  unifier changes the one-constant grounding of its literal (iProver's
+  condition): some variable of the literal gets a term that is neither a
+  variable nor the constant of the grounder.
+* `3`: Inst-Gen guided by the model (Ganzinger and Korovin; iProver's
+  `instantiation_loop.ml`), with `ground_sat`. PicoSAT solves the ground set
+  during the search, without a decision limit (the end of the slice stops it),
+  when the ground clauses passed 2 n + 1 (n: their number at the last solve),
+  after 1400 given clauses, and when the queue is empty. A given clause takes
+  part in the pairs with one literal only: a literal that is true in the model
+  of the last solve (or in the unit values of the grounder), a ground one
+  first, then a positive one. After a new model, an active clause whose
+  selected literal is no longer true and that has another true literal is given
+  again with that literal (its first active copy stays). No factoring, and no
+  subsumption of the picked clause and no back subsumption (as iProver:
+  `inst_subs_given` and `inst_subs_new` false). A proof by the solver during
+  the search counts in `stat_ground_sat_run_proofs`; the statistics print
+  `stat_instgen_derived_cl`, `stat_instgen_solves` and
+  `stat_instgen_reselected`. Equality literals are ordinary literals of the
+  pairs; there are no equality axioms and no congruence.
 
 ### `propgen`
 

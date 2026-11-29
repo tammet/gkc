@@ -25,3 +25,9 @@ The regress cases are in `Test/regress_cases.tsv` (names `sat_*`).
   pigeons and two holes with the pigeon as a variable; the instances come over
   several given clauses, and PicoSAT refutes the ground set. With `instgen` 1
   (the literals of resolution only) i2 gets no instance for the second hole.
+* i2 also with `instgen` 3 (the selection by the model of PicoSAT): 13 instances
+  against 36 with `instgen` 2, two solves during the search.
+* g7: two clauses of 36 literals are needed for the refutation; a ground clause
+  longer than `GROUND_SAT_MAX_LEN` reaches the solver (with `instgen` the
+  grounder does not skip it). Before the repair the solver got 71 of the 73
+  ground clauses and the input check found no proof.

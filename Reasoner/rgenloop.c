@@ -167,6 +167,86 @@ static void wr_qwl_update(glb* g, float run_seconds, float total_seconds) {
   wr_qwl_compute(g,rotp(g,g->clpick_queues),budget);
 }
 
+/* ======== instgen 3: instance generation guided by the model of PicoSAT ========
+   As in iProver (Korovin, Inst-Gen; instantiation_loop.ml): the solver runs on
+   the ground set during the search (wr_instgen_solver_check); a given clause
+   takes part in the pairs of instances with one literal only, one that is true
+   in the latest model (or in the unit values of the grounder); an active clause
+   whose selected literal is false in a new model is given again with a new
+   selected literal (its first active copy stays). */
+
+static gptr* wr_ig_act=NULL; static int* wr_ig_sel=NULL; static int wr_ig_n=0, wr_ig_cap=0;
+
+static void wr_ig_reset(void) {
+  if (wr_ig_act) sys_free(wr_ig_act);
+  if (wr_ig_sel) sys_free(wr_ig_sel);
+  wr_ig_act=NULL; wr_ig_sel=NULL; wr_ig_n=0; wr_ig_cap=0;
+}
+
+static void wr_ig_record(gptr active, int sel) {
+  if (wr_ig_n>=wr_ig_cap) {
+    int nc=(wr_ig_cap ? 2*wr_ig_cap : 1024);
+    gptr* na=(gptr*)sys_realloc(wr_ig_act,sizeof(gptr)*nc);
+    int* ns;
+    if (!na) return;
+    wr_ig_act=na;
+    ns=(int*)sys_realloc(wr_ig_sel,sizeof(int)*nc);
+    if (!ns) return;
+    wr_ig_sel=ns; wr_ig_cap=nc;
+  }
+  wr_ig_act[wr_ig_n]=active; wr_ig_sel[wr_ig_n]=sel; wr_ig_n++;
+}
+
+/* the selected literal of the clause, marked alone in g->tmp_resolvability_vec:
+   a true literal, a ground one first, then a positive one; with no true literal
+   the first without a value, else the first one */
+static int wr_instgen_select(glb* g, gptr cl) {
+  void* db=g->db; int len, i, best=-1, bestscore=-1, unk=-1;
+  UNUSED(db);
+  if (!wg_rec_is_rule_clause(db,cl)) return 0;
+  len=wg_count_clause_atoms(db,cl);
+  if (len<=1) return 0;
+  for(i=0;i<len;i++) {
+    int v=wr_instgen_lit_value(g,cl,i);
+    if (v==1) {
+      gint meta=wg_get_rule_clause_atom_meta(db,cl,i);
+      int score=(wr_ground_term(g,wg_get_rule_clause_atom(db,cl,i)) ? 4 : 0)+(wg_atom_meta_is_neg(db,meta) ? 0 : 2);
+      if (score>bestscore) { best=i; bestscore=score; }
+    } else if (v==0 && unk<0) unk=i;
+  }
+  if (best<0) best=(unk>=0 ? unk : 0);
+  for(i=0;i<len;i++) (g->tmp_resolvability_vec)=wr_vec_store(g,g->tmp_resolvability_vec,i+1,(i==best ? 1 : 0));
+  return best;
+}
+
+/* after a new model: the active clauses whose selected literal is false are
+   given again with a new selected literal. Returns 2 on a proof, -1 on an error */
+static int wr_instgen_reselect(glb* g) {
+  void* db=g->db; int k, n=wr_ig_n;
+  gint metablock[CLMETABLOCK_ELS];
+  UNUSED(db);
+  for(k=0;k<n;k++) {
+    gptr acl=wr_ig_act[k], gcl, newact; int s=wr_ig_sel[k], t;
+    if (s<0 || !acl) continue;
+    if (!wg_rec_is_rule_clause(db,acl) || wg_count_clause_atoms(db,acl)<2) continue;
+    if (wr_instgen_lit_value(g,acl,s)==1) continue; // still true
+    gcl=wr_process_given_cl(g,acl,g->given_termbuf);
+    if (!gcl || (gint)gcl==ACONST_TRUE || (gint)gcl==ACONST_FALSE) continue;
+    t=wr_instgen_select(g,gcl);
+    if (t==s || wr_instgen_lit_value(g,gcl,t)!=1) continue; // no other true literal
+    wr_ig_sel[k]=-1;
+    wr_calc_clause_meta(g,gcl,metablock);
+    newact=wr_add_given_cl_active_list(g,gcl,metablock,1,g->active_termbuf,(g->tmp_resolvability_vec));
+    if (!newact) { if (g->alloc_err) return -1; continue; }
+    wr_ig_record(newact,t);
+    (g->stat_instgen_reselected)++;
+    wr_resolve_binary_all_active(g,gcl,newact,(g->tmp_resolvability_vec));
+    if ((g->proof_found) && wr_enough_answers(g)) return 2;
+    if (g->alloc_err) return -1;
+  }
+  return 0;
+}
+
 int wr_genloop(glb* g) {
   void* db=g->db;
   gptr picked_given_cl_cand;
@@ -183,6 +263,7 @@ int wr_genloop(glb* g) {
   float run_seconds,run_dseconds,total_seconds,fullness; // passed_ratio
   int given_from_hyperqueue_flag,tmp,origlen,simplen;
   int demod_same=0; // demod_source 2: the pick did not change the picked clause
+  int igsel=-1; // instgen 3: the selected literal of the given clause
 
 #ifndef USE_RES_TERMS  
   gint ipassive;
@@ -216,6 +297,7 @@ int wr_genloop(glb* g) {
   // loop until no more passive clauses available
   g->proof_found=0;
   g->clqueue_given=CVEC_START;
+  wr_ig_reset(); // instgen 3: the selected literals of the active clauses of this run
   
   (g->stat_given_candidates)=0;
   (g->stat_given_used)=0;
@@ -348,6 +430,17 @@ int wr_genloop(glb* g) {
       if ((g->proof_found) && wr_enough_answers(g)) return 0;
     }
     given_from_hyperqueue_flag=0;  
+    if ((g->instgen_strat)==3 && (g->ground_sat)) {
+      // instgen 3: the solver on the ground set, and the active clauses whose
+      // selected literal is false in a new model get a new one
+      int igr=wr_instgen_solver_check(g,0);
+      if (igr==2) return 0;
+      if (igr==1) {
+        igr=wr_instgen_reselect(g);
+        if (igr==2) return 0;
+        if (igr<0) return -1;
+      }
+    }
 
     //if ((g->print_level_flag)==50) CP0;
 
@@ -376,6 +469,19 @@ int wr_genloop(glb* g) {
     }       
     //if ((g->print_level_flag)==50) CP2;
     if (picked_given_cl_cand==NULL) {
+      if ((g->instgen_strat)==3 && (g->ground_sat)) {
+        // instgen 3: the queue is empty: a solve on the whole ground set and
+        // the selections checked against its model; new kept clauses continue
+        // the loop
+        int kept=(g->stat_kept_cl), igr=wr_instgen_solver_check(g,1);
+        if (igr==2) return 0;
+        if (igr==1) {
+          igr=wr_instgen_reselect(g);
+          if (igr==2) return 0;
+          if (igr<0) return -1;
+          if ((g->stat_kept_cl)>kept) continue;
+        }
+      }
       return 1;
     }
     if ((g->res_arglen_limit) && (wg_rec_is_rule_clause(db,picked_given_cl_cand))) {
@@ -501,7 +607,8 @@ int wr_genloop(glb* g) {
     }     
     // -- check part 1 ends ---
 
-    if (!(g->endgame_mode) && wr_given_cl_subsumed(g,given_cl_cand,given_cl_metablock)) {      
+    // instgen 3: no subsumption of the picked clause (as iProver: inst_subs_given false)
+    if (!(g->endgame_mode) && (g->instgen_strat)<3 && wr_given_cl_subsumed(g,given_cl_cand,given_cl_metablock)) {      
 #ifdef DEBUG
       wr_printf("\ngiven cl is subsumed\n");
 #endif    
@@ -559,15 +666,18 @@ int wr_genloop(glb* g) {
     //if ((g->stat_given_used)>233) return; //223
     //printf("\nmetablock2 %d %d %d %d \n",*given_cl_metablock,*(given_cl_metablock+1),*(given_cl_metablock+2),*(given_cl_metablock+3));
     // optionally do backsubsumption
-    if (!(g->endgame_mode) && (g->back_subsume)) wr_given_cl_backsubsume(g,given_cl,given_cl_metablock);
+    if (!(g->endgame_mode) && (g->back_subsume) && (g->instgen_strat)<3) wr_given_cl_backsubsume(g,given_cl,given_cl_metablock);
     // calculate resolvability: (g->tmp_resolvability_vec)
 
-    // instgen 2: every literal takes part in the pairs of the instances
+    // instgen 2: every literal takes part in the pairs of the instances;
+    // instgen 3: one literal, true in the model
     if (given_from_hyperqueue_flag) {
-      wr_calc_clause_resolvability(g,given_cl,((g->instgen_strat)==2),1);
+      wr_calc_clause_resolvability(g,given_cl,((g->instgen_strat)>=2),1);
     } else {
-      wr_calc_clause_resolvability(g,given_cl,((g->instgen_strat)==2),0);
+      wr_calc_clause_resolvability(g,given_cl,((g->instgen_strat)>=2),0);
     }  
+    igsel=-1;
+    if ((g->instgen_strat)==3 && (g->ground_sat) && !given_from_hyperqueue_flag) igsel=wr_instgen_select(g,given_cl);
     if (g->print_initial_given_cl) {
       wr_print_clause_resolvability(g,given_cl);
     }  
@@ -609,6 +719,7 @@ int wr_genloop(glb* g) {
       if (g->alloc_err) return -1;
       continue; 
     }    
+    if (igsel>=0) wr_ig_record(given_cl_as_active,igsel);
     if ((g->ground_sat) && ((g->ground_inst_kind) || (g->ground_inst_budget_on))) {
       // the key ground_inst_kind: a given clause is grounded again with the
       // limits of an active clause
@@ -630,7 +741,8 @@ int wr_genloop(glb* g) {
     }  
      
     // do factorizations with the given clause
-    if (!(g->hyperres_strat) || (g->relaxed_hyperres_strat) || wr_hyperres_satellite_cl(g,given_cl)) { //(!(g->instgen_strat))  {
+    // instgen 3: no factoring (the ground solver takes the place of the factors)
+    if ((g->instgen_strat)<3 && (!(g->hyperres_strat) || (g->relaxed_hyperres_strat) || wr_hyperres_satellite_cl(g,given_cl))) {
       wr_factor(g,given_cl,given_cl_as_active);
     }  
     if (g->alloc_err) return -1;

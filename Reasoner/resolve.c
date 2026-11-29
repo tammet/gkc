@@ -76,6 +76,23 @@ extern "C" {
 
 
 
+/* instgen 2 and 3: 1 when the unifier changes the one-constant grounding of the
+   atom (iProver's condition L sigma bot != L bot): some variable of the atom is
+   bound to a term that is not a variable and not the constant of the grounder */
+static int wr_instgen_changes_atom(glb* g, gint t, gint bot) {
+  gptr tp; int i, len;
+  if (isvar(t)) {
+    gint v=t;
+    while (isvar(v) && (g->varbanks)[decode_var(v)]!=UNASSIGNED) v=(g->varbanks)[decode_var(v)];
+    return (!isvar(v) && v!=bot);
+  }
+  if (!isdatarec(t)) return 0;
+  tp=decode_record(g->db,t); len=get_record_len(tp);
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm); i<RECORD_HEADER_GINTS+len; i++)
+    if (wr_instgen_changes_atom(g,tp[i],bot)) return 1;
+  return 0;
+}
+
 void wr_resolve_binary_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resolvability) {
   int upon; // unit propagation is on and its table exists 
   void* db=g->db;
@@ -321,7 +338,7 @@ void wr_resolve_binary_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resol
     #ifdef DEBUG         
               wr_printf("\nin wr_resolve_binary_all_active to call wr_process_resolve_result\n");
     #endif           
-              if ((g->instgen_strat)!=2) { // instgen 2: the pairs give instances only, no resolvent
+              if ((g->instgen_strat)<2) { // instgen 2 and 3: the pairs give instances only, no resolvent
                   wr_process_resolve_result(g,xatom,xcl,yatom,ycl,cl_as_active); 
               
       #ifdef DEBUG           
@@ -341,12 +358,17 @@ void wr_resolve_binary_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resol
               }
 
               if ((g->instgen_strat) && wr_proper_substitution(g,g->varstack)) {
-                wr_process_instgen_result(g,xatom,xcl,yatom,ycl,cl_as_active,1);
+                // instgen 2 and 3: the instance of a clause only when the unifier
+                // changes the one-constant grounding of its literal
+                gint bot=((g->in_max_const_ucount) ? (g->in_max_occ_const) : encode_smallint(1));
+                int xch=((g->instgen_strat)<2 || wr_instgen_changes_atom(g,xatom,bot));
+                int ych=((g->instgen_strat)<2 || wr_instgen_changes_atom(g,yatom,bot));
+                if (xch) wr_process_instgen_result(g,xatom,xcl,yatom,ycl,cl_as_active,1);
                 if (g->proof_found || g->alloc_err) {
                   wr_clear_varstack(g,g->varstack);  
                   if (wr_enough_answers(g) || g->alloc_err) return;                
                 } 
-                wr_process_instgen_result(g,xatom,xcl,yatom,ycl,cl_as_active,0);
+                if (ych) wr_process_instgen_result(g,xatom,xcl,yatom,ycl,cl_as_active,0);
                 if (g->proof_found || g->alloc_err) {
                   wr_clear_varstack(g,g->varstack);  
                   if (wr_enough_answers(g) || g->alloc_err) return;                

@@ -322,3 +322,7 @@ ground_c2_budget_exp_order	-print 15 -strategytext '{"ground_sat":20,"ground_sat
 instgen_i1_instances	-tptp -print 15 -strategytext '{"instgen":2,"ground_sat":20,"strategy":["negative_pref"],"max_dseconds":30}' Test/sat/i1_instgen_unsat.p	output:inference(instgen;;SZS status Theorem	10
 instgen_i2_solver	-tptp -print 15 -strategytext '{"instgen":2,"ground_sat":20,"strategy":["negative_pref"],"max_dseconds":30}' Test/sat/i2_instgen_pigeons_unsat.p	output:inference(instgen;;inference(cdclpropres;;stat_ground_sat_run_proofs: 1	10
 instgen_i2_proof	-print 15 -strategytext '{"instgen":2,"ground_sat":20,"strategy":["negative_pref"],"max_dseconds":30}' Test/sat/i2_instgen_pigeons_unsat.p	proof	10
+# instance generation guided by the model of PicoSAT (instgen 3); a ground clause longer than 30 literals reaches the solver
+instgen3_i2	-tptp -print 15 -strategytext '{"instgen":3,"ground_sat":20,"strategy":["negative_pref"],"max_dseconds":30}' Test/sat/i2_instgen_pigeons_unsat.p	output:SZS status Theorem;;inference(instgen;;stat_ground_sat_run_proofs: 1;;stat_instgen_solves:	10
+instgen3_i2_proof	-print 15 -strategytext '{"instgen":3,"ground_sat":20,"strategy":["negative_pref"],"max_dseconds":30}' Test/sat/i2_instgen_pigeons_unsat.p	proof	10
+sat_g7_long_clauses	-print 15 -strategytext '{"instgen":3,"ground_sat":20,"strategy":["negative_pref"],"max_dseconds":30}' Test/sat/g7_long_clauses_unsat.p	output:stat_ground_sat_input_proofs: 1;;stat_ground_sat_given: 73	10

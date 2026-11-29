@@ -74,6 +74,11 @@ int wr_ground_budget_kind(glb* g, gptr cl);
 int wr_cl_create_propinst1(glb* g, gptr cl);
 int wr_ground_add_stage(glb* g, int stage);
 
+/* instgen 3 (Reasoner/rgenloop.c): the variable of the one-constant grounding
+   of an atom, or 0; the value of a literal of a clause (1, -1, 0) */
+int wr_prop_find_var(glb* g, gint atom);
+int wr_instgen_lit_value(glb* g, gptr cl, int i);
+
 /* the experiment mode (ground_sat_exp): a deadline in clock() ticks for the
    grounding (0: none); the grounder stops at it, and wr_ground_deadline_passed
    then returns 1 until the next wr_ground_set_deadline */

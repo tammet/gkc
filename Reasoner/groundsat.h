@@ -54,6 +54,12 @@ int wr_ground_sat_step(glb* g);
    is not shorter than ground_sat_min_slice */
 int wr_ground_sat_active(glb* g);
 
+/* the value of a variable in the model of the last solve (1, -1; 0 when the
+   last solve did not say satisfiable); instgen 3: the solver check during the
+   search (2 a proof, 1 a new model, 0 no solve or no model) */
+int wr_ground_sat_value(glb* g, int var);
+int wr_instgen_solver_check(glb* g, int force);
+
 /* the end of the share of the slice of the run in clock() ticks, or 0 */
 long wr_ground_sat_deadline(glb* g);
 

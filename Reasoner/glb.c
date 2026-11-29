@@ -288,6 +288,8 @@ int wr_glb_init_simple(glb* g) {
   (g->stat_ground_sat_share_stops)=0;
   (g->stat_ground_sat_ms)=0;
   (g->stat_ground_sat_resolves)=0;
+  (g->stat_instgen_solves)=0;
+  (g->stat_instgen_reselected)=0;
   (g->ground_sat_exp)=0;
   (g->ground_exp_grounding)=0;
   (g->stat_ground_exp_ground_ms)=0;

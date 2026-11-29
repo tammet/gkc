@@ -34,6 +34,7 @@ extern "C" {
 
 #include <time.h>
 #include "rincludes.h"  
+#include "groundsat.h"
 
 
 /* ====== Private defs =========== */
@@ -1115,6 +1116,66 @@ gint wr_make_get_propvar_eq(glb* g, gint atom) {
   if (vecptr!=tmp) (g->prop_groundings)=rpto(g,tmp);
   wr_cvec_store(g,tmp,(propvar*2),atom);
   return propvar;
+}
+
+/* instgen 3: the variable of the atom grounded with the constant of the
+   grounder (as wr_cl_create_propinst1 makes it), or 0 when it has none */
+int wr_prop_find_var(glb* g, gint atom) {
+  gint savec=(g->prop_constant), pv=0;
+  int saveuse=(g->use_prop_constant);
+  if (!(g->prop_hash_atoms) || !isdatarec(atom)) return 0;
+  (g->prop_constant)=((g->in_max_const_ucount) ? (g->in_max_occ_const) : encode_smallint(1));
+  (g->use_prop_constant)=1;
+  if ((g->ground_sat) && wr_equality_atom(g,atom)) {
+    gptr aptr=rotp(g,atom), bucket_asp;
+    gint s1=aptr[RECORD_HEADER_GINTS+(g->unify_funarg1pos)];
+    gint s2=aptr[RECORD_HEADER_GINTS+(g->unify_funarg2pos)];
+    gint gconst=(g->prop_constant), bucket, hash;
+    gint* hasharr=rotp(g,g->prop_hash_atoms);
+    int j, h;
+    hash=(wr_lit_hash(g,s1)+wr_lit_hash(g,s2)+wr_lit_hash(g,aptr[RECORD_HEADER_GINTS+(g->unify_funpos)]))%(NROF_CLTERM_HASHVEC_ELS-2);
+    h=(int)(hash<0 ? -hash : hash);
+    if (h+1>=hasharr[0]) h=h%(hasharr[0]-1);
+    bucket=hasharr[h+1];
+    if (bucket) {
+      bucket_asp=rotp(g,bucket);
+      for(j=2;j<bucket_asp[0] && j<bucket_asp[1] && !pv; j=j+3) {
+        gint b=bucket_asp[j], bg=bucket_asp[j+1];
+        gptr bptr; gint t1, t2;
+        if (!isdatarec(b) || !wr_equality_atom(g,b)) continue;
+        bptr=rotp(g,b);
+        t1=bptr[RECORD_HEADER_GINTS+(g->unify_funarg1pos)];
+        t2=bptr[RECORD_HEADER_GINTS+(g->unify_funarg2pos)];
+        if ((wr_equal_grounded_term(g,s1,t1,gconst,bg,1) && wr_equal_grounded_term(g,s2,t2,gconst,bg,1)) ||
+            (wr_equal_grounded_term(g,s1,t2,gconst,bg,1) && wr_equal_grounded_term(g,s2,t1,gconst,bg,1)))
+          pv=bucket_asp[j+2];
+      }
+    }
+  } else {
+    pv=wr_find_prop_termhash(g,rotp(g,g->prop_hash_atoms),rotp(g,atom),wr_lit_hash(g,atom),(g->prop_constant));
+  }
+  (g->prop_constant)=savec; (g->use_prop_constant)=saveuse;
+  return (int)pv;
+}
+
+/* instgen 3: the value of the literal i of the clause in the unit values of
+   the grounder and else in the model of the last solve: 1 true, -1 false, 0
+   no value */
+int wr_instgen_lit_value(glb* g, gptr cl, int i) {
+  void* db=g->db; gint atom, meta; int neg=0, pv, v;
+  cvec varvals;
+  if (wg_rec_is_rule_clause(db,cl)) {
+    atom=wg_get_rule_clause_atom(db,cl,i);
+    meta=wg_get_rule_clause_atom_meta(db,cl,i);
+    neg=(wg_atom_meta_is_neg(db,meta) ? 1 : 0);
+  } else atom=encode_record(db,cl);
+  pv=wr_prop_find_var(g,atom);
+  if (pv<=0) return 0;
+  varvals=rotp(g,g->prop_varvals);
+  v=((pv<(int)(varvals[0])) ? (int)(varvals[pv]) : 0);
+  if (!v) v=wr_ground_sat_value(g,pv);
+  if (!v) return 0;
+  return (neg ? -v : v);
 }
 
 gint wr_make_get_propvar(glb* g, gint atom) {

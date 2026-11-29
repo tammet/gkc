@@ -558,6 +558,8 @@ typedef struct glb {
   int stat_derived_partial_hyper_cl;
   int stat_binres_derived_cl;
   int stat_instgen_derived_cl;
+  int stat_instgen_solves;     // instgen 3: the solver calls during the search
+  int stat_instgen_reselected; // instgen 3: active clauses whose selected literal became false in a new model and got a new one
   int stat_arithinst_clauses_scanned;
   int stat_arithinst_frontiers;
   int stat_arithinst_candidates;

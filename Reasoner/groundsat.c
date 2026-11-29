@@ -43,6 +43,9 @@ typedef struct {
   gint* srcs;     // srcs[k]: the ground clause (an offset) of solver clause k
   int nsrcs;      // the solver clauses
   int capsrcs;    // the size of srcs
+  int sat;        // 1 when the last solve said satisfiable (the model is valid)
+  long iglimit;   // instgen 3: the ground clauses at which the next solve comes
+  int igsince;    // instgen 3: the given clauses since the last solve
 } wr_ground_sat_state;
 
 static wr_ground_sat_state* wr_ground_sat_get(glb* g) {
@@ -52,7 +55,7 @@ static wr_ground_sat_state* wr_ground_sat_get(glb* g) {
   if (!st) return NULL;
   st->solver=wr_sat_new(1); // with the trace for the clausal core
   if (!st->solver) { sys_free(st); return NULL; }
-  st->given=2; st->nsrcs=0; st->capsrcs=1024;
+  st->given=2; st->nsrcs=0; st->capsrcs=1024; st->sat=0; st->iglimit=0; st->igsince=0;
   st->srcs=(gint*)sys_malloc(sizeof(gint)*(st->capsrcs));
   if (!st->srcs) { wr_sat_free(st->solver); sys_free(st); return NULL; }
   (g->ground_sat_state)=(void*)st;
@@ -97,12 +100,27 @@ int wr_ground_sat_active(glb* g) {
    and then the others by length (as eground). Returns the clauses given, -1 on
    an error. */
 
+/* the literals of a ground clause for the solver: a buffer that grows, so a
+   ground clause of any length reaches the solver (the grounder itself skips a
+   clause longer than GROUND_SAT_MAX_LEN unless instgen is on) */
+static int* wr_gs_lits=NULL; static int wr_gs_litscap=0;
+
+static int* wr_gs_litbuf(int len) {
+  if (len+1>wr_gs_litscap) {
+    int nc=(len+1>2*wr_gs_litscap ? len+1 : 2*wr_gs_litscap);
+    int* nb=(int*)sys_realloc(wr_gs_lits,sizeof(int)*nc);
+    if (!nb) return NULL;
+    wr_gs_lits=nb; wr_gs_litscap=nc;
+  }
+  return wr_gs_lits;
+}
+
 static int wr_ground_sat_add_pure(glb* g, wr_ground_sat_state* st) {
   void* db=g->db;
   cvec clauses=rotp(g,g->prop_clauses);
   int n=clauses[1]-2, i, j, len, nvars=(int)(g->prop_counter)+1, changed, given=0, l, removed=0;
-  int *alive=NULL, *pos=NULL, *neg=NULL;
-  int lits[GROUND_SAT_MAX_LEN+1];
+  int *alive=NULL, *pos=NULL, *neg=NULL, maxlen=0;
+  int* lits;
   gptr rec;
   UNUSED(db);
   if (n<=0) return 0;
@@ -113,8 +131,9 @@ static int wr_ground_sat_add_pure(glb* g, wr_ground_sat_state* st) {
   for(i=0;i<n;i++) {
     rec=rotp(g,clauses[i+2]);
     len=(rec ? wg_count_prop_clause_atoms(db,rec) : 0);
-    alive[i]=(len>0 && len<=GROUND_SAT_MAX_LEN);
+    alive[i]=(len>0);
     if (!alive[i]) continue;
+    if (len>maxlen) maxlen=len;
     for(j=0;j<len;j++) {
       gint x=wg_get_prop_clause_atom(db,rec,j);
       if (x>0 && x<nvars) pos[x]++; else if (x<0 && -x<nvars) neg[-x]++;
@@ -145,7 +164,9 @@ static int wr_ground_sat_add_pure(glb* g, wr_ground_sat_state* st) {
   st->solver=wr_sat_new(1);
   st->nsrcs=0;
   if (!st->solver) { sys_free(alive); sys_free(pos); sys_free(neg); return -1; }
-  for(l=1; l<=GROUND_SAT_MAX_LEN; l++) {
+  lits=wr_gs_litbuf(maxlen);
+  if (!lits) { sys_free(alive); sys_free(pos); sys_free(neg); return -1; }
+  for(l=1; l<=maxlen; l++) {
     for(i=0;i<n;i++) {
       int idx;
       if (!alive[i]) continue;
@@ -177,7 +198,7 @@ int wr_ground_sat_add(glb* g) {
   cvec clauses;
   gptr rec;
   int i, j, len, n=0, idx;
-  int lits[GROUND_SAT_MAX_LEN+1];
+  int* lits;
   UNUSED(db);
   if (!st) return -1;
   if (!(g->prop_clauses)) return 0;
@@ -187,7 +208,9 @@ int wr_ground_sat_add(glb* g) {
     rec=rotp(g,clauses[i]);
     if (!rec) continue;
     len=wg_count_prop_clause_atoms(db,rec);
-    if (len<=0 || len>GROUND_SAT_MAX_LEN) continue;
+    if (len<=0) continue;
+    lits=wr_gs_litbuf(len);
+    if (!lits) return -1;
     for(j=0;j<len;j++) lits[j]=(int)wg_get_prop_clause_atom(db,rec,j);
     idx=wr_sat_add_clause(st->solver,lits,len);
     if (idx<0) continue;
@@ -218,6 +241,7 @@ static int wr_ground_sat_solve_core(glb* g, int decision_limit, int repeat) {
   gint history;
   if (!st) return WR_SAT_UNKNOWN;
   (g->stat_ground_sat_steps)++;
+  st->sat=0;
   res=wr_sat_solve(st->solver,decision_limit);
   if (res==WR_SAT_UNKNOWN) (g->stat_ground_sat_unknown)++;
   {
@@ -236,6 +260,7 @@ static int wr_ground_sat_solve_core(glb* g, int decision_limit, int repeat) {
       wr_sat_set_deadline(st->solver,0);
     }
   }
+  if (res==WR_SAT_SATISFIABLE) st->sat=1;
   if (res!=WR_SAT_UNSATISFIABLE) return res;
   // the proof: the empty clause from the ground clauses of the clausal core
   for(k=0;k<st->nsrcs;k++) if (wr_sat_in_core(st->solver,k)==1) ncore++;
@@ -249,6 +274,41 @@ static int wr_ground_sat_solve_core(glb* g, int decision_limit, int repeat) {
   (g->proof_history)=history;
   wr_register_answer(g,NULL,history);
   return res;
+}
+
+int wr_ground_sat_value(glb* g, int var) {
+  wr_ground_sat_state* st=(wr_ground_sat_state*)(g->ground_sat_state);
+  if (!st || !(st->sat) || var<=0 || var>wr_sat_var_count(st->solver)) return 0;
+  return wr_sat_value(st->solver,var);
+}
+
+/* instgen 3: solve when the ground clauses passed 2 n + 1 of the last solve
+   (n: their number then) or after 1400 given clauses, as iProver does, or
+   always with force (the queue is empty).
+   Returns 2 on a proof, 1 after a solve that gave a new model, else 0. */
+int wr_instgen_solver_check(glb* g, int force) {
+  wr_ground_sat_state* st=wr_ground_sat_get(g);
+  long n=(long)(g->stat_prop_inst_derived_cl);
+  int res;
+  if (!st) return 0;
+  (st->igsince)++;
+  if (!force && n<=st->iglimit && st->igsince<1400) return 0;
+  st->iglimit=2*n+1; st->igsince=0;
+  if (wr_ground_sat_add(g)<0) return 0;
+  (g->stat_instgen_solves)++;
+  {
+    // no decision limit, as iProver: the selection needs a model; the end of
+    // the slice of the run stops a long solve (then no model, as at a limit)
+    double lim=0; clock_t start=(g->run_start_clock);
+    if (g->max_run_dseconds) lim=(g->max_run_dseconds)/10.0;
+    else if (g->max_run_seconds) lim=(double)(g->max_run_seconds);
+    else if (g->max_seconds) { lim=(double)(g->max_seconds); start=(clock_t)(dbmemsegh(g->db)->allruns_start_clock); }
+    if (lim>0) wr_sat_set_deadline(st->solver,(long)(start+(clock_t)(lim*(double)CLOCKS_PER_SEC)));
+    res=wr_ground_sat_solve_once(g,-1);
+    wr_sat_set_deadline(st->solver,0);
+  }
+  if (res==WR_SAT_UNSATISFIABLE) { (g->stat_ground_sat_run_proofs)++; return 2; }
+  return (res==WR_SAT_SATISFIABLE) ? 1 : 0;
 }
 
 void wr_ground_sat_end(glb* g) {
