@@ -321,7 +321,7 @@ void wr_resolve_binary_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resol
     #ifdef DEBUG         
               wr_printf("\nin wr_resolve_binary_all_active to call wr_process_resolve_result\n");
     #endif           
-              if (1) { //(!(g->instgen_strat)) {
+              if ((g->instgen_strat)!=2) { // instgen 2: the pairs give instances only, no resolvent
                   wr_process_resolve_result(g,xatom,xcl,yatom,ycl,cl_as_active); 
               
       #ifdef DEBUG           

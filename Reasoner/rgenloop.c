@@ -562,10 +562,11 @@ int wr_genloop(glb* g) {
     if (!(g->endgame_mode) && (g->back_subsume)) wr_given_cl_backsubsume(g,given_cl,given_cl_metablock);
     // calculate resolvability: (g->tmp_resolvability_vec)
 
+    // instgen 2: every literal takes part in the pairs of the instances
     if (given_from_hyperqueue_flag) {
-      wr_calc_clause_resolvability(g,given_cl,0,1);
+      wr_calc_clause_resolvability(g,given_cl,((g->instgen_strat)==2),1);
     } else {
-      wr_calc_clause_resolvability(g,given_cl,0,0);
+      wr_calc_clause_resolvability(g,given_cl,((g->instgen_strat)==2),0);
     }  
     if (g->print_initial_given_cl) {
       wr_print_clause_resolvability(g,given_cl);

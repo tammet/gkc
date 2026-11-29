@@ -20,3 +20,8 @@ The regress cases are in `Test/regress_cases.tsv` (names `sat_*`).
   table of Reasoner/prop.c move when they grow (before the repair the grounder
   stored into the old vector and failed); also the time limits of the
   experiment mode with the stages.
+* i1, i2: instance generation without resolvents (`instgen` 2) with the ground
+  step. i1: two instances of one pair, closed by unit simplification. i2: three
+  pigeons and two holes with the pigeon as a variable; the instances come over
+  several given clauses, and PicoSAT refutes the ground set. With `instgen` 1
+  (the literals of resolution only) i2 gets no instance for the second hole.

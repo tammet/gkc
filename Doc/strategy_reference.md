@@ -692,8 +692,23 @@ split.
 
 ### `instgen`
 
-If nonzero, enable instantiation-generation behavior. This path is present in
-`resolve.c` / `derive.c`, but it is more experimental than ordinary resolution.
+Instance generation (Inst-Gen without a model), for experiments. When two
+complementary literals of the given clause and an active clause unify with a
+substitution that binds a variable to a non-variable term, the instances of both
+clauses under the substitution become derived clauses (`resolve.c`,
+`wr_process_instgen_result` in `derive.c`). An instance is not subsumed by its
+parent. Every kept clause is grounded with one constant (`Reasoner/prop.c`).
+
+* `1`: the resolvent of the pair is made as well, and the literals of a pair
+  are those that the strategy selects for resolution. After a run without a
+  proof the ground set goes to an external solver (`wr_prop_solve_current`);
+  that solver is not part of gkc, and the call is skipped when `ground_sat` is
+  on.
+* `2`: the pairs give the instances only, no resolvent, and every literal of a
+  clause takes part in the pairs. Use it with `ground_sat`: the ground set of
+  the run, with the instances, goes to PicoSAT in the ground step, and a proof
+  prints the instances as `instgen` steps and the refutation as
+  `cdclpropres`.
 
 ### `propgen`
 

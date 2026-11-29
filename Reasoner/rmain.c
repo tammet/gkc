@@ -856,7 +856,9 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       //printf("\n prop_hash_clauses:\n");  
       //wr_print_prop_clausehash(g,rotp(g,g->prop_hash_clauses));  
       if (res>0 && !(res==1 && wr_have_answers(g)) &&
-          ((g->instgen_strat) || (g->propgen_strat))) {
+          ((g->instgen_strat) || (g->propgen_strat)) && !(g->ground_sat)) {
+        // the external solver of the old Inst-Gen code; with the key ground_sat
+        // the ground set goes to PicoSAT in the ground step below
         propres=wr_prop_solve_current(g);
         if (propres==2) {
           res=0;
