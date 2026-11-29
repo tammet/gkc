@@ -102,6 +102,7 @@ static void* show_clausify_warning(glb* g, char* format, ...);
 int wr_cnf_naming=0; // the key cnf_naming, set before the import
 int wr_cnf_pure=0;   // the key cnf_pure (Reasoner/analyze.c), set before the import
 int wr_cnf_pred_elim=0; // the key cnf_pred_elim (Reasoner/analyze.c), set before the import
+int wr_cnf_eq_res_del=0; // the switch cnf_eq_res_del (Reasoner/analyze.c), set before the import
 
 #define CNF_COUNT_CAP 1000000L
 #define CNF_CANON_MAX 4000

@@ -49,6 +49,7 @@ extern char* wr_addkeys_text;
 int wr_set_clausify_keys(char* text); // guide.c
 int wr_set_clausify_keys_file(char* filename); // guide.c
 extern int wr_cnf_pure; // the key cnf_pure (Parser/dbclausify.c)
+extern int wr_cnf_eq_res_del; // the switch cnf_eq_res_del (Parser/dbclausify.c)
 extern int wr_cnf_pred_elim; // the key cnf_pred_elim (Parser/dbclausify.c)
 /*
 int wg_run_reasoner_onestrat(

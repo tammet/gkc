@@ -305,7 +305,8 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       // 1: the unit trees accept only what the unit tables accept (an equal
       // atom, or a variant with unit_variant_hash): the same search as the tables
       (g->unit_match_equal)=(json_valueint(elem) ? 1 : 0);
-    } else if (!strcmp(key,"cnf_naming") || !strcmp(key,"cnf_pure") || !strcmp(key,"cnf_pred_elim")) {
+    } else if (!strcmp(key,"cnf_naming") || !strcmp(key,"cnf_pure") || !strcmp(key,"cnf_pred_elim") ||
+               !strcmp(key,"cnf_eq_res_del")) {
       // read before the input is parsed (wr_set_clausify_keys); no effect here
     } else if (!strcmp(key,"kbo_scheme")) {
       // a short form of kbo_weights and kbo_precedence (only with term_ordering
@@ -657,7 +658,7 @@ int wr_parse_guide_strategy_set(glb* g, char* stratname) {
 int wr_set_clausify_keys(char* text) {
   cJSON *obj, *it;
   int res=0;
-  extern int wr_cnf_naming, wr_cnf_pure, wr_cnf_pred_elim;
+  extern int wr_cnf_naming, wr_cnf_pure, wr_cnf_pred_elim, wr_cnf_eq_res_del;
   if (!text) return 0;
   obj=cJSON_Parse(text);
   if (!obj) return 0; // not json here: the strategy parser reports it
@@ -676,6 +677,11 @@ int wr_set_clausify_keys(char* text) {
     if (it) {
       if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=2) wr_cnf_pred_elim=it->valueint;
       else { wr_errprint("the value of cnf_pred_elim must be 0, 1 or 2"); res=-1; }
+    }
+    it=cJSON_GetObjectItem(obj,"cnf_eq_res_del");
+    if (it) {
+      if (cJSON_IsNumber(it) && (it->valueint==0 || it->valueint==1)) wr_cnf_eq_res_del=it->valueint;
+      else { wr_errprint("the value of cnf_eq_res_del must be 0 or 1"); res=-1; }
     }
   }
   cJSON_Delete(obj);

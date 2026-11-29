@@ -242,3 +242,14 @@ cnf_f7_exists_under_eqv_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f7_ex
 cnf_f4_shared_count_naming2	-tptp -clausify -strategytext '{"cnf_naming":2}' Test/cnf/f4_shared_unsat.p	output:% clausified: clauses 9 literals 19 definitions 1	10
 cnf_f5_one_polarity_count_naming2	-tptp -clausify -strategytext '{"cnf_naming":2}' Test/cnf/f5_one_polarity_unsat.p	output:% clausified: clauses 10 literals 20 definitions 2	10
 cnf_f6_quant_inside_count_naming2	-tptp -clausify -strategytext '{"cnf_naming":2}' Test/cnf/f6_quant_inside_unsat.p	output:% clausified: clauses 7 literals 13 definitions 1	10
+# the switch cnf_eq_res_del: equality resolution with deletion on the input clauses (f8, f9)
+cnf_f8_eq_res_del_count	-tptp -clausify Test/cnf/f8_eq_res_del_unsat.p	output:% clausified: clauses 6 literals 13 definitions 0	10
+cnf_f8_eq_res_del_count_on	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:% clausified: clauses 6 literals 10 definitions 0	10
+cnf_f8_eq_res_del_removed	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:% cnf_eq_res_del: 2 clauses, 3 literals removed	10
+cnf_f8_eq_res_del_x_in_t_stays	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:(r(X0) | X0 != f(X0))	10
+cnf_f8_eq_res_del_ground_stays	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:($pr(s) | a != b)	10
+cnf_f8_eq_res_del_step	-tptp -addkeys '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:inference(reflexivity,[],	10
+cnf_f8_eq_res_del_proof_on	-addkeys '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	proof	10
+cnf_f8_eq_res_del_proof_on_naming8	-addkeys '{"cnf_eq_res_del":1,"cnf_naming":8}' Test/cnf/f8_eq_res_del_unsat.p	proof	10
+cnf_f9_eq_res_del_empty_removed	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f9_eq_res_del_empty_unsat.p	output:% cnf_eq_res_del: 0 clauses, 0 literals removed	10
+cnf_f9_eq_res_del_empty_proof_on	-addkeys '{"cnf_eq_res_del":1}' Test/cnf/f9_eq_res_del_empty_unsat.p	proof	10

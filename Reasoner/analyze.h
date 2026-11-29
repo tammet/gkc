@@ -74,6 +74,7 @@ void wr_show_in_summed_stats(glb* g);
 void make_ltb_guide(glb* g, char** strats, int stratscount);
 int wr_cnf_pure_eliminate(glb* g, void* db);
 int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb);
+int wr_cnf_eq_res_delete(glb* g, void* db, int* nlits);
 gint wr_cnf_has_equality(glb* g, void* db);
 int wr_cnf_has_arith(glb* g, void* db);
 

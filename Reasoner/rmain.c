@@ -239,6 +239,11 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
   (analyze_g->in_has_fof)=informat;
   if (outfilename) (analyze_g->outfilename)=outfilename;
   //printf("\nto call wr_analyze_clause_list\n");
+  if (wr_cnf_eq_res_del && db==child_db && kb_g==NULL) {
+    // the switch cnf_eq_res_del: equality resolution with deletion, before cnf_pure
+    int nlits=0, ncl=wr_cnf_eq_res_delete(analyze_g,db,&nlits);
+    if ((dbmemsegh(db)->printlevel)>15) printf("%% cnf_eq_res_del: %d clauses, %d literals removed\n",ncl,nlits);
+  }
   if (wr_cnf_pure && db==child_db && kb_g==NULL) {
     // the key cnf_pure: the clauses with a pure predicate, before the analysis
     int npure=wr_cnf_pure_eliminate(analyze_g,db);
@@ -1104,6 +1109,10 @@ int wg_run_converter(void *db, char* inputname, char* stratfile, int informat,
 #ifdef DEBUG 
       wr_printf("\n external kb NOT found\n");      
 #endif                
+    if (wr_cnf_eq_res_del) {
+      int nlits=0, ncl=wr_cnf_eq_res_delete(g,db,&nlits);
+      printf("%% cnf_eq_res_del: %d clauses, %d literals removed\n",ncl,nlits);
+    }
     if (wr_cnf_pure) printf("%% cnf_pure: removed %d clauses\n",wr_cnf_pure_eliminate(g,db));
     if (wr_cnf_pred_elim) {
       gint eqsymb=wr_cnf_has_equality(g,db);

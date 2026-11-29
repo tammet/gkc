@@ -2263,6 +2263,88 @@ int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb) {
   return (int)total;
 }
 
+/* The switch cnf_eq_res_del: equality resolution with deletion on the input
+   clauses, as Vampire's EqResWithDeletion (Shell/EqResWithDeletion.cpp). In a
+   clause, the first negative equation with a variable side X that does not
+   occur in the other side t is removed, and t is put for X in the other
+   literals; this repeats until no such literal is left. Each step is a new
+   clause with the history of an equality reflexive step from the clause before
+   it, and the role of the input clause. A clause of one such literal stays (the
+   search refutes it at once), and so does a clause with an answer literal.
+   The new clause replaces the old one in the clause list. Returns the number
+   of clauses changed; *nlits gets the number of literals removed. */
+
+int wr_cnf_eq_res_delete(glb* g, void* db, int* nlits) {
+  gint cell, atom, a, b, x, t, h, prio;
+  gcell* cellptr;
+  gptr cl, rec, tptr;
+  int changed=0, i, j, k, m, idx, found, renum[PE_MAXV], nnew;
+  *nlits=0;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    cl=offsettoptr(db,cellptr->car);
+    if (!wg_rec_is_rule_clause(db,cl)) continue; // a fact has no negative literal
+    m=pe_nlits(db,cl);
+    for(i=0;i<m;i++) {
+      atom=pe_atom(db,cl,i);
+      if (!isdatarec(atom) || wr_answer_lit(g,atom) || pe_maxvar_term(g,atom)>=PE_MAXV) break;
+    }
+    if (i<m) continue;
+    // the parent's role: a step keeps it (the default of the history is "from axioms")
+    prio=wr_get_history(g,cl);
+    prio=((prio && isdatarec(prio)) ? wr_get_history_record_field(g,rotp(g,prio),HISTORY_PRIORITY_POS) : 0);
+    rec=cl;
+    for(;;) {
+      m=pe_nlits(db,rec);
+      if (m<2) break;
+      found=-1; x=0; t=0;
+      for(i=0;i<m && found<0;i++) {
+        if (!pe_isneg(db,rec,i)) continue;
+        atom=pe_atom(db,rec,i);
+        if (!wr_equality_atom(g,atom)) continue;
+        tptr=rotp(g,atom);
+        if (get_record_len(tptr)<(g->unify_firstuseterm)+3) continue;
+        a=tptr[RECORD_HEADER_GINTS+(g->unify_funarg1pos)];
+        b=tptr[RECORD_HEADER_GINTS+(g->unify_funarg2pos)];
+        pe_ntrail=0;
+        if (isvar(a) && !pe_occurs(g,decode_var(a),b,0)) { found=i; x=a; t=b; }
+        else if (isvar(b) && !pe_occurs(g,decode_var(b),a,0)) { found=i; x=b; t=a; }
+      }
+      if (found<0) break;
+      // bind X to t and build the other literals
+      idx=decode_var(x);
+      pe_ntrail=0;
+      pe_b[idx].val=t; pe_b[idx].off=0; pe_b[idx].bound=1; pe_trail[pe_ntrail++]=idx;
+      for(k=0;k<PE_MAXV;k++) renum[k]=-1;
+      nnew=0;
+      {
+        gptr nrec=wr_create_rule_clause(g,m-1);
+        if (!nrec) { pe_undo(); return changed; }
+        for(j=0,k=0;j<m;j++) {
+          if (j==found) continue;
+          a=pe_build(g,pe_atom(db,rec,j),0,renum,&nnew,1);
+          if (a==WG_ILLEGAL) { pe_undo(); return changed; }
+          wr_set_rule_clause_atom_meta(g,nrec,k,(pe_isneg(db,rec,j) ? ATOM_META_NEG : 0));
+          wr_set_rule_clause_atom(g,nrec,k,a);
+          k++;
+        }
+        pe_undo();
+        h=wr_build_factorial_history(g,rec,found,-1,NULL);
+        if (h && isdatarec(h) && prio) wr_set_history_record_field(g,rotp(g,h),HISTORY_PRIORITY_POS,prio);
+        wr_set_history(g,nrec,h);
+        rec=nrec;
+        (*nlits)++;
+      }
+    }
+    if (rec!=cl) {
+      cellptr->car=ptrtooffset(db,rec);
+      changed++;
+    }
+  }
+  return changed;
+}
+
 /* the equality symbol of an equality atom of the input clauses, 0 when there is none */
 gint wr_cnf_has_equality(glb* g, void* db) {
   gint cell; gcell* cellptr; gptr rec; int i, n; gint a;
