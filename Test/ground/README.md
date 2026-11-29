@@ -22,3 +22,8 @@ or list, worked out by hand. The regress cases are in `Test/regress_cases.tsv`
 * e1: constants by argument places (`ground_const_pos`), counted by hand.
 * e2: `ground_const_pos` on derived clauses (a short search), by the counter of
   the restricted variables.
+* f1: the repeated pure-literal filter on the ground clauses (`ground_pure`),
+  by hand: 6 ground clauses without the key, 4 with it.
+* c2 again with `ground_pure` (regress cases `ground_f2_*`): on the short search
+  every chain of the ground set ends in a pure literal, so the filter removes
+  all 36 ground clauses, the 8 instances of the kept clauses among them.

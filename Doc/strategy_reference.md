@@ -770,8 +770,18 @@ argument place, a Skolem constant of the clausification included.
   constant (every instance has a pure literal); a predicate not in the input
   (`$gsK`) and the equality predicate restrict nothing; a variable inside a
   function term is not restricted. A variable left without a constant gets the
-  first constant of the list. The statistics print
-  `stat_ground_pos_restricted`.
+  first constant of the list. The table of the places comes from the input
+  clauses only: a derived clause can have a constant at a place where the input
+  has none, and the filter then leaves out an instance that would meet it.
+  Every instance stays a consequence, so no wrong proof comes from it, but the
+  key can lose proofs. The statistics print `stat_ground_pos_restricted`.
+* `ground_pure` 1: before each solve, the repeated pure-literal filter on the
+  ground clauses of the run: a clause with a literal whose propositional
+  variable occurs with one sign only among the clauses left is left out,
+  repeated until none is left out. The solver is then made again from the
+  clauses left, the unit clauses first and the others by length (as E's
+  eground). It works with one instance per clause as well. The statistics print
+  `stat_ground_pure_removed` (the clauses left out at the last solve).
 * `ground_const_order`: the order of the list. `"freq_question_assumption"`
   (the default): the constant with the most occurrences, then the constants
   of the question (the clauses of the role goal), then of the assumptions

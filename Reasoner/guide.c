@@ -513,6 +513,8 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       (g->ground_inst_l2)=(json_valueint(elem)<1 ? 1 : json_valueint(elem));
     } else if (!strcmp(key,"ground_inst_lk")) {
       (g->ground_inst_lk)=(json_valueint(elem)<1 ? 1 : json_valueint(elem));
+    } else if (!strcmp(key,"ground_pure")) {
+      (g->ground_pure)=(json_valueint(elem) ? 1 : 0);
     } else if (!strcmp(key,"ground_const_pos")) {
       (g->ground_const_pos)=(json_valueint(elem) ? 1 : 0);
     } else if (!strcmp(key,"ground_split")) {

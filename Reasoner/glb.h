@@ -423,6 +423,8 @@ typedef struct glb {
   int ground_const_pos;     // strategy key ground_const_pos: 1 the constants of a variable restricted by its argument places
   void* ground_pos_table;   // ground_const_pos: the constants at each argument place of the input (Reasoner/prop.c), or NULL
   int stat_ground_pos_restricted; // ground_const_pos: the variables whose constants were restricted by their places
+  int ground_pure;          // strategy key ground_pure: 1 the repeated pure-literal filter on the ground clauses, units first
+  int stat_ground_pure_removed;   // ground_pure: the ground clauses left out by the filter in the last solve
   int back_subsume;
   int forward_subsume_derived;
   int propagate;

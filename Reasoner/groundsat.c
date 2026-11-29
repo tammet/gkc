@@ -65,6 +65,87 @@ int wr_ground_sat_active(glb* g) {
   return 1;
 }
 
+/* the key ground_pure: the solver is made again from all ground clauses of the
+   run, without the clauses that the repeated pure-literal filter removes (a
+   clause with a literal whose variable occurs with one sign only among the
+   clauses left; repeated until no clause is removed), the unit clauses first
+   and then the others by length (as eground). Returns the clauses given, -1 on
+   an error. */
+
+static int wr_ground_sat_add_pure(glb* g, wr_ground_sat_state* st) {
+  void* db=g->db;
+  cvec clauses=rotp(g,g->prop_clauses);
+  int n=clauses[1]-2, i, j, len, nvars=(int)(g->prop_counter)+1, changed, given=0, l, removed=0;
+  int *alive=NULL, *pos=NULL, *neg=NULL;
+  int lits[GROUND_SAT_MAX_LEN+1];
+  gptr rec;
+  UNUSED(db);
+  if (n<=0) return 0;
+  alive=(int*)sys_malloc(sizeof(int)*n);
+  pos=(int*)sys_malloc(sizeof(int)*nvars); neg=(int*)sys_malloc(sizeof(int)*nvars);
+  if (!alive || !pos || !neg) { if (alive) sys_free(alive); if (pos) sys_free(pos); if (neg) sys_free(neg); return -1; }
+  for(i=0;i<nvars;i++) { pos[i]=0; neg[i]=0; }
+  for(i=0;i<n;i++) {
+    rec=rotp(g,clauses[i+2]);
+    len=(rec ? wg_count_prop_clause_atoms(db,rec) : 0);
+    alive[i]=(len>0 && len<=GROUND_SAT_MAX_LEN);
+    if (!alive[i]) continue;
+    for(j=0;j<len;j++) {
+      gint x=wg_get_prop_clause_atom(db,rec,j);
+      if (x>0 && x<nvars) pos[x]++; else if (x<0 && -x<nvars) neg[-x]++;
+    }
+  }
+  do {
+    changed=0;
+    for(i=0;i<n;i++) {
+      if (!alive[i]) continue;
+      rec=rotp(g,clauses[i+2]); len=wg_count_prop_clause_atoms(db,rec);
+      for(j=0;j<len;j++) {
+        gint x=wg_get_prop_clause_atom(db,rec,j);
+        int v=(int)(x>0 ? x : -x);
+        if (v>=nvars) continue;
+        if ((x>0 && neg[v]==0) || (x<0 && pos[v]==0)) break; // a pure literal
+      }
+      if (j<len) {
+        alive[i]=0; changed=1; removed++;
+        for(j=0;j<len;j++) {
+          gint x=wg_get_prop_clause_atom(db,rec,j);
+          if (x>0 && x<nvars) pos[x]--; else if (x<0 && -x<nvars) neg[-x]--;
+        }
+      }
+    }
+  } while (changed);
+  // a new solver: the unit clauses first, then the others by length
+  wr_sat_free(st->solver);
+  st->solver=wr_sat_new(1);
+  st->nsrcs=0;
+  if (!st->solver) { sys_free(alive); sys_free(pos); sys_free(neg); return -1; }
+  for(l=1; l<=GROUND_SAT_MAX_LEN; l++) {
+    for(i=0;i<n;i++) {
+      int idx;
+      if (!alive[i]) continue;
+      rec=rotp(g,clauses[i+2]); len=wg_count_prop_clause_atoms(db,rec);
+      if (len!=l) continue;
+      for(j=0;j<len;j++) lits[j]=(int)wg_get_prop_clause_atom(db,rec,j);
+      idx=wr_sat_add_clause(st->solver,lits,len);
+      if (idx<0) continue;
+      if (idx>=st->capsrcs) {
+        gint* ns=(gint*)sys_realloc(st->srcs,sizeof(gint)*2*(st->capsrcs));
+        if (!ns) { sys_free(alive); sys_free(pos); sys_free(neg); return -1; }
+        st->srcs=ns; st->capsrcs=2*(st->capsrcs);
+      }
+      st->srcs[idx]=clauses[i+2];
+      if (idx>=st->nsrcs) st->nsrcs=idx+1;
+      given++;
+    }
+  }
+  st->given=clauses[1];
+  (g->stat_ground_pure_removed)=removed;
+  (g->stat_ground_sat_given)+=given;
+  sys_free(alive); sys_free(pos); sys_free(neg);
+  return given;
+}
+
 int wr_ground_sat_add(glb* g) {
   void* db=g->db;
   wr_ground_sat_state* st=wr_ground_sat_get(g);
@@ -75,6 +156,7 @@ int wr_ground_sat_add(glb* g) {
   UNUSED(db);
   if (!st) return -1;
   if (!(g->prop_clauses)) return 0;
+  if (g->ground_pure) return wr_ground_sat_add_pure(g,st);
   clauses=rotp(g,g->prop_clauses);
   for(i=st->given; i<clauses[1]; i++) {
     rec=rotp(g,clauses[i]);
