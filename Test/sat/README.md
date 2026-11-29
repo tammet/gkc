@@ -25,8 +25,9 @@ The regress cases are in `Test/regress_cases.tsv` (names `sat_*`).
   pigeons and two holes with the pigeon as a variable; the instances come over
   several given clauses, and PicoSAT refutes the ground set. With `instgen` 1
   (the literals of resolution only) i2 gets no instance for the second hole.
-* i2 also with `instgen` 3 (the selection by the model of PicoSAT): 13 instances
-  against 36 with `instgen` 2, two solves during the search.
+* i2 also with `instgen` 3 (the selection by the model of PicoSAT): 39 instances
+  against 36 with `instgen` 2, three solves and two re-selections during the
+  search.
 * g7: two clauses of 36 literals are needed for the refutation; a ground clause
   longer than `GROUND_SAT_MAX_LEN` reaches the solver (with `instgen` the
   grounder does not skip it). Before the repair the solver got 71 of the 73
@@ -37,3 +38,5 @@ The regress cases are in `Test/regress_cases.tsv` (names `sat_*`).
   `introduced(tautology,[equality_axiom])`.
 * i4: a run without `instgen` has the same search with `cnf_eq_axioms` on and
   off (7 given and 9 kept clauses); with `instgen` 3 the run makes 8 axioms.
+* i2 also with `instgen` 4 and 5. With 5 the proof has both kinds of steps:
+  9 resolution steps and 4 instances (59 resolvents and 54 instances made).

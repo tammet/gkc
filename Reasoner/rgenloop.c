@@ -177,10 +177,65 @@ static void wr_qwl_update(glb* g, float run_seconds, float total_seconds) {
 
 static gptr* wr_ig_act=NULL; static int* wr_ig_sel=NULL; static int wr_ig_n=0, wr_ig_cap=0;
 
+/* instgen 5 (the combined form, as iProver's instantiation and superposition
+   loops that share their clauses): an active clause takes part in resolution
+   with the literals that the strategy selects, and in the instances with the
+   literal that is true in the model. The table keeps, by the active clause
+   (the pointer itself as the key), the mask of its resolution literals and its
+   model literal. */
+
+typedef struct { gptr cl; unsigned long resmask; int sel; } wr_ig5_entry;
+static wr_ig5_entry* wr_ig5_tab=NULL; static long wr_ig5_cap=0, wr_ig5_n=0;
+unsigned long wr_ig5_gres=0; // the given clause: its resolution literals
+int wr_ig5_gsel=-1;          // the given clause: its model literal
+
+static long wr_ig5_slot(gptr cl) {
+  unsigned long h=((unsigned long)cl>>3)*11400714819323198485UL;
+  return (long)(h%(unsigned long)wr_ig5_cap);
+}
+
+static void wr_ig5_put(gptr cl, unsigned long resmask, int sel) {
+  long s;
+  if (2*(wr_ig5_n+1)>wr_ig5_cap) {
+    long oc=wr_ig5_cap, i, nc=(oc ? 2*oc : 4096);
+    wr_ig5_entry* old=wr_ig5_tab;
+    wr_ig5_tab=(wr_ig5_entry*)sys_malloc(sizeof(wr_ig5_entry)*nc);
+    if (!wr_ig5_tab) { wr_ig5_tab=old; return; }
+    wr_ig5_cap=nc; wr_ig5_n=0;
+    for(i=0;i<nc;i++) wr_ig5_tab[i].cl=NULL;
+    for(i=0;i<oc;i++) if (old[i].cl) wr_ig5_put(old[i].cl,old[i].resmask,old[i].sel);
+    if (old) sys_free(old);
+  }
+  for(s=wr_ig5_slot(cl); wr_ig5_tab[s].cl && wr_ig5_tab[s].cl!=cl; s=(s+1)%wr_ig5_cap);
+  if (!wr_ig5_tab[s].cl) wr_ig5_n++;
+  wr_ig5_tab[s].cl=cl; wr_ig5_tab[s].resmask=resmask; wr_ig5_tab[s].sel=sel;
+}
+
+/* instgen 5: the kinds of a pair of the literal i of the given clause and the
+   atom yatom of the active clause ycl: 1 the resolvent, 2 the instances */
+int wr_ig5_pair_kind(glb* g, int i, gptr ycl, gint yatom) {
+  void* db=g->db; int j=0, k, n, kind=0; long s;
+  unsigned long ymask=~0UL; int ysel=-1;
+  UNUSED(db);
+  if (wg_rec_is_rule_clause(db,ycl)) {
+    n=wg_count_clause_atoms(db,ycl);
+    for(k=0;k<n;k++) if (wg_get_rule_clause_atom(db,ycl,k)==yatom) { j=k; break; }
+  }
+  if (wr_ig5_cap) {
+    for(s=wr_ig5_slot(ycl); wr_ig5_tab[s].cl; s=(s+1)%wr_ig5_cap)
+      if (wr_ig5_tab[s].cl==ycl) { ymask=wr_ig5_tab[s].resmask; ysel=wr_ig5_tab[s].sel; break; }
+  }
+  if ((i>=64 || (wr_ig5_gres>>i)&1UL) && (j>=64 || (ymask>>j)&1UL)) kind|=1;
+  if (i==wr_ig5_gsel && j==ysel) kind|=2;
+  return kind;
+}
+
 static void wr_ig_reset(void) {
   if (wr_ig_act) sys_free(wr_ig_act);
   if (wr_ig_sel) sys_free(wr_ig_sel);
   wr_ig_act=NULL; wr_ig_sel=NULL; wr_ig_n=0; wr_ig_cap=0;
+  if (wr_ig5_tab) sys_free(wr_ig5_tab);
+  wr_ig5_tab=NULL; wr_ig5_cap=0; wr_ig5_n=0; wr_ig5_gres=0; wr_ig5_gsel=-1;
 }
 
 static void wr_ig_record(gptr active, int sel) {
@@ -240,6 +295,7 @@ static int wr_instgen_reselect(glb* g) {
     if (!newact) { if (g->alloc_err) return -1; continue; }
     wr_ig_record(newact,t);
     (g->stat_instgen_reselected)++;
+    if ((g->instgen_strat)==5) { wr_ig5_put(newact,0,t); wr_ig5_gres=0; wr_ig5_gsel=t; }
     wr_resolve_binary_all_active(g,gcl,newact,(g->tmp_resolvability_vec));
     if ((g->proof_found) && wr_enough_answers(g)) return 2;
     if (g->alloc_err) return -1;
@@ -430,7 +486,7 @@ int wr_genloop(glb* g) {
       if ((g->proof_found) && wr_enough_answers(g)) return 0;
     }
     given_from_hyperqueue_flag=0;  
-    if ((g->instgen_strat)==3 && (g->ground_sat)) {
+    if ((g->instgen_strat)>=3 && (g->ground_sat)) {
       // instgen 3: the solver on the ground set, and the active clauses whose
       // selected literal is false in a new model get a new one
       int igr=wr_instgen_solver_check(g,0);
@@ -469,7 +525,7 @@ int wr_genloop(glb* g) {
     }       
     //if ((g->print_level_flag)==50) CP2;
     if (picked_given_cl_cand==NULL) {
-      if ((g->instgen_strat)==3 && (g->ground_sat)) {
+      if ((g->instgen_strat)>=3 && (g->ground_sat)) {
         // instgen 3: the queue is empty: a solve on the whole ground set and
         // the selections checked against its model; new kept clauses continue
         // the loop
@@ -672,12 +728,22 @@ int wr_genloop(glb* g) {
     // instgen 2: every literal takes part in the pairs of the instances;
     // instgen 3: one literal, true in the model
     if (given_from_hyperqueue_flag) {
-      wr_calc_clause_resolvability(g,given_cl,((g->instgen_strat)>=2),1);
+      wr_calc_clause_resolvability(g,given_cl,((g->instgen_strat)>=2 && (g->instgen_strat)!=5),1);
     } else {
-      wr_calc_clause_resolvability(g,given_cl,((g->instgen_strat)>=2),0);
+      wr_calc_clause_resolvability(g,given_cl,((g->instgen_strat)>=2 && (g->instgen_strat)!=5),0);
     }  
     igsel=-1;
-    if ((g->instgen_strat)==3 && (g->ground_sat) && !given_from_hyperqueue_flag) igsel=wr_instgen_select(g,given_cl);
+    if ((g->instgen_strat)==5 && (g->ground_sat) && !given_from_hyperqueue_flag) {
+      // instgen 5: the strategy's literals for resolution, the model's literal
+      // for the instances; the index gets both
+      int li, ln=(wg_rec_is_rule_clause(db,given_cl) ? wg_count_clause_atoms(db,given_cl) : 1);
+      unsigned long rm=0;
+      for(li=0;li<ln && li<64;li++) if (ln==1 || (g->tmp_resolvability_vec)[li+1]) rm|=(1UL<<li);
+      igsel=wr_instgen_select(g,given_cl);
+      for(li=0;li<ln && ln>1;li++)
+        if (li==igsel || (li<64 && ((rm>>li)&1UL))) (g->tmp_resolvability_vec)=wr_vec_store(g,g->tmp_resolvability_vec,li+1,1);
+      wr_ig5_gres=rm; wr_ig5_gsel=igsel;
+    } else if ((g->instgen_strat)>=3 && (g->ground_sat) && !given_from_hyperqueue_flag) igsel=wr_instgen_select(g,given_cl);
     if (g->print_initial_given_cl) {
       wr_print_clause_resolvability(g,given_cl);
     }  
@@ -720,6 +786,7 @@ int wr_genloop(glb* g) {
       continue; 
     }    
     if (igsel>=0) wr_ig_record(given_cl_as_active,igsel);
+    if ((g->instgen_strat)==5 && igsel>=0) wr_ig5_put(given_cl_as_active,wr_ig5_gres,igsel);
     if ((g->ground_sat) && ((g->ground_inst_kind) || (g->ground_inst_budget_on))) {
       // the key ground_inst_kind: a given clause is grounded again with the
       // limits of an active clause
@@ -742,7 +809,7 @@ int wr_genloop(glb* g) {
      
     // do factorizations with the given clause
     // instgen 3: no factoring (the ground solver takes the place of the factors)
-    if ((g->instgen_strat)<3 && (!(g->hyperres_strat) || (g->relaxed_hyperres_strat) || wr_hyperres_satellite_cl(g,given_cl))) {
+    if (((g->instgen_strat)<3 || (g->instgen_strat)==5) && (!(g->hyperres_strat) || (g->relaxed_hyperres_strat) || wr_hyperres_satellite_cl(g,given_cl))) {
       wr_factor(g,given_cl,given_cl_as_active);
     }  
     if (g->alloc_err) return -1;

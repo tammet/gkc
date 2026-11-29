@@ -728,6 +728,19 @@ parent. Every kept clause is grounded with one constant (`Reasoner/prop.c`).
   `stat_instgen_derived_cl`, `stat_instgen_solves` and
   `stat_instgen_reselected`. Without `cnf_eq_axioms`, equality literals are
   ordinary literals of the pairs and paramodulation runs as usual.
+* `4`: as 3, and a pair with a unit clause also gives its resolvent.
+* `5`: the combined form, as iProver's instantiation and superposition loops
+  that share their clauses. A given clause takes part in resolution with the
+  literals that the strategy selects, and in the instances with the literal
+  that is true in the model; the active index holds both, and a table keeps
+  the two selections of each active clause. A pair gives the resolvent when
+  both literals are selected for resolution, and the instances when both are
+  the model's literals. Factoring and paramodulation run as usual, also with
+  `cnf_eq_axioms`; subsumption of the picked clause and back subsumption stay
+  off as with 3. A re-selected clause takes part with its new model literal
+  only. Compared with 1, which made the resolvents and the instances from the
+  strategy's literals without a model, 5 keeps the resolvents of 1 and takes
+  the instances from the model's literals instead.
 
 ### `cnf_eq_axioms`
 
@@ -737,8 +750,9 @@ function symbol and each predicate symbol of the input clauses the congruence
 one argument at a time. A run with `instgen` makes them at its start in its own
 buffer and takes them as input clauses; they are not in the clause list of the
 database, so a run without `instgen` has the same search as without the key. In
-a run with `instgen` 3 and the axioms, equality is a predicate only: no
-paramodulation and no rewriting. A proof prints an axiom as
+a run with `instgen` 3 or 4 and the axioms, equality is a predicate only: no
+paramodulation and no rewriting. With `instgen` 5, paramodulation stays on. A
+proof prints an axiom as
 `introduced(tautology,[equality_axiom])`. Default 0.
 
 ### `propgen`

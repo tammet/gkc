@@ -706,9 +706,10 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       if (!(g->in_poseq_clause_count) && !(rglb->in_poseq_clause_count) &&
           !(g->in_negeq_clause_count) && !(rglb->in_negeq_clause_count)) (g->use_equality)=0;
       else (g->use_equality)=(g->use_equality_strat);
-      if ((g->instgen_strat)==3 && wr_cnf_eq_axioms) {
-        // instgen 3 with the equality axioms: equality is a predicate only, no
-        // paramodulation and no rewriting (as iProver's instantiation part)
+      if (((g->instgen_strat)==3 || (g->instgen_strat)==4) && wr_cnf_eq_axioms) {
+        // instgen 3 and 4 with the equality axioms: equality is a predicate only,
+        // no paramodulation and no rewriting (as iProver's instantiation part);
+        // instgen 5 keeps paramodulation (its resolution part)
         (g->use_equality)=0; (g->use_rewrite_terms_strat)=0;
       }
       
@@ -745,9 +746,10 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       //if (!(g->in_poseq_clause_count)) (g->use_equality)=0;
       if (!(g->in_poseq_clause_count) &&  !(g->in_negeq_clause_count)) (g->use_equality)=0;
       else (g->use_equality)=(g->use_equality_strat);
-      if ((g->instgen_strat)==3 && wr_cnf_eq_axioms) {
-        // instgen 3 with the equality axioms: equality is a predicate only, no
-        // paramodulation and no rewriting (as iProver's instantiation part)
+      if (((g->instgen_strat)==3 || (g->instgen_strat)==4) && wr_cnf_eq_axioms) {
+        // instgen 3 and 4 with the equality axioms: equality is a predicate only,
+        // no paramodulation and no rewriting (as iProver's instantiation part);
+        // instgen 5 keeps paramodulation (its resolution part)
         (g->use_equality)=0; (g->use_rewrite_terms_strat)=0;
       }
       

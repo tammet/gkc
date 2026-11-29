@@ -76,6 +76,13 @@ extern "C" {
 
 
 
+/* instgen 4: 1 when the clause has one literal */
+static int wr_instgen_unit_cl(glb* g, gptr cl) {
+  void* db=g->db;
+  UNUSED(db);
+  return (!wg_rec_is_rule_clause(db,cl) || wg_count_clause_atoms(db,cl)==1);
+}
+
 /* instgen 2 and 3: 1 when the unifier changes the one-constant grounding of the
    atom (iProver's condition L sigma bot != L bot): some variable of the atom is
    bound to a term that is not a variable and not the constant of the grounder */
@@ -338,7 +345,13 @@ void wr_resolve_binary_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resol
     #ifdef DEBUG         
               wr_printf("\nin wr_resolve_binary_all_active to call wr_process_resolve_result\n");
     #endif           
-              if ((g->instgen_strat)<2) { // instgen 2 and 3: the pairs give instances only, no resolvent
+              // instgen 2 and 3: the pairs give instances only, no resolvent;
+              // instgen 4: as 3, and the resolvent when one of the two clauses is a unit
+              // instgen 5: the resolvent of the strategy's literals, the instances of the model's literals
+              int ig5=((g->instgen_strat)==5 ? wr_ig5_pair_kind(g,i,ycl,yatom) : 3);
+              if ((g->instgen_strat)<2 ||
+                  ((g->instgen_strat)==4 && (wr_instgen_unit_cl(g,xcl) || wr_instgen_unit_cl(g,ycl))) ||
+                  ((g->instgen_strat)==5 && (ig5&1))) {
                   wr_process_resolve_result(g,xatom,xcl,yatom,ycl,cl_as_active); 
               
       #ifdef DEBUG           
@@ -357,7 +370,7 @@ void wr_resolve_binary_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resol
                 } 
               }
 
-              if ((g->instgen_strat) && wr_proper_substitution(g,g->varstack)) {
+              if ((g->instgen_strat) && (ig5&2) && wr_proper_substitution(g,g->varstack)) {
                 // instgen 2 and 3: the instance of a clause only when the unifier
                 // changes the one-constant grounding of its literal
                 gint bot=((g->in_max_const_ucount) ? (g->in_max_occ_const) : encode_smallint(1));

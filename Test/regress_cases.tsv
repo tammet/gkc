@@ -331,3 +331,7 @@ instgen3_eq_axioms	-tptp -print 15 -strategytext '{"instgen":3,"ground_sat":20,"
 instgen3_eq_axioms_proof	-print 15 -strategytext '{"instgen":3,"ground_sat":20,"cnf_eq_axioms":1,"strategy":["negative_pref"],"max_dseconds":30}' Test/sat/i3_instgen_eq_axioms_unsat.p	proof	10
 eq_axioms_not_used_off	-print 15 -strategytext '{"strategy":["negative_pref"],"max_dseconds":30}' Test/sat/i4_eq_axioms_not_used.p	output:stat_given_used: 7;;stat_kept_cl: 9	10
 eq_axioms_not_used_on	-print 15 -strategytext '{"cnf_eq_axioms":1,"strategy":["negative_pref"],"max_dseconds":30}' Test/sat/i4_eq_axioms_not_used.p	output:stat_given_used: 7;;stat_kept_cl: 9	10
+# instgen 4 (the resolvents of pairs with a unit clause) and instgen 5 (the combined form: the strategy's literals for resolution, the model's literal for the instances)
+instgen4_i2	-tptp -print 15 -strategytext '{"instgen":4,"ground_sat":20,"strategy":["negative_pref"],"max_dseconds":30}' Test/sat/i2_instgen_pigeons_unsat.p	output:SZS status Theorem;;inference(instgen	10
+instgen5_i2	-tptp -print 15 -strategytext '{"instgen":5,"ground_sat":20,"strategy":["negative_pref"],"max_dseconds":30}' Test/sat/i2_instgen_pigeons_unsat.p	output:SZS status Theorem;;inference(instgen;;inference(resolution	10
+instgen5_i2_proof	-print 15 -strategytext '{"instgen":5,"ground_sat":20,"strategy":["negative_pref"],"max_dseconds":30}' Test/sat/i2_instgen_pigeons_unsat.p	proof	10
