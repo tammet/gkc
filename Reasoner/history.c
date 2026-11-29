@@ -1723,7 +1723,7 @@ int wr_strprint_flat_history(glb* g, void* mpool, char** buf, int* blen, int bpo
     inputs=wr_collect_inputs(g,assoc,&inputcount);  
     skinputs=wr_malloc(g,INPUTS_INITIAL_SIZE*sizeof(char*));
     skinputcount=0;
-    bpos=wr_strprint_inputs(g,inputcount,inputs,&skinputcount,skinputs,buf,blen,bpos);   
+    bpos=wr_strprint_inputs(g,inputcount,inputs,&skinputcount,skinputs,buf,blen,bpos,assoc);   
     if (inputs) wr_free(g,inputs);
   }
   /*
@@ -1825,28 +1825,150 @@ char** wr_collect_inputs(glb* g,void **assoc, int* inputcountptr) {
   return inputs;
 }
 
-/* the stored definitions of the input formula inputstr (cnf_naming: the
-   names inputstr_$dfK), as a list of quoted names after a comma, for the
-   inference of the step inputstr_$sk */
+/* ===== the definitions in a TPTP proof =====
 
-static int wr_strprint_input_defs(glb* g, void* child_db, char* inputstr, char** buf, int* blen, int bpos) {
-  gint cell; gcell* cellptr; void* frm; char* s; int l=strnlen(inputstr,900);
+   A definition $dfK (of the distribution or of cnf_naming) is stored by the
+   clausification as the entry <formula name>_$dfK of the input formulas: the
+   closed equivalence of its atom and its part. A proof prints the
+   definitions it uses as their own formulas (role definition, source
+   introduced(definition,[new_symbols(definition,[$dfK])])); an input clause
+   and a stored step <formula name>_$sk cite the definitions whose predicates
+   they contain. Used: the definitions of the predicates of the input
+   clauses of the proof and of the printed steps, and the ones that these
+   definitions mention. */
+
+#define DF_MAXUSED 10000
+static char* df_used[DF_MAXUSED];
+static int df_nused=0;
+
+/* the entry of the input formulas with this name, NULL when none */
+static void* df_entry(void* child_db, char* name) {
+  gint cell; gcell* cellptr; void* frm; char* s;
   for(cell=(dbmemsegh(child_db)->infrmlist); cell; cell=cellptr->cdr) {
     cellptr=(gcell *) offsettoptr(child_db, cell);
     frm=(void*)((gcell *)cellptr->car);
     if (!frm) continue;
     s=wg_atomstr1(child_db,wg_nth(child_db,frm,1));
-    if (s && !strncmp(s,inputstr,l) && !strncmp(s+l,"_$df",4)) {
-      if (!wr_str_guarantee_space(g,buf,blen,bpos+strlen(s)+10)) return -1;
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",'%s'",s);
+    if (s && !strcmp(s,name)) return frm;
+  }
+  return NULL;
+}
+
+/* the names $dfK in a stored formula (atoms of the parser's lists) */
+static int df_names_frm(void* db, void* frm, char** out, int n, int max) {
+  void* part; char* s;
+  if (!frm) return n;
+  if (wg_isatom(db,frm)) {
+    if (wg_atomtype(db,frm)==WG_URITYPE && (s=wg_atomstr1(db,frm)) && !strncmp(s,"$df",3)) {
+      int k; for(k=0;k<n;k++) if (!strcmp(out[k],s)) return n;
+      if (n<max) out[n++]=s;
     }
+    return n;
+  }
+  for(part=frm; part && wg_ispair(db,part); part=wg_rest(db,part)) n=df_names_frm(db,wg_first(db,part),out,n,max);
+  return n;
+}
+
+/* the names $dfK of the predicates of a clause (also as a propositional $pr($dfK)) */
+static int df_names_clause(glb* g, gptr cl, char** out, int n, int max) {
+  void* db=g->db; int i, len, k; gint atom, fun; gptr tp; char* s;
+  len=(wg_rec_is_rule_clause(db,cl) ? wg_count_clause_atoms(db,cl) : 1);
+  for(i=0;i<len;i++) {
+    atom=(wg_rec_is_rule_clause(db,cl) ? wg_get_rule_clause_atom(db,cl,i) : encode_record(db,cl));
+    if (!isdatarec(atom)) continue;
+    tp=decode_record(db,atom);
+    fun=tp[RECORD_HEADER_GINTS+(g->unify_funpos)];
+    if (wg_get_encoded_type(db,fun)!=WG_URITYPE) continue;
+    s=wg_decode_uri(db,fun);
+    if (s && !strcmp(s,"$pr") && get_record_len(tp)>(g->unify_funpos)+1) {
+      fun=tp[RECORD_HEADER_GINTS+(g->unify_funpos)+1];
+      if (wg_get_encoded_type(db,fun)!=WG_URITYPE) continue;
+      s=wg_decode_uri(db,fun);
+    }
+    if (!s || strncmp(s,"$df",3)) continue;
+    for(k=0;k<n;k++) if (!strcmp(out[k],s)) break;
+    if (k==n && n<max) out[n++]=s;
+  }
+  return n;
+}
+
+/* adds the definition entries <prefix>_<name> that exist, to the used list */
+static void df_use(void* child_db, char* prefix, char** names, int n) {
+  char buf[1000]; int i, k; void* e; char* s;
+  for(i=0;i<n;i++) {
+    snprintf(buf,999,"%s_%s",prefix,names[i]);
+    for(k=0;k<df_nused;k++) if (!strcmp(df_used[k],buf)) break;
+    if (k<df_nused || df_nused>=DF_MAXUSED) continue;
+    e=df_entry(child_db,buf);
+    if (e && (s=wg_atomstr1(child_db,wg_nth(child_db,e,1)))) df_used[df_nused++]=s;
+  }
+}
+
+static int df_is_used(char* name) {
+  int k; for(k=0;k<df_nused;k++) if (!strcmp(df_used[k],name)) return 1;
+  return 0;
+}
+
+/* the used definitions of a proof: the input clauses of the proof, the steps
+   name_$sk of its inputs, and the definitions mentioned by used definitions */
+static void df_collect_used(glb* g, void* child_db, void** assoc, int inputcount, char** inputs) {
+  void *flat, *tmp, *e; gint cl, history, iname; gptr historyptr;
+  char *names[200], buf[1000], *iname_s; int n, i, k;
+  df_nused=0;
+  for(flat=*assoc; flat && wg_ispair(child_db,flat); flat=wg_rest(child_db,flat)) {
+    tmp=wg_first(child_db,flat);
+    cl=(gint)(wg_first(child_db,tmp));
+    history=wr_get_history(g,rotp(g,cl));
+    historyptr=otp(child_db,history);
+    if (wg_get_record_len(child_db,historyptr)!=HISTORY_PREFIX_LEN) continue;
+    iname=wr_get_history_record_field(child_db,historyptr,HISTORY_NAME_POS);
+    if (!iname || wg_get_encoded_type(child_db,iname)!=WG_STRTYPE) continue;
+    iname_s=wg_decode_str(child_db,iname);
+    n=df_names_clause(g,rotp(g,cl),names,0,200);
+    df_use(child_db,iname_s,names,n);
+  }
+  for(i=0;i<inputcount;i++) {
+    snprintf(buf,999,"%s_$sk",inputs[i]);
+    e=df_entry(child_db,buf);
+    if (e) { n=df_names_frm(child_db,wg_nth(child_db,e,3),names,0,200); df_use(child_db,inputs[i],names,n); }
+  }
+  for(k=0;k<df_nused;k++) {
+    // a nested definition: the prefix is the name before the last _$df
+    char *u=df_used[k], *pos=strstr(u,"_$df"), *q;
+    while(pos && (q=strstr(pos+1,"_$df"))) pos=q;
+    e=df_entry(child_db,u);
+    if (!e || !pos || pos-u>=900) continue;
+    snprintf(buf,999,"%.*s",(int)(pos-u),u);
+    n=df_names_frm(child_db,wg_nth(child_db,e,3),names,0,200);
+    df_use(child_db,buf,names,n);
+  }
+}
+
+/* the citations ,'prefix_$dfK' of the used definitions among names, and of
+   the definitions that these mention (a nested definition is needed to
+   derive the step too) */
+static int df_print_cites(glb* g, char* prefix, char** names, int n, char** buf, int* blen, int bpos) {
+  char nb[1000]; int i;
+  void* child_db=g->db;
+  for(i=0;i<n;i++) {
+    // the closure: the names in the definitions of the names
+    void* e;
+    snprintf(nb,999,"%s_%s",prefix,names[i]);
+    e=df_entry(child_db,nb);
+    if (e) n=df_names_frm(child_db,wg_nth(child_db,e,3),names,n,200);
+  }
+  for(i=0;i<n;i++) {
+    snprintf(nb,999,"%s_%s",prefix,names[i]);
+    if (!df_is_used(nb)) continue;
+    if (!wr_str_guarantee_space(g,buf,blen,bpos+strlen(nb)+10)) return -1;
+    bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",'%s'",nb);
   }
   return bpos;
 }
 
 int wr_strprint_inputs(glb* g, int inputcount, char** inputs, 
       int* skinputcount, char** skinputs,
-      char** buf, int* blen, int bpos) {
+      char** buf, int* blen, int bpos, void** assoc) {
   void* db=g->db;  
   int i;
   gint cell;
@@ -1861,6 +1983,7 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
   int inpslen;
   int minlen;
 
+  df_collect_used(g,child_db,assoc,inputcount,inputs); // the definitions the proof uses
   // print inputs
   for(i=0;i<inputcount;i++) {
     //printf("\ninput i %d: %s",i,inputs[i]);      
@@ -1907,11 +2030,15 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
           }
           n++;
         } else if (!strncmp(atomstr,inputstr,inpslen) && !strncmp(atomstr+inpslen,"_$df",4)) {
-          // a definition of cnf_naming, stored as an equivalence: an introduced definition
-          if (g->print_proof_tptp) {
-            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\nfof('%s', plain, ",atomstr);
+          // a definition, stored as an equivalence: printed when the proof uses it
+          if (!df_is_used(atomstr)) {
+            // not used by this proof
+          } else if (g->print_proof_tptp) {
+            if (!wr_str_guarantee_space(g,buf,blen,bpos+2*strlen(atomstr)+200)) return -1;
+            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\nfof('%s', definition, ",atomstr);
             bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
-            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",\n  introduced(definition)).");
+            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",\n  introduced(definition,[new_symbols(definition,[%s])])).",
+                           atomstr+inpslen+1);
           } else {
             bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s: [definition] ",atomstr);
             bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
@@ -1951,8 +2078,11 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
                 bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
                 bpos+=snprintf((*buf)+bpos,(*blen)-bpos,
                   ",\n  inference(negpush_and_skolemize,[],['%s'",inputstr);
-                bpos=wr_strprint_input_defs(g,child_db,inputstr,buf,blen,bpos); // the definitions of cnf_naming
-                if (bpos<0) return bpos;
+                { // the definitions that the step contains
+                  char* dn[200]; int dnn=df_names_frm(child_db,wg_nth(child_db,frm,3),dn,0,200);
+                  bpos=df_print_cites(g,inputstr,dn,dnn,buf,blen,bpos);
+                  if (bpos<0) return bpos;
+                }
                 bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"])).");
               } else {
                 bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:",atomstr);    
@@ -2074,8 +2204,12 @@ int wr_strprint_one_history
           }
           if (skfound) {
             if (g->print_proof_tptp) {
+              char* dn[200]; int dnn=df_names_clause(g,cl,dn,0,200);
               bpos+=snprintf((*buf)+bpos,(*blen)-bpos,
-                ",\n  inference(cnf_transformation,[],['%s%s']))",namestr,SKOLEM_CLNAME_SUFFIX);
+                ",\n  inference(cnf_transformation,[],['%s%s'",namestr,SKOLEM_CLNAME_SUFFIX);
+              bpos=df_print_cites(g,namestr,dn,dnn,buf,blen,bpos); // the definitions of its predicates
+              if (bpos<0) return bpos;
+              bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"]))");
             } else {
               bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",%s%s",namestr,SKOLEM_CLNAME_SUFFIX);
             }
