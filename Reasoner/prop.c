@@ -213,6 +213,8 @@ static gint wr_ground_subst_term(glb* g, int* nums, int nv) {
    the tuples in the order of their largest index, at most ground_inst_cap.
    Returns as wr_cl_create_propinst1 (2: a contradiction, -1: an error; else 0) */
 
+static int wr_ground_kind_share=100; // option c: the share of the limits for the clause being grounded
+
 int wr_cl_create_propinst(glb* g, gptr cl) {
   void* db=g->db;
   int nums[GROUND_MAX_VARS], lits[GROUND_MAX_VARS], seen[GROUND_MAX_VARS], lim[GROUND_MAX_VARS], idx[GROUND_MAX_VARS];
@@ -230,6 +232,21 @@ int wr_cl_create_propinst(glb* g, gptr cl) {
   if (nv==0) return wr_cl_create_propinst1(g,cl);
   for(i=0;i<nv;i++) if (nums[i]>maxnum) maxnum=nums[i];
   if (nv>=GROUND_MAX_VARS || maxnum>=GROUND_MAX_VARS*4) return wr_cl_create_propinst1(g,cl);
+  if (g->ground_inst_kind) {
+    // option c: the limits by the kind of the clause
+    static const int shares[4]=GROUND_KIND_SHARES;
+    int kind=(g->ground_kind);
+    if (kind<0) {
+      gint h=wr_get_history(g,cl), prio;
+      int dec;
+      if (h && isdatarec(h) && wg_get_record_len(db,rotp(g,h))<=HISTORY_DERIVATION_TAG_POS) {
+        prio=wr_get_history_record_field(g,rotp(g,h),HISTORY_PRIORITY_POS);
+        dec=(prio ? wr_decode_priority(g,prio) : 0);
+        kind=((dec==WR_HISTORY_GOAL_ROLENR || dec==WR_HISTORY_ASSUMPTION_ROLENR) ? GROUND_KIND_QA : GROUND_KIND_INPUT);
+      } else kind=GROUND_KIND_PASSIVE;
+    }
+    if (kind>=0 && kind<4) wr_ground_kind_share=shares[kind];
+  } else wr_ground_kind_share=100;
   if (nv==2) {
     // the variable in more literals first (L1), on a tie the smaller number
     if (lits[1]>lits[0] || (lits[1]==lits[0] && nums[1]<nums[0])) {
@@ -240,7 +257,12 @@ int wr_cl_create_propinst(glb* g, gptr cl) {
     for(i=0;i<nv;i++) lim[i]=(nv==1 ? (g->ground_inst_l) : (g->ground_inst_lk));
   }
   maxlim=0;
-  for(i=0;i<nv;i++) { if (lim[i]>(g->ground_nconsts)) lim[i]=(g->ground_nconsts); if (lim[i]>maxlim) maxlim=lim[i]; }
+  for(i=0;i<nv;i++) {
+    if (wr_ground_kind_share<=0) lim[i]=1;
+    else if (wr_ground_kind_share<100) { lim[i]=(lim[i]*wr_ground_kind_share)/100; if (lim[i]<1) lim[i]=1; }
+    if (lim[i]>(g->ground_nconsts)) lim[i]=(g->ground_nconsts);
+    if (lim[i]>maxlim) maxlim=lim[i];
+  }
   for(i=0;i<=maxnum;i++) subst[i]=(g->ground_consts)[0];
   savesubst=(g->prop_subst); savelen=(g->prop_subst_len); saveterm=(g->prop_subst_term);
   (g->prop_subst)=subst; (g->prop_subst_len)=maxnum+1;

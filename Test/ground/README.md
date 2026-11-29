@@ -9,3 +9,5 @@ or list, worked out by hand. The regress cases are in `Test/regress_cases.tsv`
 * a2: of two variables, the one in more literals gets `ground_inst_l1`
   constants; with the limits the other way the ground set is satisfiable.
 * b1: the three orders of the list of constants (`ground_const_order`).
+* c1: the limits by the kind of a clause (`ground_inst_kind`): the question
+  gets the full limit, another input clause half of it.

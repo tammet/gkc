@@ -48,6 +48,14 @@ gint wr_prop_ground_term(glb* g, gint t, int isatom);
 // option a is on: some limit above 1
 #define GROUND_INST_ON(g) ((g)->ground_sat && ((g)->ground_inst_l>1 || (g)->ground_inst_l1>1 || (g)->ground_inst_l2>1 || (g)->ground_inst_lk>1))
 #define GROUND_MAX_VARS 64           // option a: a clause with more variables gets one instance
+// option c (the key ground_inst_kind): the kinds of a clause and the share of the limits of
+// option a for each, in percent; 0: one instance. The shares are here, in one place, so that
+// they can become key values.
+#define GROUND_KIND_QA 0        // an input clause of the question or of an assumption
+#define GROUND_KIND_INPUT 1     // another input clause
+#define GROUND_KIND_ACTIVE 2    // a given (active) clause
+#define GROUND_KIND_PASSIVE 3   // a kept clause not yet given (passive)
+#define GROUND_KIND_SHARES {100, 50, 50, 0}
 int wr_cl_create_propinst1(glb* g, gptr cl);
 int wr_ground_make_consts(glb* g);
 

@@ -278,3 +278,7 @@ ground_a2_l2_other_variable	-print 20 -seconds 2 -addkeys '{"ground_sat":20,"gro
 ground_b1_order_fqa	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_inst_l":2,"ground_const_order":"freq_question_assumption"}' Test/ground/b1_const_order.p	output:% ground_sat: 4 constants in the list: c e d f	10
 ground_b1_order_fqa_rest	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_inst_l":2,"ground_const_order":"freq_question_assumption_rest"}' Test/ground/b1_const_order.p	output:% ground_sat: 5 constants in the list: c e d f g	10
 ground_b1_order_rarest	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_inst_l":2,"ground_const_order":"rarest_conjecture"}' Test/ground/b1_const_order.p	output:% ground_sat: 5 constants in the list: d e c g f	10
+# option c of the ground step
+ground_c1_kinds_off	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_inst_l":4}' Test/ground/c1_clause_kinds.p	output:% ground_sat: 12 ground clauses, 17 atoms, satisfiable	10
+ground_c1_kinds_on	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_inst_l":4,"ground_inst_kind":1}' Test/ground/c1_clause_kinds.p	output:% ground_sat: 10 ground clauses, 13 atoms, satisfiable	10
+ground_c1_kinds_on_proof	-seconds 2 -addkeys '{"ground_sat":20,"ground_inst_l":4,"ground_inst_kind":1}' Test/sat/g1_instances_unsat.p	proof	10

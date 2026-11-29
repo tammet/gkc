@@ -605,6 +605,15 @@ int wr_genloop(glb* g) {
       if (g->alloc_err) return -1;
       continue; 
     }    
+    if ((g->ground_inst_kind) && GROUND_INST_ON(g)) {
+      // option c of the ground step: a given clause is grounded again with the
+      // limits of an active clause
+      int gres;
+      (g->ground_kind)=GROUND_KIND_ACTIVE;
+      gres=wr_cl_create_propinst(g,given_cl_as_active);
+      (g->ground_kind)=-1;
+      if (gres==2 && (g->proof_found) && wr_enough_answers(g)) return 0;
+    }
     if ((g->unit_propagate) || (g->unit_backsubsume)) {
       // the picked clause leaves the queues; its active copy can be cut
       if (!wr_up_mark(g,picked_given_cl_cand)) { wr_alloc_err(g,"could not mark a picked clause for unit propagation"); return -1; }

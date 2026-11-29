@@ -738,6 +738,12 @@ argument place, a Skolem constant of the clausification included.
 * `ground_inst_cap` N (default 64): the most instances of one clause. The
   instances come by stages of the largest index of the tuple: (0,0), then
   (0,1), (1,0), (1,1), and so on.
+* `ground_inst_kind` 1: the limits above by the kind of a clause: an input
+  clause of the question or of an assumption gets them in full, another input
+  clause and a given (active) clause half of them (at least 1), a kept clause
+  that is not yet given (passive) one instance. A given clause is grounded
+  again when it becomes active. The shares are `GROUND_KIND_SHARES` in
+  `Reasoner/prop.h`.
 * `ground_const_order`: the order of the list. `"freq_question_assumption"`
   (the default): the constant with the most occurrences, then the constants
   of the question (the clauses of the role goal), then of the assumptions

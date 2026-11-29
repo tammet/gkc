@@ -262,6 +262,8 @@ int wr_glb_init_simple(glb* g) {
   (g->ground_nconsts)=0;
   (g->ground_subst_symbol)=0;
   (g->prop_subst_term)=0;
+  (g->ground_inst_kind)=0;
+  (g->ground_kind)=-1;
   (g->use_comp_funs_strat)=1;
   (g->use_comp_funs)=1;
   (g->use_comp_arithmetic)=1;

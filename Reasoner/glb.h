@@ -407,6 +407,8 @@ typedef struct glb {
   int ground_nconsts;       // the entries of ground_consts
   gint ground_subst_symbol; // the symbol of the term that records a substitution of several constants in a history
   gint prop_subst_term;    // the grounder: the term of the substitution for the history of an instance (a constant or a $subst term), or 0: g->prop_constant
+  int ground_inst_kind;     // strategy key ground_inst_kind: 1 the limits of option a by the kind of a clause (option c)
+  int ground_kind;          // the kind of the clause the caller grounds (GROUND_KIND_*), or -1: from its history
   int back_subsume;
   int forward_subsume_derived;
   int propagate;
