@@ -103,6 +103,8 @@ int wr_cnf_naming=0; // the key cnf_naming, set before the import
 int wr_cnf_pure=0;   // the key cnf_pure (Reasoner/analyze.c), set before the import
 int wr_cnf_pred_elim=0; // the key cnf_pred_elim (Reasoner/analyze.c), set before the import
 int wr_cnf_eq_res_del=0; // the switch cnf_eq_res_del (Reasoner/analyze.c), set before the import
+int wr_cnf_neg_eqv=0; // the switch cnf_neg_eqv: 1 a negated equivalence as (A | B) & (~A | ~B)
+int wr_cnf_def_onedir=0; // the switch cnf_def_onedir: 1 the old definitions in one direction, ~def | part
 
 #define CNF_COUNT_CAP 1000000L
 #define CNF_CANON_MAX 4000
@@ -804,7 +806,7 @@ void* wr_clausify_negpush(glb* g, void* mpool, void* frm, int sign) {
     //               formula_negpush(frm[2],true)],
     //          ["V",formula_negpush(frm[1],true),
     //               formula_negpush(frm[2],false)] ];
-    if (sign) {     
+    if (sign || wr_cnf_neg_eqv) {     
       newop=wg_makelogand(db,mpool);
       newop2=wg_makelogor(db,mpool);      
     } else {
@@ -813,13 +815,22 @@ void* wr_clausify_negpush(glb* g, void* mpool, void* frm, int sign) {
     }  
     arg1=wg_first(db,wg_rest(db,frm));
     arg2=wg_first(db,wg_rest(db,wg_rest(db,frm)));
-    res1=wr_clausify_negpush(g,mpool,arg1,!sign);
-    res2=wr_clausify_negpush(g,mpool,arg2,sign);
     arg1cp=wr_clausify_copy(g,mpool,arg1);
     arg2cp=wr_clausify_copy(g,mpool,arg2);
     if (!arg1cp || !arg2cp) return show_clausify_warning(g,"memory pool full in negation push");
-    res3=wr_clausify_negpush(g,mpool,arg1cp,sign);   
-    res4=wr_clausify_negpush(g,mpool,arg2cp,!sign);
+    if (!sign && wr_cnf_neg_eqv) {
+      // the switch cnf_neg_eqv: ~(A <=> B) as (A | B) & (~A | ~B), with no
+      // disjunction of conjunctions for the distribution
+      res1=wr_clausify_negpush(g,mpool,arg1,1);
+      res2=wr_clausify_negpush(g,mpool,arg2,1);
+      res3=wr_clausify_negpush(g,mpool,arg1cp,0);
+      res4=wr_clausify_negpush(g,mpool,arg2cp,0);
+    } else {
+      res1=wr_clausify_negpush(g,mpool,arg1,!sign);
+      res2=wr_clausify_negpush(g,mpool,arg2,sign);
+      res3=wr_clausify_negpush(g,mpool,arg1cp,sign);
+      res4=wr_clausify_negpush(g,mpool,arg2cp,!sign);
+    }
     res5=wg_mklist3(db,mpool,newop2,res1,res2);
     res6=wg_mklist3(db,mpool,newop2,res3,res4);
     res=wg_mklist3(db,mpool,newop,res5,res6);
@@ -1654,6 +1665,14 @@ void* wr_clausify_makedef(glb* g, void* mpool, void* frm, void **defs) {
   res1=wr_clausify_distribute(g,mpool,res1,defs,1);
 
   if (!res1) return show_clausify_warning(g,"could not subdist 1 in wr_clausify_makedef");
+  if (wr_cnf_def_onedir) {
+    // the switch cnf_def_onedir: the definition atom stands only in positive
+    // places (the distribution runs after the negation push), so ~def | part is
+    // enough (Plaisted and Greenbaum); def | ~part and its nested definitions
+    // are left out. The stored equivalence of the proof print stays: the
+    // clauses follow from it.
+    deflst=res1;
+  } else {
   
   // res2: def | -andarg1 | -andarg2
   negfrm=wr_clausify_negpush(g,mpool,frm,0);
@@ -1685,6 +1704,7 @@ void* wr_clausify_makedef(glb* g, void* mpool, void* frm, void **defs) {
   */
   if (!res2) return show_clausify_warning(g,"could not subdist 2 in wr_clausify_makedef");
   deflst=wg_mklist3(db,mpool,logand,res1,res2);
+  }
 
   //deflst=res1;
   if (!deflst) return show_clausify_warning(g,"could not create elem wr_clausify_makedef");

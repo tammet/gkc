@@ -39,6 +39,8 @@ void* wr_clausify_formula(glb* g, void* mpool, void* frm, void* clrole, void* sk
 extern int wr_cnf_pred_elim; // the key cnf_pred_elim: 1 bounded predicate elimination, without equality
 extern int wr_cnf_pure; // the key cnf_pure: 1 the removal of clauses with a pure predicate
 extern int wr_cnf_eq_res_del; // the switch cnf_eq_res_del: 1 equality resolution with deletion on the input clauses
+extern int wr_cnf_neg_eqv; // the switch cnf_neg_eqv: 1 a negated equivalence in conjunctive form
+extern int wr_cnf_def_onedir; // the switch cnf_def_onedir: 1 the old definitions in one direction
 extern int wr_cnf_naming; // the key cnf_naming: 0 off, N the naming threshold (set before the import)
 void* wr_clausify_negpush(glb* g, void* mpool, void* frm, int sign);
 void* wr_clausify_copy(glb* g, void* mpool, void* term);

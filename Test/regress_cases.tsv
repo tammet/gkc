@@ -253,3 +253,13 @@ cnf_f8_eq_res_del_proof_on	-addkeys '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_de
 cnf_f8_eq_res_del_proof_on_naming8	-addkeys '{"cnf_eq_res_del":1,"cnf_naming":8}' Test/cnf/f8_eq_res_del_unsat.p	proof	10
 cnf_f9_eq_res_del_empty_removed	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f9_eq_res_del_empty_unsat.p	output:% cnf_eq_res_del: 0 clauses, 0 literals removed	10
 cnf_f9_eq_res_del_empty_proof_on	-addkeys '{"cnf_eq_res_del":1}' Test/cnf/f9_eq_res_del_empty_unsat.p	proof	10
+# the switches cnf_neg_eqv (a negated equivalence as (A | B) & (~A | ~B)) and cnf_def_onedir (the old definitions as ~def | part only)
+cnf_f1_nested_eqv_count_neg_eqv	-tptp -clausify -strategytext '{"cnf_neg_eqv":1}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
+cnf_f2_xor_count_neg_eqv	-tptp -clausify -strategytext '{"cnf_neg_eqv":1}' Test/cnf/f2_xor_unsat.p	output:% clausified: clauses 6 literals 12 definitions 0	10
+cnf_f3_alternation_count_def_onedir	-tptp -clausify -strategytext '{"cnf_def_onedir":1}' Test/cnf/f3_alternation_unsat.p	output:% clausified: clauses 15 literals 42 definitions 2	10
+cnf_f1_nested_eqv_count_def_onedir	-tptp -clausify -strategytext '{"cnf_def_onedir":1}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 19 literals 53 definitions 2	10
+cnf_f1_nested_eqv_proof_both	-addkeys '{"cnf_neg_eqv":1,"cnf_def_onedir":1}' Test/cnf/f1_nested_eqv_unsat.p	proof	10
+cnf_f2_xor_proof_both	-addkeys '{"cnf_neg_eqv":1,"cnf_def_onedir":1}' Test/cnf/f2_xor_unsat.p	proof	10
+cnf_f3_alternation_proof_both	-addkeys '{"cnf_neg_eqv":1,"cnf_def_onedir":1}' Test/cnf/f3_alternation_unsat.p	proof	10
+cnf_f3_alternation_tptp_def_onedir	-tptp -addkeys '{"cnf_def_onedir":1}' Test/cnf/f3_alternation_unsat.p	output:introduced(definition,	10
+cnf_f1_nested_eqv_proof_naming8_neg_eqv	-addkeys '{"cnf_naming":8,"cnf_neg_eqv":1}' Test/cnf/f1_nested_eqv_unsat.p	proof	10
