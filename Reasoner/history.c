@@ -1825,6 +1825,25 @@ char** wr_collect_inputs(glb* g,void **assoc, int* inputcountptr) {
   return inputs;
 }
 
+/* the stored definitions of the input formula inputstr (cnf_naming: the
+   names inputstr_$dfK), as a list of quoted names after a comma, for the
+   inference of the step inputstr_$sk */
+
+static int wr_strprint_input_defs(glb* g, void* child_db, char* inputstr, char** buf, int* blen, int bpos) {
+  gint cell; gcell* cellptr; void* frm; char* s; int l=strnlen(inputstr,900);
+  for(cell=(dbmemsegh(child_db)->infrmlist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell *) offsettoptr(child_db, cell);
+    frm=(void*)((gcell *)cellptr->car);
+    if (!frm) continue;
+    s=wg_atomstr1(child_db,wg_nth(child_db,frm,1));
+    if (s && !strncmp(s,inputstr,l) && !strncmp(s+l,"_$df",4)) {
+      if (!wr_str_guarantee_space(g,buf,blen,bpos+strlen(s)+10)) return -1;
+      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",'%s'",s);
+    }
+  }
+  return bpos;
+}
+
 int wr_strprint_inputs(glb* g, int inputcount, char** inputs, 
       int* skinputcount, char** skinputs,
       char** buf, int* blen, int bpos) {
@@ -1887,6 +1906,18 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
             }            
           }
           n++;
+        } else if (!strncmp(atomstr,inputstr,inpslen) && !strncmp(atomstr+inpslen,"_$df",4)) {
+          // a definition of cnf_naming, stored as an equivalence: an introduced definition
+          if (g->print_proof_tptp) {
+            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\nfof('%s', plain, ",atomstr);
+            bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
+            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",\n  introduced(definition)).");
+          } else {
+            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s: [definition] ",atomstr);
+            bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
+          }
+          // not counted: the loop ends after the input and its skolem step (n>1),
+          // and the definitions come between them in the list
         } else {
           slen=strnlen(atomstr,900);
           //printf("\n** sk compare atomstr %s ",atomstr,)
@@ -1919,7 +1950,10 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
                 //bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\ncnf('%s', axiom, ",inputstr);  
                 bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
                 bpos+=snprintf((*buf)+bpos,(*blen)-bpos,
-                  ",\n  inference(negpush_and_skolemize,[],['%s'])).",inputstr);    
+                  ",\n  inference(negpush_and_skolemize,[],['%s'",inputstr);
+                bpos=wr_strprint_input_defs(g,child_db,inputstr,buf,blen,bpos); // the definitions of cnf_naming
+                if (bpos<0) return bpos;
+                bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"])).");
               } else {
                 bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:",atomstr);    
                 if (bpos<0) return bpos;

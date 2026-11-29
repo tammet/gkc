@@ -369,7 +369,8 @@ int gkc_main(int argc, char **argv) {
     (dbmemsegh(shmptr)->max_seconds)=seconds;
     (dbmemsegh(shmptr)->allruns_start_clock)=allruns_start_clock;
     // the keys of the clausification are read before the input is parsed
-    if (wr_set_clausify_keys(strattext) || wr_set_clausify_keys(wr_addkeys_text)) return(1);
+    if (wr_set_clausify_keys(strattext) || wr_set_clausify_keys_file(stratfile) ||
+        wr_set_clausify_keys(wr_addkeys_text)) return(1);
 
     if (lfiles) {      
       for(filenr=0; lfiles[filenr] && !err; filenr++) {

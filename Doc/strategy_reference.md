@@ -325,6 +325,50 @@ precedence is the number of fields of a term, then the `gint` of the symbol
 (the larger `gint` is the smaller symbol). Another value is an error of the
 strategy.
 
+### The keys of the clausification: `cnf_naming`, `cnf_pure`, `cnf_pred_elim`
+
+The input is clausified before the search, once. These three keys are read
+before the input is parsed: from the top level of `-strategytext`, of a
+strategy file (`-strategy`), and of `-addkeys`. In the sections of a run they
+have no effect. All are off when absent. Another value is an error of the
+strategy.
+
+* `cnf_naming` N (a number; 0 off): the definitional clausification. Before
+  the negation is pushed in, gkc estimates the number of clauses of each
+  subformula and of its negation (a conjunction adds them, a disjunction
+  multiplies them, an equivalence `A <=> B` gives `nA*pB + pA*nB`). When a
+  count that the context multiplies is above N, the part with the largest
+  count is replaced by a new predicate `$dfK` of its free variables, with a
+  definition of one direction for a positive position, the other for a
+  negative one, and both under an equivalence. Equal parts (up to the names
+  of the variables) share one definition. With the key, tautologies and
+  repeated literals are removed from the clauses. Vampire's default
+  threshold is 8, E's 24. In a TPTP proof a definition prints as
+  `fof('a_$dfK', plain, d <=> part, introduced(definition))`, and the
+  clausification step of the formula `a` cites it.
+* `cnf_pure` 1: a predicate that occurs with one sign only in the input
+  clauses makes every clause with it removable; repeated until none. Not
+  for the equality predicate, answer literals (`$ans`) and built-in
+  predicates (a name starting with `$`, other than a definition `$df`), and
+  not with an attached KB.
+* `cnf_pred_elim` 1: bounded predicate elimination. A predicate is replaced
+  by all its resolvents when no clause has it twice, no resolvent is empty,
+  and neither the number of clauses nor the number of literals grows. Only
+  for a problem without an equality atom and without arithmetic (a number or
+  a built-in function symbol); not for a predicate of a question (a clause
+  with an answer literal), not with an attached KB; the exclusions of
+  `cnf_pure` hold too. `2`: also for a problem with equality: a resolvent then
+  gets the disequalities `si != ti` of the arguments that are not bound.
+  A resolvent prints in a proof as a resolution step from its two parents.
+
+### The test option `-addkeys`
+
+`gkc -addkeys '{"key":value,...}' ...`: the keys are put into the top level
+and into every run of the strategy, also of the automatic schedule, in place
+of a key of the same name. The keys of the clausification are read from it
+too. It is meant for tests (a method switched on in every run of the
+automatic mode) and changes no default.
+
 ### `kbo_weights` and `kbo_precedence`
 
 The weights and the precedence of KBO; they apply only with `term_ordering`

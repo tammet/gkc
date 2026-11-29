@@ -1998,6 +1998,18 @@ static gint pe_build(glb* g, gint t, int off, int* renum, int* nnew, int isatom)
   return encode_record(g->db,rp);
 }
 
+/* the largest variable number of a term, -1 when it has none */
+static int pe_maxvar_term(glb* g, gint t) {
+  gptr tp; int i, len, m=-1, k;
+  if (isvar(t)) return decode_var(t);
+  if (!isdatarec(t)) return -1;
+  tp=decode_record(g->db,t); len=get_record_len(tp);
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm); i<RECORD_HEADER_GINTS+len; i++) {
+    k=pe_maxvar_term(g,tp[i]); if (k>m) m=k;
+  }
+  return m;
+}
+
 static int pe_nlits(void* db, gptr cl) { return wg_rec_is_rule_clause(db,cl) ? wg_count_clause_atoms(db,cl) : 1; }
 static gint pe_atom(void* db, gptr cl, int i) { return wg_rec_is_rule_clause(db,cl) ? wg_get_rule_clause_atom(db,cl,i) : encode_record(db,cl); }
 static int pe_isneg(void* db, gptr cl, int i) { return wg_rec_is_rule_clause(db,cl) ? wg_atom_meta_is_neg(db,wg_get_rule_clause_atom_meta(db,cl,i)) : 0; }
@@ -2118,6 +2130,12 @@ int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb) {
           atom=pe_atom(db,cls[i],j);
           if (!isdatarec(atom) || wr_pure_key(g,atom)!=key) continue;
           if (touched[i]) { ok=0; break; }
+          { // a parent with a variable number of PE_VOFF or more would clash with the
+            // offset of the second parent: the predicate is not eliminated
+            int q, mm2=pe_nlits(db,cls[i]);
+            for(q=0;q<mm2;q++) if (pe_maxvar_term(g,pe_atom(db,cls[i],q))>=PE_VOFF) ok=0;
+            if (!ok) break;
+          }
           if (pe_isneg(db,cls[i],j)) { nc[nn]=i; nl[nn]=j; nn++; } else { pc[np]=i; pl[np]=j; np++; }
           olits+=m;
         }

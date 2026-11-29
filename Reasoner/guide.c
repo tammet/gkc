@@ -681,3 +681,24 @@ int wr_set_clausify_keys(char* text) {
   cJSON_Delete(obj);
   return res;
 }
+
+/* the keys of the clausification from a strategy file (-strategy FILE) */
+
+int wr_set_clausify_keys_file(char* filename) {
+  FILE* fp;
+  long len;
+  char* buf;
+  int res;
+  if (!filename) return 0;
+  fp=fopen(filename,"rb");
+  if (!fp) return 0; // the strategy parser reports a missing file
+  fseek(fp,0,SEEK_END); len=ftell(fp); fseek(fp,0,SEEK_SET);
+  if (len<0 || len>10000000) { fclose(fp); return 0; }
+  buf=malloc(len+1);
+  if (!buf) { fclose(fp); return 0; }
+  len=(long)fread(buf,1,len,fp); buf[len]=0;
+  fclose(fp);
+  res=wr_set_clausify_keys(buf);
+  free(buf);
+  return res;
+}

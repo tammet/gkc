@@ -116,6 +116,7 @@ typedef struct cnf_shared_s {
 
 static cnf_shared* cnf_table=NULL;
 static void* cnf_table_mpool=NULL;
+static void* cnf_eqdefs=NULL; // the new definitions of the formula as equivalences, for the proof print
 
 static long cnf_add(long a, long b) { long c=a+b; return (c>CNF_COUNT_CAP ? CNF_COUNT_CAP : c); }
 static long cnf_mul(long a, long b) {
@@ -239,6 +240,14 @@ static void* cnf_define(glb* g, void* mpool, void* frm, int pol, void** defs) {
     snprintf(nbuf,39,"%s%d",g->parse_newpred_prefix,dbmemsegh(db)->parse_newpred_nr);
     name=wg_mkatom(db,mpool,WG_URITYPE,nbuf,NULL);
     if (!name) return NULL;
+    { // the definition as an equivalence (printed as an introduced definition)
+      void *eargs=NULL, *eatom, *evl=NULL, *eq;
+      for(i=nf-1;i>=0;i--) { eargs=wg_mkpair(db,mpool,fvars[i],eargs); evl=wg_mkpair(db,mpool,fvars[i],evl); }
+      eatom=(eargs ? wg_mkpair(db,mpool,name,eargs) : name);
+      eq=wg_mklist3(db,mpool,wg_makelogeqv(db,mpool),wr_clausify_copy(g,mpool,eatom),wr_clausify_copy(g,mpool,frm));
+      if (eq && evl) eq=wg_mklist3(db,mpool,wg_makelogall(db,mpool),evl,eq);
+      if (eq) cnf_eqdefs=wg_mkpair(db,mpool,wg_mklist2(db,mpool,name,eq),cnf_eqdefs);
+    }
     if (ok) {
       e=wg_alloc_mpool(db,mpool,sizeof(cnf_shared));
       if (e) {
@@ -542,10 +551,51 @@ void* wr_clausify_formula(glb* g, void* mpool, void* frm,
     void *ndefs=NULL, *part, *one, *all;
     long cp, cn;
     int oldnewpred=(g->parse_newpred_strat);
-    void* named=cnf_name(g,mpool,frm,1,1,&cp,&cn,&ndefs);
+    void* named;
+    cnf_eqdefs=NULL;
+    named=cnf_name(g,mpool,frm,1,1,&cp,&cn,&ndefs);
     if (!named) return show_clausify_warning(g,"memory pool full in naming");
     (g->parse_newpred_strat)=0;
     wr_cnf_naming=-wr_cnf_naming; // the definitions and the formula are not named again
+#ifdef STORE_SKOLEM_STEPS
+    if ((g->store_fof_skolem_steps) && skname && ndefs) {
+      // the proof print: the step name_$sk is the named formula with the
+      // directions of the definitions; each definition is stored as
+      // name_$dfK, an equivalence, printed as an introduced definition
+      void *step=wr_clausify_copy(g,mpool,named), *dp, *stored;
+      char nb[1000];
+      char* sks=wg_atomstr1(db,skname);
+      int sl=(sks ? strlen(sks) : 0);
+      for(dp=ndefs; dp && step; dp=wg_rest(db,dp))
+        step=wg_mklist3(db,mpool,wg_makelogand(db,mpool),step,wr_clausify_copy(g,mpool,wg_first(db,dp)));
+      for(dp=cnf_eqdefs; dp && sks && sl>4 && sl<900; dp=wg_rest(db,dp)) {
+        void* dname=wg_first(db,wg_first(db,dp));
+        char* ds=wg_atomstr1(db,dname);
+        if (!ds) continue;
+        snprintf(nb,999,"%.*s_%s",sl-4,sks,ds); // the name of the formula, then _$dfK
+        stored=wg_mklist4(db,mpool,NULL,wg_mkatom(db,mpool,WG_URITYPE,nb,NULL),clrole,
+                          wg_first(db,wg_rest(db,wg_first(db,dp))));
+        if (stored) {
+          gint dcell=alloc_listcell(db);
+          if (dcell) {
+            gcell* dcp=(gcell*)offsettoptr(db,dcell);
+            dcp->car=(gint)stored; dcp->cdr=(dbmemsegh(db)->infrmlist); (dbmemsegh(db)->infrmlist)=dcell;
+          }
+        }
+      }
+      if (step) {
+        stored=wg_mklist4(db,mpool,NULL,skname,clrole,step);
+        if (stored) {
+          gint scell=alloc_listcell(db);
+          if (scell) {
+            gcell* scp=(gcell*)offsettoptr(db,scell);
+            scp->car=(gint)stored; scp->cdr=(dbmemsegh(db)->infrmlist); (dbmemsegh(db)->infrmlist)=scell;
+          }
+        }
+        skname=NULL; // stored here, not again by the call below
+      }
+    }
+#endif
     all=wr_clausify_formula(g,mpool,named,clrole,skname);
     for(part=ndefs; part && all; part=wg_rest(db,part)) {
       one=wr_clausify_formula(g,mpool,wg_first(db,part),clrole,NULL);

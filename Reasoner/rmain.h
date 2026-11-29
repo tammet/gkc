@@ -47,6 +47,7 @@ int wr_print_all_clauses(glb* g, void* child_db);
 void wr_print_clausify_counts(void* db);
 extern char* wr_addkeys_text;
 int wr_set_clausify_keys(char* text); // guide.c
+int wr_set_clausify_keys_file(char* filename); // guide.c
 extern int wr_cnf_pure; // the key cnf_pure (Parser/dbclausify.c)
 extern int wr_cnf_pred_elim; // the key cnf_pred_elim (Parser/dbclausify.c)
 /*
