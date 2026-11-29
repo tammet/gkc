@@ -1,0 +1,15 @@
+# The ground step with PicoSAT
+
+Tests of the key `ground_sat` (Reasoner/groundsat.c, Reasoner/prop.c) and of
+the interface to PicoSAT (Reasoner/satsolver.c).
+
+* `run_satsolver_test.sh` builds and runs `satsolver_test.c`, the unit test of
+  the interface: the clausal core, a model, the decision limit.
+* g1: the instances with the constant c are unsatisfiable; the ground step
+  proves it (`cdclpropres` from the core, `instantiation` steps).
+* g2: `a = b` and `b = a` are one propositional variable.
+* g3: a ground `c != c` is left out of its clause; a ground `c = c` makes its
+  clause true.
+* g4: the instances are satisfiable; the ground step finds no proof.
+
+The regress cases are in `Test/regress_cases.tsv` (names `sat_*`).

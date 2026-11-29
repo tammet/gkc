@@ -54,6 +54,7 @@
 #include "../Db/dbcompare.h"
   
 #include "rincludes.h"
+#include "groundsat.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -252,6 +253,13 @@ int wr_genloop(glb* g) {
     total_seconds = (float)(curclock - (dbmemsegh(db)->allruns_start_clock)) / CLOCKS_PER_SEC;
     if ((g->max_run_seconds) && (run_seconds>(g->max_run_seconds))) return 2;
     if ((g->max_run_dseconds) && (run_dseconds>(g->max_run_dseconds))) return 2;
+    if ((g->ground_sat) && !(g->ground_sat_done) && wr_ground_sat_active(g)) {
+      // the key ground_sat: the share of the slice of the run is kept for the
+      // ground step after the loop (Reasoner/groundsat.c)
+      double keep=(100.0-(double)(g->ground_sat))/100.0;
+      if ((g->max_run_seconds) && run_seconds>keep*(double)(g->max_run_seconds)) return 2;
+      if ((g->max_run_dseconds) && run_dseconds>keep*(double)(g->max_run_dseconds)) return 2;
+    }
     if ((g->max_seconds) && (total_seconds>(g->max_seconds))) return 2;
     // stop after max_given given clauses with the return code of a time limit
     if ((g->max_given)>0 && (g->stat_given_used)>=(g->max_given)) return 2;

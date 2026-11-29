@@ -244,6 +244,14 @@ int wr_glb_init_simple(glb* g) {
   (g->rewrite_only_strat)=0; // only store demodulators, do not store para terms
   (g->instgen_strat)=0;
   (g->propgen_strat)=0;
+  (g->ground_sat)=0;              // strategy key ground_sat: off
+  (g->ground_sat_min_slice)=0;    // strategy key ground_sat_min_slice: every run
+  (g->ground_sat_clauses)=100000; // strategy key ground_sat_clauses (E has no cap: sat_check_size_limit is the largest integer)
+  (g->ground_sat_decisions)=10000; // strategy key ground_sat_decisions: E's sat_check_decision_limit
+  (g->ground_sat_state)=NULL;
+  (g->ground_sat_done)=0;
+  (g->prop_subst)=NULL;
+  (g->prop_subst_len)=0;
   (g->use_comp_funs_strat)=1;
   (g->use_comp_funs)=1;
   (g->use_comp_arithmetic)=1;
@@ -463,6 +471,9 @@ int wr_glb_init_simple(glb* g) {
   (g->stat_arithinst_kept)=0;
   (g->stat_arithinst_proofs)=0;
   (g->stat_prop_inst_derived_cl)=0;
+  (g->stat_ground_sat_steps)=0;
+  (g->stat_ground_sat_given)=0;
+  (g->stat_ground_sat_skipped)=0;
   (g->stat_propagated_derived_cl)=0;
   (g->stat_factor_derived_cl)=0;
   (g->stat_para_derived_cl)=0;
@@ -770,7 +781,7 @@ int wr_glb_init_shared_complex(glb* g) {
   
   // prop
 
-  if ((g->instgen_strat) || (g->propgen_strat)) {
+  if (WR_PROP_ON(g)) {
     (g->prop_hash_atoms)=rpto(g,wr_vec_new_zero(g,NROF_CLTERM_HASHVEC_ELS)); 
     (g->prop_hash_clauses)=rpto(g,wr_vec_new_zero(g,NROF_CLTERM_HASHVEC_ELS));
     (g->prop_varvals)=rpto(g,wr_cvec_new_zero(g,NROF_PROP_VARVALS_ELS));
@@ -905,7 +916,7 @@ int wr_glb_init_seq_shared_complex(glb* g) {
   
   // prop
 
-  if ((g->instgen_strat) || (g->propgen_strat)) {
+  if (WR_PROP_ON(g)) {
     (g->prop_hash_atoms)=rpto(g,wr_vec_new_zero(g,NROF_CLTERM_HASHVEC_ELS)); 
     (g->prop_hash_clauses)=rpto(g,wr_vec_new_zero(g,NROF_CLTERM_HASHVEC_ELS));
     (g->prop_varvals)=rpto(g,wr_cvec_new_zero(g,NROF_PROP_VARVALS_ELS));
@@ -1320,7 +1331,7 @@ int wr_glb_free_shared_complex(glb* g) {
   wr_clterm_hashlist_free(g,rotp(g,g->hash_rewrite_terms));
   if (g->hash_rewrite_terms_u) wr_clterm_hashlist_free(g,rotp(g,g->hash_rewrite_terms_u));
   // prop
-  if ((g->instgen_strat) || (g->propgen_strat)) {
+  if (WR_PROP_ON(g)) {
     wr_free_prop_termhash(g,rotp(g,g->prop_hash_atoms)); 
     wr_free_prop_termhash(g,rotp(g,g->prop_hash_clauses));
     wr_vec_free(g,rotp(g,g->prop_varvals));

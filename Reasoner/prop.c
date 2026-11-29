@@ -59,6 +59,45 @@ extern "C" {
      2: contradiction found
  */
 
+/* the grounder with a constant per variable (g->prop_subst, set): the ground
+   instance of a term or an atom as a new record (in g->build_buffer); a
+   subterm without variables is shared. A variable without an entry gets
+   g->prop_constant. With g->prop_subst NULL the grounder does not call it:
+   the atom table then compares the atom under g->prop_constant, as before. */
+
+static int wr_prop_has_var(glb* g, gint t) {
+  gptr tp; int i, len;
+  if (isvar(t)) return 1;
+  if (!isdatarec(t)) return 0;
+  tp=decode_record(g->db,t); len=get_record_len(tp);
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm); i<RECORD_HEADER_GINTS+len; i++)
+    if (wr_prop_has_var(g,tp[i])) return 1;
+  return 0;
+}
+
+gint wr_prop_ground_term(glb* g, gint t, int isatom) {
+  gptr tp, rp; int i, len, n, v;
+  gint x;
+  if (isvar(t)) {
+    v=decode_var(t);
+    if ((g->prop_subst) && v>=0 && v<(g->prop_subst_len)) return (g->prop_subst)[v];
+    return (g->prop_constant);
+  }
+  if (!isdatarec(t) || !wr_prop_has_var(g,t)) return t;
+  tp=decode_record(g->db,t); len=get_record_len(tp);
+  n=len-(g->unify_firstuseterm)-(g->unify_footerlen);
+  rp=(isatom ? wr_create_atom(g,n) : wr_create_term(g,n));
+  if (!rp) return WG_ILLEGAL;
+  for(i=RECORD_HEADER_GINTS; i<RECORD_HEADER_GINTS+(g->unify_firstuseterm); i++) rp[i]=tp[i];
+  rp[RECORD_HEADER_GINTS+TERM_META_POS]=0;
+  for(i=0;i<n;i++) {
+    x=wr_prop_ground_term(g,tp[RECORD_HEADER_GINTS+(g->unify_firstuseterm)+i],0);
+    if (x==WG_ILLEGAL) return WG_ILLEGAL;
+    if (isatom) wr_set_atom_subterm(g,rp,i,x); else wr_set_term_subterm(g,rp,i,x);
+  }
+  return encode_record(g->db,rp);
+}
+
 int wr_cl_create_propinst(glb* g, gptr cl) {
   int len;
   gint atom;
@@ -69,9 +108,21 @@ int wr_cl_create_propinst(glb* g, gptr cl) {
   gptr rec, store, tmp_build_buffer;
   cvec varvals, vecptr, tmp;
     
-  if (!(g->instgen_strat) && !(g->propgen_strat)) return 0;
+  if (!WR_PROP_ON(g)) return 0;
   db=g->db;   
   UNUSED(db);
+  if ((g->ground_sat) && !(g->instgen_strat) && !(g->propgen_strat)) {
+    // the key ground_sat alone: the caps of the grounding (the number of
+    // ground clauses of the run, and the length of a clause)
+    if ((g->ground_sat_clauses)>0 && (g->stat_prop_inst_derived_cl)>=(g->ground_sat_clauses)) {
+      (g->stat_ground_sat_skipped)++;
+      return 0;
+    }
+    if (wg_rec_is_rule_clause(db,cl) && wg_count_clause_atoms(db,cl)>GROUND_SAT_MAX_LEN) {
+      (g->stat_ground_sat_skipped)++;
+      return 0;
+    }
+  }
   
   if ((g->print_flag) && (g->print_level_flag)>=40) {
     printf("\ncreating propinst for\n");
@@ -114,6 +165,30 @@ int wr_cl_create_propinst(glb* g, gptr cl) {
       if (wg_atom_meta_is_neg(db,meta)) negflag=1;
       else negflag=0;     
     }     
+    if (g->prop_subst) {
+      // a constant per variable: the ground atom itself goes to the atom table
+      atom=wr_prop_ground_term(g,atom,1);
+      if (atom==WG_ILLEGAL) {
+        (g->use_prop_constant)=0;
+        (g->build_buffer)=tmp_build_buffer;
+        return -1;
+      }
+    }
+    if ((g->ground_sat) && wr_equality_atom(g,atom)) {
+      // the key ground_sat: a ground t = t makes the clause true, a ground
+      // t != t is false and is left out of the clause
+      gptr aptr=rotp(g,atom);
+      gint s1=aptr[RECORD_HEADER_GINTS+(g->unify_funarg1pos)];
+      gint s2=aptr[RECORD_HEADER_GINTS+(g->unify_funarg2pos)];
+      if (wr_equal_grounded_term(g,s1,s2,(g->prop_constant),(g->prop_constant),1)) {
+        if (!negflag) {
+          (g->use_prop_constant)=0;
+          (g->build_buffer)=tmp_build_buffer;
+          return 1;
+        }
+        continue;
+      }
+    }
     propvar=wr_make_get_propvar(g,atom);    
     if (!propvar) {
       // fail to create
@@ -232,6 +307,54 @@ int wr_cl_create_propinst(glb* g, gptr cl) {
   return 0;
 }
 
+/* the key ground_sat: the propositional variable of a ground equation, the
+   same for both orders of its sides. The hash does not depend on the order
+   (the sum of the hashes of the two sides under the grounding), and a stored
+   equation matches when its sides are equal in either order. */
+
+gint wr_make_get_propvar_eq(glb* g, gint atom) {
+  gptr aptr=rotp(g,atom), bucket_asp, vecptr, tmp;
+  gint s1=aptr[RECORD_HEADER_GINTS+(g->unify_funarg1pos)];
+  gint s2=aptr[RECORD_HEADER_GINTS+(g->unify_funarg2pos)];
+  gint gconst=(g->prop_constant), bucket, propvar;
+  gint* hasharr=rotp(g,g->prop_hash_atoms);
+  gint hash;
+  int j, h;
+  hash=(wr_lit_hash(g,s1)+wr_lit_hash(g,s2)+wr_lit_hash(g,aptr[RECORD_HEADER_GINTS+(g->unify_funpos)]))%(NROF_CLTERM_HASHVEC_ELS-2);
+  h=(int)(hash<0 ? -hash : hash);
+  if (h+1>=hasharr[0]) h=h%(hasharr[0]-1);
+  bucket=hasharr[h+1];
+  if (bucket) {
+    bucket_asp=rotp(g,bucket);
+    for(j=2;j<bucket_asp[0] && j<bucket_asp[1]; j=j+3) {
+      gint b=bucket_asp[j], bg=bucket_asp[j+1];
+      gptr bptr;
+      gint t1, t2;
+      if (!isdatarec(b) || !wr_equality_atom(g,b)) continue;
+      bptr=rotp(g,b);
+      t1=bptr[RECORD_HEADER_GINTS+(g->unify_funarg1pos)];
+      t2=bptr[RECORD_HEADER_GINTS+(g->unify_funarg2pos)];
+      if ((wr_equal_grounded_term(g,s1,t1,gconst,bg,1) && wr_equal_grounded_term(g,s2,t2,gconst,bg,1)) ||
+          (wr_equal_grounded_term(g,s1,t2,gconst,bg,1) && wr_equal_grounded_term(g,s2,t1,gconst,bg,1)))
+        return bucket_asp[j+2];
+    }
+  }
+  propvar=(g->prop_counter);
+  (g->prop_counter)++;
+  tmp=wr_push_prop_termhash(g,rotp(g,g->prop_hash_atoms),(int)h,aptr,gconst,propvar);
+  if (tmp==NULL) return 0;
+  vecptr=rotp(g,g->prop_varvals);
+  tmp=wr_cvec_store(g,vecptr,propvar,0);
+  if (tmp==NULL) return 0;
+  if (vecptr!=tmp) (g->prop_varvals)=rpto(g,tmp);
+  vecptr=rotp(g,g->prop_groundings);
+  tmp=wr_cvec_store(g,vecptr,(propvar*2)+1,gconst);
+  if (tmp==NULL) return 0;
+  wr_cvec_store(g,vecptr,(propvar*2),atom);
+  if (vecptr!=tmp) (g->prop_groundings)=rpto(g,tmp);
+  return propvar;
+}
+
 gint wr_make_get_propvar(glb* g, gint atom) {
   gint hash; 
   gint propvar;
@@ -241,6 +364,10 @@ gint wr_make_get_propvar(glb* g, gint atom) {
   
   atomptr=rotp(g,atom);
   gconst=(g->prop_constant);
+  if ((g->ground_sat) && wr_equality_atom(g,atom)) {
+    // the key ground_sat: a = b and b = a get one propositional variable
+    return wr_make_get_propvar_eq(g,atom);
+  }
   hash=wr_lit_hash(g,atom);  
   /* 
   printf("\n wr_make_get_propvar atom and gconst and hash:\n");

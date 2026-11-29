@@ -495,6 +495,16 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
     } else if (!strcmp(key,"propgen")) {
       //printf("query_preference %d\n", json_valueint(elem));
       (g->propgen_strat)=json_valueint(elem);  
+    } else if (!strcmp(key,"ground_sat")) {
+      // the share of the time slice (percent) for the ground step with PicoSAT
+      int v=json_valueint(elem);
+      (g->ground_sat)=(v<0 ? 0 : (v>90 ? 90 : v));
+    } else if (!strcmp(key,"ground_sat_min_slice")) {
+      (g->ground_sat_min_slice)=json_valueint(elem);
+    } else if (!strcmp(key,"ground_sat_clauses")) {
+      (g->ground_sat_clauses)=json_valueint(elem);
+    } else if (!strcmp(key,"ground_sat_decisions")) {
+      (g->ground_sat_decisions)=json_valueint(elem);
     } else if (!strcmp(key,"strategy")) {    
       wr_parse_guide_strategy(g,elem);
     } 

@@ -61,6 +61,9 @@
 
 
 #include "rincludes.h"  
+#include "groundsat.h"
+
+static int wr_ground_sat_input_checked=0; // the key ground_sat: the input clauses were checked in this process
 #include "../cjson/cjson.h"
 #include "../Db/dballoc.h"  // for ACONST_TRUE/FALSE
 #include "../Db/dbmpool.h"
@@ -837,7 +840,16 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       } else {  
       //printf("\nwg_run_reasoner about to call wr_genloop now db is %lx and db->kb_db is %lx and g->db is %lx\n",
       //  (unsigned long int)db,(unsigned long int)(dbmemsegh(db)->kb_db),(unsigned long int)(g->db));   
-        res=wr_genloop(g);
+        if (wr_ground_sat_active(g) && !wr_ground_sat_input_checked) {
+          // the key ground_sat: the ground instances of the input clauses are the
+          // same in every run, so they are checked once per process, before the
+          // first run (with -parallel each fork is a process and checks once)
+          wr_ground_sat_input_checked=1;
+          if (wr_ground_sat_step(g)==2) res=0;
+          else { (g->ground_sat_done)=0; res=wr_genloop(g); }
+        } else {
+          res=wr_genloop(g);
+        }
       }  
       //wr_hashlists_explore(g);
       //exit(0);
@@ -850,6 +862,12 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
           res=0;
         } 
       }      
+      if (res>0 && !(res==1 && wr_have_answers(g)) && wr_ground_sat_active(g)) {
+        // the key ground_sat: the ground clauses of the run to PicoSAT
+        propres=wr_ground_sat_step(g);
+        if (propres==2) res=0;
+      }
+      wr_ground_sat_end(g);
     } else {
       res=0;
     }

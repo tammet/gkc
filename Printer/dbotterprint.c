@@ -49,6 +49,7 @@
 #include "dbotterprint.h"
 
 #include "../Reasoner/build.h"
+#include "../Reasoner/prop.h"
 
                
 /* ====== Private headers and defs ======== */
@@ -656,6 +657,60 @@ int wr_strprint_prop_clause_otter(glb* g, gint* rec,int printlevel, char** buf, 
     }
   } 
   clen = wg_count_prop_clause_atoms(db, rec);
+  if (g->prop_groundings) {
+    // a ground clause as its ground atoms: the atom and the constant of each
+    // propositional variable are in g->prop_groundings
+    gptr groundings=rotp(g,g->prop_groundings);
+    gint savec=(g->prop_constant), atom, enc, encx, ency;
+    gptr savesubst=(g->prop_subst), tptr;
+    int isneg;
+    if (g->print_clauses_json) pos+=snprintf((*buf)+pos,(*len)-pos,"[");
+    else if (g->print_clauses_tptp) pos+=snprintf((*buf)+pos,(*len)-pos,"(");
+    for(i=0; i<clen; i++) {
+      if (!wr_str_guarantee_space(g,buf,len,pos+100)) return -1;
+      if (i>0) {
+        if (g->print_clauses_json) pos+=snprintf((*buf)+pos,(*len)-pos,", ");
+        else pos+=snprintf((*buf)+pos,(*len)-pos," | ");
+      }
+      var=wg_get_prop_clause_atom(db,rec,i);
+      isneg=(var<0);
+      if (var<0) var=0-var;
+      atom=groundings[2*var];
+      (g->prop_constant)=groundings[2*var+1];
+      (g->prop_subst)=NULL;
+      enc=(atom ? wr_prop_ground_term(g,atom,1) : 0);
+      (g->prop_constant)=savec;
+      (g->prop_subst)=savesubst;
+      if (!enc || enc==WG_ILLEGAL) {
+        pos+=snprintf((*buf)+pos,(*len)-pos,"%s%ld",(isneg ? "-" : ""),(long)var);
+        continue;
+      }
+      if (g->print_clauses_tptp && wr_equality_atom(g,enc)) {
+        tptr=rotp(g,enc);
+        encx=tptr[RECORD_HEADER_GINTS+(g->unify_funarg1pos)];
+        ency=tptr[RECORD_HEADER_GINTS+(g->unify_funarg2pos)];
+        pos=wr_strprint_term_otter(g,encx,printlevel,buf,len,pos);
+        if (pos<0) return pos;
+        if (!wr_str_guarantee_space(g,buf,len,pos+100)) return -1;
+        pos+=snprintf((*buf)+pos,(*len)-pos,(isneg ? " != " : " = "));
+        pos=wr_strprint_term_otter(g,ency,printlevel,buf,len,pos);
+        if (pos<0) return pos;
+        continue;
+      }
+      if (g->print_clauses_json) {
+        pos=wr_strprint_atom_otter(g,enc,printlevel,buf,len,pos,isneg);
+      } else {
+        if (isneg) pos+=snprintf((*buf)+pos,(*len)-pos,(g->print_clauses_tptp ? "~" : "-"));
+        pos=wr_strprint_term_otter(g,enc,printlevel,buf,len,pos);
+      }
+      if (pos<0) return pos;
+    }
+    if (!wr_str_guarantee_space(g,buf,len,pos+10)) return -1;
+    if (g->print_clauses_json) pos+=snprintf((*buf)+pos,(*len)-pos,"]");
+    else if (g->print_clauses_tptp) pos+=snprintf((*buf)+pos,(*len)-pos,")");
+    else pos+=snprintf((*buf)+pos,(*len)-pos,".");
+    return pos;
+  }
   for(i=0; i<clen; i++) {
     if (!wr_str_guarantee_space(g,buf,len,pos+20)) return -1;
     if (i>0 && i<clen) {      

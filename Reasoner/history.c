@@ -465,6 +465,31 @@ gint wr_build_extprop_history(glb* g) {
   }  
 }
 
+/* the key ground_sat: the empty clause from the ground clauses parents[0..n-1]
+   (offsets) of a clausal core of PicoSAT */
+
+gint wr_build_groundsat_history(glb* g, gptr parents, int n) {
+  void* db=g->db;
+  gptr rec;
+  gint tag;
+  int i;
+  int datalen=HISTORY_PREFIX_LEN+1; // the tag, then the parents
+  if (g->store_history) {
+    rec=wr_create_raw_history_record(g,datalen+n,g->build_buffer);
+    if (rec==NULL) return wg_encode_null(db,NULL);
+    wr_set_history_clid(g,rec);
+    tag=wr_encode_history_groundsat(g);
+    wr_set_history_record_field(g,rec,HISTORY_DERIVATION_TAG_POS,tag);
+    wr_set_history_record_field(g,rec,HISTORY_PRIORITY_POS,
+      (n>0 ? wr_calc_history_priority2(g,rotp(g,parents[0]),NULL) : wr_encode_priority(g,0)));
+    for(i=0;i<n;i++) wr_set_history_record_field(g,rec,HISTORY_PARENT1_POS+i,wg_encode_record(db,rotp(g,parents[i])));
+    wr_set_history_record_derived_order(g,rec);
+    return wg_encode_record(db,rec);
+  } else {
+    return wg_encode_int(g->db,1);
+  }
+}
+
 gint wr_build_para_history(glb* g, gptr cl1, gptr cl2, int pos1, int pos2, gptr cut_clvec,
                           gint path, int leftflag, int fromflag) {  
   void* db=g->db;
@@ -668,6 +693,12 @@ gint wr_encode_history_extprop(glb* g) {
   int n;
  
   n=WR_HISTORY_TAG_EXTPROP<<WR_HISTORY_TAG_SHIFT;    
+  return wg_encode_int(g->db,n);
+}
+
+gint wr_encode_history_groundsat(glb* g) {
+  int n;
+  n=WR_HISTORY_TAG_GROUNDSAT<<WR_HISTORY_TAG_SHIFT;
   return wg_encode_int(g->db,n);
 }
 
@@ -880,7 +911,8 @@ static void wr_flat_frame_init(glb* g, wr_flat_frame* f, gint history) {
   } else if (f->tag==WR_HISTORY_TAG_RESOLVE || f->tag==WR_HISTORY_TAG_FACTORIAL ||
              f->tag==WR_HISTORY_TAG_PARA || f->tag==WR_HISTORY_TAG_EQUALITY_REFLEXIVE ||
              f->tag==WR_HISTORY_TAG_SIMPLIFY || f->tag==WR_HISTORY_TAG_PROPAGATE ||
-             f->tag==WR_HISTORY_TAG_PROPINST || f->tag==WR_HISTORY_TAG_INSTGEN) {
+             f->tag==WR_HISTORY_TAG_PROPINST || f->tag==WR_HISTORY_TAG_INSTGEN ||
+             f->tag==WR_HISTORY_TAG_GROUNDSAT) {
     f->kind=3;
     if (f->tag==WR_HISTORY_TAG_PARA) f->i=HISTORY_PARA_PARENT1_POS;
     else f->i=HISTORY_PARENT1_POS;
@@ -1303,6 +1335,23 @@ char* wr_print_one_history
     if (!cl) {
       wr_printf("false");
     } else wr_print_clause(g,cl); 
+  } else if (tag==WR_HISTORY_TAG_GROUNDSAT) {
+    // the key ground_sat: the ground clauses of the clausal core
+    wr_printf("\n %s:%s [sat, ",clns,orderbuf);
+    for(i=HISTORY_PARENT1_POS;i<len;i++) {
+      cl1=wr_get_history_record_field(g,otp(db,history),i);
+      tmp1=wg_get_assoc(db,(void *)cl1,*assoc);
+      num=(int)(gint)(wg_nth(db,tmp1,2));
+      snprintf(namebuf1,19,"%d",num);
+      wr_printf("%s",namebuf1);
+      if (i<len-1) wr_printf(", ");
+    }
+    wr_printf("] ");
+    if (!cl) {
+      wr_printf("false");
+    } else {
+      wr_print_clause(g,cl);
+    }
   }
   return clns;
 }
@@ -2287,7 +2336,13 @@ int wr_strprint_one_history
       if (pos2>1) extrastr="[then_simplify]";
     }
     else if (tag==WR_HISTORY_TAG_SIMPLIFY) { rulestr="simplify"; }
-    else if (tag==WR_HISTORY_TAG_PROPINST) { rulestr="propinst"; }
+    else if (tag==WR_HISTORY_TAG_PROPINST) {
+      // a ground instance (the name of Vampire); the constant of the
+      // substitution goes into the useful information
+      rulestr="instantiation";
+      extrastr="[]";
+    }
+    else if (tag==WR_HISTORY_TAG_GROUNDSAT) { rulestr="cdclpropres"; extrastr="[]"; } // the name of E for its SAT step
     else if (tag==WR_HISTORY_TAG_INSTGEN) { rulestr="instgen"; }
     else if (tag==WR_HISTORY_TAG_ARITHINST) { rulestr="arithinst"; extrastr="[]"; }
     else if (tag==WR_HISTORY_TAG_EXTPROP) { rulestr="extprop"; }
@@ -2297,7 +2352,18 @@ int wr_strprint_one_history
     bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\ncnf('%s', plain, ",clns);
     bpos=wr_strprint_clause(g,cl,buf,blen,bpos);  
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
-    bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",\n  inference(%s,%s,[",rulestr,extrastr); 
+    if (tag==WR_HISTORY_TAG_PROPINST) {
+      // a ground instance: the substitution (every variable gets the constant)
+      // is the useful information
+      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",\n  inference(%s,[ground_with(",rulestr);
+      bpos=wr_strprint_term_otter(g,wr_get_history_record_field(g,otp(db,history),HISTORY_PARENT2_POS),
+                                  (g->print_clause_detaillevel),buf,blen,bpos);
+      if (bpos<0) return bpos;
+      if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
+      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,")],[");
+    } else {
+      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",\n  inference(%s,%s,[",rulestr,extrastr);
+    }
     
     if (tag==WR_HISTORY_TAG_ARITHINST) {
       int subst_count=wg_decode_int(db,wr_get_history_record_field(
@@ -2315,6 +2381,16 @@ int wr_strprint_one_history
         tmp1=wg_get_assoc(db,(void*)cl1,*assoc);
         num=(int)(gint)(wg_nth(db,tmp1,2));
         bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",'%d'",num);
+      }
+    } else if (tag==WR_HISTORY_TAG_PROPINST) {
+      // the parent, then the units that cut literals; the constant is not a clause
+      for(i=pos1;i<len;i++) {
+        if (i==HISTORY_PARENT2_POS) continue;
+        cl1=wr_get_history_record_field(g,otp(db,history),i);
+        tmp1=wg_get_assoc(db,(void *)cl1,*assoc);
+        num=(int)(gint)(wg_nth(db,tmp1,2));
+        if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
+        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s'%d'",(i>pos1 ? "," : ""),num);
       }
     } else for(i=pos1;i<len;i++) {
       cl1=wr_get_history_record_field(g,otp(db,history),i);
@@ -2661,6 +2737,36 @@ int wr_strprint_one_history
       bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"simp\", ",clns,orderbuf);  
     } else {
       bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [simp, ",clns,orderbuf);
+    }          
+    for(i=HISTORY_PARENT1_POS;i<len;i++) {
+      cl1=wr_get_history_record_field(g,otp(db,history),i);
+      tmp1=wg_get_assoc(db,(void *)cl1,*assoc);
+      num=(int)(gint)(wg_nth(db,tmp1,2));
+      snprintf(namebuf1,19,"%d",num);
+      if (!wr_str_guarantee_space(g,buf,blen,bpos+100+strlen(namebuf1))) return -1;
+      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s",namebuf1);          
+      if (i<len-1) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", ");
+    }      
+    if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
+    if (g->print_history_extra) {
+      bpos=wr_strprint_history_extra(g,buf,blen,bpos,history);
+      if (bpos<0) return bpos;
+    } else {
+      if (g->print_json) {
+        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"], ");
+      } else {
+        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"] ");
+      }      
+    }
+    bpos=wr_strprint_clause(g,cl,buf,blen,bpos); 
+    if (bpos<0) return bpos;
+      
+  } else if (tag==WR_HISTORY_TAG_GROUNDSAT) {
+    if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
+    if (g->print_json) {
+      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"sat\", ",clns,orderbuf);  
+    } else {
+      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [sat, ",clns,orderbuf);
     }          
     for(i=HISTORY_PARENT1_POS;i<len;i++) {
       cl1=wr_get_history_record_field(g,otp(db,history),i);

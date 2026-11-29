@@ -458,7 +458,10 @@ gint wr_term_basehash(glb* g, gint enc) {
       break;
     case WG_VARTYPE:
       if (g->use_prop_constant) {
-        hash=wr_term_basehash(g,(g->prop_constant));  
+        // the grounder (Reasoner/prop.c): a variable hashes as the constant;
+        // the result of the call is final already (it was mapped a second
+        // time below, so a ground instance never met an equal ground atom)
+        return wr_term_basehash(g,(g->prop_constant));
       } else {
         hash=int_hash(decode_var(enc));
       }  

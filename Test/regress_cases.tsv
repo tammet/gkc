@@ -263,3 +263,10 @@ cnf_f2_xor_proof_both	-addkeys '{"cnf_neg_eqv":1,"cnf_def_onedir":1}' Test/cnf/f
 cnf_f3_alternation_proof_both	-addkeys '{"cnf_neg_eqv":1,"cnf_def_onedir":1}' Test/cnf/f3_alternation_unsat.p	proof	10
 cnf_f3_alternation_tptp_def_onedir	-tptp -addkeys '{"cnf_def_onedir":1}' Test/cnf/f3_alternation_unsat.p	output:introduced(definition,	10
 cnf_f1_nested_eqv_proof_naming8_neg_eqv	-addkeys '{"cnf_naming":8,"cnf_neg_eqv":1}' Test/cnf/f1_nested_eqv_unsat.p	proof	10
+# the ground step with PicoSAT (the key ground_sat; Test/sat)
+sat_g1_refutation	-tptp -seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g1_instances_unsat.p	output:inference(cdclpropres,[],[	10
+sat_g1_instance	-tptp -seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g1_instances_unsat.p	output:(q(c) | p(c)),;;inference(instantiation,[ground_with(c)],[	10
+sat_g1_proof	-seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g1_instances_unsat.p	proof	10
+sat_g2_eq_order_proof	-seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g2_eq_order_unsat.p	proof	10
+sat_g3_refl_proof	-seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g3_refl_unsat.p	proof	10
+sat_g4_satisfiable	-print 20 -strategytext '{"ground_sat":20,"strategy":["negative_pref"],"query_preference":1,"max_dseconds":5}' Test/sat/g4_sat.p	output:ground clauses, 4 atoms, satisfiable;;proof not found	10

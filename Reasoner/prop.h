@@ -36,6 +36,10 @@
 
 int wr_cl_create_propinst(glb* g, gptr cl);
 gint wr_make_get_propvar(glb* g, gint atom);
+gint wr_make_get_propvar_eq(glb* g, gint atom);
+gint wr_prop_ground_term(glb* g, gint t, int isatom);
+
+#define GROUND_SAT_MAX_LEN 30 // the key ground_sat: a longer clause is not grounded
 
 void wr_free_prop_clauses(glb* g, gptr arr);
 

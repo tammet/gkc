@@ -107,6 +107,7 @@
 #define KBO_SCHEME_INVFREQ 1        // "invfreq": invfreqrank with invfreq, the main pair of E
 #define KBO_SCHEME_INVFREQCONSTMIN 2 // "invfreqconstmin": invfreqrank with invfreqconstmin
 #define WR_QF_NONE(g) ((g)->queryfocus_strat && (g)->sos_ordering==SOS_ORDERING_NONE)
+#define WR_PROP_ON(g) ((g)->instgen_strat || (g)->propgen_strat || (g)->ground_sat) // the tables of the grounder (Reasoner/prop.c) are in use
 #define NROF_CLTERM_HASHVEC_ELS       1000000 // was 1000000
 #define NROF_ACTIVE_UNIT_HASHVEC_ELS  1000000 // was 1000000
 #define NROF_CLTERM_HASHNODESVEC_ELS 10000000 // 10 M used if MALLOC_HASHNODES not set
@@ -388,6 +389,14 @@ typedef struct glb {
   int rewrite_only_strat; // if non-zero, do not store para terms: only store demodulators
   int instgen_strat;
   int propgen_strat;
+  int ground_sat;           // strategy key ground_sat: the share of the time slice (percent) for the ground step with PicoSAT (Reasoner/groundsat.c); 0 off
+  int ground_sat_min_slice; // strategy key ground_sat_min_slice: no ground step in a run whose slice is shorter (tenths of a second); 0: every run
+  int ground_sat_clauses;   // strategy key ground_sat_clauses: the most ground clauses of one run (a cap of the grounding)
+  int ground_sat_decisions; // strategy key ground_sat_decisions: the decision limit of the solver in one step
+  void* ground_sat_state;   // the state of the ground step (Reasoner/groundsat.c), or NULL
+  int ground_sat_done;      // 1 when the ground step of this run has run
+  gint* prop_subst;         // the grounder (Reasoner/prop.c): a constant per variable number of the clause, or NULL: g->prop_constant for every variable
+  int prop_subst_len;       // the entries of prop_subst
   int back_subsume;
   int forward_subsume_derived;
   int propagate;
@@ -520,6 +529,9 @@ typedef struct glb {
   int stat_arithinst_kept;
   int stat_arithinst_proofs;
   int stat_prop_inst_derived_cl;
+  int stat_ground_sat_steps;      // ground steps with PicoSAT
+  int stat_ground_sat_given;      // ground clauses given to PicoSAT
+  int stat_ground_sat_skipped;    // ground clauses not made: the cap ground_sat_clauses
   int stat_propagated_derived_cl;
   int stat_factor_derived_cl;
   int stat_para_derived_cl;
