@@ -804,6 +804,21 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   clauses, so a time limit or the cap `ground_sat_clauses` leaves out the low
   kinds. With `ground_stages` the budget is not used, and it replaces
   `ground_inst_cap` and `ground_inst_kind`.
+* `ground_match` N (the experiment mode only; default 0): rounds of instances
+  by matching against the ground set after the grounding of round 0, each
+  round followed by a solve, within the time limits of the mode. 1, 2 and 3:
+  a literal of a clause is matched against a ground atom of the last round
+  that occurs in the ground set with the other sign (the semi-naive grounding
+  of the ASP grounders, in clause form); with 1 one literal is enough and the
+  variables left free take the list of constants; with 2 all literals but one
+  must match an atom of the set; with 3 all literals (hyper-linking). 4: the
+  trigger form of cvc5 without congruence: the minimal terms of a clause that
+  contain its variables (an atom other than an equality is a term too) are
+  matched against the ground terms of the set; a term with all variables is a
+  single trigger, else a set of terms that has them all is a multi-trigger.
+  The instances of one clause in one round stop at the budget of its kind
+  (`ground_inst_budget`, else `ground_inst_cap`). The statistics print
+  `stat_ground_match_rounds`, `_made` and `_matches`.
 * `ground_sat_exp` 1: an experiment mode, for the search of useful settings
   under looser limits; not for the final schedule. The search of a run gets its
   whole slice of N seconds and no ground clause is made during it; after a slice

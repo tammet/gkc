@@ -2253,6 +2253,11 @@ void wr_show_stats(glb* g, int show_local_complex) {
       wr_printf("stat_ground_exp_ground_limit: %d\n",g->stat_ground_exp_ground_limit);
       wr_printf("stat_ground_exp_solve_ms: %d\n",g->stat_ground_exp_solve_ms);
       wr_printf("stat_ground_exp_solve_limit: %d\n",g->stat_ground_exp_solve_limit);
+      if (g->ground_match) {
+        wr_printf("stat_ground_match_rounds: %d\n",g->stat_ground_match_rounds);
+        wr_printf("stat_ground_match_made: %d\n",g->stat_ground_match_made);
+        wr_printf("stat_ground_match_matches: %d\n",g->stat_ground_match_matches);
+      }
     }
     wr_printf("stat_ground_sat_made: %d\n",g->stat_prop_inst_derived_cl);
   }

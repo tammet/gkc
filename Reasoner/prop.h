@@ -77,6 +77,12 @@ int wr_ground_add_stage(glb* g, int stage);
 /* instgen 3 (Reasoner/rgenloop.c): the variable of the one-constant grounding
    of an atom, or 0; the value of a literal of a clause (1, -1, 0) */
 int wr_prop_find_var(glb* g, gint atom);
+
+/* the key ground_match (the experiment mode): a round of instances by matching
+   against the ground set (2 a contradiction, -1 an error, 1 nothing new, 0
+   else); the state is reset at the start of the step of a run */
+int wr_ground_match_round(glb* g, int round);
+void wr_ground_match_reset(glb* g);
 int wr_instgen_lit_value(glb* g, gptr cl, int i);
 
 /* the experiment mode (ground_sat_exp): a deadline in clock() ticks for the

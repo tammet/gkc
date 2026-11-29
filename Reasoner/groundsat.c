@@ -416,7 +416,32 @@ int wr_ground_sat_exp_step(glb* g) {
   sdl=a+(clock_t)(n*(double)CLOCKS_PER_SEC);
   res=wr_ground_exp_solve(g,sdl);
   sms+=wr_exp_ms(a,clock());
-  if ((g->ground_stages) && res!=WR_SAT_UNSATISFIABLE && !(g->proof_found)) {
+  if ((g->ground_match) && res!=WR_SAT_UNSATISFIABLE && !(g->proof_found)) {
+    // the key ground_match: rounds of instances by matching against the ground
+    // set, each followed by a solve; the grounding of a round from the rest of
+    // the grounding time, its solve from the rest of the solver time
+    int round, mres;
+    wr_ground_match_reset(g);
+    for(round=1; !hit && res!=WR_SAT_UNSATISFIABLE && !(g->proof_found); round++) {
+      clock_t b=clock(), gend=b+(clock_t)((n-gms/1000.0)*(double)CLOCKS_PER_SEC), send;
+      if (gms>=(long)(n*1000)) { hit=1; break; }
+      (g->ground_exp_grounding)=1;
+      wr_ground_set_deadline((long)gend);
+      mres=wr_ground_match_round(g,round);
+      if (wr_ground_deadline_passed()) hit=1;
+      wr_ground_set_deadline(0);
+      (g->ground_exp_grounding)=0;
+      gms+=wr_exp_ms(b,clock());
+      if (mres==2 || (g->proof_found)) break;
+      if (mres!=0) break; // nothing new to match, or an error
+      if (sms>=(long)(n*1000)) break;
+      b=clock(); send=b+(clock_t)((n-sms/1000.0)*(double)CLOCKS_PER_SEC);
+      res=wr_ground_exp_solve(g,send);
+      sms+=wr_exp_ms(b,clock());
+    }
+    wr_ground_match_reset(g);
+  }
+  if ((g->ground_stages) && !(g->ground_match) && res!=WR_SAT_UNSATISFIABLE && !(g->proof_found)) {
     // the stages: the grounding of a stage from the rest of the grounding time,
     // its solve from the rest of the solver time
     for(stage=1; !hit && res!=WR_SAT_UNSATISFIABLE && !(g->proof_found); stage++) {

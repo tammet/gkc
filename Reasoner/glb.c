@@ -295,6 +295,10 @@ int wr_glb_init_simple(glb* g) {
   (g->ig5_ratio_counter)=0;
   (g->stat_ig5_given_inst)=0;
   (g->stat_ig5_given_res)=0;
+  (g->ground_match)=0;
+  (g->stat_ground_match_rounds)=0;
+  (g->stat_ground_match_made)=0;
+  (g->stat_ground_match_matches)=0;
   (g->stat_instgen_reselected)=0;
   (g->ground_sat_exp)=0;
   (g->ground_exp_grounding)=0;

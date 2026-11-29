@@ -647,6 +647,465 @@ int wr_ground_add_stage(glb* g, int stage) {
   return ((g->stat_prop_inst_derived_cl)==before ? 1 : 0);
 }
 
+
+/* ======== the key ground_match: instances by matching against the ground atom set ========
+   The clause form of the semi-naive grounding of the ASP grounders (gringo,
+   DLV): in a round, a literal L of a source clause is matched against a
+   ground atom made in the last round that occurs in the ground set with the
+   other sign; the match binds variables of L. With the value 1 the variables
+   that stay free take the list of constants; with 2 all literals but at most
+   one must match an atom of the set (of any round) with the other sign; with
+   3 all literals must match (hyper-linking, Lee and Plaisted 1992); with 4
+   the trigger form of cvc5 (E-matching without congruence): the minimal
+   compound terms of a clause that contain its variables are matched against
+   the ground terms of the ground set (an atom other than an equality is a
+   term too, of the sort Bool); a term with all variables of the clause
+   is a single trigger, else a set of terms that together have them all is a
+   multi-trigger (cvc5's default selection, Reasoner notes in the memo 13.2.4a).
+   Every
+   instance is an instance of a clause of the run, made by
+   wr_cl_create_propinst1 with g->prop_subst, as the other instances. The
+   instances of one clause in one round stop at the budget of its kind
+   (ground_inst_budget, else ground_inst_cap). Equality atoms match in both
+   orientations. */
+
+static int wr_prop_has_var(glb* g, gint t);
+
+typedef struct { gint sym; int pv; } wr_gm_entry;
+static wr_gm_entry* wr_gm_all=NULL; static int wr_gm_nall=0;  // the atoms with a sign, by symbol
+static wr_gm_entry* wr_gm_new=NULL; static int wr_gm_nnew=0;  // the atoms new in the last round, by symbol
+static unsigned char* wr_gm_sign=NULL; static int wr_gm_signcap=0; // 1: positive in the set, 2: negative
+static int wr_gm_atoms_done=1;        // the atoms 1 .. wr_gm_atoms_done-1 were new in an earlier round
+static int wr_gm_clauses_done=CVEC_START; // the ground clauses whose signs are read
+static gptr* wr_gm_src=NULL; static int* wr_gm_srckind=NULL; static int wr_gm_nsrc=0; // the source clauses
+typedef struct { gint sym; gint t; } wr_gm_tentry;
+static wr_gm_tentry* wr_gm_tall=NULL; static long wr_gm_ntall=0, wr_gm_captall=0; // value 4: the ground compound terms, by the top symbol
+static wr_gm_tentry* wr_gm_tnew=NULL; static long wr_gm_ntnew=0, wr_gm_captnew=0; // value 4: those of the atoms new in the last round
+
+static int wr_gm_cmp(const void* a, const void* b) {
+  const wr_gm_entry* x=(const wr_gm_entry*)a; const wr_gm_entry* y=(const wr_gm_entry*)b;
+  if (x->sym<y->sym) return -1;
+  if (x->sym>y->sym) return 1;
+  return (x->pv<y->pv) ? -1 : (x->pv>y->pv);
+}
+
+void wr_ground_match_reset(glb* g) {
+  UNUSED(g);
+  if (wr_gm_all) sys_free(wr_gm_all);
+  if (wr_gm_new) sys_free(wr_gm_new);
+  if (wr_gm_sign) sys_free(wr_gm_sign);
+  if (wr_gm_src) sys_free(wr_gm_src);
+  if (wr_gm_srckind) sys_free(wr_gm_srckind);
+  wr_gm_all=NULL; wr_gm_new=NULL; wr_gm_sign=NULL; wr_gm_src=NULL; wr_gm_srckind=NULL;
+  wr_gm_nall=0; wr_gm_nnew=0; wr_gm_signcap=0; wr_gm_nsrc=0;
+  wr_gm_atoms_done=1; wr_gm_clauses_done=CVEC_START;
+  if (wr_gm_tall) sys_free(wr_gm_tall);
+  if (wr_gm_tnew) sys_free(wr_gm_tnew);
+  wr_gm_tall=NULL; wr_gm_tnew=NULL; wr_gm_ntall=0; wr_gm_ntnew=0; wr_gm_captall=0; wr_gm_captnew=0;
+}
+
+static int wr_gm_tcmp(const void* a, const void* b) {
+  const wr_gm_tentry* x=(const wr_gm_tentry*)a; const wr_gm_tentry* y=(const wr_gm_tentry*)b;
+  if (x->sym<y->sym) return -1;
+  if (x->sym>y->sym) return 1;
+  return (x->t<y->t) ? -1 : (x->t>y->t);
+}
+
+static int wr_gm_tpush(wr_gm_tentry** arr, long* n, long* cap, gint sym, gint t) {
+  if (*n>=*cap) {
+    long nc=(*cap ? 2*(*cap) : 4096);
+    wr_gm_tentry* na=(wr_gm_tentry*)sys_realloc(*arr,sizeof(wr_gm_tentry)*nc);
+    if (!na) return -1;
+    *arr=na; *cap=nc;
+  }
+  (*arr)[*n].sym=sym; (*arr)[*n].t=t; (*n)++;
+  return 0;
+}
+
+/* value 4: the compound subterms of a ground term (an argument of an atom) */
+static int wr_gm_tcollect(glb* g, gint t, int isnew) {
+  gptr tp; int i, len;
+  if (!isdatarec(t)) return 0;
+  tp=decode_record(g->db,t); len=get_record_len(tp);
+  if (wr_gm_tpush(&wr_gm_tall,&wr_gm_ntall,&wr_gm_captall,tp[RECORD_HEADER_GINTS+(g->unify_funpos)],t)<0) return -1;
+  if (isnew && wr_gm_tpush(&wr_gm_tnew,&wr_gm_ntnew,&wr_gm_captnew,tp[RECORD_HEADER_GINTS+(g->unify_funpos)],t)<0) return -1;
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; i<RECORD_HEADER_GINTS+len; i++)
+    if (wr_gm_tcollect(g,tp[i],isnew)<0) return -1;
+  return 0;
+}
+
+/* the source clauses in the order of the kinds: the input clauses by role
+   (question, assumption, other), then the given clauses, then the kept ones;
+   a given or kept input clause is taken once */
+static int wr_gm_make_sources(glb* g) {
+  void* db=g->db; gint cell; gcell* cellptr; cvec v; int cap=1024, pass, i, n=0;
+  wr_gm_src=(gptr*)sys_malloc(sizeof(gptr)*cap); wr_gm_srckind=(int*)sys_malloc(sizeof(int)*cap);
+  if (!wr_gm_src || !wr_gm_srckind) return -1;
+  for(pass=0; pass<5; pass++) {
+    if (pass<3) {
+      for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+        gptr cl;
+        cellptr=(gcell*)offsettoptr(db,cell);
+        if (!(cellptr->car)) continue;
+        cl=offsettoptr(db,cellptr->car);
+        if (wr_ground_budget_kind(g,cl)!=pass) continue;
+        if (n>=cap) { cap*=2; wr_gm_src=(gptr*)sys_realloc(wr_gm_src,sizeof(gptr)*cap); wr_gm_srckind=(int*)sys_realloc(wr_gm_srckind,sizeof(int)*cap); if (!wr_gm_src || !wr_gm_srckind) return -1; }
+        wr_gm_src[n]=cl; wr_gm_srckind[n]=pass; n++;
+      }
+    } else {
+      gint vec=(pass==3 ? (g->clactive) : (g->clqueue));
+      if (!vec) continue;
+      v=rotp(g,vec);
+      (g->ground_kind)=(pass==3 ? GROUND_KIND_ACTIVE : GROUND_KIND_PASSIVE);
+      for(i=CVEC_START;i<CVEC_NEXT(v);i++) {
+        gptr cl=(gptr)(v[i]);
+        if (wr_ground_budget_kind(g,cl)<GROUND_BUDGET_ACTIVE) continue; // an input clause: taken above
+        if (n>=cap) { cap*=2; wr_gm_src=(gptr*)sys_realloc(wr_gm_src,sizeof(gptr)*cap); wr_gm_srckind=(int*)sys_realloc(wr_gm_srckind,sizeof(int)*cap); if (!wr_gm_src || !wr_gm_srckind) { (g->ground_kind)=-1; return -1; } }
+        wr_gm_src[n]=cl; wr_gm_srckind[n]=pass; n++;
+      }
+      (g->ground_kind)=-1;
+    }
+  }
+  wr_gm_nsrc=n;
+  return n;
+}
+
+/* the predicate symbol of an atom (a record), or 0 */
+static gint wr_gm_sym(glb* g, gint atom) {
+  if (!isdatarec(atom)) return 0;
+  return ((gptr)decode_record(g->db,atom))[RECORD_HEADER_GINTS+(g->unify_funpos)];
+}
+
+/* the signs of the ground clauses made since the last call, and the two
+   indexes: all atoms with a sign, and those new since the last round */
+static int wr_gm_update(glb* g) {
+  void* db=g->db; cvec clauses=rotp(g,g->prop_clauses), gr=rotp(g,g->prop_groundings);
+  int i, k, n, top=(int)(g->prop_counter), cnt;
+  UNUSED(db);
+  if (top+1>wr_gm_signcap) {
+    int nc=2*top+1024;
+    unsigned char* ns=(unsigned char*)sys_realloc(wr_gm_sign,nc);
+    if (!ns) return -1;
+    for(i=wr_gm_signcap;i<nc;i++) ns[i]=0;
+    wr_gm_sign=ns; wr_gm_signcap=nc;
+  }
+  for(i=wr_gm_clauses_done;i<CVEC_NEXT(clauses);i++) {
+    gptr rec=rotp(g,clauses[i]);
+    n=wg_count_prop_clause_atoms(db,rec);
+    for(k=0;k<n;k++) {
+      gint l=wg_get_prop_clause_atom(db,rec,k);
+      if (l>0 && l<top) wr_gm_sign[l]|=1; else if (l<0 && -l<top) wr_gm_sign[-l]|=2;
+    }
+  }
+  wr_gm_clauses_done=CVEC_NEXT(clauses);
+  // the index of all atoms with a sign; an atom with a variable (from a clause
+  // grounded with g->prop_constant) is left out
+  if (wr_gm_all) sys_free(wr_gm_all);
+  if (wr_gm_new) sys_free(wr_gm_new);
+  wr_gm_all=(wr_gm_entry*)sys_malloc(sizeof(wr_gm_entry)*(top+1));
+  wr_gm_new=(wr_gm_entry*)sys_malloc(sizeof(wr_gm_entry)*(top+1));
+  if (!wr_gm_all || !wr_gm_new) return -1;
+  wr_gm_nall=0; wr_gm_nnew=0;
+  for(i=1;i<top;i++) {
+    gint a;
+    if (!wr_gm_sign[i]) continue;
+    if (2*i>=(int)(gr[0])) break;
+    a=gr[2*i];
+    if (!isdatarec(a) || wr_prop_has_var(g,a)) continue;
+    wr_gm_all[wr_gm_nall].sym=wr_gm_sym(g,a); wr_gm_all[wr_gm_nall].pv=i; wr_gm_nall++;
+    if (i>=wr_gm_atoms_done) { wr_gm_new[wr_gm_nnew].sym=wr_gm_sym(g,a); wr_gm_new[wr_gm_nnew].pv=i; wr_gm_nnew++; }
+  }
+  qsort(wr_gm_all,wr_gm_nall,sizeof(wr_gm_entry),wr_gm_cmp);
+  qsort(wr_gm_new,wr_gm_nnew,sizeof(wr_gm_entry),wr_gm_cmp);
+  if ((g->ground_match)==4) {
+    // the ground compound terms of the atoms; those of the new atoms apart
+    long e;
+    wr_gm_ntall=0; wr_gm_ntnew=0;
+    for(e=0;e<wr_gm_nall;e++) {
+      gint at=gr[2*wr_gm_all[e].pv];
+      gptr ap=decode_record(g->db,at); int al=get_record_len(ap), ai;
+      int isnew=(wr_gm_all[e].pv>=wr_gm_atoms_done);
+      // an atom other than an equality is a term too (of the sort Bool, as in cvc5)
+      if (!wr_equality_atom(g,at)) {
+        if (wr_gm_tpush(&wr_gm_tall,&wr_gm_ntall,&wr_gm_captall,wr_gm_all[e].sym,at)<0) return -1;
+        if (isnew && wr_gm_tpush(&wr_gm_tnew,&wr_gm_ntnew,&wr_gm_captnew,wr_gm_all[e].sym,at)<0) return -1;
+      }
+      for(ai=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; ai<RECORD_HEADER_GINTS+al; ai++)
+        if (wr_gm_tcollect(g,ap[ai],isnew)<0) return -1;
+    }
+    qsort(wr_gm_tall,wr_gm_ntall,sizeof(wr_gm_tentry),wr_gm_tcmp);
+    qsort(wr_gm_tnew,wr_gm_ntnew,sizeof(wr_gm_tentry),wr_gm_tcmp);
+  }
+  cnt=wr_gm_nnew;
+  wr_gm_atoms_done=top;
+  return cnt;
+}
+
+/* the first entry with the symbol sym, or n */
+static int wr_gm_first(wr_gm_entry* e, int n, gint sym) {
+  int lo=0, hi=n;
+  while (lo<hi) { int m=(lo+hi)/2; if (e[m].sym<sym) lo=m+1; else hi=m; }
+  return lo;
+}
+
+/* match the literal atom (pattern) against the ground atom a: 1 when it
+   matches, the bindings on g->varstack; on 0 the bindings are cleared */
+static int wr_gm_match(glb* g, gint atom, gint a) {
+  int mark=(int)((g->varstack)[1]);
+  if (wr_match_term(g,atom,a,1)) return 1;
+  wr_clear_varstack_topslice(g,g->varstack,mark);
+  if (wr_equality_atom(g,atom) && wr_equality_atom(g,a)) {
+    gptr p=decode_record(g->db,atom), q=decode_record(g->db,a);
+    if (wr_match_term(g,p[RECORD_HEADER_GINTS+(g->unify_funarg1pos)],q[RECORD_HEADER_GINTS+(g->unify_funarg2pos)],1) &&
+        wr_match_term(g,p[RECORD_HEADER_GINTS+(g->unify_funarg2pos)],q[RECORD_HEADER_GINTS+(g->unify_funarg1pos)],1))
+      return 1;
+    wr_clear_varstack_topslice(g,g->varstack,mark);
+  }
+  return 0;
+}
+
+/* the state of the grounding of one clause in a round */
+typedef struct {
+  gptr cl; int len; gint atoms[GROUND_SAT_MAX_LEN+1]; int neg[GROUND_SAT_MAX_LEN+1]; int hasvar[GROUND_SAT_MAX_LEN+1];
+  int nv; int nums[GROUND_MAX_VARS]; int budget; int count; int mode; int res;
+} wr_gm_state;
+
+static long wr_gm_tuples=0;
+
+/* the instance under the bindings: the free variables take the tuples of the
+   list of constants (in the order of the largest index) within the budget */
+static void wr_gm_emit(glb* g, wr_gm_state* s) {
+  gint subst[GROUND_MAX_VARS]; int free[GROUND_MAX_VARS], idx[GROUND_MAX_VARS], nf=0, i, stage, m, maxlim;
+  gptr savesubst=(g->prop_subst); int savelen=(g->prop_subst_len); gint saveterm=(g->prop_subst_term); int* savevars=(g->prop_subst_vars);
+  for(i=0;i<s->nv;i++) {
+    gint val=(g->varbanks)[s->nums[i]];
+    if (val==UNASSIGNED) { free[nf++]=i; subst[i]=(g->ground_consts)[0]; }
+    else subst[i]=val;
+  }
+  (g->prop_subst)=subst; (g->prop_subst_len)=s->nv; (g->prop_subst_vars)=s->nums;
+  maxlim=(nf ? (g->ground_nconsts) : 1);
+  for(stage=0; stage<maxlim && s->count<s->budget && s->res!=2 && s->res>=0; stage++) {
+    for(i=0;i<nf;i++) idx[i]=0;
+    for(;;) {
+      int top=0;
+      for(i=0;i<nf;i++) if (idx[i]>top) top=idx[i];
+      if (top==stage) {
+        for(i=0;i<nf;i++) subst[free[i]]=(g->ground_consts)[idx[i]];
+        (g->prop_subst_term)=wr_ground_subst_term(g,s->nums,s->nv);
+        m=wr_cl_create_propinst1(g,s->cl);
+        (s->count)++; (g->stat_ground_match_made)++;
+        if (m==2 || m<0) { s->res=m; break; }
+        if (s->count>=s->budget) break;
+      }
+      for(i=nf-1;i>=0;i--) { idx[i]++; if (idx[i]<=stage) break; idx[i]=0; }
+      if (i<0) break;
+    }
+    if (!nf) break;
+  }
+  (g->prop_subst)=savesubst; (g->prop_subst_len)=savelen; (g->prop_subst_term)=saveterm; (g->prop_subst_vars)=savevars;
+}
+
+/* the literals from position j on, with the literal k matched against a new
+   atom already; unmatched: the literals left without a match so far */
+static void wr_gm_join(glb* g, wr_gm_state* s, int j, int k, int unmatched) {
+  int e, mark;
+  if (s->count>=s->budget || s->res==2 || s->res<0) return;
+  if (((++wr_gm_tuples)&1023)==0 && wr_ground_past_deadline()) return;
+  if (j==s->len) { wr_gm_emit(g,s); return; }
+  if (j==k) { wr_gm_join(g,s,j+1,k,unmatched); return; }
+  if (s->mode==1) { wr_gm_join(g,s,s->len,k,unmatched); return; } // one literal is enough
+  mark=(int)((g->varstack)[1]);
+  {
+    gint sym=wr_gm_sym(g,s->atoms[j]);
+    int want=(s->neg[j] ? 1 : 2), found=0;
+    for(e=wr_gm_first(wr_gm_all,wr_gm_nall,sym); e<wr_gm_nall && wr_gm_all[e].sym==sym; e++) {
+      int pv=wr_gm_all[e].pv;
+      if (!(wr_gm_sign[pv]&want)) continue;
+      if (!wr_gm_match(g,s->atoms[j],(rotp(g,g->prop_groundings))[2*pv])) continue;
+      found=1;
+      wr_gm_join(g,s,j+1,k,unmatched);
+      wr_clear_varstack_topslice(g,g->varstack,mark);
+      if (s->count>=s->budget || s->res==2 || s->res<0 || wr_ground_deadline_hit) return;
+    }
+    UNUSED(found);
+  }
+  // with the value 2 one literal may stay without a match
+  if (s->mode==2 && unmatched==0) wr_gm_join(g,s,j+1,k,1);
+}
+
+/* ---- value 4: triggers ---- */
+
+#define GM_MAXTRIG 32
+
+static long wr_gm_tfirst(wr_gm_tentry* e, long n, gint sym) {
+  long lo=0, hi=n;
+  while (lo<hi) { long m=(lo+hi)/2; if (e[m].sym<sym) lo=m+1; else hi=m; }
+  return lo;
+}
+
+// the set of the clause variables (by their index in s->nums) of a term, as bits
+static unsigned long wr_gm_tvars(glb* g, gint t, wr_gm_state* s) {
+  gptr tp; int i, len; unsigned long m=0;
+  if (isvar(t)) {
+    for(i=0;i<s->nv && i<64;i++) if (s->nums[i]==decode_var(t)) return (1UL<<i);
+    return 0;
+  }
+  if (!isdatarec(t)) return 0;
+  tp=decode_record(g->db,t); len=get_record_len(tp);
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; i<RECORD_HEADER_GINTS+len; i++) m|=wr_gm_tvars(g,tp[i],s);
+  return m;
+}
+
+/* the candidates: the compound terms with variables (not the atoms); a term
+   is left out when one of its subterms has the same variables (cvc5's min) */
+static void wr_gm_tcands(glb* g, gint t, wr_gm_state* s, gint* cands, unsigned long* cmask, int* nc) {
+  gptr tp; int i, len, sub=0; unsigned long m;
+  if (!isdatarec(t)) return;
+  m=wr_gm_tvars(g,t,s);
+  if (!m) return;
+  tp=decode_record(g->db,t); len=get_record_len(tp);
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; i<RECORD_HEADER_GINTS+len; i++)
+    if (isdatarec(tp[i]) && wr_gm_tvars(g,tp[i],s)==m) sub=1;
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; i<RECORD_HEADER_GINTS+len; i++) wr_gm_tcands(g,tp[i],s,cands,cmask,nc);
+  if (!sub && *nc<GM_MAXTRIG) { cands[*nc]=t; cmask[*nc]=m; (*nc)++; }
+}
+
+// the match of the trigger terms from position j on (the term k matched a new term)
+static void wr_gm_tjoin(glb* g, wr_gm_state* s, gint* trig, int ntrig, int j, int k) {
+  long e; int mark;
+  if (s->count>=s->budget || s->res==2 || s->res<0) return;
+  if (((++wr_gm_tuples)&1023)==0 && wr_ground_past_deadline()) return;
+  if (j==ntrig) { wr_gm_emit(g,s); return; }
+  if (j==k) { wr_gm_tjoin(g,s,trig,ntrig,j+1,k); return; }
+  mark=(int)((g->varstack)[1]);
+  {
+    gint sym=((gptr)decode_record(g->db,trig[j]))[RECORD_HEADER_GINTS+(g->unify_funpos)];
+    for(e=wr_gm_tfirst(wr_gm_tall,wr_gm_ntall,sym); e<wr_gm_ntall && wr_gm_tall[e].sym==sym; e++) {
+      if (!wr_match_term(g,trig[j],wr_gm_tall[e].t,1)) { wr_clear_varstack_topslice(g,g->varstack,mark); continue; }
+      wr_gm_tjoin(g,s,trig,ntrig,j+1,k);
+      wr_clear_varstack_topslice(g,g->varstack,mark);
+      if (s->count>=s->budget || s->res==2 || s->res<0 || wr_ground_deadline_hit) return;
+    }
+  }
+}
+
+/* the triggers of a clause and their matches with at least one new term */
+static void wr_gm_triggers(glb* g, wr_gm_state* s) {
+  gint cands[GM_MAXTRIG], trig[GM_MAXTRIG]; unsigned long cmask[GM_MAXTRIG], all, have;
+  int nc=0, k, i, ntrig, single=0;
+  all=(s->nv>=64 ? ~0UL : ((1UL<<s->nv)-1));
+  for(k=0;k<s->len;k++) {
+    gptr ap; int al, ai;
+    if (!isdatarec(s->atoms[k])) continue;
+    if (!wr_equality_atom(g,s->atoms[k])) { wr_gm_tcands(g,s->atoms[k],s,cands,cmask,&nc); continue; } // the atom and its subterms
+    ap=decode_record(g->db,s->atoms[k]); al=get_record_len(ap);
+    for(ai=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; ai<RECORD_HEADER_GINTS+al; ai++) wr_gm_tcands(g,ap[ai],s,cands,cmask,&nc);
+  }
+  for(i=0;i<nc;i++) if (cmask[i]==all) single=1;
+  if (single) {
+    // each single trigger alone
+    for(i=0;i<nc && s->count<s->budget && s->res!=2 && s->res>=0;i++) {
+      gint sym; long e;
+      if (cmask[i]!=all) continue;
+      sym=((gptr)decode_record(g->db,cands[i]))[RECORD_HEADER_GINTS+(g->unify_funpos)];
+      for(e=wr_gm_tfirst(wr_gm_tnew,wr_gm_ntnew,sym); e<wr_gm_ntnew && wr_gm_tnew[e].sym==sym; e++) {
+        int mark=(int)((g->varstack)[1]);
+        if (wr_match_term(g,cands[i],wr_gm_tnew[e].t,1)) { (g->stat_ground_match_matches)++; wr_gm_emit(g,s); }
+        wr_clear_varstack_topslice(g,g->varstack,mark);
+        if (s->count>=s->budget || s->res==2 || s->res<0 || wr_ground_deadline_hit) break;
+      }
+    }
+    return;
+  }
+  // a multi-trigger: the candidates in order while they add a variable
+  ntrig=0; have=0;
+  for(i=0;i<nc && have!=all;i++) if ((cmask[i]&~have)!=0) { trig[ntrig++]=cands[i]; have|=cmask[i]; }
+  if (have!=all) return; // some variable is in no compound term: no trigger (as cvc5)
+  for(k=0;k<ntrig && s->count<s->budget && s->res!=2 && s->res>=0;k++) {
+    gint sym=((gptr)decode_record(g->db,trig[k]))[RECORD_HEADER_GINTS+(g->unify_funpos)]; long e;
+    for(e=wr_gm_tfirst(wr_gm_tnew,wr_gm_ntnew,sym); e<wr_gm_ntnew && wr_gm_tnew[e].sym==sym; e++) {
+      int mark=(int)((g->varstack)[1]);
+      if (wr_match_term(g,trig[k],wr_gm_tnew[e].t,1)) { (g->stat_ground_match_matches)++; wr_gm_tjoin(g,s,trig,ntrig,0,k); }
+      wr_clear_varstack_topslice(g,g->varstack,mark);
+      if (s->count>=s->budget || s->res==2 || s->res<0 || wr_ground_deadline_hit) break;
+    }
+  }
+}
+
+/* one round. Returns 2 when the grounding found a contradiction, -1 on an
+   error, 1 when no new atom was there to match, else 0 */
+int wr_ground_match_round(glb* g, int round) {
+  void* db=g->db; int nnew, c, k, e, i, made0=(g->stat_ground_match_made);
+  wr_gm_state s;
+  if (!(g->ground_consts)) wr_ground_make_consts(g);
+  if ((g->ground_nconsts)<1) return 1;
+  if (!wr_gm_src && wr_gm_make_sources(g)<0) return -1;
+  nnew=wr_gm_update(g);
+  if (nnew<0) return -1;
+  if (nnew==0) return 1;
+  (g->stat_ground_match_rounds)++;
+  for(c=0;c<wr_gm_nsrc;c++) {
+    gptr cl=wr_gm_src[c]; int seen[GROUND_MAX_VARS], lits[GROUND_MAX_VARS];
+    if (wr_ground_past_deadline()) break;
+    if ((g->ground_sat_clauses)>0 && (g->stat_prop_inst_derived_cl)>=(g->ground_sat_clauses)) break;
+    s.cl=cl; s.mode=(g->ground_match); s.res=0; s.count=0; s.nv=0;
+    s.budget=((g->ground_inst_budget_on) ? (g->ground_inst_budget)[wr_gm_srckind[c]] : (g->ground_inst_cap));
+    if (s.budget<=0) continue;
+    s.len=(wg_rec_is_rule_clause(db,cl) ? wg_count_clause_atoms(db,cl) : 1);
+    if (s.len>GROUND_SAT_MAX_LEN) continue;
+    for(k=0;k<s.len;k++) {
+      int before=s.nv;
+      if (wg_rec_is_rule_clause(db,cl)) {
+        s.atoms[k]=wg_get_rule_clause_atom(db,cl,k);
+        s.neg[k]=wg_atom_meta_is_neg(db,wg_get_rule_clause_atom_meta(db,cl,k)) ? 1 : 0;
+      } else { s.atoms[k]=encode_record(db,cl); s.neg[k]=0; }
+      wr_gv_walk(g,s.atoms[k],s.nums,lits,&(s.nv),seen,k);
+      s.hasvar[k]=(s.nv>before || wr_prop_has_var(g,s.atoms[k]));
+    }
+    if (s.nv==0 || s.nv>=GROUND_MAX_VARS) continue; // a ground clause is in the set already
+    if (wr_gm_srckind[c]>=GROUND_BUDGET_ACTIVE) (g->ground_kind)=(wr_gm_srckind[c]==GROUND_BUDGET_ACTIVE ? GROUND_KIND_ACTIVE : GROUND_KIND_PASSIVE);
+    if ((g->ground_match)==4) {
+      int before=(g->stat_prop_inst_derived_cl);
+      wr_gm_triggers(g,&s);
+      wr_ground_count_kind(g,cl,(g->stat_prop_inst_derived_cl)-before);
+    } else {
+      int before=(g->stat_prop_inst_derived_cl);
+      for(k=0;k<s.len && s.count<s.budget && s.res!=2 && s.res>=0;k++) {
+        gint sym; int want;
+        if (!s.hasvar[k]) continue;
+        sym=wr_gm_sym(g,s.atoms[k]); want=(s.neg[k] ? 1 : 2);
+        for(e=wr_gm_first(wr_gm_new,wr_gm_nnew,sym); e<wr_gm_nnew && wr_gm_new[e].sym==sym; e++) {
+          int pv=wr_gm_new[e].pv, mark=(int)((g->varstack)[1]);
+          if (!(wr_gm_sign[pv]&want)) continue;
+          if (!wr_gm_match(g,s.atoms[k],(rotp(g,g->prop_groundings))[2*pv])) continue;
+          (g->stat_ground_match_matches)++;
+          wr_gm_join(g,&s,0,k,0);
+          wr_clear_varstack_topslice(g,g->varstack,mark);
+          if (s.count>=s.budget || s.res==2 || s.res<0 || wr_ground_deadline_hit) break;
+        }
+      }
+      wr_ground_count_kind(g,cl,(g->stat_prop_inst_derived_cl)-before);
+    }
+    (g->ground_kind)=-1;
+    if (s.res==2) return 2;
+    if (s.res<0) return -1;
+    if (wr_ground_deadline_hit) break;
+  }
+  if ((g->print_flag) && (g->print_level_flag)>=15)
+    wr_printf("%% ground_match round %d: %d new atoms, %d instances\n",round,nnew,(g->stat_ground_match_made)-made0);
+  UNUSED(i);
+  return 0;
+}
+
+/* 1 when the clause has no variable */
+int wr_ground_clause_is_ground(glb* g, gptr cl) {
+  void* db=g->db; int k, len;
+  if (!wg_rec_is_rule_clause(db,cl)) return !wr_prop_has_var(g,encode_record(db,cl));
+  len=wg_count_clause_atoms(db,cl);
+  for(k=0;k<len;k++) if (wr_prop_has_var(g,wg_get_rule_clause_atom(db,cl,k))) return 0;
+  return 1;
+}
+
 /* the key ground_inst_kind: 1 when the clause of this kind gets no instance */
 static int wr_ground_kind_none(glb* g, gptr cl) {
   static const int shares[3][4]=GROUND_KIND_SHARES;
