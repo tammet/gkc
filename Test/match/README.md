@@ -45,3 +45,8 @@ grounding with one constant; the rounds after it make instances by matching.
   round) without the proof. m10: the needed instance has X = a1, and the first
   match of the round takes a0; the linear rule must not lose the a1 match (a
   repeat uses no term): the proof is found with value 6 (and with 5).
+* m11: a clause changed by cnf_eq_res_del (the rule p(X) & Y = X => q(Y)
+  becomes ~p(X) | q(X)) is a source of the matching. Its needed instance has
+  X = f(a), which the seed (the constants) does not give. The earlier binary
+  took such a clause for a derived clause and left it out of the matching (no
+  proof); now the proof is found.

@@ -354,6 +354,20 @@ int wr_ground_budget_kind(glb* g, gptr cl) {
   return ((g->ground_kind)==GROUND_KIND_ACTIVE ? GROUND_BUDGET_ACTIVE : GROUND_BUDGET_PASSIVE);
 }
 
+/* the kind of a clause of the input clause list: as wr_ground_budget_kind, but
+   a clause with the history of a step (cnf_eq_res_del makes such clauses
+   before the search) is an input clause too, of the role of its history */
+int wr_ground_input_kind(glb* g, gptr cl) {
+  void* db=g->db; gint h, prio; int dec;
+  h=wr_get_history(g,cl);
+  if (!h || !isdatarec(h) || wg_get_record_len(db,rotp(g,h))<=HISTORY_PRIORITY_POS) return GROUND_BUDGET_INPUT;
+  prio=wr_get_history_record_field(g,rotp(g,h),HISTORY_PRIORITY_POS);
+  dec=(prio ? wr_decode_priority(g,prio) : 0);
+  if (dec==WR_HISTORY_GOAL_ROLENR) return GROUND_BUDGET_QUESTION;
+  if (dec==WR_HISTORY_ASSUMPTION_ROLENR) return GROUND_BUDGET_ASSUMPTION;
+  return GROUND_BUDGET_INPUT;
+}
+
 /* the counters of the ground clauses made, by the kind of their clause */
 static void wr_ground_count_kind(glb* g, gptr cl, int made) {
   if (made<=0) return;
@@ -786,7 +800,7 @@ static int wr_gm_make_sources(glb* g) {
         cellptr=(gcell*)offsettoptr(db,cell);
         if (!(cellptr->car)) continue;
         cl=offsettoptr(db,cellptr->car);
-        if (wr_ground_budget_kind(g,cl)!=pass) continue;
+        if (wr_ground_input_kind(g,cl)!=pass) continue;
         if (n>=cap) { cap*=2; wr_gm_src=(gptr*)sys_realloc(wr_gm_src,sizeof(gptr)*cap); wr_gm_srckind=(int*)sys_realloc(wr_gm_srckind,sizeof(int)*cap); if (!wr_gm_src || !wr_gm_srckind) return -1; }
         wr_gm_src[n]=cl; wr_gm_srckind[n]=pass; n++;
       }

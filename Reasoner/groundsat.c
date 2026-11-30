@@ -1239,7 +1239,7 @@ static int wr_ground_exp_ground(glb* g, clock_t deadline) {
     for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
       cellptr=(gcell*)offsettoptr(db,cell);
       if (!(cellptr->car)) continue;
-      if (budget && wr_ground_budget_kind(g,offsettoptr(db,cellptr->car))!=pass) continue;
+      if (budget && wr_ground_input_kind(g,offsettoptr(db,cellptr->car))!=pass) continue;
       if (clock()>=deadline || wr_ground_deadline_passed()) { wr_ground_set_deadline(0); (g->ground_exp_grounding)=0; return 1; }
       r=wr_cl_create_propinst(g,offsettoptr(db,cellptr->car));
       if (r==2 || (g->proof_found)) { wr_ground_set_deadline(0); (g->ground_exp_grounding)=0; return 0; }
