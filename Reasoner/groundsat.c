@@ -280,6 +280,8 @@ static int cc_curstamp=0;
 static int *cc_lens=NULL; static int cc_nlens=0, cc_caplens=0;  // the lengths of the conflict clauses
 static int *cc_xpar=NULL, *cc_xst=NULL; static int cc_capx=0, cc_xstamp=0; // the explained pairs (cc_explain)
 
+static void wr_ground_cc_em_reset(void);
+
 void wr_ground_cc_reset(void) {
   // the lengths of the conflict clauses stay for the statistics of the process
   int** a[]={&cc_ap,&cc_hc,&cc_atom,&cc_eqs,&cc_eqt,&cc_uses,&cc_ufirst,&cc_par,&cc_size,&cc_next,&cc_pfp,&cc_pfl,&cc_stamp,&cc_pa,&cc_pb,&cc_sig,&cc_q,&cc_xpar,&cc_xst,&cc_sigpos};
@@ -289,6 +291,7 @@ void wr_ground_cc_reset(void) {
   for(i=0;i<sizeof(a)/sizeof(a[0]);i++) { if (*a[i]) sys_free(*a[i]); *a[i]=NULL; }
   cc_nt=0; cc_capt=0; cc_nap=0; cc_capap=0; cc_caphc=0; cc_capatom=0; cc_nuses=0; cc_capuses=0;
   cc_capuf=0; cc_npairs=0; cc_cappa=0; cc_cappb=0; cc_capuff=0; cc_capsig=0; cc_nsig=0; cc_nq=0; cc_capq=0; cc_curstamp=0; cc_capx=0; cc_xstamp=0;
+  wr_ground_cc_em_reset();
 }
 
 static int cc_grow(int** a, int* cap, long need, int fill) {
@@ -594,6 +597,8 @@ static int cc_add_clause(glb* g, int* expl, int ne, int* extra, int nx) {
 
 /* the closure on the model of the last solve; the conflict clauses (at most
    cap) into the ground set. Returns their number, -1 on an error. */
+static int cc_valid=0, cc_gen=0; // 1: the merges of the last closure ended; the number of the closure
+
 /* the key ground_cc_check: a naive closure of the true equalities, apart
    from the closure above (its own union-find; each round builds a fresh table
    of the signatures and merges the terms of equal signatures; the rounds end
@@ -645,6 +650,7 @@ static int cc_check(glb* g, wr_satsolver* solver, int cap) {
   long s;
   if (nv>(int)(g->prop_counter)) nv=(int)(g->prop_counter);
   cc_deadline=wr_sat_get_deadline(solver); cc_calls=0; cc_late_hit=0;
+  cc_valid=0;
   r=cc_atoms(g,nv);
   if (r<0) return r;
   // the closure state for all term ids
@@ -670,6 +676,7 @@ static int cc_check(glb* g, wr_satsolver* solver, int cap) {
     r=cc_merge(cc_q[i],cc_q[i+1],cc_q[i+2]);
     if (r<0) return r;
   }
+  cc_valid=1; cc_gen++; // the classes of this model are complete
   if (g->ground_cc_check) wr_ground_cc_naive_check(g,solver,nv);
   // the false equalities with both sides in one class
   for(pv=1;pv<nv && nconf<cap;pv++) {
@@ -707,6 +714,232 @@ static int cc_check(glb* g, wr_satsolver* solver, int cap) {
     sys_free(tr); sys_free(fa);
   }
   return nconf;
+}
+
+/* ---- the key ground_match 5: triggers modulo the classes of the closure ----
+   E-matching over the term ids of the closure of the last model (as de Moura
+   and Bjorner, "Efficient E-matching for SMT solvers"): a variable is bound to
+   a class; a compound pattern f(p1..pn) matches a class through each member
+   f(t1..tn) of it, and pi then matches the class of ti; a ground pattern
+   matches the class of its term. A trigger starts at the terms of its symbol
+   with an entry in the signature table (one per signature); a later trigger of
+   a multi-trigger with a bound variable as an argument starts only at the
+   terms in the use lists of the members of that class. An instance takes for
+   each class a gkc term built from its smallest member. */
+static gint* cc_gt=NULL; static int cc_capgt=0;                   // term id -> a gkc term of it (0 not made)
+static int *cc_mm=NULL, *cc_mmst=NULL; static int cc_capmm=0;     // root -> its smallest member, valid for the closure cc_mmst
+static int* cc_sx=NULL; static int cc_nsx=0, cc_sxgen=-1;         // the compound term ids with a signature entry, by symbol
+static gint em_trig[32]; static int em_ntrig=0; static int* em_nums=NULL; static int em_nv=0;
+static int em_B[64];                                               // the clause variable i -> a term id of its class, -1 free
+static gint em_gp[4096]; static int em_gc[4096];                   // the pending goals: a pattern and a term id
+static int (*em_cb)(glb*,void*,int)=NULL; static void* em_ctx=NULL; static long em_steps=0;
+static glb* em_g=NULL;
+
+static void wr_ground_cc_em_reset(void) {
+  if (cc_gt) sys_free(cc_gt);
+  if (cc_mm) sys_free(cc_mm);
+  if (cc_mmst) sys_free(cc_mmst);
+  if (cc_sx) sys_free(cc_sx);
+  cc_gt=NULL; cc_mm=NULL; cc_mmst=NULL; cc_sx=NULL; cc_capgt=0; cc_capmm=0; cc_nsx=0; cc_sxgen=-1; cc_valid=0;
+}
+
+int wr_ground_cc_ready(void) { return cc_valid && cc_nt>0; }
+
+// the id of a ground gkc term, without making one (-1 when the closure has no such term)
+static int cc_lookup_only(gint sym, int n, int* ids) {
+  unsigned long h; long s; int i;
+  if (!cc_hc || cc_caphc<=0) return -1;
+  h=cc_hash(sym,n,ids);
+  for(s=(long)(h%(unsigned long)cc_caphc); cc_hc[s]>=0; s=(s+1)%cc_caphc) {
+    cc_term_t* t=&cc_t[cc_hc[s]];
+    if (t->sym!=sym || t->n!=n) continue;
+    for(i=0;i<n;i++) if (cc_ap[t->args+i]!=ids[i]) break;
+    if (i==n) return cc_hc[s];
+  }
+  return -1;
+}
+
+static int cc_id_only(glb* g, gint t) {
+  gptr tp; int i, n, ids[64];
+  if (isvar(t)) return -1;
+  if (!isdatarec(t)) return cc_lookup_only(t,0,NULL);
+  tp=decode_record(g->db,t);
+  n=get_record_len(tp)-(g->unify_firstuseterm)-(g->unify_footerlen)-1;
+  if (n<0) n=0;
+  if (n>64) return -1;
+  for(i=0;i<n;i++) { ids[i]=cc_id_only(g,tp[RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1+i]); if (ids[i]<0) return -1; }
+  return cc_lookup_only(tp[RECORD_HEADER_GINTS+(g->unify_funpos)],n,ids);
+}
+
+// a gkc term of the term id (built once and kept)
+static gint cc_gterm(glb* g, int id) {
+  gptr rp; int i, n;
+  if (cc_capgt<cc_nt) {
+    int nc=2*cc_nt+16; gint* na=(gint*)sys_realloc(cc_gt,sizeof(gint)*nc);
+    if (!na) return 0;
+    for(i=cc_capgt;i<nc;i++) na[i]=0;
+    cc_gt=na; cc_capgt=nc;
+  }
+  if (cc_gt[id]) return cc_gt[id];
+  n=cc_t[id].n;
+  if (n==0) { cc_gt[id]=cc_t[id].sym; return cc_gt[id]; }
+  rp=(gptr)wr_create_term(g,n+1);
+  if (!rp) return 0;
+  rp[RECORD_HEADER_GINTS+TERM_META_POS]=0;
+  wr_set_term_subterm(g,rp,0,cc_t[id].sym);
+  for(i=0;i<n;i++) { gint a=cc_gterm(g,cc_ap[cc_t[id].args+i]); if (!a) return 0; wr_set_term_subterm(g,rp,i+1,a); }
+  cc_gt[id]=encode_record(g->db,rp);
+  return cc_gt[id];
+}
+
+// the smallest member of the class of the term id
+static int cc_minmember(int id) {
+  int r=cc_find(id), m, best;
+  if (cc_capmm<cc_nt) {
+    int c1=cc_capmm, c2=cc_capmm;
+    if (cc_grow(&cc_mm,&c1,cc_nt+1,0)<0 || cc_grow(&cc_mmst,&c2,cc_nt+1,-1)<0) return r;
+    cc_capmm=c1;
+  }
+  if (cc_mmst[r]==cc_gen) return cc_mm[r];
+  best=r; m=r;
+  do { if (m<best) best=m; m=cc_next[m]; } while (m!=r);
+  cc_mm[r]=best; cc_mmst[r]=cc_gen;
+  return best;
+}
+
+static int cc_sxcmp(const void* a, const void* b) {
+  gint x=cc_t[*(const int*)a].sym, y=cc_t[*(const int*)b].sym;
+  if (x<y) return -1;
+  if (x>y) return 1;
+  return (*(const int*)a<*(const int*)b) ? -1 : (*(const int*)a>*(const int*)b);
+}
+
+static int cc_sxfirst(gint sym) {
+  int lo=0, hi=cc_nsx;
+  while (lo<hi) { int m=(lo+hi)/2; if (cc_t[cc_sx[m]].sym<sym) lo=m+1; else hi=m; }
+  return lo;
+}
+
+static int em_var(gint p) {
+  int i;
+  for(i=0;i<em_nv;i++) if (em_nums[i]==decode_var(p)) return i;
+  return -1;
+}
+
+static int em_hasvar(glb* g, gint p) {
+  gptr tp; int i, len;
+  if (isvar(p)) return 1;
+  if (!isdatarec(p)) return 0;
+  tp=decode_record(g->db,p); len=get_record_len(tp);
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; i<RECORD_HEADER_GINTS+len; i++) if (em_hasvar(g,tp[i])) return 1;
+  return 0;
+}
+
+static int em_trigger(int j);
+
+static int em_emit(void) {
+  glb* g=em_g; int i, r;
+  for(i=0;i<em_nv;i++) {
+    gint v=UNASSIGNED;
+    if (em_B[i]>=0) { v=cc_gterm(g,cc_minmember(em_B[i])); if (!v) { int k; for(k=0;k<i;k++) (g->varbanks)[em_nums[k]]=UNASSIGNED; return 0; } }
+    (g->varbanks)[em_nums[i]]=v;
+  }
+  r=em_cb(g,em_ctx,1);
+  for(i=0;i<em_nv;i++) (g->varbanks)[em_nums[i]]=UNASSIGNED;
+  return r;
+}
+
+// the goals 0..ng-1 (the last first); then the trigger j+1
+static int em_goals(int j, int ng) {
+  glb* g=em_g; gint p; int c, r=0;
+  if (((++em_steps)&1023)==0 && em_cb(g,em_ctx,0)) return 1;
+  if (ng==0) return em_trigger(j+1);
+  p=em_gp[ng-1]; c=em_gc[ng-1];
+  if (isvar(p)) {
+    int i=em_var(p);
+    if (i>=0) {
+      if (em_B[i]>=0) { if (cc_find(em_B[i])==cc_find(c)) r=em_goals(j,ng-1); }
+      else { em_B[i]=c; r=em_goals(j,ng-1); em_B[i]=-1; }
+    }
+  } else if (!isdatarec(p) || !em_hasvar(g,p)) {
+    int id=cc_id_only(g,p);
+    if (id>=0 && cc_find(id)==cc_find(c)) r=em_goals(j,ng-1);
+  } else {
+    gptr tp=decode_record(g->db,p); gint f=tp[RECORD_HEADER_GINTS+(g->unify_funpos)];
+    int n=get_record_len(tp)-(g->unify_firstuseterm)-(g->unify_footerlen)-1, root=cc_find(c), m=root, i;
+    if (n>=0 && ng-1+n<=4096) {
+      do {
+        if (cc_t[m].sym==f && cc_t[m].n==n) {
+          for(i=0;i<n;i++) { em_gp[ng-1+i]=tp[RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1+i]; em_gc[ng-1+i]=cc_ap[cc_t[m].args+i]; }
+          r=em_goals(j,ng-1+n);
+          if (r) break;
+        }
+        m=cc_next[m];
+      } while (m!=root);
+    }
+  }
+  em_gp[ng-1]=p; em_gc[ng-1]=c;
+  return r;
+}
+
+// the trigger j at the term u
+static int em_top(int j, int u, gptr tp, int n) {
+  int i;
+  if (n>4096) return 0;
+  for(i=0;i<n;i++) { em_gp[i]=tp[RECORD_HEADER_GINTS+(em_g->unify_firstuseterm)+1+i]; em_gc[i]=cc_ap[cc_t[u].args+i]; }
+  return em_goals(j,n);
+}
+
+static int em_trigger(int j) {
+  glb* g=em_g; gptr tp; gint f; int n, i, bc=-1, r, e;
+  if (j==em_ntrig) return em_emit();
+  if (!isdatarec(em_trig[j])) return 0;
+  tp=decode_record(g->db,em_trig[j]); f=tp[RECORD_HEADER_GINTS+(g->unify_funpos)];
+  n=get_record_len(tp)-(g->unify_firstuseterm)-(g->unify_footerlen)-1;
+  if (n<=0) return 0;
+  for(i=0;i<n;i++) {
+    gint a=tp[RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1+i]; int vi;
+    if (isvar(a) && (vi=em_var(a))>=0 && em_B[vi]>=0) { bc=cc_find(em_B[vi]); break; }
+  }
+  if (bc>=0) {
+    // a bound variable as an argument: the terms that use a member of its class
+    int m=bc, k;
+    do {
+      for(k=cc_ufirst[m]; k>=0; k=cc_uses[k+1]) {
+        int u=cc_uses[k];
+        if (cc_t[u].sym!=f || cc_t[u].n!=n || (n<=64 && cc_sigpos[u]<0)) continue;
+        r=em_top(j,u,tp,n);
+        if (r) return r;
+      }
+      m=cc_next[m];
+    } while (m!=bc);
+    return 0;
+  }
+  for(e=cc_sxfirst(f); e<cc_nsx && cc_t[cc_sx[e]].sym==f; e++) {
+    int u=cc_sx[e];
+    if (cc_t[u].n!=n) continue;
+    r=em_top(j,u,tp,n);
+    if (r) return r;
+  }
+  return 0;
+}
+
+int wr_ground_cc_ematch(glb* g, gint* trig, int ntrig, int* nums, int nv, int (*cb)(glb*,void*,int), void* ctx) {
+  int i;
+  if (!wr_ground_cc_ready() || ntrig<1 || ntrig>32 || nv<1 || nv>64) return -1;
+  if (cc_sxgen!=cc_gen) {
+    // the index by symbol of the compound terms with an entry in the signature table
+    if (cc_sx) sys_free(cc_sx);
+    cc_sx=(int*)sys_malloc(sizeof(int)*(cc_nt+1)); cc_nsx=0;
+    if (!cc_sx) return -1;
+    for(i=0;i<cc_nt;i++) if (cc_t[i].n>0 && (cc_t[i].n>64 || cc_sigpos[i]>=0)) cc_sx[cc_nsx++]=i;
+    qsort(cc_sx,cc_nsx,sizeof(int),cc_sxcmp);
+    cc_sxgen=cc_gen;
+  }
+  em_g=g; em_ntrig=ntrig; for(i=0;i<ntrig;i++) em_trig[i]=trig[i];
+  em_nums=nums; em_nv=nv; for(i=0;i<nv;i++) em_B[i]=-1;
+  em_cb=cb; em_ctx=ctx;
+  return em_trigger(0);
 }
 
 /* the loop of the solver and the closure after a satisfiable solve: returns

@@ -853,6 +853,13 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   contain its variables (an atom other than an equality is a term too) are
   matched against the ground terms of the set; a term with all variables is a
   single trigger, else a set of terms that has them all is a multi-trigger.
+  5: the triggers of 4 matched modulo the classes of the congruence closure of
+  the last model (needs `ground_cc`; without a complete closure as 4): a
+  variable is bound to a class, a compound pattern matches a class through
+  each member with its symbol, a later trigger of a multi-trigger with a bound
+  variable as an argument starts only at the terms that use a member of that
+  class; an instance takes for each class a term of its smallest member. All
+  matches of a round are made, not only those with a new term.
   The instances of one clause in one round stop at the budget of its kind
   (`ground_inst_budget`, else `ground_inst_cap`). The statistics print
   `stat_ground_match_rounds`, `_made` and `_matches`.

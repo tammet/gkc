@@ -62,6 +62,14 @@ int wr_ground_sat_value(glb* g, int var);
    largest length of the conflict clauses of the run */
 void wr_ground_cc_reset(void);
 void wr_ground_cc_lens(int* median, int* largest);
+/* the key ground_match 5: 1 when the classes of the last closure are complete;
+   the matches of the trigger terms trig[0..ntrig-1] (with the clause variables
+   nums[0..nv-1]) modulo the classes. For each match the variables are bound in
+   g->varbanks and cb(g,ctx,1) is called; cb(g,ctx,0) is asked now and then
+   whether to stop (nonzero: stop). Returns -1 when the classes are not
+   ready, 1 when cb stopped it, else 0. */
+int wr_ground_cc_ready(void);
+int wr_ground_cc_ematch(glb* g, gint* trig, int ntrig, int* nums, int nv, int (*cb)(glb*,void*,int), void* ctx);
 int wr_instgen_solver_check(glb* g, int force);
 
 /* the check of the input clauses with its own time: every input clause

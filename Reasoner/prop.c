@@ -818,7 +818,7 @@ static int wr_gm_update(glb* g) {
   }
   qsort(wr_gm_all,wr_gm_nall,sizeof(wr_gm_entry),wr_gm_cmp);
   qsort(wr_gm_new,wr_gm_nnew,sizeof(wr_gm_entry),wr_gm_cmp);
-  if ((g->ground_match)==4) {
+  if ((g->ground_match)>=4) {
     // the ground compound terms of the atoms; those of the new atoms apart
     long e;
     wr_gm_ntall=0; wr_gm_ntnew=0;
@@ -990,10 +990,21 @@ static void wr_gm_tjoin(glb* g, wr_gm_state* s, gint* trig, int ntrig, int j, in
   }
 }
 
-/* the triggers of a clause and their matches with at least one new term */
+/* value 5: one match modulo the classes of the closure (emit 1), or the
+   question whether to stop (emit 0) */
+static int wr_gm_cc_cb(glb* g, void* ctx, int emit) {
+  wr_gm_state* s=(wr_gm_state*)ctx;
+  if (emit) { (g->stat_ground_match_matches)++; wr_gm_emit(g,s); }
+  else if (wr_ground_past_deadline()) return 1;
+  return (s->count>=s->budget || s->res==2 || s->res<0 || wr_ground_deadline_hit) ? 1 : 0;
+}
+
+/* the triggers of a clause and their matches with at least one new term
+   (value 4); with the value 5 all matches modulo the classes of the closure of
+   the last model (Reasoner/groundsat.c), or as 4 when no closure is complete */
 static void wr_gm_triggers(glb* g, wr_gm_state* s) {
   gint cands[GM_MAXTRIG], trig[GM_MAXTRIG]; unsigned long cmask[GM_MAXTRIG], all, have;
-  int nc=0, k, i, ntrig, single=0;
+  int nc=0, k, i, ntrig, single=0, modcc=((g->ground_match)==5 && wr_ground_cc_ready());
   all=(s->nv>=64 ? ~0UL : ((1UL<<s->nv)-1));
   for(k=0;k<s->len;k++) {
     gptr ap; int al, ai;
@@ -1008,6 +1019,7 @@ static void wr_gm_triggers(glb* g, wr_gm_state* s) {
     for(i=0;i<nc && s->count<s->budget && s->res!=2 && s->res>=0;i++) {
       gint sym; long e;
       if (cmask[i]!=all) continue;
+      if (modcc) { if (wr_ground_cc_ematch(g,&cands[i],1,s->nums,s->nv,wr_gm_cc_cb,s)>=0) continue; }
       sym=((gptr)decode_record(g->db,cands[i]))[RECORD_HEADER_GINTS+(g->unify_funpos)];
       for(e=wr_gm_tfirst(wr_gm_tnew,wr_gm_ntnew,sym); e<wr_gm_ntnew && wr_gm_tnew[e].sym==sym; e++) {
         int mark=(int)((g->varstack)[1]);
@@ -1022,6 +1034,7 @@ static void wr_gm_triggers(glb* g, wr_gm_state* s) {
   ntrig=0; have=0;
   for(i=0;i<nc && have!=all;i++) if ((cmask[i]&~have)!=0) { trig[ntrig++]=cands[i]; have|=cmask[i]; }
   if (have!=all) return; // some variable is in no compound term: no trigger (as cvc5)
+  if (modcc && wr_ground_cc_ematch(g,trig,ntrig,s->nums,s->nv,wr_gm_cc_cb,s)>=0) return;
   for(k=0;k<ntrig && s->count<s->budget && s->res!=2 && s->res>=0;k++) {
     gint sym=((gptr)decode_record(g->db,trig[k]))[RECORD_HEADER_GINTS+(g->unify_funpos)]; long e;
     for(e=wr_gm_tfirst(wr_gm_tnew,wr_gm_ntnew,sym); e<wr_gm_ntnew && wr_gm_tnew[e].sym==sym; e++) {
@@ -1065,7 +1078,7 @@ int wr_ground_match_round(glb* g, int round) {
     }
     if (s.nv==0 || s.nv>=GROUND_MAX_VARS) continue; // a ground clause is in the set already
     if (wr_gm_srckind[c]>=GROUND_BUDGET_ACTIVE) (g->ground_kind)=(wr_gm_srckind[c]==GROUND_BUDGET_ACTIVE ? GROUND_KIND_ACTIVE : GROUND_KIND_PASSIVE);
-    if ((g->ground_match)==4) {
+    if ((g->ground_match)>=4) {
       int before=(g->stat_prop_inst_derived_cl);
       wr_gm_triggers(g,&s);
       wr_ground_count_kind(g,cl,(g->stat_prop_inst_derived_cl)-before);

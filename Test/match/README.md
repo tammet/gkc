@@ -17,3 +17,12 @@ grounding with one constant; the rounds after it make instances by matching.
   trigger form 3 (g(X) against g(h(a)), and the atoms as terms).
 * m1 also in the normal step (no experiment mode): the matching round at the
   check of the input clauses gives the proof.
+* m5, m6, m7: the value 5, triggers modulo the classes of the congruence
+  closure (with `ground_cc`), in the check of the input clauses.
+  m5: the trigger h(X,e) matches h(k(c),d) only modulo d = e (a non-unit
+  clause, true in the model); X takes k(c). The value 4 makes no instance.
+  m6: the multi-trigger f(X,Y), g(Y,Z) with the shared variable Y; g(c,k(d))
+  is found in the use list of c, a member of the class of b (b = c). The value
+  4 makes no instance.
+  m7: commutativity of f and the goal f(f(a,b),c) = f(c,f(b,a)): the unit
+  equation is instantiated from the terms of the goal (the values 4 and 5).
