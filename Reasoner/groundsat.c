@@ -73,13 +73,18 @@ static wr_ground_sat_state* wr_ground_sat_get(glb* g) {
    clause made at the loading is a repeat and is dropped */
 int wr_ground_sat_input_all(glb* g) {
   void* db=g->db; gint cell; gcell* cellptr; int r;
+  long dl=((g->ground_sat_in_input) ? (g->ground_sat_input_deadline) : 0);
+  // the grounding stops at the deadline of the check, as its solves
+  wr_ground_set_deadline(dl);
   for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
     cellptr=(gcell*)offsettoptr(db,cell);
     if (!(cellptr->car)) continue;
     r=wr_cl_create_propinst(g,offsettoptr(db,cellptr->car));
-    if (r==2 || (g->proof_found)) return 2;
-    if (r<0) return -1;
+    if (r==2 || (g->proof_found)) { wr_ground_set_deadline(0); return 2; }
+    if (r<0) { wr_ground_set_deadline(0); return -1; }
+    if (dl>0 && (wr_ground_deadline_passed() || (long)clock()>=dl)) { (g->stat_ground_sat_input_timeouts)++; break; }
   }
+  wr_ground_set_deadline(0);
   return 0;
 }
 

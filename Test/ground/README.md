@@ -36,3 +36,11 @@ or list, worked out by hand. The regress cases are in `Test/regress_cases.tsv`
   [1,1,1,2,0]: qa 5, input 5, active 4. In the experiment mode with a cap of 6
   ground clauses the question and the assumptions take all 6 (the order of
   the kinds).
+* g1: the order of the tuples inside a stage, worked out by hand. The list of
+  constants is c1, c2 (by frequency). The clause ~p(X,Y) | w(c1) gets at most
+  3 instances (`ground_inst_cap` 3, `ground_inst_l1` = `ground_inst_l2` = 2):
+  stage 0 gives (0,0); stage 1 with the first position at index 1 gives (1,0)
+  and (1,1). The instance (c2,c2) meets p(c2,c2) and ~w(c1). The earlier walk
+  made (0,0), (0,1), (1,0) and found no proof. A propositional atom of the
+  input counts as a constant of the list (an atom g took the place of c2 in a
+  first version of the test).

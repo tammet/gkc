@@ -886,20 +886,28 @@ static void wr_gm_emit(glb* g, wr_gm_state* s) {
   (g->prop_subst)=subst; (g->prop_subst_len)=s->nv; (g->prop_subst_vars)=s->nums;
   maxlim=(nf ? (g->ground_nconsts) : 1);
   for(stage=0; stage<maxlim && s->count<s->budget && s->res!=2 && s->res>=0; stage++) {
-    for(i=0;i<nf;i++) idx[i]=0;
-    for(;;) {
-      int top=0;
-      for(i=0;i<nf;i++) if (idx[i]>top) top=idx[i];
-      if (top==stage) {
+    // the tuples whose largest index is the stage, each made once (as in the
+    // grounder: the first position p with the index s, before it 0..s-1,
+    // after it 0..s); without free variables one instance
+    int p, np=(nf ? nf : 1), stop=0;
+    for(p=0;p<np && !stop;p++) {
+      if (nf && p>0 && stage==0) break;
+      for(i=0;i<nf;i++) idx[i]=(i==p ? stage : 0);
+      for(;;) {
         for(i=0;i<nf;i++) subst[free[i]]=(g->ground_consts)[idx[i]];
         (g->prop_subst_term)=wr_ground_subst_term(g,s->nums,s->nv);
         m=wr_cl_create_propinst1(g,s->cl);
         (s->count)++; (g->stat_ground_match_made)++;
-        if (m==2 || m<0) { s->res=m; break; }
-        if (s->count>=s->budget) break;
+        if (m==2 || m<0) { s->res=m; stop=1; break; }
+        if (s->count>=s->budget) { stop=1; break; }
+        for(i=nf-1;i>=0;i--) {
+          if (i==p) continue;
+          idx[i]++;
+          if (idx[i]<(i<p ? stage : stage+1)) break;
+          idx[i]=0;
+        }
+        if (i<0) break;
       }
-      for(i=nf-1;i>=0;i--) { idx[i]++; if (idx[i]<=stage) break; idx[i]=0; }
-      if (i<0) break;
     }
     if (!nf) break;
   }
@@ -1133,7 +1141,7 @@ static int wr_ground_kind_none(glb* g, gptr cl) {
 static int wr_cl_create_propinst_all(glb* g, gptr cl) {
   void* db=g->db;
   int nums[GROUND_MAX_VARS], lits[GROUND_MAX_VARS], seen[GROUND_MAX_VARS], lim[GROUND_MAX_VARS], idx[GROUND_MAX_VARS];
-  int nv=0, i, k, m, len, res, maxlim, count=0, stage, maxnum=0, ok;
+  int nv=0, i, k, m, len, res, maxlim, count=0, stage, maxnum=0;
   gint subst[GROUND_MAX_VARS];
   gptr savesubst; int savelen; gint saveterm; int* savevars;
   gint* cands=NULL; int candw=0; // the key ground_const_pos: the candidates of each variable
@@ -1243,33 +1251,45 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
   (g->prop_subst)=subst; (g->prop_subst_len)=nv; (g->prop_subst_vars)=nums;
   res=0;
   tuples=0;
-  // stage s: the tuples whose largest index is s, in the order of the indexes
+  // stage s: the tuples whose largest index is s. They are made directly: for
+  // each position p that can take s (the first position with the index s), the
+  // positions before p take 0..s-1, the position p takes s and the positions
+  // after p take 0..s, the last variable fastest; so each tuple of the stage is
+  // made once, and no tuple of an earlier stage is visited again
   for(stage=((g->ground_stages) ? (g->ground_stage_now) : 0);
       stage<maxlim && ((g->ground_stages) || count<(budget>0 ? budget : (g->ground_inst_cap))) && res!=2 && res>=0; stage++) {
-    for(i=0;i<nv;i++) idx[i]=0;
-    for(;;) {
-      int top=0;
-      if (((++tuples)&1023)==0 && wr_ground_past_deadline()) break; // the experiment mode: the time limit
-      for(i=0;i<nv;i++) if (idx[i]>top) top=idx[i];
-      ok=(top==stage);
-      if (ok) {
+    int p, hi[GROUND_MAX_VARS], stop=0;
+    for(p=0;p<nv && !stop;p++) {
+      if (lim[p]<=stage) continue;
+      for(i=0;i<nv;i++) {
+        if (i<p) hi[i]=(lim[i]<stage ? lim[i] : stage);
+        else if (i==p) hi[i]=stage+1;
+        else hi[i]=(lim[i]<stage+1 ? lim[i] : stage+1);
+        idx[i]=(i==p ? stage : 0);
+      }
+      for(i=0;i<p;i++) if (hi[i]<=0) break;
+      if (i<p) continue; // no index below the stage for a position before p
+      for(;;) {
+        if (((++tuples)&1023)==0 && wr_ground_past_deadline()) { stop=1; break; } // the time limit
         for(i=0;i<nv;i++) subst[i]=(cands ? cands[i*candw+idx[i]] : (g->ground_consts)[idx[i]]);
         (g->prop_subst_term)=wr_ground_subst_term(g,nums,nv);
         m=wr_cl_create_propinst1(g,cl);
         count++;
-        if (m==2 || m<0) { res=m; break; }
-        if (!(g->ground_stages) && count>=(budget>0 ? budget : (g->ground_inst_cap))) break;
-        if ((g->ground_stages) && (g->ground_sat_clauses)>0 && (g->stat_prop_inst_derived_cl)>=(g->ground_sat_clauses)) break;
+        if (m==2 || m<0) { res=m; stop=1; break; }
+        if (!(g->ground_stages) && count>=(budget>0 ? budget : (g->ground_inst_cap))) { stop=1; break; }
+        if ((g->ground_stages) && (g->ground_sat_clauses)>0 && (g->stat_prop_inst_derived_cl)>=(g->ground_sat_clauses)) { stop=1; break; }
+        // the next tuple, the last variable fastest; the position p stays at s
+        for(i=nv-1;i>=0;i--) {
+          if (i==p) continue;
+          idx[i]++;
+          if (idx[i]<hi[i]) break;
+          idx[i]=0;
+        }
+        if (i<0) break;
       }
-      // the next tuple, the last variable fastest
-      for(i=nv-1;i>=0;i--) {
-        idx[i]++;
-        if (idx[i]<lim[i] && idx[i]<=stage) break;
-        idx[i]=0;
-      }
-      if (i<0) break;
     }
     if (wr_ground_deadline_hit) break;
+    if ((g->ground_stages) && stop && res!=2 && res>=0) break;
   }
   (g->prop_subst)=savesubst; (g->prop_subst_len)=savelen; (g->prop_subst_term)=saveterm; (g->prop_subst_vars)=savevars;
   if (cands) sys_free(cands);

@@ -26,3 +26,9 @@ grounding with one constant; the rounds after it make instances by matching.
   4 makes no instance.
   m7: commutativity of f and the goal f(f(a,b),c) = f(c,f(b,a)): the unit
   equation is instantiated from the terms of the goal (the values 4 and 5).
+  The first versions of m5 and m6 did not separate the values 4 and 5:
+  value 4 found the binding through the Bool term r(X) of the other
+  literal (it matched the atom r(k(c))), or the grounding by constants
+  gave it, and a unit equation b = c may rewrite the input before the
+  grounding. The final tests have a ground other literal, compound
+  bindings and the equality in a non-unit clause.

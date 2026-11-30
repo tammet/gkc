@@ -19,7 +19,16 @@ The regress cases are in `Test/regress_cases.tsv` (names `sat_*`).
 * g6: 800 constants and about a million atoms, so the vectors of the atom
   table of Reasoner/prop.c move when they grow (before the repair the grounder
   stored into the old vector and failed); also the time limits of the
-  experiment mode with the stages.
+  experiment mode with the stages. The case `sat_g6_many_atoms` expected the
+  grounding to stop at its time limit of 2 s (about 1.05 million ground
+  clauses); with the walk that makes only the tuples of a stage, the grounding
+  reaches 1.5 million in 1.9 s, so the case now has the cap 1.2 million, 4 s,
+  and expects the cap (1,200,000 ground clauses) without the time limit.
+  The case `sat_g6_input_deadline`: the check of the input clauses with 300 ms
+  and limits as large as the list; its grounding stops at the deadline
+  (`stat_ground_sat_input_timeouts` 1, about 320,000 ground clauses). Before,
+  the grounding of the check did not read its deadline and made the 1.5
+  million ground clauses of the cap in about 5 s.
 * i1, i2: instance generation without resolvents (`instgen` 2) with the ground
   step. i1: two instances of one pair, closed by unit simplification. i2: three
   pigeons and two holes with the pigeon as a variable; the instances come over

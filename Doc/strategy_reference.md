@@ -810,6 +810,9 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   only the fork 0 makes the check; the other forks start their runs at once.
   The check grounds every input clause, also one that the loading of the first
   run leaves out (a weight, size or depth over the limits of its strategy).
+  The grounding stops at the deadline of the check, as its solves;
+  `stat_ground_sat_input_timeouts` counts the checks whose grounding stopped
+  there.
 * `ground_sat_input_only` 1: with `ground_sat`, only the check of the input
   clauses: the runs neither ground their clauses nor keep a share of their
   slice for the step, and no run makes the step. Default 0.
@@ -890,8 +893,14 @@ argument place, a Skolem constant of the clausification included.
 * `ground_inst_lk` K (default 1): a clause with three and more variables:
   each variable gets the first K constants.
 * `ground_inst_cap` N (default 64): the most instances of one clause. The
-  instances come by stages of the largest index of the tuple: (0,0), then
-  (0,1), (1,0), (1,1), and so on.
+  instances come by stages of the largest index s of the tuple. Inside a stage
+  the tuples are made directly: for each position p that can take s (the first
+  position with the index s), the positions before p take 0..s-1 and the
+  positions after p take 0..s, the last variable fastest. For two variables:
+  (0,0); then (1,0), (1,1), (0,1); then (2,0), (2,1), (2,2), (0,2), (1,2); and
+  so on. (Before 30 November 2026 the walk visited all tuples up to s and kept
+  those with the largest index s, in the order (0,1), (1,0), (1,1) for stage 1;
+  a cap that cuts a stage now keeps other tuples than before.)
 * `ground_inst_kind` 1, 2 or 3: the limits above by the kind of a clause (the
   shares `GROUND_KIND_SHARES` in `Reasoner/prop.h`). 1: an input clause of the
   question or of an assumption gets them in full, another input clause and a

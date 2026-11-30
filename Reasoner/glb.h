@@ -431,6 +431,7 @@ typedef struct glb {
   int stat_ground_sat_run_proofs;   // the ground step: a proof at the end of the run
   int stat_ground_sat_unknown;      // the ground step: solves that reached the decision limit
   int stat_ground_sat_share_stops;  // the ground step: the search stopped for the share of the slice
+  int stat_ground_sat_input_timeouts; // the grounding of the check of the input clauses stopped at its deadline
   int stat_ground_sat_ms;           // the ground step: the CPU time of the steps of the run (milliseconds)
   int stat_ground_sat_resolves;     // the ground step: solves again with a ten times larger decision limit
   int ground_sat_exp;       // strategy key ground_sat_exp: 1 the experiment mode of the ground step (the search a whole slice of N s, then the grounding at most N s, then the solver at most N s)
