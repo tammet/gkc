@@ -321,6 +321,10 @@ int wr_glb_init_simple(glb* g) {
   (g->stat_instgen_reselected)=0;
   (g->instgen_dismatch)=0;
   (g->instgen_runs)=0;
+  (g->instgen_group)=0;
+  (g->instgen_drop_replaced)=0;
+  (g->stat_instgen_group_skipped)=0;
+  (g->stat_instgen_replaced_skipped)=0;
   (g->stat_instgen_dismatch_blocked)=0;
   (g->stat_instgen_dismatch_stored)=0;
   (g->ground_sat_exp)=0;

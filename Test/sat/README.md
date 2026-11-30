@@ -75,3 +75,8 @@ The regress cases are in `Test/regress_cases.tsv` (names `sat_*`).
   proof found. Hand-made problems with a more special instance after a more
   general one did not give a block: the first instance closed the proof at once,
   or the selection by the model chose another literal.
+* i6 with `instgen_group` and `instgen_drop_replaced`: the same 114 instances and
+  the same ground set (65 ground clauses) as with the constraints alone; the
+  grouping skips 5 unifications of the given clause with a partner literal met
+  before in the pass, and the old records of re-selected clauses are skipped
+  1,069 times as partners (the blocked unifiers 226 to 204).

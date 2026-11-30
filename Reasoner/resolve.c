@@ -133,6 +133,7 @@ void wr_resolve_binary_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resol
 #endif  
   // get clause data for input clause
   
+  if ((g->instgen_group) && (g->instgen_strat)>=2) wr_ig_group_reset(); // the key instgen_group: a new pass
   ruleflag=wg_rec_is_rule_clause(db,cl);
   if (ruleflag) len = wg_count_clause_atoms(db, cl);
   else len=1;  
@@ -286,6 +287,12 @@ void wr_resolve_binary_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resol
             wr_printf("xatom: \n");
             wr_print_clause(g,xatom);
             */
+            if ((g->instgen_drop_replaced) && (g->instgen_strat)>=2 && wr_ig_is_replaced(ycl)) {
+              // the key instgen_drop_replaced: the old record of a re-selected clause
+              (g->stat_instgen_replaced_skipped)++;
+              node=wr_clterm_hashlist_next(g,hashvec,node);
+              continue;
+            }
             if (upon && wr_up_unusable(g,ycl)) {
               // made unusable by unit propagation
               node=wr_clterm_hashlist_next(g,hashvec,node);
@@ -375,6 +382,10 @@ void wr_resolve_binary_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resol
                 // changes the one-constant grounding of its literal
                 gint bot=((g->in_max_const_ucount) ? (g->in_max_occ_const) : encode_smallint(1));
                 int xch=((g->instgen_strat)<2 || wr_instgen_changes_atom(g,xatom,bot));
+                if (xch && (g->instgen_group) && (g->instgen_strat)>=2 && wr_ig_group_seen(g,xatom,yatom)) {
+                  // the key instgen_group: this partner literal was met in the pass
+                  xch=0; (g->stat_instgen_group_skipped)++;
+                }
                 int ych=((g->instgen_strat)<2 || wr_instgen_changes_atom(g,yatom,bot));
                 if (xch) wr_process_instgen_result(g,xatom,xcl,yatom,ycl,cl_as_active,1);
                 if (g->proof_found || g->alloc_err) {

@@ -785,6 +785,14 @@ propositional variable, a ground `t = t` makes its clause true and a ground
 
 * `ground_sat_min_slice` T (tenths of a second; default 0): no step in a run
   whose slice is shorter than T.
+* `instgen_group` 1 (with `instgen` 2 to 5): in one pass of a given clause,
+  a partner literal equal (up to the names of the variables) to one met before
+  in the pass gives the given clause no second instance; the partner gets its
+  instance as before. `stat_instgen_group_skipped` counts the skips. Default 0.
+* `instgen_drop_replaced` 1 (with `instgen` 3 to 5): the old record of a clause
+  given again with another selected literal is no partner any more (iProver
+  takes such a clause out of its active set). `stat_instgen_replaced_skipped`
+  counts the partners skipped. Default 0.
 * `instgen_runs` k (for tests, default 0): with k > 1 the `instgen` keys (and
   `ground_sat`) hold only in the runs 0, k, 2k, ... of the schedule.
 * `instgen_dismatch` 1 (with `instgen` 2 to 5): dismatching constraints, as
@@ -795,7 +803,10 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   preorder. An instance dropped by the limits of the strategy stores nothing.
   The constraints are kept by the record of the clause in the active list and
   freed at the start of a run; a clause given again with another selected
-  literal (a new record) uses the constraints of its first record. `stat_instgen_dismatch_blocked` counts the
+  literal (a new record) uses the constraints of its first record. The constraints
+  of a clause are indexed: a ground one (no variable in its values) is found by
+  a hash of the whole tuple, the others by the first symbol of the value of the
+  first variable, and those with a variable there are always tested. `stat_instgen_dismatch_blocked` counts the
   unifiers blocked, `stat_instgen_dismatch_stored` the constraints. Default 0.
 * `ground_sat_slice` N (default 0: 2,000,000): a solve with a deadline goes in
   slices of N propagations of PicoSAT. PicoSAT asks the interrupt of the

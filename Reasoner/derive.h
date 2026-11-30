@@ -46,6 +46,10 @@ void wr_process_resolve_result
    run freed (at the start of a run) */
 void wr_ig_dismatch_reset(void);
 void wr_ig_dismatch_alias(gptr newact, gptr oldact); // a re-selected copy uses the constraints of the first record
+void wr_ig_group_reset(void);                  // the key instgen_group: a new pass of a given clause
+int wr_ig_group_seen(glb* g, gint xatom, gint yatom); // 1 when the partner literal was met in the pass
+void wr_ig_mark_replaced(gptr rec);            // the key instgen_drop_replaced: an old record of a re-selected clause
+int wr_ig_is_replaced(gptr rec);
 
 void wr_process_instgen_result
       (glb* g, gint xatom, gptr xcl, gint yatom, gptr ycl, gptr xcl_as_active, int usexcl);      

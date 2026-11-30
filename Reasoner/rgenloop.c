@@ -307,6 +307,7 @@ static int wr_instgen_reselect(glb* g) {
     if (!newact) { if (g->alloc_err) return -1; continue; }
     wr_ig_record(newact,t);
     if (g->instgen_dismatch) wr_ig_dismatch_alias(newact,acl); // the constraints stay with the clause
+    if (g->instgen_drop_replaced) wr_ig_mark_replaced(acl); // the old record is no partner any more
     (g->stat_instgen_reselected)++;
     if ((g->instgen_strat)==5) { wr_ig5_put(newact,0,t); wr_ig5_gres=0; wr_ig5_gsel=t; }
     wr_resolve_binary_all_active(g,gcl,newact,(g->tmp_resolvability_vec));

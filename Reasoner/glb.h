@@ -568,6 +568,10 @@ typedef struct glb {
   int stat_instgen_reselected; // instgen 3: active clauses whose selected literal became false in a new model and got a new one
   int instgen_dismatch;        // strategy key instgen_dismatch: 1 dismatching constraints of the Inst-Gen instances (as iProver)
   int instgen_runs;            // strategy key instgen_runs: k>1 the instgen keys only in the runs 0, k, 2k, ... (a test switch)
+  int instgen_group;           // strategy key instgen_group: 1 the given clause gets one instance per distinct partner literal of a pass
+  int instgen_drop_replaced;   // strategy key instgen_drop_replaced: 1 a re-selected clause's old record is no partner any more
+  int stat_instgen_group_skipped; // the instances of the given clause not made for a partner literal met in the pass
+  int stat_instgen_replaced_skipped; // the partners skipped as old records of re-selected clauses
   int stat_instgen_dismatch_blocked; // the instances blocked by a dismatching constraint
   int stat_instgen_dismatch_stored;  // the dismatching constraints stored
   gint ig5_clpick_queues;     // instgen 5: the pick queues of the resolvents, factors and paramodulants (the instances and the input clauses are in clpick_queues)
