@@ -15,3 +15,5 @@ grounding with one constant; the rounds after it make instances by matching.
   sign (as in cvc5).
 * m4: only a trigger gives the instance: the literal form makes none, the
   trigger form 3 (g(X) against g(h(a)), and the atoms as terms).
+* m1 also in the normal step (no experiment mode): the matching round at the
+  check of the input clauses gives the proof.

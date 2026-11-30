@@ -355,3 +355,4 @@ cc_c5_pred	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"strategy":["
 cc_c6_no_conflict	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"strategy":["negative_pref"],"max_dseconds":10}' Test/cc/c6_no_conflict_sat.p	output:stat_ground_cc_conflicts: 0;;stat_ground_sat_input_proofs: 0	10
 cc_c5_tptp	-tptp -print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"strategy":["negative_pref"],"max_dseconds":10}' Test/cc/c5_pred_two_polarities_unsat.p	output:introduced(tautology,[congruence]);;inference(cdclpropres	10
 cc_c3_proof	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"strategy":["negative_pref"],"max_dseconds":10}' Test/cc/c3_two_steps_unsat.p	proof	10
+match_m1_input_check	-print 15 -strategytext '{"ground_sat":20,"ground_match":1,"max_given":1,"ground_const_order":"freq_question_assumption_rest","strategy":["negative_pref"],"max_dseconds":10}' Test/match/m1_compound_term_unsat.p	output:stat_ground_sat_input_proofs: 1	10

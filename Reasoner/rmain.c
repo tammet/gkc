@@ -2245,6 +2245,7 @@ void wr_show_stats(glb* g, int show_local_complex) {
       wr_printf("stat_ground_cc_solves: %d\n",g->stat_ground_cc_solves);
       wr_printf("stat_ground_cc_conflicts: %d\n",g->stat_ground_cc_conflicts);
       wr_printf("stat_ground_cc_ms: %d\n",g->stat_ground_cc_ms);
+      wr_printf("stat_ground_cc_closure_ms: %d\n",g->stat_ground_cc_closure_ms);
       wr_printf("stat_ground_cc_len_median: %d\n",med);
       wr_printf("stat_ground_cc_len_max: %d\n",big);
     }

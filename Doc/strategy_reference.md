@@ -813,16 +813,20 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   explanation from the proof forest (Nieuwenhuis and Oliveras 2007) gives a
   ground clause ~e1 | ... | ~ek | s = t, or ~e1 | ... | ~ek | ~P(..) | P(..),
   valid in logic with equality; the clauses of all conflicts of one model (at
-  most `ground_cc_conflicts`, default 100) go to the ground set and the solver,
+  most `ground_cc_conflicts`, default 1000) go to the ground set and the solver,
   which solves again, until a refutation, a model without a conflict, or the
   limit of the step (the share of the slice, or the solver's N seconds in the
   experiment mode). A proof prints a conflict clause as
   `introduced(tautology,[congruence])`. The statistics print
-  `stat_ground_cc_solves`, `_conflicts`, `_ms`, `_len_median` and `_len_max`.
+  `stat_ground_cc_solves`, `_conflicts`, `_ms` (the closures and the solves of
+  the loop), `_closure_ms` (the closures alone), `_len_median` and `_len_max`.
+  An explanation skips an equality that the pairs explained so far already
+  imply (a union-find of the explained pairs, as Vampire's getUnsatCore).
   Default 0.
-* `ground_match` N (the experiment mode only; default 0): rounds of instances
-  by matching against the ground set after the grounding of round 0, each
-  round followed by a solve, within the time limits of the mode. 1, 2 and 3:
+* `ground_match` N (default 0): rounds of instances by matching against the
+  ground set after the grounding of round 0, each round followed by a solve,
+  within the time limits of the experiment mode, or in the normal step (also
+  the check of the input clauses) within the share of the step. 1, 2 and 3:
   a literal of a clause is matched against a ground atom of the last round
   that occurs in the ground set with the other sign (the semi-naive grounding
   of the ASP grounders, in clause form); with 1 one literal is enough and the

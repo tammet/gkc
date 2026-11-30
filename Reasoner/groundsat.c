@@ -258,16 +258,17 @@ static int *cc_sig=NULL; static long cc_capsig=0;               // signature tab
 static int *cc_q=NULL; static int cc_nq=0, cc_capq=0;           // the pending merges: triples (a, b, reason)
 static int cc_curstamp=0;
 static int *cc_lens=NULL; static int cc_nlens=0, cc_caplens=0;  // the lengths of the conflict clauses
+static int *cc_xpar=NULL, *cc_xst=NULL; static int cc_capx=0, cc_xstamp=0; // the explained pairs (cc_explain)
 
 void wr_ground_cc_reset(void) {
   // the lengths of the conflict clauses stay for the statistics of the process
-  int** a[]={&cc_ap,&cc_hc,&cc_atom,&cc_eqs,&cc_eqt,&cc_uses,&cc_ufirst,&cc_par,&cc_size,&cc_next,&cc_pfp,&cc_pfl,&cc_stamp,&cc_pa,&cc_pb,&cc_sig,&cc_q};
+  int** a[]={&cc_ap,&cc_hc,&cc_atom,&cc_eqs,&cc_eqt,&cc_uses,&cc_ufirst,&cc_par,&cc_size,&cc_next,&cc_pfp,&cc_pfl,&cc_stamp,&cc_pa,&cc_pb,&cc_sig,&cc_q,&cc_xpar,&cc_xst};
   unsigned i;
   if (cc_t) sys_free(cc_t);
   cc_t=NULL;
   for(i=0;i<sizeof(a)/sizeof(a[0]);i++) { if (*a[i]) sys_free(*a[i]); *a[i]=NULL; }
   cc_nt=0; cc_capt=0; cc_nap=0; cc_capap=0; cc_caphc=0; cc_capatom=0; cc_nuses=0; cc_capuses=0;
-  cc_capuf=0; cc_npairs=0; cc_cappa=0; cc_cappb=0; cc_capuff=0; cc_capsig=0; cc_nq=0; cc_capq=0; cc_curstamp=0;
+  cc_capuf=0; cc_npairs=0; cc_cappa=0; cc_cappb=0; cc_capuff=0; cc_capsig=0; cc_nq=0; cc_capq=0; cc_curstamp=0; cc_capx=0; cc_xstamp=0;
 }
 
 static int cc_grow(int** a, int* cap, long need, int fill) {
@@ -455,14 +456,32 @@ static int cc_merge(int a, int b, int reason) {
   return 0;
 }
 
+/* the union-find of the pairs already explained in one explanation (as
+   Vampire's getUnsatCore): an equality that they imply is not explained again;
+   reset by a stamp per explanation */
+static int cc_xfind(int a) {
+  while (1) {
+    if (cc_xst[a]!=cc_xstamp) { cc_xst[a]=cc_xstamp; cc_xpar[a]=a; }
+    if (cc_xpar[a]==a) return a;
+    a=cc_xpar[a];
+  }
+}
+
 /* the explanation of a = b (same class): the propositional variables of the
    true equalities, into out (without repeats) */
 static int cc_explain(int a, int b, int* out, int* nout, int cap) {
   int stack[4096], ns=0;
+  if (cc_nt+1>cc_capx) {
+    int c=cc_capx; if (cc_grow(&cc_xpar,&c,cc_nt+1,0)<0) return -1;
+    c=cc_capx; if (cc_grow(&cc_xst,&c,cc_nt+1,0)<0) return -1;
+    cc_capx=c;
+  }
+  cc_xstamp++;
   stack[ns++]=a; stack[ns++]=b;
   while (ns>0) {
     int y=stack[--ns], x=stack[--ns], z, w;
     if (x==y) continue;
+    if (cc_xfind(x)==cc_xfind(y)) continue; // implied by the pairs explained so far
     // the nearest common ancestor in the proof forest
     cc_curstamp++;
     for(z=x; z>=0; z=cc_pfp[z]) cc_stamp[z]=cc_curstamp;
@@ -470,6 +489,8 @@ static int cc_explain(int a, int b, int* out, int* nout, int cap) {
     if (w<0) return -1;
     for(z=x; z!=w; z=cc_pfp[z]) {
       int l=cc_pfl[z];
+      if (cc_xfind(z)==cc_xfind(cc_pfp[z])) continue;
+      cc_xpar[cc_xfind(z)]=cc_xfind(cc_pfp[z]);
       if (l>0) { int i; for(i=0;i<*nout;i++) if (out[i]==l) break; if (i==*nout) { if (*nout>=cap) return -1; out[(*nout)++]=l; } }
       else if (l<0) {
         cc_term_t* tu=&cc_t[cc_pa[-l-1]]; cc_term_t* tv=&cc_t[cc_pb[-l-1]]; int i;
@@ -478,6 +499,8 @@ static int cc_explain(int a, int b, int* out, int* nout, int cap) {
     }
     for(z=y; z!=w; z=cc_pfp[z]) {
       int l=cc_pfl[z];
+      if (cc_xfind(z)==cc_xfind(cc_pfp[z])) continue;
+      cc_xpar[cc_xfind(z)]=cc_xfind(cc_pfp[z]);
       if (l>0) { int i; for(i=0;i<*nout;i++) if (out[i]==l) break; if (i==*nout) { if (*nout>=cap) return -1; out[(*nout)++]=l; } }
       else if (l<0) {
         cc_term_t* tu=&cc_t[cc_pa[-l-1]]; cc_term_t* tv=&cc_t[cc_pb[-l-1]]; int i;
@@ -583,7 +606,9 @@ static int wr_ground_cc_loop(glb* g, wr_ground_sat_state* st, int decision_limit
     long dl=wr_sat_get_deadline(st->solver);
     int n;
     if (dl>0 && (long)clock()>=dl) break;
-    n=cc_check(g,st->solver,(g->ground_cc_conflicts));
+    { clock_t c0=clock();
+      n=cc_check(g,st->solver,(g->ground_cc_conflicts));
+      (g->stat_ground_cc_closure_ms)+=(int)(1000.0*(double)(clock()-c0)/(double)CLOCKS_PER_SEC); }
     if (n<=0) break; // no conflict (a model modulo equality of the ground set), the deadline, or an error
     if (cc_late_hit) { if (wr_ground_sat_add(g)>=0) {} break; }
     if (wr_ground_sat_add(g)<0) break;
@@ -883,6 +908,25 @@ int wr_ground_sat_step(glb* g) {
       res=wr_ground_sat_solve(g,g->ground_sat_decisions);
       if (res==WR_SAT_UNSATISFIABLE) break;
     }
+  }
+  if ((g->ground_match) && !(g->ground_stages) && res!=WR_SAT_UNSATISFIABLE && !(g->proof_found)) {
+    // the key ground_match in the normal step (also the check of the input
+    // clauses): the matching rounds, each followed by a solve, within the share
+    long dl=wr_ground_sat_deadline(g);
+    int round, mres;
+    wr_ground_match_reset(g);
+    for(round=1; ; round++) {
+      if (dl>0 && (long)clock()>=dl) break;
+      wr_ground_set_deadline(dl);
+      mres=wr_ground_match_round(g,round);
+      wr_ground_set_deadline(0);
+      if (mres==2 || (g->proof_found)) { wr_ground_match_reset(g); (g->ground_sat_done)=1; return 2; }
+      if (mres!=0) break;
+      if (wr_ground_sat_add(g)<0) break;
+      res=wr_ground_sat_solve(g,g->ground_sat_decisions);
+      if (res==WR_SAT_UNSATISFIABLE || (g->proof_found)) break;
+    }
+    wr_ground_match_reset(g);
   }
   (g->ground_sat_done)=1;
   if ((g->print_flag) && (g->print_level_flag)>=20) {
