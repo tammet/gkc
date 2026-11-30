@@ -988,6 +988,7 @@ static void wr_gm_emit(glb* g, wr_gm_state* s) {
         (s->count)++; (g->stat_ground_match_made)++;
         if (m==2 || m<0) { s->res=m; stop=1; break; }
         if (s->count>=s->budget) { stop=1; break; }
+        if (wr_ground_past_deadline()) { stop=1; break; } // an instance of deep terms can take long
         for(i=nf-1;i>=0;i--) {
           if (i==p) continue;
           idx[i]++;
@@ -1131,7 +1132,7 @@ static void wr_gm_tjoin(glb* g, wr_gm_state* s, gint* trig, int ntrig, int j, in
    question whether to stop (emit 0) */
 static int wr_gm_cc_cb(glb* g, void* ctx, int emit) {
   wr_gm_state* s=(wr_gm_state*)ctx;
-  if (emit) { (g->stat_ground_match_matches)++; wr_gm_emit(g,s); }
+  if (emit) { (g->stat_ground_match_matches)++; wr_gm_emit(g,s); if (wr_ground_past_deadline()) return 1; }
   else if (wr_ground_past_deadline()) return 1;
   return (s->count>=s->budget || s->res==2 || s->res<0 || wr_ground_deadline_hit) ? 1 : 0;
 }
