@@ -923,7 +923,14 @@ int wr_ground_sat_step(glb* g) {
       if (mres==2 || (g->proof_found)) { wr_ground_match_reset(g); (g->ground_sat_done)=1; return 2; }
       if (mres!=0) break;
       if (wr_ground_sat_add(g)<0) break;
-      res=wr_ground_sat_solve(g,g->ground_sat_decisions);
+      {
+        // the solve within the deadline of the step (a solve of the share would
+        // take a new share from the present time at each round)
+        wr_ground_sat_state* st=(wr_ground_sat_state*)(g->ground_sat_state);
+        if (st && dl>0) wr_sat_set_deadline(st->solver,dl);
+        res=wr_ground_sat_solve_once(g,(dl>0 ? -1 : g->ground_sat_decisions));
+        if (st && dl>0) wr_sat_set_deadline(st->solver,0);
+      }
       if (res==WR_SAT_UNSATISFIABLE || (g->proof_found)) break;
     }
     wr_ground_match_reset(g);
