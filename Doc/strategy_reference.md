@@ -785,6 +785,8 @@ propositional variable, a ground `t = t` makes its clause true and a ground
 
 * `ground_sat_min_slice` T (tenths of a second; default 0): no step in a run
   whose slice is shorter than T.
+* `instgen_runs` k (for tests, default 0): with k > 1 the `instgen` keys (and
+  `ground_sat`) hold only in the runs 0, k, 2k, ... of the schedule.
 * `instgen_dismatch` 1 (with `instgen` 2 to 5): dismatching constraints, as
   iProver. When the instance of a clause C under a substitution s is made and
   kept (or subsumed), C gets the constraint s: the values of its variables in

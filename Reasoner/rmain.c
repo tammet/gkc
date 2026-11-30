@@ -536,6 +536,11 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     if (iter==0) (g->allruns_start_clock)=clock();    
     guidetext=NULL;
     guideres=wr_parse_guide_section(g,guide,iter,&guidetext,-1); 
+    if ((g->instgen_runs)>1 && (g->instgen_strat) && (iter%(g->instgen_runs))!=0) {
+      // the test key instgen_runs k: the instgen keys (with ground_sat, which
+      // they need) only in the runs 0, k, 2k, ...; the other runs as without them
+      (g->instgen_strat)=0; (g->instgen_dismatch)=0; (g->ground_sat)=0;
+    }
     wr_arithinst_configure(g);
     //printf("\nguideres %d\n",guideres);
     if (dbmemsegh(local_db)->printlevel) (g->print_level_flag)=(dbmemsegh(local_db)->printlevel);
