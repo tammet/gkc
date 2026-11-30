@@ -293,6 +293,7 @@ int wr_glb_init_simple(glb* g) {
   (g->ground_sat_slice)=0;
   (g->ground_match_steps)=100000;
   (g->ground_trig_noskolem)=0;
+  (g->ground_trig_multi)=0;
   (g->ground_trig_order)=0;
   (g->ground_seed_ground_only)=0;
   (g->stat_ground_match_steps)=0;

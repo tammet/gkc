@@ -69,6 +69,9 @@ void wr_ground_cc_lens(int* median, int* largest);
    whether to stop (nonzero: stop). Returns -1 when the classes are not
    ready, 1 when cb stopped it, else 0. */
 int wr_ground_cc_ready(void);
+/* 1 when a compound ground term or atom of the closure has the symbol sym, 0
+   when none has, -1 when the classes are not ready */
+int wr_ground_cc_has_sym(gint sym);
 int wr_ground_cc_ematch(glb* g, gint* trig, int ntrig, int* nums, int nv, int (*cb)(glb*,void*,int), void* ctx);
 int wr_instgen_solver_check(glb* g, int force);
 

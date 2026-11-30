@@ -925,7 +925,17 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   clause makes one, so as a trigger it blocks the clause. cvc5 has no such term:
   its nested quantifier stays a literal of the formula. When the other terms
   leave a variable of the clause uncovered, the clause takes its terms as
-  before, the Skolem terms with them.
+  before, the Skolem terms with them. Value 2 is the general form: a term that
+  is or contains a term with a symbol of which no ground term or atom is in the
+  table of the matching now (the closure's with `ground_match` 5 or 6 and
+  ready classes) is no trigger term. It is decided in each round, so a symbol
+  is allowed again when an instance makes a ground term of it; a Skolem symbol
+  falls under it until then. With the seed (no `ground_seed_ground_only`) the
+  seed instances give most symbols a ground term.
+* `ground_trig_multi` (0 or 1, default 0): with `ground_match` 4 to 6, a clause
+  that has single triggers (terms with all its variables) also takes the
+  multi-trigger of its other terms, as cvc5's `--multi-trigger-when-single`.
+  The two triggers share the budget of the clause in a round.
 * `ground_trig_order` (0 or 1, default 0): with `ground_match` 4 to 6, the
   terms of a multi-trigger are taken by the most new variables first (the
   first of equals), until they cover the variables of the clause. Without the

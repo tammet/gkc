@@ -437,7 +437,8 @@ typedef struct glb {
   int stat_ground_sat_skipped_len; // the instances not made for the length limit ground_sat_max_len
   int ground_sat_slice;        // strategy key ground_sat_slice: the propagations of one slice of a solve with a deadline (0: the default, 2 million)
   int ground_match_steps;      // strategy key ground_match_steps: ground_match 6, the most steps of the join for one clause and round
-  int ground_trig_noskolem;    // strategy key ground_trig_noskolem: 1: a term with a Skolem function is a trigger only when the other terms leave a variable uncovered
+  int ground_trig_noskolem;    // strategy key ground_trig_noskolem: 1: a term with a Skolem function is a trigger only when the other terms leave a variable uncovered; 2: the same for a term with a symbol of no ground term (decided in each round)
+  int ground_trig_multi;       // strategy key ground_trig_multi: 1: a clause with single triggers also takes the multi-trigger of its other terms
   int ground_trig_order;       // strategy key ground_trig_order: 1: the terms of a multi-trigger by the most new variables first, not by the order of the literals
   int ground_seed_ground_only; // strategy key ground_seed_ground_only: 1: the check of the input clauses grounds only the ground input clauses; a clause with variables gets its instances from the matching
   long stat_ground_match_steps; // the steps of the trigger joins modulo the classes (values 5 and 6)

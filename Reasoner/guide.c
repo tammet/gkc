@@ -534,7 +534,9 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
     } else if (!strcmp(key,"ground_trig_order")) {
       (g->ground_trig_order)=(json_valueint(elem) ? 1 : 0);
     } else if (!strcmp(key,"ground_trig_noskolem")) {
-      (g->ground_trig_noskolem)=(json_valueint(elem) ? 1 : 0);
+      (g->ground_trig_noskolem)=((json_valueint(elem)>=0 && json_valueint(elem)<=2) ? json_valueint(elem) : 0);
+    } else if (!strcmp(key,"ground_trig_multi")) {
+      (g->ground_trig_multi)=(json_valueint(elem) ? 1 : 0);
     } else if (!strcmp(key,"ground_match_steps")) {
       (g->ground_match_steps)=(json_valueint(elem)<1 ? 1 : json_valueint(elem));
     } else if (!strcmp(key,"instgen_group")) {

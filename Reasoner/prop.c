@@ -1068,17 +1068,37 @@ static int wr_gm_has_skolem(glb* g, gint t) {
 }
 
 /* the key ground_trig_noskolem: the candidates leave out the terms with a
-   Skolem function. A Skolem term of a clause has no ground instance before an
-   instance of the clause makes one, so as a trigger it blocks the clause; cvc5
-   has no such term (its nested quantifier stays a literal) */
-static int wr_gm_nosk=0;
+   Skolem function (value 1), or the terms with a symbol of which no ground term
+   or atom is in the table now (value 2, decided in each round: a symbol that an
+   instance gives a ground term is allowed again). Such a term has no ground
+   instance before an instance of the clause makes one, so as a trigger it
+   blocks the clause; cvc5 has no Skolem term (its nested quantifier stays a
+   literal), and with --multi-trigger-when-single it adds a multi-trigger of
+   the other terms */
+static long wr_gm_tfirst(wr_gm_tentry* e, long n, gint sym);
+static int wr_gm_nosk=0, wr_gm_modcc=0;
+
+/* 1 when the term is or contains a term with a symbol that has no ground term
+   or atom in the table: the closure's (value 5 with ready classes) or the
+   table of the matching */
+static int wr_gm_has_unground(glb* g, gint t) {
+  gptr tp; gint f; int i, len;
+  if (!isdatarec(t)) return 0;
+  tp=decode_record(g->db,t); len=get_record_len(tp);
+  f=tp[RECORD_HEADER_GINTS+(g->unify_funpos)];
+  if (wr_gm_modcc) { if (wr_ground_cc_has_sym(f)==0) return 1; }
+  else { long e=wr_gm_tfirst(wr_gm_tall,wr_gm_ntall,f); if (!(e<wr_gm_ntall && wr_gm_tall[e].sym==f)) return 1; }
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; i<RECORD_HEADER_GINTS+len; i++) if (wr_gm_has_unground(g,tp[i])) return 1;
+  return 0;
+}
 
 /* the candidates: the compound terms with variables (not the atoms); a term
    is left out when one of its subterms has the same variables (cvc5's min) */
 static void wr_gm_tcands(glb* g, gint t, wr_gm_state* s, gint* cands, unsigned long* cmask, int* nc) {
   gptr tp; int i, len, sub=0; unsigned long m;
   if (!isdatarec(t)) return;
-  if (wr_gm_nosk && wr_gm_has_skolem(g,t)) return; // its subterms with a Skolem term too
+  if (wr_gm_nosk==1 && wr_gm_has_skolem(g,t)) return; // its subterms with a Skolem term too
+  if (wr_gm_nosk==2 && wr_gm_has_unground(g,t)) return;
   m=wr_gm_tvars(g,t,s);
   if (!m) return;
   tp=decode_record(g->db,t); len=get_record_len(tp);
@@ -1123,9 +1143,11 @@ static void wr_gm_triggers(glb* g, wr_gm_state* s) {
   gint cands[GM_MAXTRIG], trig[GM_MAXTRIG]; unsigned long cmask[GM_MAXTRIG], all, have;
   int nc=0, k, i, ntrig, single=0, modcc=((g->ground_match)>=5 && wr_ground_cc_ready());
   all=(s->nv>=64 ? ~0UL : ((1UL<<s->nv)-1));
-  // with ground_trig_noskolem first without the Skolem terms; when these leave
-  // a variable uncovered, all terms as before
-  for(wr_gm_nosk=((g->ground_trig_noskolem) ? 1 : 0); ; wr_gm_nosk=0) {
+  wr_gm_modcc=modcc;
+  // with ground_trig_noskolem first without the Skolem terms (or the terms of
+  // symbols without a ground term); when these leave a variable uncovered, all
+  // terms as before
+  for(wr_gm_nosk=(g->ground_trig_noskolem); ; wr_gm_nosk=0) {
     unsigned long cover=0;
     nc=0;
     for(k=0;k<s->len;k++) {
@@ -1154,7 +1176,12 @@ static void wr_gm_triggers(glb* g, wr_gm_state* s) {
         if (s->count>=s->budget || s->res==2 || s->res<0 || wr_ground_deadline_hit) break;
       }
     }
-    return;
+    if (!(g->ground_trig_multi)) return;
+    // ground_trig_multi: also the multi-trigger of the other terms (as cvc5's
+    // --multi-trigger-when-single); it shares the budget of the clause
+    if (s->count>=s->budget || s->res==2 || s->res<0 || wr_ground_deadline_hit) return;
+    for(i=0,k=0;i<nc;i++) if (cmask[i]!=all) { cands[k]=cands[i]; cmask[k]=cmask[i]; k++; }
+    nc=k;
   }
   // a multi-trigger: the candidates in order while they add a variable; with
   // ground_trig_order the candidate with the most new variables first (the

@@ -66,3 +66,9 @@ grounding with one constant; the rounds after it make instances by matching.
   linear rule a needed term is spent first on a new instance with such a term
   (no proof, 72 ground clauses). With the key the seed holds only the ground
   clauses, and the proof is found (34 ground clauses).
+* m15: a trigger term with a symbol of no ground term. Only f(X,Y,Z) covers
+  the three variables of the rule's clause, and no ground f term exists, so
+  the clause makes no instance (no proof). ground_trig_noskolem 2 leaves f out
+  while p(X,Y), q(Z) cover the variables; ground_trig_multi 1 adds that
+  multi-trigger beside the single trigger. Both prove it. The cases run with
+  ground_seed_ground_only 1, since the seed instance would make a ground f term.

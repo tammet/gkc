@@ -1049,19 +1049,33 @@ static int em_trigger(int j) {
   return 0;
 }
 
+/* the index by symbol of the compound terms with an entry in the signature
+   table, made again after a change of the closure; -1 when no memory is left */
+static int cc_sx_build(void) {
+  int i;
+  if (cc_sxgen==cc_gen) return 0;
+  if (cc_sx) sys_free(cc_sx);
+  cc_sx=(int*)sys_malloc(sizeof(int)*(cc_nt+1)); cc_nsx=0;
+  if (!cc_sx) return -1;
+  for(i=0;i<cc_nt;i++) if (cc_t[i].n>0 && (cc_t[i].n>64 || cc_sigpos[i]>=0)) cc_sx[cc_nsx++]=i;
+  qsort(cc_sx,cc_nsx,sizeof(int),cc_sxcmp);
+  cc_sxgen=cc_gen;
+  return 0;
+}
+
+int wr_ground_cc_has_sym(gint sym) {
+  int e;
+  if (!wr_ground_cc_ready()) return -1;
+  if (cc_sx_build()<0) return -1;
+  e=cc_sxfirst(sym);
+  return (e<cc_nsx && cc_t[cc_sx[e]].sym==sym) ? 1 : 0;
+}
+
 int wr_ground_cc_ematch(glb* g, gint* trig, int ntrig, int* nums, int nv, int (*cb)(glb*,void*,int), void* ctx) {
   int i, r;
   if (!wr_ground_cc_ready() || ntrig<1 || ntrig>32 || nv<1 || nv>64) return -1;
   if (cb(g,ctx,0)) return 1; // the deadline (asked through the callback) before the index is built
-  if (cc_sxgen!=cc_gen) {
-    // the index by symbol of the compound terms with an entry in the signature table
-    if (cc_sx) sys_free(cc_sx);
-    cc_sx=(int*)sys_malloc(sizeof(int)*(cc_nt+1)); cc_nsx=0;
-    if (!cc_sx) return -1;
-    for(i=0;i<cc_nt;i++) if (cc_t[i].n>0 && (cc_t[i].n>64 || cc_sigpos[i]>=0)) cc_sx[cc_nsx++]=i;
-    qsort(cc_sx,cc_nsx,sizeof(int),cc_sxcmp);
-    cc_sxgen=cc_gen;
-  }
+  if (cc_sx_build()<0) return -1;
   em_g=g; em_ntrig=ntrig; for(i=0;i<ntrig;i++) em_trig[i]=trig[i];
   em_nums=nums; em_nv=nv; for(i=0;i<nv;i++) em_B[i]=-1;
   em_cb=cb; em_ctx=ctx;
