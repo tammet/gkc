@@ -50,7 +50,7 @@ or list, worked out by hand. The regress cases are in `Test/regress_cases.tsv`
   repair the list was c1, g, c2, and the limit 2 gave only c1 and g.
 * g3: the key `ground_sat_max_len`: the clause p1(X) | ... | p32(X) has 32
   literals. With the default 30 its instances are not made
-  (`stat_ground_sat_skipped_len` 2: at the loading and in the check); with 40
+  (`stat_ground_sat_skipped_len` 1: in the check; while the check is still to come the loading grounds nothing); with 40
   the instance for a meets the units ~pi(a).
 * g4: the pure-literal filter (`ground_pure`) on a long chain: a binary counter
   of 17 bits over s0, s1 without a goal; its full grounding is a chain of

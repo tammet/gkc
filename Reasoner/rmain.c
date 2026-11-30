@@ -64,6 +64,16 @@
 #include "groundsat.h"
 
 static int wr_ground_sat_input_checked=0; // the key ground_sat: the input clauses were checked in this process
+
+/* 1 when the check of the input clauses with its own time (ground_sat_input_ms)
+   is still to come in this process: the loading of the first run then grounds
+   nothing, and the check grounds every input clause in the order of the clause
+   list, so the check has the same ground set and the same numbering of atoms
+   whatever the run around it loads */
+int wr_ground_sat_input_pending(glb* g) {
+  return ((g->ground_sat_input_ms) && !(g->ground_sat_exp) && !wr_ground_sat_input_checked &&
+          !(g->ground_sat_in_input) && (g->current_fork_nr)==0) ? 1 : 0;
+}
 #include "../cjson/cjson.h"
 #include "../Db/dballoc.h"  // for ACONST_TRUE/FALSE
 #include "../Db/dbmpool.h"

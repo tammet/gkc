@@ -677,6 +677,7 @@ int wr_cl_create_propinst(glb* g, gptr cl) {
   int before=(g->stat_prop_inst_derived_cl), res;
   if ((g->ground_sat) && (g->ground_sat_exp) && !(g->ground_exp_grounding)) return 0; // the experiment mode: only after the search
   if ((g->ground_sat) && (g->ground_sat_input_only) && !(g->ground_sat_in_input)) return 0; // only the check of the input clauses grounds
+  if ((g->ground_sat) && wr_ground_sat_input_pending(g)) return 0; // the check to come grounds the input clauses
   // ground_seed_ground_only: a clause with variables gets its instances from the
   // matching only, also at the loading of the search and in its steps
   if ((g->ground_sat) && (g->ground_seed_ground_only) && wr_ground_clause_has_var(g,cl)) return 0;
