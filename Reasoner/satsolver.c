@@ -35,6 +35,9 @@
 #include "satsolver.h"
 #include "../Picosat/picosat.h"
 
+#define WR_SAT_PLAIN_VARS 1000000 // with a deadline and more variables, no failed-literal probing
+#define WR_SAT_SLICE 2000000ULL // the propagations of one slice of a solve with a deadline (the default of the key ground_sat_slice)
+
 struct wr_satsolver {
   PicoSAT* ps;
   int core;        // 1: the trace for the clausal core is on
@@ -42,6 +45,8 @@ struct wr_satsolver {
   long bytes;      // bytes held now
   long maxbytes;   // bytes held at most
   long deadline;   // clock() at which a solve is interrupted, or 0
+  long slices;     // the calls of PicoSAT made by solves with a deadline
+  long slice;      // the propagations of one slice
 };
 
 /* the interrupt of PicoSAT (checked after some decisions): the deadline passed */
@@ -82,7 +87,7 @@ static void wr_sat_mfree(void* state, void* ptr, size_t size) {
 wr_satsolver* wr_sat_new(int core) {
   wr_satsolver* s=(wr_satsolver*)sys_malloc(sizeof(wr_satsolver));
   if (!s) return NULL;
-  s->core=0; s->nclauses=0; s->bytes=0; s->maxbytes=0; s->deadline=0;
+  s->core=0; s->nclauses=0; s->bytes=0; s->maxbytes=0; s->deadline=0; s->slices=0; s->slice=(long)WR_SAT_SLICE;
   s->ps=picosat_minit(s,wr_sat_malloc,wr_sat_realloc,wr_sat_mfree);
   if (!s->ps) { sys_free(s); return NULL; }
   // the trace must be switched on before any clause is added; it works only
@@ -100,8 +105,39 @@ int wr_sat_add_clause(wr_satsolver* s, int* lits, int n) {
   return idx;
 }
 
+/* a solve with a deadline goes in slices of WR_SAT_SLICE propagations: PicoSAT
+   asks the interrupt only once per 1024 decisions, and on a large set these take
+   seconds; the propagation limit ends a slice, the clock is read, and the solve
+   goes on while time is left. PicoSAT keeps its learned clauses and its trace
+   between the calls. The decision limit counts over all slices. */
+
 int wr_sat_solve(wr_satsolver* s, int decision_limit) {
-  int res=picosat_sat(s->ps,decision_limit);
+  int res;
+  if (s->deadline<=0) res=picosat_sat(s->ps,decision_limit);
+  else {
+    // the probing of failed literals that PicoSAT makes before its search reads
+    // no interrupt and no propagation limit; on a set of millions of variables
+    // its sort alone takes seconds (8 s on 8.3 million), so with a deadline and
+    // more than WR_SAT_PLAIN_VARS variables the solve is plain (no probing)
+    if (picosat_variables(s->ps)>WR_SAT_PLAIN_VARS) picosat_set_plain(s->ps,1);
+    unsigned long long d0=picosat_decisions(s->ps);
+    for(;;) {
+      int dl=decision_limit;
+      unsigned long long p0=picosat_propagations(s->ps);
+      if (decision_limit>=0) {
+        unsigned long long used=picosat_decisions(s->ps)-d0;
+        if (used>=(unsigned long long)decision_limit) { res=PICOSAT_UNKNOWN; break; }
+        dl=decision_limit-(int)used;
+      }
+      picosat_set_propagation_limit(s->ps,p0+(unsigned long long)(s->slice));
+      res=picosat_sat(s->ps,dl);
+      picosat_set_propagation_limit(s->ps,~0ULL);
+      s->slices++;
+      if (res!=PICOSAT_UNKNOWN) break;
+      if ((long)clock()>=s->deadline) break;
+      if (picosat_propagations(s->ps)<p0+(unsigned long long)(s->slice)) break; // the decision limit or the interrupt ended it
+    }
+  }
   if (res==PICOSAT_UNSATISFIABLE) return WR_SAT_UNSATISFIABLE;
   if (res==PICOSAT_SATISFIABLE) return WR_SAT_SATISFIABLE;
   return WR_SAT_UNKNOWN;
@@ -132,6 +168,10 @@ void wr_sat_set_deadline(wr_satsolver* s, long deadline) {
 }
 
 long wr_sat_get_deadline(wr_satsolver* s) { return s->deadline; }
+
+long wr_sat_slices(wr_satsolver* s) { return s->slices; }
+
+void wr_sat_set_slice(wr_satsolver* s, long propagations) { s->slice=(propagations>0 ? propagations : (long)WR_SAT_SLICE); }
 
 void wr_sat_free(wr_satsolver* s) {
   if (!s) return;

@@ -58,3 +58,7 @@ The regress cases are in `Test/regress_cases.tsv` (names `sat_*`).
 * `sat_g6_input_cap`: g6 with the cap 300,000: the walk and the check stop at
   the cap (`stat_ground_sat_skipped` 1). Before, the walk went on through about
   2.3 million further tuples and counted each one.
+* `sat_g5_slices`: g5 in the check with slices of 1,000 propagations
+  (`ground_sat_slice`): PicoSAT is called 72 times, keeps its learned clauses
+  and its trace between the calls, and the proof with its clausal core is the
+  same kind as with one call (E proves all 205 steps).

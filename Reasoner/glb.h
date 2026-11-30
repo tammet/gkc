@@ -435,6 +435,8 @@ typedef struct glb {
   int stat_ground_max_vars;    // the most variables of a clause grounded with several instances (after ground_split: of a piece)
   int ground_sat_max_len;      // strategy key ground_sat_max_len: a clause with more literals is not grounded (default GROUND_SAT_MAX_LEN, 30)
   int stat_ground_sat_skipped_len; // the instances not made for the length limit ground_sat_max_len
+  int ground_sat_slice;        // strategy key ground_sat_slice: the propagations of one slice of a solve with a deadline (0: the default, 2 million)
+  int stat_ground_sat_slices;  // the calls of the solver made by solves with a deadline
   int stat_ground_sat_ms;           // the ground step: the CPU time of the steps of the run (milliseconds)
   int stat_ground_sat_resolves;     // the ground step: solves again with a ten times larger decision limit
   int ground_sat_exp;       // strategy key ground_sat_exp: 1 the experiment mode of the ground step (the search a whole slice of N s, then the grounding at most N s, then the solver at most N s)

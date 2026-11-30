@@ -44,6 +44,7 @@ typedef struct {
   int nsrcs;      // the solver clauses
   int capsrcs;    // the size of srcs
   int sat;        // 1 when the last solve said satisfiable (the model is valid)
+  long slices0;   // the slices of the solver counted in stat_ground_sat_slices
   long iglimit;   // instgen 3: the ground clauses at which the next solve comes
   int igsince;    // instgen 3: the given clauses since the last solve
 } wr_ground_sat_state;
@@ -54,8 +55,9 @@ static wr_ground_sat_state* wr_ground_sat_get(glb* g) {
   st=(wr_ground_sat_state*)sys_malloc(sizeof(wr_ground_sat_state));
   if (!st) return NULL;
   st->solver=wr_sat_new(1); // with the trace for the clausal core
+  if (st->solver) wr_sat_set_slice(st->solver,(long)(g->ground_sat_slice));
   if (!st->solver) { sys_free(st); return NULL; }
-  st->given=2; st->nsrcs=0; st->capsrcs=1024; st->sat=0; st->iglimit=0; st->igsince=0;
+  st->given=2; st->nsrcs=0; st->capsrcs=1024; st->sat=0; st->iglimit=0; st->igsince=0; st->slices0=0;
   st->srcs=(gint*)sys_malloc(sizeof(gint)*(st->capsrcs));
   if (!st->srcs) { wr_sat_free(st->solver); sys_free(st); return NULL; }
   (g->ground_sat_state)=(void*)st;
@@ -232,11 +234,14 @@ static int wr_ground_sat_add_pure(glb* g, wr_ground_sat_state* st) {
   for(i=0;i<n;i++) if (alive[i]) { rec=rotp(g,clauses[i+2]); lcount[wg_count_prop_clause_atoms(db,rec)+1]++; }
   for(i=1;i<=maxlen+1;i++) lcount[i]+=lcount[i-1];
   for(i=0;i<n;i++) if (alive[i]) { rec=rotp(g,clauses[i+2]); order[lcount[wg_count_prop_clause_atoms(db,rec)]++]=i; }
-  // a new solver
+  // a new solver (the slices of the old one counted first)
+  if (st->solver) (g->stat_ground_sat_slices)+=(int)(wr_sat_slices(st->solver)-st->slices0);
+  st->slices0=0;
   wr_sat_free(st->solver);
   st->solver=wr_sat_new(1);
   st->nsrcs=0;
   if (!st->solver) goto FAIL;
+  wr_sat_set_slice(st->solver,(long)(g->ground_sat_slice));
   lits=wr_gs_litbuf(maxlen);
   if (!lits) goto FAIL;
   {
@@ -1376,6 +1381,8 @@ int wr_ground_sat_step(glb* g) {
     wr_ground_match_reset(g);
   }
   (g->ground_sat_done)=1;
+  { wr_ground_sat_state* sst=(wr_ground_sat_state*)(g->ground_sat_state);
+    if (sst && sst->solver) { long sl=wr_sat_slices(sst->solver); (g->stat_ground_sat_slices)+=(int)(sl-sst->slices0); sst->slices0=sl; } }
   if ((g->print_flag) && (g->print_level_flag)>=20) {
     wr_ground_sat_state* st=(wr_ground_sat_state*)(g->ground_sat_state);
     if (GROUND_INST_ON(g)) {

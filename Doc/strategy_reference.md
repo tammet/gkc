@@ -785,6 +785,17 @@ propositional variable, a ground `t = t` makes its clause true and a ground
 
 * `ground_sat_min_slice` T (tenths of a second; default 0): no step in a run
   whose slice is shorter than T.
+* `ground_sat_slice` N (default 0: 2,000,000): a solve with a deadline goes in
+  slices of N propagations of PicoSAT. PicoSAT asks the interrupt of the
+  deadline only once per 1,024 decisions, which on a set of millions of ground
+  clauses can take seconds; after each slice that ends without an answer the
+  clock is read, and the solve goes on while time is left. PicoSAT keeps its
+  learned clauses and its trace between the calls; the decision limit counts
+  over all slices. `stat_ground_sat_slices` counts the calls of the solver.
+  Before its search PicoSAT probes failed literals, which reads neither the
+  interrupt nor the propagation limit and on millions of variables takes
+  seconds (its sort alone 8 s on 8.3 million): with a deadline and more than a
+  million variables the solve is plain (no probing).
 * The cap `ground_sat_clauses` also stops the walk over the tuples of a
   clause and the grounding of the check of the input clauses: no tuple is
   visited after the cap (before, the walk went on and counted every further

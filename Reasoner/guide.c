@@ -513,6 +513,8 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       (g->ground_inst_l2)=(json_valueint(elem)<1 ? 1 : json_valueint(elem));
     } else if (!strcmp(key,"ground_inst_lk")) {
       (g->ground_inst_lk)=(json_valueint(elem)<1 ? 1 : json_valueint(elem));
+    } else if (!strcmp(key,"ground_sat_slice")) {
+      (g->ground_sat_slice)=(json_valueint(elem)<0 ? 0 : json_valueint(elem));
     } else if (!strcmp(key,"ground_sat_max_len")) {
       (g->ground_sat_max_len)=(json_valueint(elem)<1 ? 1 : json_valueint(elem));
     } else if (!strcmp(key,"ground_sat_input_only")) {

@@ -72,6 +72,11 @@ void wr_sat_set_deadline(wr_satsolver* s, long deadline);
 
 long wr_sat_get_deadline(wr_satsolver* s); // the deadline set, or 0
 
+/* the calls of PicoSAT made by solves with a deadline (a solve with a deadline
+   goes in slices of a bounded number of propagations) */
+long wr_sat_slices(wr_satsolver* s);
+void wr_sat_set_slice(wr_satsolver* s, long propagations); // 0: the default
+
 /* free the solver and all its memory */
 void wr_sat_free(wr_satsolver* s);
 
