@@ -786,7 +786,7 @@ typedef struct glb {
   //clock_t run_end_clock;  
   char guidetext[MAX_GUIDETEXT_LEN];
 
-  /* unit propagation (Task 20); at the end of the struct, so that the
+  /* unit propagation; at the end of the struct, so that the
      offsets of the fields above stay as before */
   int unit_propagate; // strategy key unit_propagate: 0 off, 1 cut two-literal clauses, 2 cut all clauses
   int unit_backsubsume; // strategy key unit_backsubsume: 1 a kept unit makes clauses with an equal literal of the same sign unusable

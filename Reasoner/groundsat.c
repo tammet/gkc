@@ -230,9 +230,9 @@ int wr_ground_sat_add(glb* g) {
 
 
 /* ======== the key ground_cc: congruence closure on the model of PicoSAT ========
-   The lazy form of DPLL(T) for the theory of equality (task 39 step C3; the
-   method of Vampire's SimpleCongruenceClosure and of Nieuwenhuis and Oliveras,
-   "Fast congruence closure and extensions", 2007). After a solve that says
+   The lazy form of DPLL(T) for the theory of equality: the solver and the
+   closure in a loop (the method of Vampire's SimpleCongruenceClosure and of
+   Nieuwenhuis and Oliveras, "Fast congruence closure and extensions", 2007). After a solve that says
    satisfiable, the true equality atoms of the model are closed under congruence
    over the ground terms of the ground set. A conflict is a false equality s = t
    whose sides are in one class, or a true and a false atom P(s..) and P(t..)
@@ -365,6 +365,14 @@ static int cc_term_id(glb* g, gint t, gint gconst) {
   return cc_lookup(tp[RECORD_HEADER_GINTS+(g->unify_funpos)],n,ids);
 }
 
+/* the deadline of the closure (the solver's): checked every 4096 calls */
+static long cc_deadline=0; static long cc_calls=0; static int cc_late_hit=0;
+static int cc_late(void) {
+  if (cc_late_hit) return 1;
+  if (cc_deadline>0 && ((++cc_calls)&4095)==0 && (long)clock()>=cc_deadline) cc_late_hit=1;
+  return cc_late_hit;
+}
+
 /* the ids of the atoms of the propositional variables 1..nv-1 */
 static int cc_atoms(glb* g, int nv) {
   cvec gr=rotp(g,g->prop_groundings); int pv, old=cc_capatom;
@@ -372,6 +380,7 @@ static int cc_atoms(glb* g, int nv) {
   { int c1=old, c2=old; if (cc_grow(&cc_eqs,&c1,nv+1,-1)<0 || cc_grow(&cc_eqt,&c2,nv+1,-1)<0) return -1; }
   for(pv=1;pv<nv;pv++) {
     gint a, gc;
+    if (cc_late()) return -2;
     if (cc_atom[pv]!=-2) continue;
     cc_atom[pv]=-1;
     if (2*pv+1>=(int)(gr[0])) continue;
@@ -504,10 +513,12 @@ static int cc_add_clause(glb* g, int* expl, int ne, int* extra, int nx) {
 /* the closure on the model of the last solve; the conflict clauses (at most
    cap) into the ground set. Returns their number, -1 on an error. */
 static int cc_check(glb* g, wr_satsolver* solver, int cap) {
-  int nv=wr_sat_var_count(solver)+1, pv, i, nconf=0, expl[4096], ne;
+  int nv=wr_sat_var_count(solver)+1, pv, i, nconf=0, expl[4096], ne, r;
   long s;
   if (nv>(int)(g->prop_counter)) nv=(int)(g->prop_counter);
-  if (cc_atoms(g,nv)<0) return -1;
+  cc_deadline=wr_sat_get_deadline(solver); cc_calls=0; cc_late_hit=0;
+  r=cc_atoms(g,nv);
+  if (r<0) return r;
   // the closure state for all term ids
   if (cc_nt+1>cc_capuf) {
     int c, k; int** arrs[]={&cc_par,&cc_size,&cc_next,&cc_pfp,&cc_pfl,&cc_stamp};
@@ -522,12 +533,13 @@ static int cc_check(glb* g, wr_satsolver* solver, int cap) {
     if (!cc_sig) { cc_capsig=0; return -1; }
   }
   for(s=0;s<cc_capsig;s++) cc_sig[s]=-1;
-  for(i=0;i<cc_nt;i++) if (cc_t[i].n>0 && cc_sig_check(i)<0) return -1;
+  for(i=0;i<cc_nt;i++) { if (cc_late()) return -2; if (cc_t[i].n>0 && cc_sig_check(i)<0) return -1; }
   // the true equalities
   for(pv=1;pv<nv;pv++) if (cc_eqs[pv]>=0 && wr_sat_value(solver,pv)==1) if (cc_push(cc_eqs[pv],cc_eqt[pv],pv)<0) return -1;
-  for(i=0;i<cc_nq;i+=3) if (cc_merge(cc_q[i],cc_q[i+1],cc_q[i+2])<0) return -1;
+  for(i=0;i<cc_nq;i+=3) { if (cc_late()) return -2; if (cc_merge(cc_q[i],cc_q[i+1],cc_q[i+2])<0) return -1; }
   // the false equalities with both sides in one class
   for(pv=1;pv<nv && nconf<cap;pv++) {
+    if (cc_late()) return nconf;
     if (cc_eqs[pv]<0 || wr_sat_value(solver,pv)!=-1) continue;
     if (cc_find(cc_eqs[pv])!=cc_find(cc_eqt[pv])) continue;
     ne=0;
@@ -572,7 +584,8 @@ static int wr_ground_cc_loop(glb* g, wr_ground_sat_state* st, int decision_limit
     int n;
     if (dl>0 && (long)clock()>=dl) break;
     n=cc_check(g,st->solver,(g->ground_cc_conflicts));
-    if (n<=0) break; // no conflict: a model modulo equality of the ground set
+    if (n<=0) break; // no conflict (a model modulo equality of the ground set), the deadline, or an error
+    if (cc_late_hit) { if (wr_ground_sat_add(g)>=0) {} break; }
     if (wr_ground_sat_add(g)<0) break;
     (g->stat_ground_cc_solves)++;
     res=wr_sat_solve(st->solver,decision_limit);
