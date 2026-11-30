@@ -306,6 +306,7 @@ static int wr_instgen_reselect(glb* g) {
     newact=wr_add_given_cl_active_list(g,gcl,metablock,1,g->active_termbuf,(g->tmp_resolvability_vec));
     if (!newact) { if (g->alloc_err) return -1; continue; }
     wr_ig_record(newact,t);
+    if (g->instgen_dismatch) wr_ig_dismatch_alias(newact,acl); // the constraints stay with the clause
     (g->stat_instgen_reselected)++;
     if ((g->instgen_strat)==5) { wr_ig5_put(newact,0,t); wr_ig5_gres=0; wr_ig5_gsel=t; }
     wr_resolve_binary_all_active(g,gcl,newact,(g->tmp_resolvability_vec));

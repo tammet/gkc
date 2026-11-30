@@ -67,8 +67,10 @@ The regress cases are in `Test/regress_cases.tsv` (names `sat_*`).
   step; one constraint is stored and the proof is found (the selection by the
   model gives no second unifier here, so nothing is blocked). i6: a generated
   binary counter of 6 bits with a goal: as the models change Inst-Gen meets the
-  same instances again; without the key 340 instances, with it 125 and 215
-  blocked, and the proof is found in both (E proves all 156 steps). i7: a
+  same instances again; without the key 340 instances, with it 114 and 226
+  blocked, and the proof is found in both (E proves all 156 steps). A re-selected clause (a new record in the active
+  list) uses the constraints of its first record; before that 125 instances
+  and 215 blocked. i7: a
   generated reachability problem (16 constants, 39 edges): 38 constraints, the
   proof found. Hand-made problems with a more special instance after a more
   general one did not give a block: the first instance closed the proof at once,

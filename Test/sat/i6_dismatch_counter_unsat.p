@@ -2,7 +2,7 @@
 % binary counter of 6 bits over s0, s1 (the rule j increments a state whose
 % lowest j-1 bits are s1 and whose bit j is s0), the start p(s0,..,s0) and the
 % goal ~p(s1,..,s1). Inst-Gen meets the same instances of the rules again as the
-% models change: without the key 340 instances, with it 125 and 215 blocked; the
+% models change: without the key 340 instances, with it 114 and 226 blocked; the
 % proof is found in both. Made by a script of 2026-11-30.
 fof(start,axiom,p(s0,s0,s0,s0,s0,s0)).
 fof(goal,axiom,~p(s1,s1,s1,s1,s1,s1)).

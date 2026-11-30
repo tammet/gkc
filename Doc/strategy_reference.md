@@ -792,7 +792,8 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   t is an instance of a stored s, found by matching the symbols of the values in
   preorder. An instance dropped by the limits of the strategy stores nothing.
   The constraints are kept by the record of the clause in the active list and
-  freed at the start of a run. `stat_instgen_dismatch_blocked` counts the
+  freed at the start of a run; a clause given again with another selected
+  literal (a new record) uses the constraints of its first record. `stat_instgen_dismatch_blocked` counts the
   unifiers blocked, `stat_instgen_dismatch_stored` the constraints. Default 0.
 * `ground_sat_slice` N (default 0: 2,000,000): a solve with a deadline goes in
   slices of N propagations of PicoSAT. PicoSAT asks the interrupt of the

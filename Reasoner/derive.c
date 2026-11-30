@@ -681,8 +681,27 @@ void wr_process_resolve_result
    run. The cost of a test: the stored constraints of the clause times the
    length of the arrays. */
 
-typedef struct { gptr cl; int n, cap; gint** cons; int* lens; } wr_dm_entry;
+typedef struct { gptr cl; int n, cap; gint** cons; int* lens; gptr root; } wr_dm_entry; // root: a re-selected copy uses the entry of its first record
 static wr_dm_entry* wr_dm_tab=NULL; static long wr_dm_cap=0, wr_dm_n=0;
+
+/* a re-selected clause gets a new record in the active list; it uses the
+   constraints of the first record of the clause (as iProver, where the
+   constraints stay with the clause when its selection changes) */
+static wr_dm_entry* wr_dm_get(gptr cl, int create);
+
+static gptr wr_dm_root(gptr key) {
+  wr_dm_entry* e;
+  int guard=0;
+  while ((e=wr_dm_get(key,0)) && e->root && guard++<64) key=e->root;
+  return key;
+}
+
+void wr_ig_dismatch_alias(gptr newact, gptr oldact) {
+  gptr r=wr_dm_root(oldact); wr_dm_entry* e;
+  if (r==newact) return;
+  e=wr_dm_get(newact,1);
+  if (e) e->root=r;
+}
 
 void wr_ig_dismatch_reset(void) {
   long i; int j;
@@ -714,7 +733,7 @@ static wr_dm_entry* wr_dm_get(gptr cl, int create) {
   h=(long)((((unsigned long)cl)>>3)%(unsigned long)wr_dm_cap);
   for(i=h; wr_dm_tab[i].cl; i=(i+1)%wr_dm_cap) if (wr_dm_tab[i].cl==cl) return &wr_dm_tab[i];
   if (!create) return NULL;
-  wr_dm_tab[i].cl=cl; wr_dm_tab[i].n=0; wr_dm_tab[i].cap=0; wr_dm_tab[i].cons=NULL; wr_dm_tab[i].lens=NULL;
+  wr_dm_tab[i].cl=cl; wr_dm_tab[i].n=0; wr_dm_tab[i].cap=0; wr_dm_tab[i].cons=NULL; wr_dm_tab[i].lens=NULL; wr_dm_tab[i].root=NULL;
   wr_dm_n++;
   return &wr_dm_tab[i];
 }
@@ -803,6 +822,7 @@ static int wr_dm_check(glb* g, gptr cl, gptr key, int atomnr) {
     if (val==WG_ILLEGAL) return 0;
     if (wr_dm_put(g,val,buf,&n,4096,vmap,&nv)<0) return 0; // too large: no constraint
   }
+  key=wr_dm_root(key);
   e=wr_dm_get(key,0);
   if (e) for(i=0;i<e->n;i++) if (wr_dm_match(e->cons[i],e->lens[i],buf,n)) { (g->stat_instgen_dismatch_blocked)++; return 1; }
   wr_dm_lastcl=key; wr_dm_lastn=n;

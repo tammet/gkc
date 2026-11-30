@@ -45,6 +45,7 @@ void wr_process_resolve_result
 /* the key instgen_dismatch: the dismatching constraints of the clauses of a
    run freed (at the start of a run) */
 void wr_ig_dismatch_reset(void);
+void wr_ig_dismatch_alias(gptr newact, gptr oldact); // a re-selected copy uses the constraints of the first record
 
 void wr_process_instgen_result
       (glb* g, gint xatom, gptr xcl, gint yatom, gptr ycl, gptr xcl_as_active, int usexcl);      
