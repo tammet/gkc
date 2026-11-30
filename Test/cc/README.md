@@ -22,3 +22,9 @@ the equality theory, and its conflict clause makes the ground set unsatisfiable.
 * c8: with a unit strategy (res_arglen_limit 1) the loading of the run leaves out
   the non-unit clause a = b | p; the check with its own time grounds every input
   clause, and the closure refutes the set.
+* c9: a generated chain: 2000 constants, the equalities c_i = c_(i+1) in a
+  random order, the terms f(c_i), h(f(c_i)), g(c_i,c_j), and f(c0) != f(c1999).
+  The merges change the signatures of many terms. A signature table that keeps
+  the entries of terms under their old signatures missed congruent pairs here
+  and found no conflict; with one entry per current signature the closure gives
+  the conflict and the proof.

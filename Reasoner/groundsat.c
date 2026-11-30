@@ -273,6 +273,8 @@ static int* cc_ufirst=NULL; static int cc_capuff=0;            // term id -> fir
 static int *cc_par=NULL, *cc_size=NULL, *cc_next=NULL, *cc_pfp=NULL, *cc_pfl=NULL, *cc_stamp=NULL; static int cc_capuf=0;
 static int *cc_pa=NULL, *cc_pb=NULL; static int cc_npairs=0, cc_cappa=0, cc_cappb=0; // the congruence reasons
 static int *cc_sig=NULL; static long cc_capsig=0;               // signature table: slot -> term id
+static long cc_nsig=0; static int cc_sig_rebuilding=0;          // used slots (entries and removed marks); 1 during a rebuild
+static int *cc_sigpos=NULL;                                      // term id -> its slot in the signature table, -1 none
 static int *cc_q=NULL; static int cc_nq=0, cc_capq=0;           // the pending merges: triples (a, b, reason)
 static int cc_curstamp=0;
 static int *cc_lens=NULL; static int cc_nlens=0, cc_caplens=0;  // the lengths of the conflict clauses
@@ -280,13 +282,13 @@ static int *cc_xpar=NULL, *cc_xst=NULL; static int cc_capx=0, cc_xstamp=0; // th
 
 void wr_ground_cc_reset(void) {
   // the lengths of the conflict clauses stay for the statistics of the process
-  int** a[]={&cc_ap,&cc_hc,&cc_atom,&cc_eqs,&cc_eqt,&cc_uses,&cc_ufirst,&cc_par,&cc_size,&cc_next,&cc_pfp,&cc_pfl,&cc_stamp,&cc_pa,&cc_pb,&cc_sig,&cc_q,&cc_xpar,&cc_xst};
+  int** a[]={&cc_ap,&cc_hc,&cc_atom,&cc_eqs,&cc_eqt,&cc_uses,&cc_ufirst,&cc_par,&cc_size,&cc_next,&cc_pfp,&cc_pfl,&cc_stamp,&cc_pa,&cc_pb,&cc_sig,&cc_q,&cc_xpar,&cc_xst,&cc_sigpos};
   unsigned i;
   if (cc_t) sys_free(cc_t);
   cc_t=NULL;
   for(i=0;i<sizeof(a)/sizeof(a[0]);i++) { if (*a[i]) sys_free(*a[i]); *a[i]=NULL; }
   cc_nt=0; cc_capt=0; cc_nap=0; cc_capap=0; cc_caphc=0; cc_capatom=0; cc_nuses=0; cc_capuses=0;
-  cc_capuf=0; cc_npairs=0; cc_cappa=0; cc_cappb=0; cc_capuff=0; cc_capsig=0; cc_nq=0; cc_capq=0; cc_curstamp=0; cc_capx=0; cc_xstamp=0;
+  cc_capuf=0; cc_npairs=0; cc_cappa=0; cc_cappb=0; cc_capuff=0; cc_capsig=0; cc_nsig=0; cc_nq=0; cc_capq=0; cc_curstamp=0; cc_capx=0; cc_xstamp=0;
 }
 
 static int cc_grow(int** a, int* cap, long need, int fill) {
@@ -429,13 +431,41 @@ static int cc_push(int a, int b, int reason) {
 }
 
 // the signature of a compound term under the classes; 1 when another term of the class differs and has it
+static int cc_sig_check(int u);
+
+/* the signature table holds at most one term for each current signature
+   (slot -1 empty, -2 a removed entry). A merge removes the entries of the terms
+   whose signature it changes and inserts them again after the union (as
+   Downey, Sethi and Tarjan); an entry under an old signature would match the
+   new signature of its term and hide a congruent term of another class.
+   With half of the slots used, the table is made again: twice the size when
+   the terms in it need it, every term inserted once. */
+static int cc_sig_rebuild(void) {
+  long s, live=0, nc; int i, *ns;
+  for(i=0;i<cc_nt;i++) if (cc_sigpos[i]>=0) live++;
+  nc=(8*live+16>cc_capsig ? 2*cc_capsig : cc_capsig);
+  ns=(int*)sys_malloc(sizeof(int)*nc);
+  if (!ns) return -1;
+  sys_free(cc_sig); cc_sig=ns; cc_capsig=nc; cc_nsig=0;
+  for(s=0;s<cc_capsig;s++) cc_sig[s]=-1;
+  for(i=0;i<cc_nt;i++) cc_sigpos[i]=-1;
+  cc_sig_rebuilding=1;
+  for(i=0;i<cc_nt;i++) if (cc_t[i].n>0 && cc_sig_check(i)<0) { cc_sig_rebuilding=0; return -1; }
+  cc_sig_rebuilding=0;
+  return 0;
+}
+
 static int cc_sig_check(int u) {
   cc_term_t* t=&cc_t[u]; unsigned long h; long s; int i, ids[64];
   if (t->n==0 || t->n>64) return 0;
+  if (!cc_sig_rebuilding && 2*(cc_nsig+1)>cc_capsig && cc_sig_rebuild()<0) return -1;
   for(i=0;i<t->n;i++) ids[i]=cc_find(cc_ap[t->args+i]);
   h=cc_hash(t->sym,t->n,ids);
-  for(s=(long)(h%(unsigned long)cc_capsig); cc_sig[s]>=0; s=(s+1)%cc_capsig) {
-    int v=cc_sig[s]; cc_term_t* tv=&cc_t[v];
+  for(s=(long)(h%(unsigned long)cc_capsig); cc_sig[s]!=-1; s=(s+1)%cc_capsig) {
+    int v=cc_sig[s]; cc_term_t* tv;
+    if (v<0) continue; // a removed entry
+    if (v==u) return 0; // u is in the table under its current signature
+    tv=&cc_t[v];
     if (tv->sym!=t->sym || tv->n!=t->n) continue;
     for(i=0;i<t->n;i++) if (cc_find(cc_ap[tv->args+i])!=ids[i]) break;
     if (i<t->n) continue;
@@ -448,7 +478,7 @@ static int cc_sig_check(int u) {
     }
     return 0;
   }
-  cc_sig[s]=u;
+  cc_sig[s]=u; cc_sigpos[u]=(int)s; cc_nsig++;
   return 0;
 }
 
@@ -464,10 +494,21 @@ static int cc_merge(int a, int b, int reason) {
   if (ra==rb) return 0;
   cc_pf_add(a,b,reason);
   if (cc_size[ra]>cc_size[rb]) { int x=ra; ra=rb; rb=x; }
-  // ra (the smaller class) goes into rb; the terms that use a member of ra are checked
+  // ra (the smaller class) goes into rb; the terms that use a member of ra get
+  // a new signature: their entries are removed, and after the union checked again
+  for(m=ra;;m=cc_next[m]) {
+    for(k=cc_ufirst[m]; k>=0; k=cc_uses[k+1]) {
+      int u=cc_uses[k];
+      if (cc_sigpos[u]>=0) { cc_sig[cc_sigpos[u]]=-2; cc_sigpos[u]=-1; }
+    }
+    if (cc_next[m]==ra) break;
+  }
   cc_par[ra]=rb; cc_size[rb]+=cc_size[ra];
   for(m=ra;;m=cc_next[m]) {
-    for(k=cc_ufirst[m]; k>=0; k=cc_uses[k+1]) if (cc_sig_check(cc_uses[k])<0) return -1;
+    for(k=cc_ufirst[m]; k>=0; k=cc_uses[k+1]) {
+      if (cc_late()) return -2; // the deadline: the state is built anew at the next check
+      if (cc_sig_check(cc_uses[k])<0) return -1;
+    }
     if (cc_next[m]==ra) break;
   }
   { int x=cc_next[ra]; cc_next[ra]=cc_next[rb]; cc_next[rb]=x; } // join the member rings
@@ -562,11 +603,11 @@ static int cc_check(glb* g, wr_satsolver* solver, int cap) {
   if (r<0) return r;
   // the closure state for all term ids
   if (cc_nt+1>cc_capuf) {
-    int c, k; int** arrs[]={&cc_par,&cc_size,&cc_next,&cc_pfp,&cc_pfl,&cc_stamp};
-    for(k=0;k<6;k++) { c=cc_capuf; if (cc_grow(arrs[k],&c,cc_nt+1,0)<0) return -1; }
+    int c, k; int** arrs[]={&cc_par,&cc_size,&cc_next,&cc_pfp,&cc_pfl,&cc_stamp,&cc_sigpos};
+    for(k=0;k<7;k++) { c=cc_capuf; if (cc_grow(arrs[k],&c,cc_nt+1,0)<0) return -1; }
     cc_capuf=c;
   }
-  for(i=0;i<cc_nt;i++) { cc_par[i]=i; cc_size[i]=1; cc_next[i]=i; cc_pfp[i]=-1; cc_pfl[i]=0; cc_stamp[i]=0; }
+  for(i=0;i<cc_nt;i++) { cc_par[i]=i; cc_size[i]=1; cc_next[i]=i; cc_pfp[i]=-1; cc_pfl[i]=0; cc_stamp[i]=0; cc_sigpos[i]=-1; }
   cc_curstamp=0; cc_npairs=0; cc_nq=0;
   if (cc_capsig<2L*cc_nt+16) {
     if (cc_sig) sys_free(cc_sig);
@@ -574,10 +615,15 @@ static int cc_check(glb* g, wr_satsolver* solver, int cap) {
     if (!cc_sig) { cc_capsig=0; return -1; }
   }
   for(s=0;s<cc_capsig;s++) cc_sig[s]=-1;
+  cc_nsig=0;
   for(i=0;i<cc_nt;i++) { if (cc_late()) return -2; if (cc_t[i].n>0 && cc_sig_check(i)<0) return -1; }
   // the true equalities
   for(pv=1;pv<nv;pv++) if (cc_eqs[pv]>=0 && wr_sat_value(solver,pv)==1) if (cc_push(cc_eqs[pv],cc_eqt[pv],pv)<0) return -1;
-  for(i=0;i<cc_nq;i+=3) { if (cc_late()) return -2; if (cc_merge(cc_q[i],cc_q[i+1],cc_q[i+2])<0) return -1; }
+  for(i=0;i<cc_nq;i+=3) {
+    if (cc_late()) return -2;
+    r=cc_merge(cc_q[i],cc_q[i+1],cc_q[i+2]);
+    if (r<0) return r;
+  }
   // the false equalities with both sides in one class
   for(pv=1;pv<nv && nconf<cap;pv++) {
     if (cc_late()) return nconf;
