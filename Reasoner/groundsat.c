@@ -84,8 +84,6 @@ int wr_ground_sat_input_all(glb* g) {
   for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
     cellptr=(gcell*)offsettoptr(db,cell);
     if (!(cellptr->car)) continue;
-    // ground_seed_ground_only: a clause with variables gets its instances from the matching
-    if ((g->ground_seed_ground_only) && wr_ground_clause_has_var(g,offsettoptr(db,cellptr->car))) continue;
     r=wr_cl_create_propinst(g,offsettoptr(db,cellptr->car));
     if (r==2 || (g->proof_found)) { wr_ground_set_deadline(0); return 2; }
     if (r<0) { wr_ground_set_deadline(0); return -1; }

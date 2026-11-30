@@ -65,7 +65,11 @@ grounding with one constant; the rounds after it make instances by matching.
   axiom h. The seed instances of w0 and w1 add terms like v(k,k,k); under the
   linear rule a needed term is spent first on a new instance with such a term
   (no proof, 72 ground clauses). With the key the seed holds only the ground
-  clauses, and the proof is found (34 ground clauses).
+  clauses, and the proof is found (34 ground clauses). The case
+  match_m14_seed_on_search runs without ground_sat_input_only, so the search
+  loads its clauses before the check; the earlier binary grounded them there
+  by the list of constants, and the seed came back (no proof, 71 ground
+  clauses).
 * m15: a trigger term with a symbol of no ground term. Only f(X,Y,Z) covers
   the three variables of the rule's clause, and no ground f term exists, so
   the clause makes no instance (no proof). ground_trig_noskolem 2 leaves f out

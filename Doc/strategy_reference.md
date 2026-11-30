@@ -945,7 +945,10 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   the formula, so a rule that does not depend on the order is used.
 * `ground_seed_ground_only` (0 or 1, default 0): the check of the input
   clauses grounds only the ground input clauses; a clause with variables gets
-  its instances from the matching (`ground_match`). Without the key the seed
+  its instances from the matching (`ground_match`). The same holds for every
+  grounding of a clause by the list of constants: at the loading of the
+  search (without `ground_sat_input_only`), in the stages and in the steps of
+  the search. Without the key the seed
   holds one instance of every input clause, and the terms of these instances
   are candidates of the triggers. cvc5's candidates are only the terms of the
   asserted literals. With `ground_match` 6 a seed term can take a term that
