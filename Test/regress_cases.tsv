@@ -362,3 +362,7 @@ cc_c7_own_time	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"ground_i
 cc_c8_all_input	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"max_given":1,"strategy":["unit","pure_unit"],"max_dseconds":1,"ground_sat_input_ms":2000}' Test/cc/c8_input_all_clauses_unsat.p	output:stat_ground_sat_input_proofs: 1;;stat_ground_sat_made: 3	10
 # the congruence closure keeps one entry per current signature: a generated chain of 2000 equalities whose merges change many signatures
 cc_c9_signatures	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"ground_sat_input_ms":5000,"max_given":1,"strategy":["negative_pref"],"max_dseconds":1}' Test/cc/c9_signature_changes_unsat.p	output:stat_ground_sat_input_proofs: 1	20
+# the closure against a naive closure (ground_cc_check): the same class count in every closure
+cc_c10_check	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"ground_cc_check":1,"ground_sat_input_ms":5000,"max_given":1,"strategy":["negative_pref"],"max_dseconds":1}' Test/cc/c10_closure_check_unsat.p	output:stat_ground_cc_checks: 1;;stat_ground_cc_check_diff: 0	20
+# only the check of the input clauses (ground_sat_input_only): one step, the runs do not ground
+cc_c6_input_only	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"ground_sat_input_ms":2000,"ground_sat_input_only":1,"strategy":["negative_pref"],"max_dseconds":1}' Test/cc/c6_no_conflict_sat.p	output:stat_ground_sat_steps: 1;;stat_ground_sat_made: 4	10

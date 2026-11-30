@@ -892,7 +892,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
           res=0;
         } 
       }      
-      if (res>0 && !(res==1 && wr_have_answers(g)) && wr_ground_sat_active(g)) {
+      if (res>0 && !(res==1 && wr_have_answers(g)) && !(g->ground_sat_input_only) && wr_ground_sat_active(g)) {
         // the key ground_sat: the ground clauses of the run to PicoSAT (in the
         // experiment mode the grounding and the solver with their own limits)
         propres=((g->ground_sat_exp) ? wr_ground_sat_exp_step(g) : wr_ground_sat_step(g));
@@ -2259,6 +2259,10 @@ void wr_show_stats(glb* g, int show_local_complex) {
       wr_printf("stat_ground_cc_closure_ms: %d\n",g->stat_ground_cc_closure_ms);
       wr_printf("stat_ground_cc_len_median: %d\n",med);
       wr_printf("stat_ground_cc_len_max: %d\n",big);
+      if (g->ground_cc_check) {
+        wr_printf("stat_ground_cc_checks: %d\n",g->stat_ground_cc_checks);
+        wr_printf("stat_ground_cc_check_diff: %d\n",g->stat_ground_cc_check_diff);
+      }
     }
     if ((g->instgen_strat)>=2) {
       wr_printf("stat_instgen_derived_cl: %d\n",g->stat_instgen_derived_cl);

@@ -810,6 +810,9 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   only the fork 0 makes the check; the other forks start their runs at once.
   The check grounds every input clause, also one that the loading of the first
   run leaves out (a weight, size or depth over the limits of its strategy).
+* `ground_sat_input_only` 1: with `ground_sat`, only the check of the input
+  clauses: the runs neither ground their clauses nor keep a share of their
+  slice for the step, and no run makes the step. Default 0.
   `ground_cc` and `ground_match` act inside the check when they are on.
 * `ground_cc` 1: congruence closure on the model of the ground solver (the lazy
   form of DPLL(T) for equality). After a solve that says satisfiable, the true
@@ -830,6 +833,13 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   An explanation skips an equality that the pairs explained so far already
   imply (a union-find of the explained pairs, as Vampire's getUnsatCore).
   Default 0.
+* `ground_cc_check` 1: a test of the closure. After the merges of each closure,
+  a naive closure of the same true equalities is computed apart (its own
+  union-find; in each round a fresh table of the signatures, until no round
+  merges), and the two class counts are compared.
+  `stat_ground_cc_checks` prints the closures compared and
+  `stat_ground_cc_check_diff` the sum of the differences (0: the same classes).
+  The naive closure is slow; the key is for tests. Default 0.
 * `ground_match` N (default 0): rounds of instances by matching against the
   ground set after the grounding of round 0, each round followed by a solve,
   within the time limits of the experiment mode, or in the normal step (also

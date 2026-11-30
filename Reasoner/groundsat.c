@@ -594,6 +594,52 @@ static int cc_add_clause(glb* g, int* expl, int ne, int* extra, int nx) {
 
 /* the closure on the model of the last solve; the conflict clauses (at most
    cap) into the ground set. Returns their number, -1 on an error. */
+/* the key ground_cc_check: a naive closure of the true equalities, apart
+   from the closure above (its own union-find; each round builds a fresh table
+   of the signatures and merges the terms of equal signatures; the rounds end
+   when a round merges nothing). The class counts of the two closures are
+   compared; the closure above merges only congruent terms, so equal counts
+   mean equal classes. */
+static int cc_nfind(int* nf, int a) { while (nf[a]!=a) { nf[a]=nf[nf[a]]; a=nf[a]; } return a; }
+
+static void wr_ground_cc_naive_check(glb* g, wr_satsolver* solver, int nv) {
+  int *nf, *tb, i, pv, k, changed, nn=0, nc=0, ids[64];
+  long cap=4L*cc_nt+16, s;
+  nf=(int*)sys_malloc(sizeof(int)*(cc_nt+1)); tb=(int*)sys_malloc(sizeof(int)*cap);
+  if (!nf || !tb) { if (nf) sys_free(nf); if (tb) sys_free(tb); return; }
+  for(i=0;i<cc_nt;i++) nf[i]=i;
+  for(pv=1;pv<nv;pv++)
+    if (cc_eqs[pv]>=0 && wr_sat_value(solver,pv)==1) {
+      int a=cc_nfind(nf,cc_eqs[pv]), b=cc_nfind(nf,cc_eqt[pv]);
+      if (a!=b) nf[a]=b;
+    }
+  do {
+    changed=0;
+    for(s=0;s<cap;s++) tb[s]=-1;
+    for(i=0;i<cc_nt;i++) {
+      cc_term_t* t=&cc_t[i]; unsigned long h;
+      if (t->n==0 || t->n>64) continue;
+      for(k=0;k<t->n;k++) ids[k]=cc_nfind(nf,cc_ap[t->args+k]);
+      h=cc_hash(t->sym,t->n,ids);
+      for(s=(long)(h%(unsigned long)cap); tb[s]>=0; s=(s+1)%cap) {
+        cc_term_t* tv=&cc_t[tb[s]];
+        if (tv->sym!=t->sym || tv->n!=t->n) continue;
+        for(k=0;k<t->n;k++) if (cc_nfind(nf,cc_ap[tv->args+k])!=ids[k]) break;
+        if (k==t->n) break;
+      }
+      if (tb[s]<0) tb[s]=i;
+      else {
+        int a=cc_nfind(nf,i), b=cc_nfind(nf,tb[s]);
+        if (a!=b) { nf[a]=b; changed=1; }
+      }
+    }
+  } while (changed);
+  for(i=0;i<cc_nt;i++) { if (cc_nfind(nf,i)==i) nn++; if (cc_find(i)==i) nc++; }
+  (g->stat_ground_cc_checks)++;
+  (g->stat_ground_cc_check_diff)+=(nn>nc ? nn-nc : nc-nn);
+  sys_free(nf); sys_free(tb);
+}
+
 static int cc_check(glb* g, wr_satsolver* solver, int cap) {
   int nv=wr_sat_var_count(solver)+1, pv, i, nconf=0, expl[4096], ne, r;
   long s;
@@ -624,6 +670,7 @@ static int cc_check(glb* g, wr_satsolver* solver, int cap) {
     r=cc_merge(cc_q[i],cc_q[i+1],cc_q[i+2]);
     if (r<0) return r;
   }
+  if (g->ground_cc_check) wr_ground_cc_naive_check(g,solver,nv);
   // the false equalities with both sides in one class
   for(pv=1;pv<nv && nconf<cap;pv++) {
     if (cc_late()) return nconf;

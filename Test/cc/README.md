@@ -28,3 +28,11 @@ the equality theory, and its conflict clause makes the ground set unsatisfiable.
   the entries of terms under their old signatures missed congruent pairs here
   and found no conflict; with one entry per current signature the closure gives
   the conflict and the proof.
+* c10: a generated chain of 200 equalities for the key `ground_cc_check`: after
+  the merges, a naive closure of the same true equalities is computed apart and
+  the class counts are compared (`stat_ground_cc_check_diff` 0). With the old
+  entries of the signature table kept (the fault repaired in the commit of c9)
+  the difference is 8.
+* c6 with `ground_sat_input_only` 1: only the check of the input clauses makes
+  the step (`stat_ground_sat_steps` 1) and grounds (4 ground clauses; 5 without
+  the key, when the run grounds too).

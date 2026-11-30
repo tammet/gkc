@@ -576,8 +576,12 @@ typedef struct glb {
   int stat_ground_cc_conflicts; // the conflict clauses of the closure
   int stat_ground_cc_ms;       // the time of the closure loop (milliseconds)
   int stat_ground_cc_closure_ms; // the time of the closures alone (milliseconds); the rest of stat_ground_cc_ms is the solver
+  int ground_cc_check;         // strategy key ground_cc_check: 1 compares each closure with a naive closure (a test)
+  int stat_ground_cc_checks;   // the closures compared
+  int stat_ground_cc_check_diff; // the sum of the differences of the class counts (0: no difference)
   int ground_sat_input_ms;     // strategy key ground_sat_input_ms: the time of the check of the input clauses (milliseconds; 0: the share of the first run)
   int ground_sat_in_input;     // 1 while the check of the input clauses runs
+  int ground_sat_input_only;   // strategy key ground_sat_input_only: 1 only the check of the input clauses (the runs neither ground nor make the step)
   long ground_sat_input_deadline; // the deadline of the check of the input clauses (clock())
   int stat_arithinst_clauses_scanned;
   int stat_arithinst_frontiers;
