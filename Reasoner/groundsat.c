@@ -71,10 +71,13 @@ static wr_ground_sat_state* wr_ground_sat_get(glb* g) {
    the clause list is grounded, also one that the loading of the first run left
    out (a weight or a size over the limits of the strategy, SInE); a ground
    clause made at the loading is a repeat and is dropped */
+static int wr_ground_input_late_counted=0; // the check of the input clauses: its stop at the deadline is counted
+
 int wr_ground_sat_input_all(glb* g) {
   void* db=g->db; gint cell; gcell* cellptr; int r;
   long dl=((g->ground_sat_in_input) ? (g->ground_sat_input_deadline) : 0);
   // the grounding stops at the deadline of the check, as its solves
+  wr_ground_input_late_counted=0;
   wr_ground_set_deadline(dl);
   for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
     cellptr=(gcell*)offsettoptr(db,cell);
@@ -82,7 +85,8 @@ int wr_ground_sat_input_all(glb* g) {
     r=wr_cl_create_propinst(g,offsettoptr(db,cellptr->car));
     if (r==2 || (g->proof_found)) { wr_ground_set_deadline(0); return 2; }
     if (r<0) { wr_ground_set_deadline(0); return -1; }
-    if (dl>0 && (wr_ground_deadline_passed() || (long)clock()>=dl)) { (g->stat_ground_sat_input_timeouts)++; break; }
+    if (dl>0 && (wr_ground_deadline_passed() || (long)clock()>=dl)) { (g->stat_ground_sat_input_timeouts)++; wr_ground_input_late_counted=1; break; }
+    if ((g->ground_sat_clauses)>0 && (g->stat_prop_inst_derived_cl)>=(g->ground_sat_clauses)) { (g->stat_ground_sat_skipped)++; break; } // the cap
   }
   wr_ground_set_deadline(0);
   return 0;
@@ -138,23 +142,35 @@ static int* wr_gs_litbuf(int len) {
   return wr_gs_lits;
 }
 
+static int wr_ground_sat_input_late(glb* g);
+
 static int wr_ground_sat_add_pure(glb* g, wr_ground_sat_state* st) {
+  // the repeated pure-literal filter as a work list: the clauses with a variable
+  // of one sign, found through the occurrence lists of the variables, so each
+  // clause is looked at again only when a count of one of its variables drops
+  // to 0; then the clauses left, the unit clauses first and the others by
+  // length (one counting pass). The deadline of the check of the input clauses
+  // stops the filter (the clauses left go to the solver).
   void* db=g->db;
   cvec clauses=rotp(g,g->prop_clauses);
-  int n=clauses[1]-2, i, j, len, nvars=(int)(g->prop_counter)+1, changed, given=0, l, removed=0;
-  int *alive=NULL, *pos=NULL, *neg=NULL, maxlen=0;
+  int n=clauses[1]-2, i, j, len, nvars=(int)(g->prop_counter)+1, given=0, removed=0, maxlen=0, late=0;
+  int *alive=NULL, *pos=NULL, *neg=NULL, *ostart=NULL, *occ=NULL, *fill=NULL, *queue=NULL, *inq=NULL, *order=NULL, *lcount=NULL;
+  long nocc=0, steps=0;
+  int qh=0, qt=0;
   int* lits;
   gptr rec;
   UNUSED(db);
   if (n<=0) return 0;
-  alive=(int*)sys_malloc(sizeof(int)*n);
+  alive=(int*)sys_malloc(sizeof(int)*n); inq=(int*)sys_malloc(sizeof(int)*n); queue=(int*)sys_malloc(sizeof(int)*n);
   pos=(int*)sys_malloc(sizeof(int)*nvars); neg=(int*)sys_malloc(sizeof(int)*nvars);
-  if (!alive || !pos || !neg) { if (alive) sys_free(alive); if (pos) sys_free(pos); if (neg) sys_free(neg); return -1; }
+  ostart=(int*)sys_malloc(sizeof(int)*(2*nvars+1)); fill=(int*)sys_malloc(sizeof(int)*(2*nvars+1));
+  if (!alive || !inq || !queue || !pos || !neg || !ostart || !fill) goto FAIL;
   for(i=0;i<nvars;i++) { pos[i]=0; neg[i]=0; }
+  // the counts, and the occurrence lists: slot 2v for +v, 2v+1 for -v
   for(i=0;i<n;i++) {
     rec=rotp(g,clauses[i+2]);
     len=(rec ? wg_count_prop_clause_atoms(db,rec) : 0);
-    alive[i]=(len>0);
+    alive[i]=(len>0); inq[i]=0;
     if (!alive[i]) continue;
     if (len>maxlen) maxlen=len;
     for(j=0;j<len;j++) {
@@ -162,45 +178,80 @@ static int wr_ground_sat_add_pure(glb* g, wr_ground_sat_state* st) {
       if (x>0 && x<nvars) pos[x]++; else if (x<0 && -x<nvars) neg[-x]++;
     }
   }
-  do {
-    changed=0;
-    for(i=0;i<n;i++) {
-      if (!alive[i]) continue;
-      rec=rotp(g,clauses[i+2]); len=wg_count_prop_clause_atoms(db,rec);
-      for(j=0;j<len;j++) {
-        gint x=wg_get_prop_clause_atom(db,rec,j);
-        int v=(int)(x>0 ? x : -x);
-        if (v>=nvars) continue;
-        if ((x>0 && neg[v]==0) || (x<0 && pos[v]==0)) break; // a pure literal
-      }
-      if (j<len) {
-        alive[i]=0; changed=1; removed++;
-        for(j=0;j<len;j++) {
-          gint x=wg_get_prop_clause_atom(db,rec,j);
-          if (x>0 && x<nvars) pos[x]--; else if (x<0 && -x<nvars) neg[-x]--;
+  ostart[0]=0;
+  for(i=0;i<nvars;i++) { ostart[2*i+1]=ostart[2*i]+pos[i]; ostart[2*i+2]=ostart[2*i+1]+neg[i]; }
+  nocc=ostart[2*nvars];
+  occ=(int*)sys_malloc(sizeof(int)*(nocc+1));
+  if (!occ) goto FAIL;
+  for(i=0;i<2*nvars;i++) fill[i]=ostart[i];
+  for(i=0;i<n;i++) {
+    if (!alive[i]) continue;
+    rec=rotp(g,clauses[i+2]); len=wg_count_prop_clause_atoms(db,rec);
+    for(j=0;j<len;j++) {
+      gint x=wg_get_prop_clause_atom(db,rec,j);
+      if (x>0 && x<nvars) occ[fill[2*x]++]=i; else if (x<0 && -x<nvars) occ[fill[2*(-x)+1]++]=i;
+    }
+    queue[qt++]=i; inq[i]=1;
+  }
+  while (qh<qt) {
+    int c=queue[qh++], pure=0;
+    inq[c]=0;
+    if (((++steps)&4095)==0 && wr_ground_sat_input_late(g)) { late=1; break; }
+    if (!alive[c]) continue;
+    rec=rotp(g,clauses[c+2]); len=wg_count_prop_clause_atoms(db,rec);
+    for(j=0;j<len;j++) {
+      gint x=wg_get_prop_clause_atom(db,rec,j);
+      int v=(int)(x>0 ? x : -x);
+      if (v>=nvars) continue;
+      if ((x>0 && neg[v]==0) || (x<0 && pos[v]==0)) { pure=1; break; }
+    }
+    if (!pure) continue;
+    alive[c]=0; removed++;
+    for(j=0;j<len;j++) {
+      gint x=wg_get_prop_clause_atom(db,rec,j);
+      int v=(int)(x>0 ? x : -x), o, e;
+      if (v>=nvars) continue;
+      if (x>0) { if (--pos[v]!=0) continue; o=2*v+1; } // +v gone: the clauses with -v may have a pure literal now
+      else { if (--neg[v]!=0) continue; o=2*v; }
+      for(e=ostart[o]; e<ostart[o+1]; e++) {
+        int d=occ[e];
+        if (alive[d] && !inq[d]) {
+          // the queue holds each clause at most once at a time, and n slots
+          // suffice: a clause is pushed again only after it was taken out
+          if (qt==n) { int m=0, q; for(q=qh;q<qt;q++) queue[m++]=queue[q]; qt=m; qh=0; }
+          queue[qt++]=d; inq[d]=1;
         }
       }
     }
-  } while (changed);
-  // a new solver: the unit clauses first, then the others by length
+  }
+  UNUSED(late);
+  // the clauses left by length (a counting sort), unit clauses first
+  lcount=(int*)sys_malloc(sizeof(int)*(maxlen+2)); order=(int*)sys_malloc(sizeof(int)*(n+1));
+  if (!lcount || !order) goto FAIL;
+  for(i=0;i<=maxlen+1;i++) lcount[i]=0;
+  for(i=0;i<n;i++) if (alive[i]) { rec=rotp(g,clauses[i+2]); lcount[wg_count_prop_clause_atoms(db,rec)+1]++; }
+  for(i=1;i<=maxlen+1;i++) lcount[i]+=lcount[i-1];
+  for(i=0;i<n;i++) if (alive[i]) { rec=rotp(g,clauses[i+2]); order[lcount[wg_count_prop_clause_atoms(db,rec)]++]=i; }
+  // a new solver
   wr_sat_free(st->solver);
   st->solver=wr_sat_new(1);
   st->nsrcs=0;
-  if (!st->solver) { sys_free(alive); sys_free(pos); sys_free(neg); return -1; }
+  if (!st->solver) goto FAIL;
   lits=wr_gs_litbuf(maxlen);
-  if (!lits) { sys_free(alive); sys_free(pos); sys_free(neg); return -1; }
-  for(l=1; l<=maxlen; l++) {
-    for(i=0;i<n;i++) {
+  if (!lits) goto FAIL;
+  {
+    int nalive=lcount[maxlen], k;
+    for(k=0;k<nalive;k++) {
       int idx;
-      if (!alive[i]) continue;
+      if ((k&4095)==4095 && wr_ground_sat_input_late(g)) break;
+      i=order[k];
       rec=rotp(g,clauses[i+2]); len=wg_count_prop_clause_atoms(db,rec);
-      if (len!=l) continue;
       for(j=0;j<len;j++) lits[j]=(int)wg_get_prop_clause_atom(db,rec,j);
       idx=wr_sat_add_clause(st->solver,lits,len);
       if (idx<0) continue;
       if (idx>=st->capsrcs) {
         gint* ns=(gint*)sys_realloc(st->srcs,sizeof(gint)*2*(st->capsrcs));
-        if (!ns) { sys_free(alive); sys_free(pos); sys_free(neg); return -1; }
+        if (!ns) goto FAIL;
         st->srcs=ns; st->capsrcs=2*(st->capsrcs);
       }
       st->srcs[idx]=clauses[i+2];
@@ -211,8 +262,28 @@ static int wr_ground_sat_add_pure(glb* g, wr_ground_sat_state* st) {
   st->given=clauses[1];
   (g->stat_ground_pure_removed)=removed;
   (g->stat_ground_sat_given)+=given;
-  sys_free(alive); sys_free(pos); sys_free(neg);
+  sys_free(alive); sys_free(inq); sys_free(queue); sys_free(pos); sys_free(neg); sys_free(ostart); sys_free(fill);
+  sys_free(occ); sys_free(lcount); sys_free(order);
   return given;
+ FAIL:
+  if (alive) sys_free(alive);
+  if (inq) sys_free(inq);
+  if (queue) sys_free(queue);
+  if (pos) sys_free(pos);
+  if (neg) sys_free(neg);
+  if (ostart) sys_free(ostart);
+  if (fill) sys_free(fill);
+  if (occ) sys_free(occ);
+  if (lcount) sys_free(lcount);
+  if (order) sys_free(order);
+  return -1;
+}
+
+/* 1 when the check of the input clauses has its own time and its deadline has
+   passed */
+static int wr_ground_sat_input_late(glb* g) {
+  return ((g->ground_sat_in_input) && (g->ground_sat_input_ms)>0 &&
+          (long)clock()>=(g->ground_sat_input_deadline)) ? 1 : 0;
 }
 
 int wr_ground_sat_add(glb* g) {
@@ -228,6 +299,7 @@ int wr_ground_sat_add(glb* g) {
   if (g->ground_pure) return wr_ground_sat_add_pure(g,st);
   clauses=rotp(g,g->prop_clauses);
   for(i=st->given; i<clauses[1]; i++) {
+    if (((i-st->given)&4095)==4095 && wr_ground_sat_input_late(g)) break; // the deadline of the check
     rec=rotp(g,clauses[i]);
     if (!rec) continue;
     len=wg_count_prop_clause_atoms(db,rec);
@@ -996,7 +1068,14 @@ static int wr_ground_sat_solve_core(glb* g, int decision_limit, int repeat) {
   if (!st) return WR_SAT_UNKNOWN;
   (g->stat_ground_sat_steps)++;
   st->sat=0;
-  res=wr_sat_solve(st->solver,decision_limit);
+  {
+    // the deadline of the step holds for the first solve too (with the check
+    // of the input clauses and its own time the solve has no decision limit)
+    long dl0=(repeat ? wr_ground_sat_deadline(g) : 0);
+    if (dl0>0) wr_sat_set_deadline(st->solver,dl0);
+    res=wr_sat_solve(st->solver,decision_limit);
+    if (dl0>0) wr_sat_set_deadline(st->solver,0);
+  }
   if (res==WR_SAT_UNKNOWN) (g->stat_ground_sat_unknown)++;
   {
     // the share of the slice: at the decision limit, solve again with a ten
@@ -1242,9 +1321,21 @@ int wr_ground_sat_exp_step(glb* g) {
 int wr_ground_sat_step(glb* g) {
   int res;
   clock_t t0=clock();
+  // the check of the input clauses with its own time: no decision limit, its
+  // deadline stops the solves
+  int dec=(((g->ground_sat_in_input) && (g->ground_sat_input_ms)>0) ? -1 : (g->ground_sat_decisions));
   if (!wr_ground_sat_active(g)) return 0;
   if (wr_ground_sat_add(g)<0) return -1;
-  res=wr_ground_sat_solve(g,g->ground_sat_decisions);
+  if (wr_ground_sat_input_late(g)) {
+    // the deadline passed while the clauses went to the solver: no solve (a
+    // check counted once in stat_ground_sat_input_timeouts)
+    if (!wr_ground_input_late_counted) (g->stat_ground_sat_input_timeouts)++;
+    wr_ground_input_late_counted=1;
+    (g->ground_sat_done)=1;
+    (g->stat_ground_sat_ms)+=(int)(1000.0*(double)(clock()-t0)/(double)CLOCKS_PER_SEC);
+    return 0;
+  }
+  res=wr_ground_sat_solve(g,dec);
   if ((g->ground_stages) && res!=WR_SAT_UNSATISFIABLE && !(g->proof_found)) {
     // the key ground_stages: the later stages, each followed by a solve, until a proof, the
     // cap ground_sat_clauses or the end of the list of constants
@@ -1254,7 +1345,7 @@ int wr_ground_sat_step(glb* g) {
       if (sres==2) return 2;     // a contradiction found by the grounding
       if (sres!=0) break;
       if (wr_ground_sat_add(g)<0) return -1;
-      res=wr_ground_sat_solve(g,g->ground_sat_decisions);
+      res=wr_ground_sat_solve(g,dec);
       if (res==WR_SAT_UNSATISFIABLE) break;
     }
   }

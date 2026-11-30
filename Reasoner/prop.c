@@ -307,6 +307,10 @@ static gint wr_ground_subst_term(glb* g, int* nums, int nv) {
    the tuples in the order of their largest index, at most ground_inst_cap.
    Returns as wr_cl_create_propinst1 (2: a contradiction, -1: an error; else 0) */
 
+// the cap ground_sat_clauses of the key ground_sat alone is reached (as in wr_cl_create_propinst1)
+#define WR_GROUND_CAP_REACHED(g) ((g)->ground_sat && !((g)->instgen_strat) && !((g)->propgen_strat) && \
+  ((g)->ground_sat_clauses)>0 && ((g)->stat_prop_inst_derived_cl)>=((g)->ground_sat_clauses))
+
 static int wr_ground_kind_share=100; // the key ground_inst_kind: the share of the limits for the clause being grounded
 static int wr_ground_in_split=0;      // the key ground_split: 1 while the pieces of a split are grounded
 static int wr_ground_split_bkind=-1;  // the key ground_inst_budget: the kind of the clause whose pieces are grounded
@@ -1325,7 +1329,7 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
         count++;
         if (m==2 || m<0) { res=m; stop=1; break; }
         if (!(g->ground_stages) && count>=(budget>0 ? budget : (g->ground_inst_cap))) { stop=1; break; }
-        if ((g->ground_stages) && (g->ground_sat_clauses)>0 && (g->stat_prop_inst_derived_cl)>=(g->ground_sat_clauses)) { stop=1; break; }
+        if (WR_GROUND_CAP_REACHED(g)) { stop=1; break; } // the cap: no more tuples
         // the next tuple, the last variable fastest; the position p stays at s
         for(i=nv-1;i>=0;i--) {
           if (i==p) continue;
@@ -1338,6 +1342,7 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
     }
     if (wr_ground_deadline_hit) break;
     if ((g->ground_stages) && stop && res!=2 && res>=0) break;
+    if (WR_GROUND_CAP_REACHED(g)) break; // the cap
   }
   (g->prop_subst)=savesubst; (g->prop_subst_len)=savelen; (g->prop_subst_term)=saveterm; (g->prop_subst_vars)=savevars;
   if (cands) sys_free(cands);

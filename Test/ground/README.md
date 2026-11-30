@@ -52,3 +52,8 @@ or list, worked out by hand. The regress cases are in `Test/regress_cases.tsv`
   literals. With the default 30 its instances are not made
   (`stat_ground_sat_skipped_len` 2: at the loading and in the check); with 40
   the instance for a meets the units ~pi(a).
+* g4: the pure-literal filter (`ground_pure`) on a long chain: a binary counter
+  of 17 bits over s0, s1 without a goal; its full grounding is a chain of
+  131,072 implications, all removed by the filter layer by layer. The filter
+  with a full pass per layer took 26 s (past a check of 5 s); the work list
+  takes 0.3 s.

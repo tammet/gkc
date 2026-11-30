@@ -785,6 +785,10 @@ propositional variable, a ground `t = t` makes its clause true and a ground
 
 * `ground_sat_min_slice` T (tenths of a second; default 0): no step in a run
   whose slice is shorter than T.
+* The cap `ground_sat_clauses` also stops the walk over the tuples of a
+  clause and the grounding of the check of the input clauses: no tuple is
+  visited after the cap (before, the walk went on and counted every further
+  tuple in `stat_ground_sat_skipped`).
 * `ground_sat_max_len` N (default 30): a clause with more than N literals is not
   grounded (with `instgen` the limit does not apply). The instances left out
   for the length are counted in `stat_ground_sat_skipped_len`, apart from the
@@ -816,7 +820,12 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   run leaves out (a weight, size or depth over the limits of its strategy).
   The grounding stops at the deadline of the check, as its solves;
   `stat_ground_sat_input_timeouts` counts the checks whose grounding stopped
-  there.
+  there. The check solves without a decision limit (`ground_sat_decisions`
+  does not apply), and the deadline stops every solve, also the first. The
+  ground clauses go to the solver only before the deadline: when it passes
+  while they are given, the check ends without a solve. (Before 30 November
+  2026 the first solve of the check had the decision limit, 10,000 by default,
+  and the solver could get the ground clauses after the deadline.)
 * `ground_sat_input_only` 1: with `ground_sat`, only the check of the input
   clauses: the runs neither ground their clauses nor keep a share of their
   slice for the step, and no run makes the step. Default 0.
@@ -949,7 +958,13 @@ argument place, a Skolem constant of the clausification included.
 * `ground_pure` 1: before each solve, the repeated pure-literal filter on the
   ground clauses of the run: a clause with a literal whose propositional
   variable occurs with one sign only among the clauses left is left out,
-  repeated until none is left out. The solver is then made again from the
+  repeated until none is left out. The filter is a work list over the
+  occurrence lists of the variables (a clause is looked at again only when a
+  count of one of its variables drops to 0), and the clauses left are sorted
+  by length in one counting pass; in the check of the input clauses with its
+  own time the deadline stops it. (Before 30 November 2026 it made full passes
+  over all clauses until a pass removed nothing, without a deadline: on a
+  chain of implications with 3 million ground clauses it ran past the limit.) The solver is then made again from the
   clauses left, the unit clauses first and the others by length (as E's
   eground). It works with one instance per clause as well. The statistics print
   `stat_ground_pure_removed` (the clauses left out at the last solve).

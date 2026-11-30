@@ -51,3 +51,10 @@ The regress cases are in `Test/regress_cases.tsv` (names `sat_*`).
   9 resolution steps and 4 instances (59 resolvents and 54 instances made).
 * i2 with `instgen` 5 and its two pick queues: 10 given clauses from the
   queues of the instances and input clauses, 9 from those of the resolvents.
+* `sat_g5_input_no_decision_limit`: g5 in the check of the input clauses with
+  its own time and `ground_sat_decisions` 10: the check solves without a
+  decision limit (`stat_ground_sat_resolves` 0, no unknown). Before, the first
+  solve stopped at the limit and the step solved again with larger limits.
+* `sat_g6_input_cap`: g6 with the cap 300,000: the walk and the check stop at
+  the cap (`stat_ground_sat_skipped` 1). Before, the walk went on through about
+  2.3 million further tuples and counted each one.
