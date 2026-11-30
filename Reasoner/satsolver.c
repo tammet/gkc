@@ -131,6 +131,8 @@ void wr_sat_set_deadline(wr_satsolver* s, long deadline) {
   picosat_set_interrupt(s->ps,(deadline>0 ? (void*)s : NULL),(deadline>0 ? wr_sat_interrupted : NULL));
 }
 
+long wr_sat_get_deadline(wr_satsolver* s) { return s->deadline; }
+
 void wr_sat_free(wr_satsolver* s) {
   if (!s) return;
   if (s->ps) picosat_reset(s->ps);

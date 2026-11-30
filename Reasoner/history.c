@@ -525,6 +525,20 @@ gint wr_build_groundsplitdef_history(glb* g, gptr c2cl, gptr parentcl) {
   return wg_encode_record(db,rec);
 }
 
+/* the key ground_cc: a conflict clause has no parents (a tautology of the theory of equality) */
+gint wr_build_groundcc_history(glb* g) {
+  void* db=g->db;
+  gptr rec;
+  if (!(g->store_history)) return wg_encode_int(g->db,1);
+  rec=wr_create_raw_history_record(g,HISTORY_PREFIX_LEN+3,g->build_buffer);
+  if (rec==NULL) return wg_encode_null(db,NULL);
+  wr_set_history_clid(g,rec);
+  wr_set_history_record_field(g,rec,HISTORY_DERIVATION_TAG_POS,wg_encode_int(db,WR_HISTORY_TAG_GROUNDCC<<WR_HISTORY_TAG_SHIFT));
+  wr_set_history_record_field(g,rec,HISTORY_PRIORITY_POS,wr_encode_priority(g,WR_HISTORY_AXIOM_ROLENR));
+  wr_set_history_record_derived_order(g,rec);
+  return wg_encode_record(db,rec);
+}
+
 gint wr_build_para_history(glb* g, gptr cl1, gptr cl2, int pos1, int pos2, gptr cut_clvec,
                           gint path, int leftflag, int fromflag) {  
   void* db=g->db;
@@ -1399,6 +1413,9 @@ char* wr_print_one_history
     wr_print_clause(g,cl);
   } else if (tag==WR_HISTORY_TAG_GROUNDSPLITDEF) {
     wr_printf("\n %s:%s [splitdef] ",clns,orderbuf);
+    wr_print_clause(g,cl);
+  } else if (tag==WR_HISTORY_TAG_GROUNDCC) {
+    wr_printf("\n %s:%s [congruence] ",clns,orderbuf);
     wr_print_clause(g,cl);
   }
   return clns;
@@ -2486,6 +2503,16 @@ int wr_strprint_one_history
       return bpos;
     }
 
+    if (tag==WR_HISTORY_TAG_GROUNDCC) {
+      // the key ground_cc: a conflict clause, valid in logic with equality
+      if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
+      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\ncnf('%s', plain, ",clns);
+      bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
+      if (bpos<0) return bpos;
+      if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
+      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",\n  introduced(tautology,[congruence])).");
+      return bpos;
+    }
     // print out
     bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\ncnf('%s', plain, ",clns);
     bpos=wr_strprint_clause(g,cl,buf,blen,bpos);  
@@ -2957,6 +2984,13 @@ int wr_strprint_one_history
       if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"splitdef\"], ",clns,orderbuf);
       else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [splitdef] ",clns,orderbuf);
     }
+    bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
+    if (bpos<0) return bpos;
+  } else if (tag==WR_HISTORY_TAG_GROUNDCC) {
+    // the key ground_cc: a conflict clause of the congruence closure
+    if (!wr_str_guarantee_space(g,buf,blen,bpos+200)) return -1;
+    if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"congruence\"], ",clns,orderbuf);
+    else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [congruence] ",clns,orderbuf);
     bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
     if (bpos<0) return bpos;
   }

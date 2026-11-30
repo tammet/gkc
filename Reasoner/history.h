@@ -109,6 +109,7 @@ where
 #define WR_HISTORY_TAG_GROUNDSAT 11 // the key ground_sat: the empty clause from the ground clauses of a clausal core
 #define WR_HISTORY_TAG_GROUNDSPLIT 12 // the key ground_split: C1 | S(V) from a clause and a definition clause
 #define WR_HISTORY_TAG_GROUNDSPLITDEF 13 // the key ground_split: the definition clause ~S(V) | C2 of a new predicate S
+#define WR_HISTORY_TAG_GROUNDCC 14 // the key ground_cc: a conflict clause of the congruence closure (valid in logic with equality)
 
 #define HISTORY_ARITH_PARENT_POS (HISTORY_PREFIX_LEN+1)
 #define HISTORY_ARITH_SUBST_COUNT_POS (HISTORY_PREFIX_LEN+2)
@@ -154,6 +155,7 @@ gint wr_build_extprop_history(glb* g);
 gint wr_build_groundsat_history(glb* g, gptr parents, int n);
 gint wr_build_groundsplit_history(glb* g, gptr cl, gptr defcl);
 gint wr_build_groundsplitdef_history(glb* g, gptr c2cl, gptr parentcl);
+gint wr_build_groundcc_history(glb* g);
 void wr_groundsplit_vars(glb* g, gint t, int* w, int* wn, int* v, int nv);
 gint wr_build_para_history(glb* g, gptr cl1, gptr cl2, int pos1, int pos2, gptr cut_clvec,
                            gint path, int leftflag, int fromflag);

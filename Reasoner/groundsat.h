@@ -58,6 +58,10 @@ int wr_ground_sat_active(glb* g);
    last solve did not say satisfiable); instgen 3: the solver check during the
    search (2 a proof, 1 a new model, 0 no solve or no model) */
 int wr_ground_sat_value(glb* g, int var);
+/* the key ground_cc: the state of the closure freed; the median and the
+   largest length of the conflict clauses of the run */
+void wr_ground_cc_reset(void);
+void wr_ground_cc_lens(int* median, int* largest);
 int wr_instgen_solver_check(glb* g, int force);
 
 /* the end of the share of the slice of the run in clock() ticks, or 0 */

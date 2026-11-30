@@ -296,6 +296,11 @@ int wr_glb_init_simple(glb* g) {
   (g->stat_ig5_given_inst)=0;
   (g->stat_ig5_given_res)=0;
   (g->ground_match)=0;
+  (g->ground_cc)=0;
+  (g->ground_cc_conflicts)=100;
+  (g->stat_ground_cc_solves)=0;
+  (g->stat_ground_cc_conflicts)=0;
+  (g->stat_ground_cc_ms)=0;
   (g->stat_ground_match_rounds)=0;
   (g->stat_ground_match_made)=0;
   (g->stat_ground_match_matches)=0;

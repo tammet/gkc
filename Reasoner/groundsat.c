@@ -228,6 +228,373 @@ int wr_ground_sat_add(glb* g) {
   return n;
 }
 
+
+/* ======== the key ground_cc: congruence closure on the model of PicoSAT ========
+   The lazy form of DPLL(T) for the theory of equality (task 39 step C3; the
+   method of Vampire's SimpleCongruenceClosure and of Nieuwenhuis and Oliveras,
+   "Fast congruence closure and extensions", 2007). After a solve that says
+   satisfiable, the true equality atoms of the model are closed under congruence
+   over the ground terms of the ground set. A conflict is a false equality s = t
+   whose sides are in one class, or a true and a false atom P(s..) and P(t..)
+   whose arguments are pairwise in one class. The explanation of a conflict (the
+   true equalities that put the two terms into one class, from the proof forest)
+   gives a ground clause ~e1 | ... | ~ek | s = t, or ~e1 | ... | ~ek | ~P(s..) |
+   P(t..), valid in logic with equality; it goes to the ground set and to the
+   solver, which then solves again. A variable of a stored atom (one-constant
+   grounding) stands for the constant of its grounding. */
+
+typedef struct { gint sym; int n; long args; } cc_term_t;  // n arguments at argpool[args..]
+static cc_term_t* cc_t=NULL; static int cc_nt=0, cc_capt=0;
+static int* cc_ap=NULL; static long cc_nap=0, cc_capap=0;    // the argument ids
+static int* cc_hc=NULL; static long cc_caphc=0;               // hash-consing: slot -> term id, -1 empty
+static int* cc_atom=NULL; static int cc_capatom=0;            // propvar -> the term id of its atom (-2 not made, -1 none)
+static int* cc_eqs=NULL; static int* cc_eqt=NULL;             // propvar -> the two side ids of an equality atom, else -1
+static int* cc_uses=NULL; static long cc_nuses=0, cc_capuses=0; // the use lists: pairs (term id, next index)
+static int* cc_ufirst=NULL; static int cc_capuff=0;            // term id -> first use index, -1 none
+// per closure
+static int *cc_par=NULL, *cc_size=NULL, *cc_next=NULL, *cc_pfp=NULL, *cc_pfl=NULL, *cc_stamp=NULL; static int cc_capuf=0;
+static int *cc_pa=NULL, *cc_pb=NULL; static int cc_npairs=0, cc_cappa=0, cc_cappb=0; // the congruence reasons
+static int *cc_sig=NULL; static long cc_capsig=0;               // signature table: slot -> term id
+static int *cc_q=NULL; static int cc_nq=0, cc_capq=0;           // the pending merges: triples (a, b, reason)
+static int cc_curstamp=0;
+static int *cc_lens=NULL; static int cc_nlens=0, cc_caplens=0;  // the lengths of the conflict clauses
+
+void wr_ground_cc_reset(void) {
+  // the lengths of the conflict clauses stay for the statistics of the process
+  int** a[]={&cc_ap,&cc_hc,&cc_atom,&cc_eqs,&cc_eqt,&cc_uses,&cc_ufirst,&cc_par,&cc_size,&cc_next,&cc_pfp,&cc_pfl,&cc_stamp,&cc_pa,&cc_pb,&cc_sig,&cc_q};
+  unsigned i;
+  if (cc_t) sys_free(cc_t);
+  cc_t=NULL;
+  for(i=0;i<sizeof(a)/sizeof(a[0]);i++) { if (*a[i]) sys_free(*a[i]); *a[i]=NULL; }
+  cc_nt=0; cc_capt=0; cc_nap=0; cc_capap=0; cc_caphc=0; cc_capatom=0; cc_nuses=0; cc_capuses=0;
+  cc_capuf=0; cc_npairs=0; cc_cappa=0; cc_cappb=0; cc_capuff=0; cc_capsig=0; cc_nq=0; cc_capq=0; cc_curstamp=0;
+}
+
+static int cc_grow(int** a, int* cap, long need, int fill) {
+  long nc; int* na; long i;
+  if (need<=*cap) return 0;
+  nc=(*cap ? 2L*(*cap) : 1024); while (nc<need) nc*=2;
+  na=(int*)sys_realloc(*a,sizeof(int)*nc);
+  if (!na) return -1;
+  for(i=*cap;i<nc;i++) na[i]=fill;
+  *a=na; *cap=(int)nc;
+  return 0;
+}
+
+static unsigned long cc_hash(gint sym, int n, int* ids) {
+  unsigned long h=1469598103934665603UL^(unsigned long)sym; int i;
+  h*=1099511628211UL; h^=(unsigned long)n;
+  for(i=0;i<n;i++) { h*=1099511628211UL; h^=(unsigned long)(ids[i]+1); }
+  return h;
+}
+
+static int cc_rehash(void);
+
+/* the id of the term sym(ids[0..n-1]) (a constant: n 0), made when new */
+static int cc_lookup(gint sym, int n, int* ids) {
+  unsigned long h; long s; int i, id;
+  if (2L*(cc_nt+1)>cc_caphc && cc_rehash()<0) return -1;
+  h=cc_hash(sym,n,ids);
+  for(s=(long)(h%(unsigned long)cc_caphc); cc_hc[s]>=0; s=(s+1)%cc_caphc) {
+    cc_term_t* t=&cc_t[cc_hc[s]];
+    if (t->sym!=sym || t->n!=n) continue;
+    for(i=0;i<n;i++) if (cc_ap[t->args+i]!=ids[i]) break;
+    if (i==n) return cc_hc[s];
+  }
+  if (cc_nt>=cc_capt) {
+    int nc=(cc_capt ? 2*cc_capt : 4096);
+    cc_term_t* nt=(cc_term_t*)sys_realloc(cc_t,sizeof(cc_term_t)*nc);
+    if (!nt) return -1;
+    cc_t=nt; cc_capt=nc;
+  }
+  if (cc_nap+n>cc_capap) {
+    long nc=(cc_capap ? 2*cc_capap : 8192); int* na;
+    while (nc<cc_nap+n) nc*=2;
+    na=(int*)sys_realloc(cc_ap,sizeof(int)*nc);
+    if (!na) return -1;
+    cc_ap=na; cc_capap=nc;
+  }
+  id=cc_nt++;
+  cc_t[id].sym=sym; cc_t[id].n=n; cc_t[id].args=cc_nap;
+  for(i=0;i<n;i++) cc_ap[cc_nap++]=ids[i];
+  cc_hc[s]=id;
+  // the use lists: this term uses each of its arguments
+  if (cc_grow(&cc_ufirst,&cc_capuff,id+1,-1)<0) return -1;
+  cc_ufirst[id]=-1;
+  for(i=0;i<n;i++) {
+    if (cc_nuses+2>cc_capuses) {
+      long nc=(cc_capuses ? 2*cc_capuses : 8192); int* nu=(int*)sys_realloc(cc_uses,sizeof(int)*nc);
+      if (!nu) return -1;
+      cc_uses=nu; cc_capuses=nc;
+    }
+    cc_uses[cc_nuses]=id; cc_uses[cc_nuses+1]=cc_ufirst[ids[i]];
+    cc_ufirst[ids[i]]=(int)cc_nuses; cc_nuses+=2;
+  }
+  return id;
+}
+
+static int cc_rehash(void) {
+  long nc=(cc_caphc ? 2*cc_caphc : 8192), s; int i;
+  int* nh=(int*)sys_malloc(sizeof(int)*nc);
+  if (!nh) return -1;
+  for(s=0;s<nc;s++) nh[s]=-1;
+  for(i=0;i<cc_nt;i++) {
+    cc_term_t* t=&cc_t[i];
+    unsigned long h=cc_hash(t->sym,t->n,cc_ap+t->args);
+    for(s=(long)(h%(unsigned long)nc); nh[s]>=0; s=(s+1)%nc);
+    nh[s]=i;
+  }
+  if (cc_hc) sys_free(cc_hc);
+  cc_hc=nh; cc_caphc=nc;
+  return 0;
+}
+
+/* the id of a ground term or atom; a variable stands for gconst */
+static int cc_term_id(glb* g, gint t, gint gconst) {
+  gptr tp; int i, n, ids[64];
+  if (isvar(t)) t=gconst;
+  if (!isdatarec(t)) return cc_lookup(t,0,NULL);
+  tp=decode_record(g->db,t);
+  n=get_record_len(tp)-(g->unify_firstuseterm)-(g->unify_footerlen)-1; // the arguments
+  if (n<0) n=0;
+  if (n>64) return -1;
+  for(i=0;i<n;i++) {
+    ids[i]=cc_term_id(g,tp[RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1+i],gconst);
+    if (ids[i]<0) return -1;
+  }
+  return cc_lookup(tp[RECORD_HEADER_GINTS+(g->unify_funpos)],n,ids);
+}
+
+/* the ids of the atoms of the propositional variables 1..nv-1 */
+static int cc_atoms(glb* g, int nv) {
+  cvec gr=rotp(g,g->prop_groundings); int pv, old=cc_capatom;
+  if (cc_grow(&cc_atom,&cc_capatom,nv+1,-2)<0) return -1;
+  { int c1=old, c2=old; if (cc_grow(&cc_eqs,&c1,nv+1,-1)<0 || cc_grow(&cc_eqt,&c2,nv+1,-1)<0) return -1; }
+  for(pv=1;pv<nv;pv++) {
+    gint a, gc;
+    if (cc_atom[pv]!=-2) continue;
+    cc_atom[pv]=-1;
+    if (2*pv+1>=(int)(gr[0])) continue;
+    a=gr[2*pv]; gc=gr[2*pv+1];
+    if (!a || !isdatarec(a)) continue; // the number has no atom (0 is null)
+    if (wr_equality_atom(g,a)) {
+      gptr ap=decode_record(g->db,a);
+      int s=cc_term_id(g,ap[RECORD_HEADER_GINTS+(g->unify_funarg1pos)],gc);
+      int t=cc_term_id(g,ap[RECORD_HEADER_GINTS+(g->unify_funarg2pos)],gc);
+      if (s<0 || t<0) return -1;
+      cc_eqs[pv]=s; cc_eqt[pv]=t;
+    } else {
+      int id=cc_term_id(g,a,gc);
+      if (id<0) return -1;
+      cc_atom[pv]=id;
+    }
+  }
+  return 0;
+}
+
+static int cc_find(int a) { while (cc_par[a]!=a) { cc_par[a]=cc_par[cc_par[a]]; a=cc_par[a]; } return a; }
+
+static int cc_push(int a, int b, int reason) {
+  if (cc_grow(&cc_q,&cc_capq,cc_nq+3,0)<0) return -1;
+  cc_q[cc_nq++]=a; cc_q[cc_nq++]=b; cc_q[cc_nq++]=reason;
+  return 0;
+}
+
+// the signature of a compound term under the classes; 1 when another term of the class differs and has it
+static int cc_sig_check(int u) {
+  cc_term_t* t=&cc_t[u]; unsigned long h; long s; int i, ids[64];
+  if (t->n==0 || t->n>64) return 0;
+  for(i=0;i<t->n;i++) ids[i]=cc_find(cc_ap[t->args+i]);
+  h=cc_hash(t->sym,t->n,ids);
+  for(s=(long)(h%(unsigned long)cc_capsig); cc_sig[s]>=0; s=(s+1)%cc_capsig) {
+    int v=cc_sig[s]; cc_term_t* tv=&cc_t[v];
+    if (tv->sym!=t->sym || tv->n!=t->n) continue;
+    for(i=0;i<t->n;i++) if (cc_find(cc_ap[tv->args+i])!=ids[i]) break;
+    if (i<t->n) continue;
+    if (cc_find(v)!=cc_find(u)) {
+      if (cc_grow(&cc_pa,&cc_cappa,cc_npairs+1,0)<0) return -1;
+      if (cc_grow(&cc_pb,&cc_cappb,cc_npairs+1,0)<0) return -1;
+      cc_pa[cc_npairs]=u; cc_pb[cc_npairs]=v;
+      if (cc_push(u,v,-(cc_npairs+1))<0) return -1;
+      cc_npairs++;
+    }
+    return 0;
+  }
+  cc_sig[s]=u;
+  return 0;
+}
+
+// the proof forest: make a the root of its tree, then add the edge a -> b with the reason
+static void cc_pf_add(int a, int b, int reason) {
+  int prev=-1, prevl=0, x=a;
+  while (x>=0) { int nx=cc_pfp[x], nl=cc_pfl[x]; cc_pfp[x]=prev; cc_pfl[x]=prevl; prev=x; prevl=nl; x=nx; }
+  cc_pfp[a]=b; cc_pfl[a]=reason;
+}
+
+static int cc_merge(int a, int b, int reason) {
+  int ra=cc_find(a), rb=cc_find(b), m, k;
+  if (ra==rb) return 0;
+  cc_pf_add(a,b,reason);
+  if (cc_size[ra]>cc_size[rb]) { int x=ra; ra=rb; rb=x; }
+  // ra (the smaller class) goes into rb; the terms that use a member of ra are checked
+  cc_par[ra]=rb; cc_size[rb]+=cc_size[ra];
+  for(m=ra;;m=cc_next[m]) {
+    for(k=cc_ufirst[m]; k>=0; k=cc_uses[k+1]) if (cc_sig_check(cc_uses[k])<0) return -1;
+    if (cc_next[m]==ra) break;
+  }
+  { int x=cc_next[ra]; cc_next[ra]=cc_next[rb]; cc_next[rb]=x; } // join the member rings
+  return 0;
+}
+
+/* the explanation of a = b (same class): the propositional variables of the
+   true equalities, into out (without repeats) */
+static int cc_explain(int a, int b, int* out, int* nout, int cap) {
+  int stack[4096], ns=0;
+  stack[ns++]=a; stack[ns++]=b;
+  while (ns>0) {
+    int y=stack[--ns], x=stack[--ns], z, w;
+    if (x==y) continue;
+    // the nearest common ancestor in the proof forest
+    cc_curstamp++;
+    for(z=x; z>=0; z=cc_pfp[z]) cc_stamp[z]=cc_curstamp;
+    for(w=y; w>=0 && cc_stamp[w]!=cc_curstamp; w=cc_pfp[w]);
+    if (w<0) return -1;
+    for(z=x; z!=w; z=cc_pfp[z]) {
+      int l=cc_pfl[z];
+      if (l>0) { int i; for(i=0;i<*nout;i++) if (out[i]==l) break; if (i==*nout) { if (*nout>=cap) return -1; out[(*nout)++]=l; } }
+      else if (l<0) {
+        cc_term_t* tu=&cc_t[cc_pa[-l-1]]; cc_term_t* tv=&cc_t[cc_pb[-l-1]]; int i;
+        for(i=0;i<tu->n;i++) { if (ns+2>4096) return -1; stack[ns++]=cc_ap[tu->args+i]; stack[ns++]=cc_ap[tv->args+i]; }
+      }
+    }
+    for(z=y; z!=w; z=cc_pfp[z]) {
+      int l=cc_pfl[z];
+      if (l>0) { int i; for(i=0;i<*nout;i++) if (out[i]==l) break; if (i==*nout) { if (*nout>=cap) return -1; out[(*nout)++]=l; } }
+      else if (l<0) {
+        cc_term_t* tu=&cc_t[cc_pa[-l-1]]; cc_term_t* tv=&cc_t[cc_pb[-l-1]]; int i;
+        for(i=0;i<tu->n;i++) { if (ns+2>4096) return -1; stack[ns++]=cc_ap[tu->args+i]; stack[ns++]=cc_ap[tv->args+i]; }
+      }
+    }
+  }
+  return 0;
+}
+
+/* a conflict clause into the ground set (the solver gets it with the next add) */
+static int cc_add_clause(glb* g, int* expl, int ne, int* extra, int nx) {
+  void* db=g->db; gptr rec, tmpb=(g->build_buffer); cvec vecptr, tmp; int i, len=ne+nx;
+  gint history;
+  UNUSED(db);
+  (g->build_buffer)=(g->queue_termbuf);
+  rec=wr_create_raw_record(g,CLAUSE_EXTRAHEADERLEN+(len*PROP_LIT_WIDTH),RECORD_META_PROP_CLAUSE,g->queue_termbuf);
+  if (!rec) { (g->build_buffer)=tmpb; return -1; }
+  for(i=0;i<ne;i++) wg_set_prop_clause_atom(db,rec,i,(gint)(-expl[i]));
+  for(i=0;i<nx;i++) wg_set_prop_clause_atom(db,rec,ne+i,(gint)extra[i]);
+  history=wr_build_groundcc_history(g);
+  wr_set_history(g,rec,history);
+  vecptr=rotp(g,g->prop_clauses);
+  tmp=wr_cvec_push(g,vecptr,rpto(g,rec));
+  (g->build_buffer)=tmpb;
+  if (!tmp) return -1;
+  if (vecptr!=tmp) (g->prop_clauses)=rpto(g,tmp);
+  (g->stat_ground_cc_conflicts)++;
+  if (cc_grow(&cc_lens,&cc_caplens,cc_nlens+1,0)==0) cc_lens[cc_nlens++]=len;
+  return 0;
+}
+
+/* the closure on the model of the last solve; the conflict clauses (at most
+   cap) into the ground set. Returns their number, -1 on an error. */
+static int cc_check(glb* g, wr_satsolver* solver, int cap) {
+  int nv=wr_sat_var_count(solver)+1, pv, i, nconf=0, expl[4096], ne;
+  long s;
+  if (nv>(int)(g->prop_counter)) nv=(int)(g->prop_counter);
+  if (cc_atoms(g,nv)<0) return -1;
+  // the closure state for all term ids
+  if (cc_nt+1>cc_capuf) {
+    int c, k; int** arrs[]={&cc_par,&cc_size,&cc_next,&cc_pfp,&cc_pfl,&cc_stamp};
+    for(k=0;k<6;k++) { c=cc_capuf; if (cc_grow(arrs[k],&c,cc_nt+1,0)<0) return -1; }
+    cc_capuf=c;
+  }
+  for(i=0;i<cc_nt;i++) { cc_par[i]=i; cc_size[i]=1; cc_next[i]=i; cc_pfp[i]=-1; cc_pfl[i]=0; cc_stamp[i]=0; }
+  cc_curstamp=0; cc_npairs=0; cc_nq=0;
+  if (cc_capsig<2L*cc_nt+16) {
+    if (cc_sig) sys_free(cc_sig);
+    cc_capsig=4L*cc_nt+16; cc_sig=(int*)sys_malloc(sizeof(int)*cc_capsig);
+    if (!cc_sig) { cc_capsig=0; return -1; }
+  }
+  for(s=0;s<cc_capsig;s++) cc_sig[s]=-1;
+  for(i=0;i<cc_nt;i++) if (cc_t[i].n>0 && cc_sig_check(i)<0) return -1;
+  // the true equalities
+  for(pv=1;pv<nv;pv++) if (cc_eqs[pv]>=0 && wr_sat_value(solver,pv)==1) if (cc_push(cc_eqs[pv],cc_eqt[pv],pv)<0) return -1;
+  for(i=0;i<cc_nq;i+=3) if (cc_merge(cc_q[i],cc_q[i+1],cc_q[i+2])<0) return -1;
+  // the false equalities with both sides in one class
+  for(pv=1;pv<nv && nconf<cap;pv++) {
+    if (cc_eqs[pv]<0 || wr_sat_value(solver,pv)!=-1) continue;
+    if (cc_find(cc_eqs[pv])!=cc_find(cc_eqt[pv])) continue;
+    ne=0;
+    if (cc_explain(cc_eqs[pv],cc_eqt[pv],expl,&ne,4096)<0) continue;
+    if (cc_add_clause(g,expl,ne,&pv,1)<0) return -1;
+    nconf++;
+  }
+  // a true and a false atom of one class
+  {
+    int *tr=NULL, *fa=NULL, c1=0, c2=0;
+    if (cc_grow(&tr,&c1,cc_nt,0)<0 || cc_grow(&fa,&c2,cc_nt,0)<0) { if (tr) sys_free(tr); if (fa) sys_free(fa); return -1; }
+    for(i=0;i<cc_nt;i++) { tr[i]=0; fa[i]=0; }
+    for(pv=1;pv<nv && nconf<cap;pv++) {
+      int r, v;
+      if (cc_atom[pv]<0) continue;
+      v=wr_sat_value(solver,pv);
+      if (!v) continue;
+      r=cc_find(cc_atom[pv]);
+      if (v==1 && !tr[r]) tr[r]=pv;
+      if (v==-1 && !fa[r]) fa[r]=pv;
+      if (tr[r] && fa[r] && tr[r]>0 && fa[r]>0) {
+        int ex[2]; ex[0]=-tr[r]; ex[1]=fa[r];
+        ne=0;
+        if (cc_explain(cc_atom[tr[r]],cc_atom[fa[r]],expl,&ne,4096)==0) {
+          if (cc_add_clause(g,expl,ne,ex,2)<0) { sys_free(tr); sys_free(fa); return -1; }
+          nconf++;
+        }
+        tr[r]=-1; fa[r]=-1; // one conflict per class and model
+      }
+    }
+    sys_free(tr); sys_free(fa);
+  }
+  return nconf;
+}
+
+/* the loop of the solver and the closure after a satisfiable solve: returns
+   the last result of the solver */
+static int wr_ground_cc_loop(glb* g, wr_ground_sat_state* st, int decision_limit, int res) {
+  clock_t t0=clock();
+  while (res==WR_SAT_SATISFIABLE) {
+    long dl=wr_sat_get_deadline(st->solver);
+    int n;
+    if (dl>0 && (long)clock()>=dl) break;
+    n=cc_check(g,st->solver,(g->ground_cc_conflicts));
+    if (n<=0) break; // no conflict: a model modulo equality of the ground set
+    if (wr_ground_sat_add(g)<0) break;
+    (g->stat_ground_cc_solves)++;
+    res=wr_sat_solve(st->solver,decision_limit);
+  }
+  (g->stat_ground_cc_ms)+=(int)(1000.0*(double)(clock()-t0)/(double)CLOCKS_PER_SEC);
+  return res;
+}
+
+/* the lengths of the conflict clauses: the median and the largest */
+void wr_ground_cc_lens(int* median, int* largest) {
+  int i, j, m=0;
+  *median=0; *largest=0;
+  if (!cc_nlens) return;
+  for(i=0;i<cc_nlens;i++) if (cc_lens[i]>m) m=cc_lens[i];
+  *largest=m;
+  // the median by a count (the lengths are small)
+  {
+    int half=(cc_nlens+1)/2, c=0;
+    for(j=0;j<=m;j++) { for(i=0;i<cc_nlens;i++) if (cc_lens[i]==j) c++; if (c>=half) { *median=j; break; } }
+  }
+}
+
 static int wr_ground_sat_solve_core(glb* g, int decision_limit, int repeat);
 
 int wr_ground_sat_solve_once(glb* g, int decision_limit) { return wr_ground_sat_solve_core(g,decision_limit,0); }
@@ -259,6 +626,15 @@ static int wr_ground_sat_solve_core(glb* g, int decision_limit, int repeat) {
       }
       wr_sat_set_deadline(st->solver,0);
     }
+  }
+  if ((g->ground_cc) && res==WR_SAT_SATISFIABLE) {
+    // the key ground_cc: the closure on the model and the conflict clauses, until
+    // a model modulo equality, a refutation, or the deadline (the share of the
+    // slice in the normal step; the experiment mode has set the solver's own)
+    long dl=(repeat ? wr_ground_sat_deadline(g) : 0);
+    if (dl>0) wr_sat_set_deadline(st->solver,dl);
+    res=wr_ground_cc_loop(g,st,decision_limit,res);
+    if (dl>0) wr_sat_set_deadline(st->solver,0);
   }
   if (res==WR_SAT_SATISFIABLE) st->sat=1;
   if (res!=WR_SAT_UNSATISFIABLE) return res;
@@ -313,6 +689,7 @@ int wr_instgen_solver_check(glb* g, int force) {
 
 void wr_ground_sat_end(glb* g) {
   wr_ground_sat_state* st=(wr_ground_sat_state*)(g->ground_sat_state);
+  if (g->ground_cc) wr_ground_cc_reset();
   if (!st) return;
   wr_sat_free(st->solver);
   sys_free(st->srcs);

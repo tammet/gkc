@@ -2239,6 +2239,15 @@ void wr_show_stats(glb* g, int show_local_complex) {
     wr_printf("stat_ground_sat_share_stops: %d\n",g->stat_ground_sat_share_stops);
     wr_printf("stat_ground_sat_ms: %d\n",g->stat_ground_sat_ms);
     wr_printf("stat_ground_sat_resolves: %d\n",g->stat_ground_sat_resolves);
+    if (g->ground_cc) {
+      int med, big;
+      wr_ground_cc_lens(&med,&big);
+      wr_printf("stat_ground_cc_solves: %d\n",g->stat_ground_cc_solves);
+      wr_printf("stat_ground_cc_conflicts: %d\n",g->stat_ground_cc_conflicts);
+      wr_printf("stat_ground_cc_ms: %d\n",g->stat_ground_cc_ms);
+      wr_printf("stat_ground_cc_len_median: %d\n",med);
+      wr_printf("stat_ground_cc_len_max: %d\n",big);
+    }
     if ((g->instgen_strat)>=2) {
       wr_printf("stat_instgen_derived_cl: %d\n",g->stat_instgen_derived_cl);
       wr_printf("stat_instgen_solves: %d\n",g->stat_instgen_solves);

@@ -804,6 +804,22 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   clauses, so a time limit or the cap `ground_sat_clauses` leaves out the low
   kinds. With `ground_stages` the budget is not used, and it replaces
   `ground_inst_cap` and `ground_inst_kind`.
+* `ground_cc` 1: congruence closure on the model of the ground solver (the lazy
+  form of DPLL(T) for equality). After a solve that says satisfiable, the true
+  equality atoms of the model are closed under congruence over the ground terms
+  of the ground set (a variable of a stored atom stands for the constant of its
+  grounding). A conflict is a false equality whose sides are in one class, or a
+  true and a false atom whose arguments are pairwise in one class. The
+  explanation from the proof forest (Nieuwenhuis and Oliveras 2007) gives a
+  ground clause ~e1 | ... | ~ek | s = t, or ~e1 | ... | ~ek | ~P(..) | P(..),
+  valid in logic with equality; the clauses of all conflicts of one model (at
+  most `ground_cc_conflicts`, default 100) go to the ground set and the solver,
+  which solves again, until a refutation, a model without a conflict, or the
+  limit of the step (the share of the slice, or the solver's N seconds in the
+  experiment mode). A proof prints a conflict clause as
+  `introduced(tautology,[congruence])`. The statistics print
+  `stat_ground_cc_solves`, `_conflicts`, `_ms`, `_len_median` and `_len_max`.
+  Default 0.
 * `ground_match` N (the experiment mode only; default 0): rounds of instances
   by matching against the ground set after the grounding of round 0, each
   round followed by a solve, within the time limits of the mode. 1, 2 and 3:

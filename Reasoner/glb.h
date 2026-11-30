@@ -570,6 +570,11 @@ typedef struct glb {
   int stat_ground_match_rounds;  // the matching rounds
   int stat_ground_match_made;    // the instances made by the matching rounds
   int stat_ground_match_matches; // the matches of a literal or a trigger with a new ground atom or term
+  int ground_cc;               // strategy key ground_cc: 1 congruence closure on the model of the ground solver
+  int ground_cc_conflicts;     // strategy key ground_cc_conflicts: the most conflict clauses from one model (default 100)
+  int stat_ground_cc_solves;   // the solves after conflict clauses of the closure
+  int stat_ground_cc_conflicts; // the conflict clauses of the closure
+  int stat_ground_cc_ms;       // the time of the closure loop (milliseconds)
   int stat_arithinst_clauses_scanned;
   int stat_arithinst_frontiers;
   int stat_arithinst_candidates;
