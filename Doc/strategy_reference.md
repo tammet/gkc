@@ -924,7 +924,9 @@ argument place, a Skolem constant of the clausification included.
   `$gsK(V) <=> ![W]: C2` (W: the other variables of C2), printed as an introduced
   definition (role definition, with new_symbols); the
   clause `~$gsK(V) | C2` follows from it, and `C1 | $gsK(V)` (`split`) from the
-  clause and it. The statistics print `stat_ground_splits`.
+  clause and it. The statistics print `stat_ground_splits`, and
+  `stat_ground_max_vars` the most variables of a clause grounded with several
+  instances (with the split, of a piece).
 * `ground_const_pos` 1 (with several instances on): the constants of a variable
   restricted by its argument places (the structural constraints of Schulz, FLAIRS
   2002). A variable at argument i of a predicate P in a literal of one sign gets

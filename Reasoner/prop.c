@@ -1182,6 +1182,7 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
     }
   }
   for(i=0;i<nv;i++) if (nums[i]>maxnum) maxnum=nums[i];
+  if (nv>(g->stat_ground_max_vars)) (g->stat_ground_max_vars)=nv; // after a split: the variables of a piece
   if (nv>=GROUND_MAX_VARS) return wr_cl_create_propinst1(g,cl);
   if (g->ground_inst_kind) {
     // the key ground_inst_kind: the limits by the kind of the clause
