@@ -436,6 +436,8 @@ typedef struct glb {
   int ground_sat_max_len;      // strategy key ground_sat_max_len: a clause with more literals is not grounded (default GROUND_SAT_MAX_LEN, 30)
   int stat_ground_sat_skipped_len; // the instances not made for the length limit ground_sat_max_len
   int ground_sat_slice;        // strategy key ground_sat_slice: the propagations of one slice of a solve with a deadline (0: the default, 2 million)
+  int ground_match_steps;      // strategy key ground_match_steps: ground_match 6, the most steps of the join for one clause and round
+  long stat_ground_match_steps; // the steps of the trigger joins modulo the classes (values 5 and 6)
   int stat_ground_sat_slices;  // the calls of the solver made by solves with a deadline
   int stat_ground_sat_ms;           // the ground step: the CPU time of the steps of the run (milliseconds)
   int stat_ground_sat_resolves;     // the ground step: solves again with a ten times larger decision limit

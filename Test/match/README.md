@@ -38,3 +38,10 @@ grounding with one constant; the rounds after it make instances by matching.
   too; the case that showed the defect is the TPTP problem SWX038+1 (a check of
   5 s took 12.2 s: the table of terms was built anew and sorted in every round,
   and the term ids of the closure read no deadline; now 5.4 s).
+* m9, m10: the value 6 (the linear rule of cvc5's multi-triggers). m9: the
+  multi-trigger p(X,Y), q(Y,Z), r(Z,W) over 30 terms p(a_i,b), 30 terms q(b,c_j)
+  and one r(c7,d): value 6 makes the instance and the proof in 141 steps of the
+  join; value 5 makes 231 steps and 64 instances (the budget of a clause in a
+  round) without the proof. m10: the needed instance has X = a1, and the first
+  match of the round takes a0; the linear rule must not lose the a1 match (a
+  repeat uses no term): the proof is found with value 6 (and with 5).

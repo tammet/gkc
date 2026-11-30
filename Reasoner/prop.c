@@ -856,7 +856,7 @@ static int wr_gm_update(glb* g) {
   if (wr_ground_past_deadline()) return 0; // the deadline of the step: no round
   qsort(wr_gm_all,wr_gm_nall,sizeof(wr_gm_entry),wr_gm_cmp);
   qsort(wr_gm_new,wr_gm_nnew,sizeof(wr_gm_entry),wr_gm_cmp);
-  if ((g->ground_match)==4 || ((g->ground_match)==5 && !wr_ground_cc_ready())) {
+  if ((g->ground_match)==4 || ((g->ground_match)>=5 && !wr_ground_cc_ready())) {
     // (value 5 with a complete closure matches through the closure's own index of
     // terms, so the table is made only for value 4 or when the closure is not
     // complete; an atom not collected is collected when the table is needed)
@@ -1075,7 +1075,7 @@ static int wr_gm_cc_cb(glb* g, void* ctx, int emit) {
    the last model (Reasoner/groundsat.c), or as 4 when no closure is complete */
 static void wr_gm_triggers(glb* g, wr_gm_state* s) {
   gint cands[GM_MAXTRIG], trig[GM_MAXTRIG]; unsigned long cmask[GM_MAXTRIG], all, have;
-  int nc=0, k, i, ntrig, single=0, modcc=((g->ground_match)==5 && wr_ground_cc_ready());
+  int nc=0, k, i, ntrig, single=0, modcc=((g->ground_match)>=5 && wr_ground_cc_ready());
   all=(s->nv>=64 ? ~0UL : ((1UL<<s->nv)-1));
   for(k=0;k<s->len;k++) {
     gptr ap; int al, ai;

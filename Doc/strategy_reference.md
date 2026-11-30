@@ -910,6 +910,15 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   variable as an argument starts only at the terms that use a member of that
   class; an instance takes for each class a term of its smallest member. All
   matches of a round are made, not only those with a new term.
+  6: as 5, with cvc5's linear rule for multi-triggers: in one matching of a
+  clause in a round, a ground term that served at a trigger position in a match
+  that made a new instance is not used at that position again (a repeat uses
+  no term), and the steps of the join for one clause and round stop at
+  `ground_match_steps` (default 100,000). The linear rule can miss an instance
+  that needs a term at a position that another new instance of the same round
+  used; it is found in a later round only if that other instance then comes as
+  a repeat. `stat_ground_match_steps` counts the steps of the joins (values 5
+  and 6).
   The instances of one clause in one round stop at the budget of its kind
   (`ground_inst_budget`, else `ground_inst_cap`). The statistics print
   `stat_ground_match_rounds`, `_made` and `_matches`.

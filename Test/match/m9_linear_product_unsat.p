@@ -1,0 +1,67 @@
+% ground_match 6, the linear rule: a multi-trigger of three terms p(X,Y), q(Y,Z), r(Z,W)
+% over 30 terms p(a_i,b), 30 terms q(b,c_j) and one r(c_7,d). The full product (value 5)
+% makes an instance for every a_i; the linear rule (value 6) makes one, and the proof
+% (with ~s) is found by both.
+fof(p0,axiom,p(a0,b)).
+fof(p1,axiom,p(a1,b)).
+fof(p2,axiom,p(a2,b)).
+fof(p3,axiom,p(a3,b)).
+fof(p4,axiom,p(a4,b)).
+fof(p5,axiom,p(a5,b)).
+fof(p6,axiom,p(a6,b)).
+fof(p7,axiom,p(a7,b)).
+fof(p8,axiom,p(a8,b)).
+fof(p9,axiom,p(a9,b)).
+fof(p10,axiom,p(a10,b)).
+fof(p11,axiom,p(a11,b)).
+fof(p12,axiom,p(a12,b)).
+fof(p13,axiom,p(a13,b)).
+fof(p14,axiom,p(a14,b)).
+fof(p15,axiom,p(a15,b)).
+fof(p16,axiom,p(a16,b)).
+fof(p17,axiom,p(a17,b)).
+fof(p18,axiom,p(a18,b)).
+fof(p19,axiom,p(a19,b)).
+fof(p20,axiom,p(a20,b)).
+fof(p21,axiom,p(a21,b)).
+fof(p22,axiom,p(a22,b)).
+fof(p23,axiom,p(a23,b)).
+fof(p24,axiom,p(a24,b)).
+fof(p25,axiom,p(a25,b)).
+fof(p26,axiom,p(a26,b)).
+fof(p27,axiom,p(a27,b)).
+fof(p28,axiom,p(a28,b)).
+fof(p29,axiom,p(a29,b)).
+fof(q0,axiom,q(b,c0)).
+fof(q1,axiom,q(b,c1)).
+fof(q2,axiom,q(b,c2)).
+fof(q3,axiom,q(b,c3)).
+fof(q4,axiom,q(b,c4)).
+fof(q5,axiom,q(b,c5)).
+fof(q6,axiom,q(b,c6)).
+fof(q7,axiom,q(b,c7)).
+fof(q8,axiom,q(b,c8)).
+fof(q9,axiom,q(b,c9)).
+fof(q10,axiom,q(b,c10)).
+fof(q11,axiom,q(b,c11)).
+fof(q12,axiom,q(b,c12)).
+fof(q13,axiom,q(b,c13)).
+fof(q14,axiom,q(b,c14)).
+fof(q15,axiom,q(b,c15)).
+fof(q16,axiom,q(b,c16)).
+fof(q17,axiom,q(b,c17)).
+fof(q18,axiom,q(b,c18)).
+fof(q19,axiom,q(b,c19)).
+fof(q20,axiom,q(b,c20)).
+fof(q21,axiom,q(b,c21)).
+fof(q22,axiom,q(b,c22)).
+fof(q23,axiom,q(b,c23)).
+fof(q24,axiom,q(b,c24)).
+fof(q25,axiom,q(b,c25)).
+fof(q26,axiom,q(b,c26)).
+fof(q27,axiom,q(b,c27)).
+fof(q28,axiom,q(b,c28)).
+fof(q29,axiom,q(b,c29)).
+fof(r7,axiom,r(c7,d)).
+fof(rule,axiom,![X,Y,Z,W]: (~p(X,Y) | ~q(Y,Z) | ~r(Z,W) | s)).
+fof(goal,axiom,~s).

@@ -821,9 +821,37 @@ static gint em_trig[32]; static int em_ntrig=0; static int* em_nums=NULL; static
 static int em_B[64];                                               // the clause variable i -> a term id of its class, -1 free
 static gint em_gp[4096]; static int em_gc[4096];                   // the pending goals: a pattern and a term id
 static int (*em_cb)(glb*,void*,int)=NULL; static void* em_ctx=NULL; static long em_steps=0;
+/* ground_match 6, the linear rule of cvc5's multi-triggers: in one matching of
+   a clause (one call), a ground term that served at a trigger position in a
+   made instance is not used at that position again; and a cap of the steps of
+   the call (ground_match_steps) */
+static int em_linear=0; static long em_cap=0, em_steps0=0; static int em_cur[32];
+static unsigned long* em_used=NULL; static long em_usedcap=0, em_usedn=0;
+static unsigned long em_ukey(int j, int u) { return ((unsigned long)(j+1)<<40) ^ (unsigned long)(u+1); }
+static int em_is_used(int j, int u) {
+  unsigned long k=em_ukey(j,u); long s;
+  if (!em_usedcap) return 0;
+  for(s=(long)((k*1099511628211UL)%(unsigned long)em_usedcap); em_used[s]; s=(s+1)%em_usedcap) if (em_used[s]==k) return 1;
+  return 0;
+}
+static void em_mark_used(int j, int u) {
+  unsigned long k=em_ukey(j,u); long s;
+  if (2*(em_usedn+1)>em_usedcap) {
+    long nc=(em_usedcap ? 2*em_usedcap : 1024), i; unsigned long* nt=(unsigned long*)sys_malloc(sizeof(unsigned long)*nc);
+    if (!nt) return;
+    for(i=0;i<nc;i++) nt[i]=0;
+    for(i=0;i<em_usedcap;i++) if (em_used[i]) { long t=(long)((em_used[i]*1099511628211UL)%(unsigned long)nc); while (nt[t]) t=(t+1)%nc; nt[t]=em_used[i]; }
+    if (em_used) sys_free(em_used);
+    em_used=nt; em_usedcap=nc;
+  }
+  for(s=(long)((k*1099511628211UL)%(unsigned long)em_usedcap); em_used[s]; s=(s+1)%em_usedcap) if (em_used[s]==k) return;
+  em_used[s]=k; em_usedn++;
+}
 static glb* em_g=NULL;
 
 static void wr_ground_cc_em_reset(void) {
+  if (em_used) sys_free(em_used);
+  em_used=NULL; em_usedcap=0; em_usedn=0;
   if (cc_gt) sys_free(cc_gt);
   if (cc_mm) sys_free(cc_mm);
   if (cc_mmst) sys_free(cc_mmst);
@@ -932,8 +960,12 @@ static int em_emit(void) {
     if (em_B[i]>=0) { v=cc_gterm(g,cc_minmember(em_B[i])); if (!v) { int k; for(k=0;k<i;k++) (g->varbanks)[em_nums[k]]=UNASSIGNED; return 0; } }
     (g->varbanks)[em_nums[i]]=v;
   }
-  r=em_cb(g,em_ctx,1);
-  for(i=0;i<em_nv;i++) (g->varbanks)[em_nums[i]]=UNASSIGNED;
+  { long made0=(g->stat_prop_inst_derived_cl);
+    r=em_cb(g,em_ctx,1);
+    for(i=0;i<em_nv;i++) (g->varbanks)[em_nums[i]]=UNASSIGNED;
+    // the linear rule: the terms of a match that made a new instance are used (a
+    // repeat uses nothing, so a later round can match them with other terms)
+    if (em_linear && (g->stat_prop_inst_derived_cl)>made0) { int j; for(j=0;j<em_ntrig;j++) em_mark_used(j,em_cur[j]); } }
   return r;
 }
 
@@ -941,6 +973,7 @@ static int em_emit(void) {
 static int em_goals(int j, int ng) {
   glb* g=em_g; gint p; int c, r=0;
   if (((++em_steps)&1023)==0 && em_cb(g,em_ctx,0)) return 1;
+  if (em_cap>0 && em_steps-em_steps0>em_cap) return 1; // the cap of the steps of this matching
   if (ng==0) return em_trigger(j+1);
   p=em_gp[ng-1]; c=em_gc[ng-1];
   if (isvar(p)) {
@@ -974,6 +1007,8 @@ static int em_goals(int j, int ng) {
 static int em_top(int j, int u, gptr tp, int n) {
   int i;
   if (n>4096) return 0;
+  if (em_linear && em_is_used(j,u)) return 0; // the linear rule: u served at position j already
+  em_cur[j]=u;
   for(i=0;i<n;i++) { em_gp[i]=tp[RECORD_HEADER_GINTS+(em_g->unify_firstuseterm)+1+i]; em_gc[i]=cc_ap[cc_t[u].args+i]; }
   return em_goals(j,n);
 }
@@ -1013,7 +1048,7 @@ static int em_trigger(int j) {
 }
 
 int wr_ground_cc_ematch(glb* g, gint* trig, int ntrig, int* nums, int nv, int (*cb)(glb*,void*,int), void* ctx) {
-  int i;
+  int i, r;
   if (!wr_ground_cc_ready() || ntrig<1 || ntrig>32 || nv<1 || nv>64) return -1;
   if (cb(g,ctx,0)) return 1; // the deadline (asked through the callback) before the index is built
   if (cc_sxgen!=cc_gen) {
@@ -1028,7 +1063,11 @@ int wr_ground_cc_ematch(glb* g, gint* trig, int ntrig, int* nums, int nv, int (*
   em_g=g; em_ntrig=ntrig; for(i=0;i<ntrig;i++) em_trig[i]=trig[i];
   em_nums=nums; em_nv=nv; for(i=0;i<nv;i++) em_B[i]=-1;
   em_cb=cb; em_ctx=ctx;
-  return em_trigger(0);
+  em_linear=((g->ground_match)==6); em_cap=((g->ground_match)==6 ? (long)(g->ground_match_steps) : 0); em_steps0=em_steps;
+  if (em_linear && em_usedn>0) { long k; for(k=0;k<em_usedcap;k++) em_used[k]=0; em_usedn=0; }
+  r=em_trigger(0);
+  (g->stat_ground_match_steps)+=(em_steps-em_steps0);
+  return r;
 }
 
 /* the loop of the solver and the closure after a satisfiable solve: returns
