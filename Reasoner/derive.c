@@ -665,6 +665,172 @@ void wr_process_resolve_result
 }  
 
 
+/* ======== the key instgen_dismatch: dismatching constraints (as iProver) ========
+   When the instance of a clause C under a substitution s is made, C gets the
+   constraint s; a later unifier t for C is not used when t is an instance of a
+   stored s (then the instance of C under t is an instance of the instance under
+   s, made already). A constraint is the tuple of the values of the variables of C
+   (in the order of their first occurrence in C), kept as the symbols of the
+   terms in preorder: a pair (kind, value) per symbol, kind 0 a variable (value
+   its number by first occurrence in the tuple), 1 an atomic term (value the
+   gint), 2 a compound term (value its argument count; the next pair is its
+   function symbol). The test of t against s is a match of the arrays: a
+   variable of s binds to the subterm of t at its place, a second occurrence
+   must meet an equal subterm. The constraints of a clause live in a table by
+   the clause pointer (the clause record cannot grow), freed at the start of a
+   run. The cost of a test: the stored constraints of the clause times the
+   length of the arrays. */
+
+typedef struct { gptr cl; int n, cap; gint** cons; int* lens; } wr_dm_entry;
+static wr_dm_entry* wr_dm_tab=NULL; static long wr_dm_cap=0, wr_dm_n=0;
+
+void wr_ig_dismatch_reset(void) {
+  long i; int j;
+  for(i=0;i<wr_dm_cap;i++) if (wr_dm_tab[i].cl) {
+    for(j=0;j<wr_dm_tab[i].n;j++) sys_free(wr_dm_tab[i].cons[j]);
+    if (wr_dm_tab[i].cons) sys_free(wr_dm_tab[i].cons);
+    if (wr_dm_tab[i].lens) sys_free(wr_dm_tab[i].lens);
+  }
+  if (wr_dm_tab) sys_free(wr_dm_tab);
+  wr_dm_tab=NULL; wr_dm_cap=0; wr_dm_n=0;
+}
+
+static wr_dm_entry* wr_dm_get(gptr cl, int create) {
+  long h, i;
+  if (create && 2*(wr_dm_n+1)>wr_dm_cap) {
+    long nc=(wr_dm_cap ? 2*wr_dm_cap : 4096), k;
+    wr_dm_entry* nt=(wr_dm_entry*)sys_malloc(sizeof(wr_dm_entry)*nc);
+    if (!nt) return NULL;
+    for(k=0;k<nc;k++) nt[k].cl=NULL;
+    for(k=0;k<wr_dm_cap;k++) if (wr_dm_tab[k].cl) {
+      long s=(long)((((unsigned long)wr_dm_tab[k].cl)>>3)%(unsigned long)nc);
+      while (nt[s].cl) s=(s+1)%nc;
+      nt[s]=wr_dm_tab[k];
+    }
+    if (wr_dm_tab) sys_free(wr_dm_tab);
+    wr_dm_tab=nt; wr_dm_cap=nc;
+  }
+  if (!wr_dm_cap) return NULL;
+  h=(long)((((unsigned long)cl)>>3)%(unsigned long)wr_dm_cap);
+  for(i=h; wr_dm_tab[i].cl; i=(i+1)%wr_dm_cap) if (wr_dm_tab[i].cl==cl) return &wr_dm_tab[i];
+  if (!create) return NULL;
+  wr_dm_tab[i].cl=cl; wr_dm_tab[i].n=0; wr_dm_tab[i].cap=0; wr_dm_tab[i].cons=NULL; wr_dm_tab[i].lens=NULL;
+  wr_dm_n++;
+  return &wr_dm_tab[i];
+}
+
+// the symbols of a term in preorder into out (pairs), the variables numbered by vmap
+static int wr_dm_put(glb* g, gint t, gint* out, int* n, int cap, gint* vmap, int* nv) {
+  if (*n+4>cap) return -1;
+  if (isvar(t)) {
+    int k;
+    for(k=0;k<*nv;k++) if (vmap[k]==t) break;
+    if (k==*nv) { if (*nv>=64) return -1; vmap[(*nv)++]=t; }
+    out[(*n)++]=0; out[(*n)++]=k;
+    return 0;
+  }
+  if (!isdatarec(t)) { out[(*n)++]=1; out[(*n)++]=t; return 0; }
+  {
+    gptr tp=decode_record(g->db,t); int len=get_record_len(tp), i, start=RECORD_HEADER_GINTS+(g->unify_firstuseterm);
+    int nargs=len-(g->unify_firstuseterm)-1;
+    out[(*n)++]=2; out[(*n)++]=nargs;
+    out[(*n)++]=1; out[(*n)++]=tp[start];
+    for(i=start+1;i<RECORD_HEADER_GINTS+len;i++) if (wr_dm_put(g,tp[i],out,n,cap,vmap,nv)<0) return -1;
+  }
+  return 0;
+}
+
+// the end of the subterm that starts at the pair i
+static int wr_dm_skip(gint* a, int i) {
+  if (a[i]!=2) return i+2;
+  { int k, nargs=(int)a[i+1]; i+=4; for(k=0;k<nargs;k++) i=wr_dm_skip(a,i); }
+  return i;
+}
+
+// 1 when the pattern p (a stored constraint) matches the tuple t
+static int wr_dm_match(gint* p, int pn, gint* t, int tn) {
+  int bs[64], be[64], i=0, j=0, k;
+  for(k=0;k<64;k++) bs[k]=-1;
+  while (i<pn) {
+    if (j>=tn) return 0;
+    if (p[i]==0) {
+      int v=(int)p[i+1], e=wr_dm_skip(t,j);
+      if (v<0 || v>=64) return 0;
+      if (bs[v]<0) { bs[v]=j; be[v]=e; }
+      else {
+        if (be[v]-bs[v]!=e-j) return 0;
+        for(k=0;k<e-j;k++) if (t[bs[v]+k]!=t[j+k]) return 0;
+      }
+      i+=2; j=e; continue;
+    }
+    if (p[i]!=t[j] || p[i+1]!=t[j+1]) return 0;
+    i+=2; j+=2;
+  }
+  return (j==tn);
+}
+
+/* the key instgen_dismatch: the tuple of the values of the variables of cl
+   under the present unifier (built as the instance is built); returns 1 when a
+   stored constraint of cl blocks it, else keeps it aside (wr_dm_last) and
+   returns 0. wr_dm_store_last stores it as a constraint of cl: only when the
+   instance is kept or subsumed, since an instance dropped by the limits of the
+   strategy is not in the set and must not block its own instances. */
+static gint wr_dm_last[4096]; static int wr_dm_lastn=0; static gptr wr_dm_lastcl=NULL;
+
+static int wr_dm_check(glb* g, gptr cl, gptr key, int atomnr) {
+  void* db=g->db; gint vars[64], vmap[64]; gint* buf=wr_dm_last; int nvars=0, nv=0, n=0, i, k;
+  wr_dm_entry* e;
+  wr_dm_lastcl=NULL; wr_dm_lastn=0;
+  // the variables of cl in the order of their first occurrence
+  for(i=0;i<atomnr;i++) {
+    gint atom=(wg_rec_is_rule_clause(db,cl) ? wg_get_rule_clause_atom(db,cl,i) : encode_record(db,cl));
+    gint stack[256]; int sp=0;
+    stack[sp++]=atom;
+    while (sp>0) {
+      gint t=stack[--sp];
+      if (isvar(t)) {
+        for(k=0;k<nvars;k++) if (vars[k]==t) break;
+        if (k==nvars) { if (nvars>=64) return 0; vars[nvars++]=t; }
+      } else if (isdatarec(t)) {
+        gptr tp=decode_record(db,t); int len=get_record_len(tp), j;
+        for(j=RECORD_HEADER_GINTS+len-1; j>RECORD_HEADER_GINTS+(g->unify_firstuseterm); j--) { if (sp>=256) return 0; stack[sp++]=tp[j]; }
+      }
+    }
+  }
+  if (!nvars) return 0;
+  for(k=0;k<nvars;k++) {
+    gint val=wr_build_calc_term(g,vars[k]);
+    if (val==WG_ILLEGAL) return 0;
+    if (wr_dm_put(g,val,buf,&n,4096,vmap,&nv)<0) return 0; // too large: no constraint
+  }
+  e=wr_dm_get(key,0);
+  if (e) for(i=0;i<e->n;i++) if (wr_dm_match(e->cons[i],e->lens[i],buf,n)) { (g->stat_instgen_dismatch_blocked)++; return 1; }
+  wr_dm_lastcl=key; wr_dm_lastn=n;
+  return 0;
+}
+
+static void wr_dm_store_last(glb* g) {
+  wr_dm_entry* e; int k, n=wr_dm_lastn; gint* buf=wr_dm_last;
+  if (!wr_dm_lastcl || n<=0) return;
+  e=wr_dm_get(wr_dm_lastcl,1);
+  wr_dm_lastcl=NULL;
+  if (!e) return;
+  if (e->n>=e->cap) {
+    int nc=(e->cap ? 2*e->cap : 4);
+    gint** ncons=(gint**)sys_realloc(e->cons,sizeof(gint*)*nc); int* nlens;
+    if (!ncons) return;
+    e->cons=ncons;
+    nlens=(int*)sys_realloc(e->lens,sizeof(int)*nc);
+    if (!nlens) return;
+    e->lens=nlens; e->cap=nc;
+  }
+  e->cons[e->n]=(gint*)sys_malloc(sizeof(gint)*n);
+  if (!e->cons[e->n]) return;
+  for(k=0;k<n;k++) e->cons[e->n][k]=buf[k];
+  e->lens[e->n]=n; e->n++;
+  (g->stat_instgen_dismatch_stored)++;
+}
+
 void wr_process_instgen_result
       (glb* g, gint xatom, gptr xcl, gint yatom, gptr ycl, gptr xcl_as_active, int usexcl) {
   int isrule,atomnr;
@@ -718,6 +884,18 @@ void wr_process_instgen_result
   // set up var rename params
   wr_process_resolve_result_setupsubst(g);  
   wr_derived_build_begin(g);
+  wr_dm_lastcl=NULL;
+  // the constraints are kept by the persistent record of the clause: the given
+  // clause xcl is a copy in the buffer of the given clause (its address is used
+  // again for later given clauses), xcl_as_active its record in the active list
+  if ((g->instgen_dismatch) && (g->instgen_strat)>=2 &&
+      wr_dm_check(g,cl,(usexcl ? (xcl_as_active ? xcl_as_active : xcl) : ycl),atomnr)) {
+    // the key instgen_dismatch: a stored constraint of the clause blocks the instance
+    wr_process_resolve_result_cleanupsubst(g);
+    wr_derived_build_end(g);
+    --(g->stat_derived_cl); --(g->stat_instgen_derived_cl);
+    return;
+  }
   // store all ready-built atoms sequentially, excluding duplicates
   // and looking for tautology: only for rule clauses needed    
   rpos=0;
@@ -752,6 +930,7 @@ void wr_process_instgen_result
   */
 
   if (tmp<0) {
+    wr_dm_store_last(g); // the key instgen_dismatch: a subsumed instance is covered
     // clause was subsumed
 #ifdef DEBUG      
     wr_printf("\nwr_process_instgen_result was subsumed with new subsumer\n");
@@ -797,8 +976,12 @@ void wr_process_instgen_result
     // allocation failed
     return;
   }  
-  wr_process_derived_final(g,res,wr_lithash_final(g,rptr,rpos),history,initial_queue_termbuf_next,xcl_as_active,
-    1,0,0, 0,0,0, 0,1,clhash,1, NULL,"\n+ derived by instgen: ",NULL);
+  {
+    long kept0=(g->stat_kept_cl);
+    wr_process_derived_final(g,res,wr_lithash_final(g,rptr,rpos),history,initial_queue_termbuf_next,xcl_as_active,
+      1,0,0, 0,0,0, 0,1,clhash,1, NULL,"\n+ derived by instgen: ",NULL);
+    if ((g->stat_kept_cl)>kept0) wr_dm_store_last(g); // the key instgen_dismatch: only a kept instance
+  }
 }  
 
 

@@ -62,3 +62,14 @@ The regress cases are in `Test/regress_cases.tsv` (names `sat_*`).
   (`ground_sat_slice`): PicoSAT is called 72 times, keeps its learned clauses
   and its trace between the calls, and the proof with its clausal core is the
   same kind as with one call (E proves all 205 steps).
+* i5, i6, i7: dismatching constraints of Inst-Gen (`instgen_dismatch`). i5:
+  the clause ~p(X) | q(X) with the partners p(a) and p(a) | r, and a second
+  step; one constraint is stored and the proof is found (the selection by the
+  model gives no second unifier here, so nothing is blocked). i6: a generated
+  binary counter of 6 bits with a goal: as the models change Inst-Gen meets the
+  same instances again; without the key 340 instances, with it 125 and 215
+  blocked, and the proof is found in both (E proves all 156 steps). i7: a
+  generated reachability problem (16 constants, 39 edges): 38 constraints, the
+  proof found. Hand-made problems with a more special instance after a more
+  general one did not give a block: the first instance closed the proof at once,
+  or the selection by the model chose another literal.

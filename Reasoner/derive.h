@@ -42,6 +42,10 @@
 
 void wr_process_resolve_result
       (glb* g, gint xatom, gptr xcl, gint yatom, gptr ycl, gptr xcl_as_active);
+/* the key instgen_dismatch: the dismatching constraints of the clauses of a
+   run freed (at the start of a run) */
+void wr_ig_dismatch_reset(void);
+
 void wr_process_instgen_result
       (glb* g, gint xatom, gptr xcl, gint yatom, gptr ycl, gptr xcl_as_active, int usexcl);      
 void wr_process_factor_result

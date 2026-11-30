@@ -242,6 +242,7 @@ static gptr wr_ig5_pick(glb* g, gptr metablock) {
 }
 
 static void wr_ig_reset(void) {
+  wr_ig_dismatch_reset(); // the key instgen_dismatch: the constraints of the run
   if (wr_ig_act) sys_free(wr_ig_act);
   if (wr_ig_sel) sys_free(wr_ig_sel);
   wr_ig_act=NULL; wr_ig_sel=NULL; wr_ig_n=0; wr_ig_cap=0;

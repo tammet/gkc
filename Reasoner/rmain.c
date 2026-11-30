@@ -2272,6 +2272,8 @@ void wr_show_stats(glb* g, int show_local_complex) {
       wr_printf("stat_instgen_derived_cl: %d\n",g->stat_instgen_derived_cl);
       wr_printf("stat_instgen_solves: %d\n",g->stat_instgen_solves);
       wr_printf("stat_instgen_reselected: %d\n",g->stat_instgen_reselected);
+      wr_printf("stat_instgen_dismatch_blocked: %d\n",g->stat_instgen_dismatch_blocked);
+      wr_printf("stat_instgen_dismatch_stored: %d\n",g->stat_instgen_dismatch_stored);
       if ((g->instgen_strat)==5) {
         wr_printf("stat_ig5_given_inst: %d\n",g->stat_ig5_given_inst);
         wr_printf("stat_ig5_given_res: %d\n",g->stat_ig5_given_res);

@@ -785,6 +785,15 @@ propositional variable, a ground `t = t` makes its clause true and a ground
 
 * `ground_sat_min_slice` T (tenths of a second; default 0): no step in a run
   whose slice is shorter than T.
+* `instgen_dismatch` 1 (with `instgen` 2 to 5): dismatching constraints, as
+  iProver. When the instance of a clause C under a substitution s is made and
+  kept (or subsumed), C gets the constraint s: the values of its variables in
+  the order of their first occurrence. A later unifier t for C is not used when
+  t is an instance of a stored s, found by matching the symbols of the values in
+  preorder. An instance dropped by the limits of the strategy stores nothing.
+  The constraints are kept by the record of the clause in the active list and
+  freed at the start of a run. `stat_instgen_dismatch_blocked` counts the
+  unifiers blocked, `stat_instgen_dismatch_stored` the constraints. Default 0.
 * `ground_sat_slice` N (default 0: 2,000,000): a solve with a deadline goes in
   slices of N propagations of PicoSAT. PicoSAT asks the interrupt of the
   deadline only once per 1,024 decisions, which on a set of millions of ground

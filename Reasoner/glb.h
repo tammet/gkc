@@ -566,6 +566,9 @@ typedef struct glb {
   int stat_instgen_derived_cl;
   int stat_instgen_solves;     // instgen 3: the solver calls during the search
   int stat_instgen_reselected; // instgen 3: active clauses whose selected literal became false in a new model and got a new one
+  int instgen_dismatch;        // strategy key instgen_dismatch: 1 dismatching constraints of the Inst-Gen instances (as iProver)
+  int stat_instgen_dismatch_blocked; // the instances blocked by a dismatching constraint
+  int stat_instgen_dismatch_stored;  // the dismatching constraints stored
   gint ig5_clpick_queues;     // instgen 5: the pick queues of the resolvents, factors and paramodulants (the instances and the input clauses are in clpick_queues)
   int ig5_block_nr;           // instgen 5: the block of the next pick from ig5_clpick_queues
   int instgen_ratio;          // strategy key instgen_ratio: instgen 5 gives k clauses of clpick_queues for each clause of ig5_clpick_queues (default 1)
