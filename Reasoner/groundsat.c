@@ -455,9 +455,13 @@ static int cc_rehash(void) {
   return 0;
 }
 
-/* the id of a ground term or atom; a variable stands for gconst */
+static int cc_late(void);
+
+/* the id of a ground term or atom; a variable stands for gconst; -2 at the
+   deadline (a deep term can have very many subterms) */
 static int cc_term_id(glb* g, gint t, gint gconst) {
   gptr tp; int i, n, ids[64];
+  if (cc_late()) return -2;
   if (isvar(t)) t=gconst;
   if (!isdatarec(t)) return cc_lookup(t,0,NULL);
   tp=decode_record(g->db,t);
@@ -466,7 +470,7 @@ static int cc_term_id(glb* g, gint t, gint gconst) {
   if (n>64) return -1;
   for(i=0;i<n;i++) {
     ids[i]=cc_term_id(g,tp[RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1+i],gconst);
-    if (ids[i]<0) return -1;
+    if (ids[i]<0) return ids[i];
   }
   return cc_lookup(tp[RECORD_HEADER_GINTS+(g->unify_funpos)],n,ids);
 }
@@ -496,10 +500,12 @@ static int cc_atoms(glb* g, int nv) {
       gptr ap=decode_record(g->db,a);
       int s=cc_term_id(g,ap[RECORD_HEADER_GINTS+(g->unify_funarg1pos)],gc);
       int t=cc_term_id(g,ap[RECORD_HEADER_GINTS+(g->unify_funarg2pos)],gc);
+      if (s==-2 || t==-2) { cc_atom[pv]=-2; return -2; } // the deadline: this atom again at the next check
       if (s<0 || t<0) return -1;
       cc_eqs[pv]=s; cc_eqt[pv]=t;
     } else {
       int id=cc_term_id(g,a,gc);
+      if (id==-2) { cc_atom[pv]=-2; return -2; } // the deadline: this atom again at the next check
       if (id<0) return -1;
       cc_atom[pv]=id;
     }
@@ -1009,6 +1015,7 @@ static int em_trigger(int j) {
 int wr_ground_cc_ematch(glb* g, gint* trig, int ntrig, int* nums, int nv, int (*cb)(glb*,void*,int), void* ctx) {
   int i;
   if (!wr_ground_cc_ready() || ntrig<1 || ntrig>32 || nv<1 || nv>64) return -1;
+  if (cb(g,ctx,0)) return 1; // the deadline (asked through the callback) before the index is built
   if (cc_sxgen!=cc_gen) {
     // the index by symbol of the compound terms with an entry in the signature table
     if (cc_sx) sys_free(cc_sx);

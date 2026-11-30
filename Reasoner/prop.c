@@ -710,6 +710,7 @@ static int wr_gm_clauses_done=CVEC_START; // the ground clauses whose signs are 
 static gptr* wr_gm_src=NULL; static int* wr_gm_srckind=NULL; static int wr_gm_nsrc=0; // the source clauses
 typedef struct { gint sym; gint t; } wr_gm_tentry;
 static wr_gm_tentry* wr_gm_tall=NULL; static long wr_gm_ntall=0, wr_gm_captall=0; // value 4: the ground compound terms, by the top symbol
+static unsigned char* wr_gm_tadded=NULL; static int wr_gm_taddedcap=0; // value 4: 1 for an atom whose terms are in wr_gm_tall
 static wr_gm_tentry* wr_gm_tnew=NULL; static long wr_gm_ntnew=0, wr_gm_captnew=0; // value 4: those of the atoms new in the last round
 
 static int wr_gm_cmp(const void* a, const void* b) {
@@ -729,6 +730,8 @@ void wr_ground_match_reset(glb* g) {
   wr_gm_all=NULL; wr_gm_new=NULL; wr_gm_sign=NULL; wr_gm_src=NULL; wr_gm_srckind=NULL;
   wr_gm_nall=0; wr_gm_nnew=0; wr_gm_signcap=0; wr_gm_nsrc=0;
   wr_gm_atoms_done=1; wr_gm_clauses_done=CVEC_START;
+  if (wr_gm_tadded) sys_free(wr_gm_tadded);
+  wr_gm_tadded=NULL; wr_gm_taddedcap=0;
   if (wr_gm_tall) sys_free(wr_gm_tall);
   if (wr_gm_tnew) sys_free(wr_gm_tnew);
   wr_gm_tall=NULL; wr_gm_tnew=NULL; wr_gm_ntall=0; wr_gm_ntnew=0; wr_gm_captall=0; wr_gm_captnew=0;
@@ -755,12 +758,17 @@ static int wr_gm_tpush(wr_gm_tentry** arr, long* n, long* cap, gint sym, gint t)
 /* value 4: the compound subterms of a ground term (an argument of an atom) */
 static int wr_gm_tcollect(glb* g, gint t, int isnew) {
   gptr tp; int i, len;
+  UNUSED(isnew);
   if (!isdatarec(t)) return 0;
   tp=decode_record(g->db,t); len=get_record_len(tp);
-  if (wr_gm_tpush(&wr_gm_tall,&wr_gm_ntall,&wr_gm_captall,tp[RECORD_HEADER_GINTS+(g->unify_funpos)],t)<0) return -1;
-  if (isnew && wr_gm_tpush(&wr_gm_tnew,&wr_gm_ntnew,&wr_gm_captnew,tp[RECORD_HEADER_GINTS+(g->unify_funpos)],t)<0) return -1;
-  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; i<RECORD_HEADER_GINTS+len; i++)
-    if (wr_gm_tcollect(g,tp[i],isnew)<0) return -1;
+  // the terms of an atom new to the table: into wr_gm_tnew, merged into wr_gm_tall after the sort;
+  // the deadline is read every 4096 terms (an atom can have very many subterms)
+  if (wr_gm_tpush(&wr_gm_tnew,&wr_gm_ntnew,&wr_gm_captnew,tp[RECORD_HEADER_GINTS+(g->unify_funpos)],t)<0) return -1;
+  if ((wr_gm_ntnew&4095)==4095 && wr_ground_past_deadline()) return -2;
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; i<RECORD_HEADER_GINTS+len; i++) {
+    int r=wr_gm_tcollect(g,tp[i],isnew);
+    if (r<0) return r;
+  }
   return 0;
 }
 
@@ -845,26 +853,52 @@ static int wr_gm_update(glb* g) {
     wr_gm_all[wr_gm_nall].sym=wr_gm_sym(g,a); wr_gm_all[wr_gm_nall].pv=i; wr_gm_nall++;
     if (i>=wr_gm_atoms_done) { wr_gm_new[wr_gm_nnew].sym=wr_gm_sym(g,a); wr_gm_new[wr_gm_nnew].pv=i; wr_gm_nnew++; }
   }
+  if (wr_ground_past_deadline()) return 0; // the deadline of the step: no round
   qsort(wr_gm_all,wr_gm_nall,sizeof(wr_gm_entry),wr_gm_cmp);
   qsort(wr_gm_new,wr_gm_nnew,sizeof(wr_gm_entry),wr_gm_cmp);
-  if ((g->ground_match)>=4) {
-    // the ground compound terms of the atoms; those of the new atoms apart
-    long e;
-    wr_gm_ntall=0; wr_gm_ntnew=0;
-    for(e=0;e<wr_gm_nall;e++) {
-      gint at=gr[2*wr_gm_all[e].pv];
-      gptr ap=decode_record(g->db,at); int al=get_record_len(ap), ai;
-      int isnew=(wr_gm_all[e].pv>=wr_gm_atoms_done);
-      // an atom other than an equality is a term too (of the sort Bool, as in cvc5)
-      if (!wr_equality_atom(g,at)) {
-        if (wr_gm_tpush(&wr_gm_tall,&wr_gm_ntall,&wr_gm_captall,wr_gm_all[e].sym,at)<0) return -1;
-        if (isnew && wr_gm_tpush(&wr_gm_tnew,&wr_gm_ntnew,&wr_gm_captnew,wr_gm_all[e].sym,at)<0) return -1;
-      }
-      for(ai=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; ai<RECORD_HEADER_GINTS+al; ai++)
-        if (wr_gm_tcollect(g,ap[ai],isnew)<0) return -1;
+  if ((g->ground_match)==4 || ((g->ground_match)==5 && !wr_ground_cc_ready())) {
+    // (value 5 with a complete closure matches through the closure's own index of
+    // terms, so the table is made only for value 4 or when the closure is not
+    // complete; an atom not collected is collected when the table is needed)
+    // the ground compound terms of the atoms, kept between the rounds: the terms
+    // of the atoms not yet in the table (new, or with a sign only now) are
+    // collected into wr_gm_tnew, sorted, and merged into the sorted wr_gm_tall
+    long e, a, b, k2;
+    wr_gm_tentry* merged;
+    if (top+1>wr_gm_taddedcap) {
+      int nc=2*top+1024; unsigned char* na=(unsigned char*)sys_realloc(wr_gm_tadded,nc);
+      if (!na) return -1;
+      for(i=wr_gm_taddedcap;i<nc;i++) na[i]=0;
+      wr_gm_tadded=na; wr_gm_taddedcap=nc;
     }
-    qsort(wr_gm_tall,wr_gm_ntall,sizeof(wr_gm_tentry),wr_gm_tcmp);
+    wr_gm_ntnew=0;
+    for(e=0;e<wr_gm_nall;e++) {
+      int pv=wr_gm_all[e].pv; gint at; gptr ap; int al, ai;
+      if ((e&15)==15 && wr_ground_past_deadline()) return 0; // the deadline of the step
+      if (wr_gm_tadded[pv]) continue;
+      wr_gm_tadded[pv]=1;
+      at=gr[2*pv]; ap=decode_record(g->db,at); al=get_record_len(ap);
+      // an atom other than an equality is a term too (of the sort Bool, as in cvc5)
+      if (!wr_equality_atom(g,at) && wr_gm_tpush(&wr_gm_tnew,&wr_gm_ntnew,&wr_gm_captnew,wr_gm_all[e].sym,at)<0) return -1;
+      for(ai=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; ai<RECORD_HEADER_GINTS+al; ai++) {
+        int r=wr_gm_tcollect(g,ap[ai],1);
+        if (r==-2) return 0; // the deadline: no round
+        if (r<0) return -1;
+      }
+    }
+    if (wr_ground_past_deadline()) return 0;
     qsort(wr_gm_tnew,wr_gm_ntnew,sizeof(wr_gm_tentry),wr_gm_tcmp);
+    if (wr_gm_ntnew>0) {
+      merged=(wr_gm_tentry*)sys_malloc(sizeof(wr_gm_tentry)*(wr_gm_ntall+wr_gm_ntnew+1));
+      if (!merged) return -1;
+      a=0; b=0; k2=0;
+      while (a<wr_gm_ntall || b<wr_gm_ntnew) {
+        if (b>=wr_gm_ntnew || (a<wr_gm_ntall && wr_gm_tcmp(&wr_gm_tall[a],&wr_gm_tnew[b])<=0)) merged[k2++]=wr_gm_tall[a++];
+        else merged[k2++]=wr_gm_tnew[b++];
+      }
+      if (wr_gm_tall) sys_free(wr_gm_tall);
+      wr_gm_tall=merged; wr_gm_ntall=k2; wr_gm_captall=wr_gm_ntall+wr_gm_ntnew+1;
+    }
   }
   cnt=wr_gm_nnew;
   wr_gm_atoms_done=top;

@@ -32,3 +32,9 @@ grounding with one constant; the rounds after it make instances by matching.
   gave it, and a unit equation b = c may rewrite the input before the
   grounding. The final tests have a ground other literal, compound
   bindings and the equality in a non-unit clause.
+* m8: the deadline inside the rounds of matching: the rule p(X) => p(g(X,X))
+  doubles the term in each round; the check with 500 ms must stop near its
+  deadline (the case runs with a limit of 5 s). The earlier binary stops here
+  too; the case that showed the defect is the TPTP problem SWX038+1 (a check of
+  5 s took 12.2 s: the table of terms was built anew and sorted in every round,
+  and the term ids of the closure read no deadline; now 5.4 s).
