@@ -662,6 +662,17 @@ static int wr_ground_split_clause(glb* g, gptr cl, gptr* out, int* nout) {
 /* the key ground_sat: the ground instances of a clause, with the counters of
    the ground clauses made by the kind of the clause */
 
+static int wr_prop_has_var(glb* g, gint t);
+
+/* 1 when a literal of the clause has a variable */
+int wr_ground_clause_has_var(glb* g, gptr cl) {
+  void* db=g->db; int k, n;
+  if (!wg_rec_is_rule_clause(db,cl)) return wr_prop_has_var(g,encode_record(db,cl));
+  n=wg_count_clause_atoms(db,cl);
+  for(k=0;k<n;k++) if (wr_prop_has_var(g,wg_get_rule_clause_atom(db,cl,k))) return 1;
+  return 0;
+}
+
 int wr_cl_create_propinst(glb* g, gptr cl) {
   int before=(g->stat_prop_inst_derived_cl), res;
   if ((g->ground_sat) && (g->ground_sat_exp) && !(g->ground_exp_grounding)) return 0; // the experiment mode: only after the search

@@ -59,7 +59,8 @@ gint wr_prop_ground_term(glb* g, gint t, int isatom);
    input clause by its role, a derived clause by g->ground_kind (active or
    passive; passive when not set) */
 int wr_ground_budget_kind(glb* g, gptr cl);
-int wr_ground_input_kind(glb* g, gptr cl); // a clause of the input list, also one changed by cnf_eq_res_del
+int wr_ground_input_kind(glb* g, gptr cl);
+int wr_ground_clause_has_var(glb* g, gptr cl); // 1 when a literal of the clause has a variable // a clause of the input list, also one changed by cnf_eq_res_del
 #define GROUND_MAX_VARS 64           // several instances: a clause with more variables gets one instance
 // the key ground_inst_kind: the kinds of a clause and the share of the limits ground_inst_*
 // for each, in percent; 0: one instance. The shares are here, in one place, so that

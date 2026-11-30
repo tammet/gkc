@@ -933,6 +933,13 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   cvc5 orders its candidate terms by a weight and then by the order of the
   formula; the literals of a gkc clause come in another order than the parts of
   the formula, so a rule that does not depend on the order is used.
+* `ground_seed_ground_only` (0 or 1, default 0): the check of the input
+  clauses grounds only the ground input clauses; a clause with variables gets
+  its instances from the matching (`ground_match`). Without the key the seed
+  holds one instance of every input clause, and the terms of these instances
+  are candidates of the triggers. cvc5's candidates are only the terms of the
+  asserted literals. With `ground_match` 6 a seed term can take a term that
+  the needed instance uses under the linear rule (Test/match/m14).
   The instances of one clause in one round stop at the budget of its kind
   (`ground_inst_budget`, else `ground_inst_cap`). The statistics print
   `stat_ground_match_rounds`, `_made` and `_matches`.

@@ -60,3 +60,9 @@ grounding with one constant; the rounds after it make instances by matching.
   the two t terms of three variables each (32 steps, proof). The clausifier puts
   the conjuncts of a condition in reverse order, so the t conditions come first
   in the formula.
+* m14: ground_seed_ground_only with ground_match 6. The rule has the trigger
+  v(X2,X1,X3), v(Y2,Y1,Y3), and the needed match pairs the two terms of the
+  axiom h. The seed instances of w0 and w1 add terms like v(k,k,k); under the
+  linear rule a needed term is spent first on a new instance with such a term
+  (no proof, 72 ground clauses). With the key the seed holds only the ground
+  clauses, and the proof is found (34 ground clauses).
