@@ -809,11 +809,12 @@ static int wr_gm_make_sources(glb* g) {
   if (!wr_gm_src || !wr_gm_srckind) return -1;
   for(pass=0; pass<5; pass++) {
     if (pass<3) {
-      for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+      long ci=0;
+      for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr,ci++) {
         gptr cl;
         cellptr=(gcell*)offsettoptr(db,cell);
         if (!(cellptr->car)) continue;
-        cl=offsettoptr(db,cellptr->car);
+        cl=wr_ground_input_clause(g,offsettoptr(db,cellptr->car),ci); // ground_eq_res: the copy
         if (wr_ground_input_kind(g,cl)!=pass) continue;
         if (n>=cap) { cap*=2; wr_gm_src=(gptr*)sys_realloc(wr_gm_src,sizeof(gptr)*cap); wr_gm_srckind=(int*)sys_realloc(wr_gm_srckind,sizeof(int)*cap); if (!wr_gm_src || !wr_gm_srckind) return -1; }
         wr_gm_src[n]=cl; wr_gm_srckind[n]=pass; n++;

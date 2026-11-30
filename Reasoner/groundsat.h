@@ -79,6 +79,11 @@ int wr_instgen_solver_check(glb* g, int force);
    grounded (2 a contradiction found, -1 an error, else 0) */
 int wr_ground_sat_input_all(glb* g);
 
+/* the key ground_eq_res: the clause that the check reads for the input clause
+   cl at the position i of the clause list (a copy after equality resolution
+   with deletion, or cl) */
+gptr wr_ground_input_clause(glb* g, gptr cl, long i);
+
 /* the end of the share of the slice of the run in clock() ticks, or 0 */
 long wr_ground_sat_deadline(glb* g);
 

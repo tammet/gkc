@@ -76,3 +76,8 @@ grounding with one constant; the rounds after it make instances by matching.
   while p(X,Y), q(Z) cover the variables; ground_trig_multi 1 adds that
   multi-trigger beside the single trigger. Both prove it. The cases run with
   ground_seed_ground_only 1, since the seed instance would make a ground f term.
+* m16: ground_eq_res. The rule's clause ~p(X) | Y != X | q(X) has Y only in
+  the equation, so no trigger covers it, and with ground_seed_ground_only 1
+  there is no instance (no proof). With the key the check reads the copy
+  ~p(X) | q(X) and proves the task; the proof cites the step from the original
+  clause to the copy (reflexivity), and E checks it.

@@ -948,7 +948,15 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   its instances from the matching (`ground_match`). The same holds for every
   grounding of a clause by the list of constants: at the loading of the
   search (without `ground_sat_input_only`), in the stages and in the steps of
-  the search. Without the key the seed
+  the search.
+* `ground_eq_res` (0 or 1, default 0): the check of the input clauses reads
+  copies of the input clauses after equality resolution with deletion (the
+  pass of `cnf_eq_res_del` on each clause, on copies): its grounding of the
+  input clauses and the source list of the matching use the copies. The
+  search keeps its clauses. Each copy has the history of its steps from the
+  original, so a proof cites the step. With `cnf_eq_res_del` on for the
+  problem the key does nothing. `stat_ground_eq_res_lits` counts the literals
+  removed in the copies. Without the key the seed
   holds one instance of every input clause, and the terms of these instances
   are candidates of the triggers. cvc5's candidates are only the terms of the
   asserted literals. With `ground_match` 6 a seed term can take a term that

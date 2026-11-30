@@ -75,16 +75,51 @@ static wr_ground_sat_state* wr_ground_sat_get(glb* g) {
    clause made at the loading is a repeat and is dropped */
 static int wr_ground_input_late_counted=0; // the check of the input clauses: its stop at the deadline is counted
 
+/* the key ground_eq_res: the check of the input clauses reads copies of the
+   input clauses after equality resolution with deletion (cnf_eq_res_del on one
+   clause, Reasoner/analyze.c); each copy has the history of its steps from the
+   original, so the proof prints; the clause list and the search keep the
+   original clauses. The copies are made once, in the order of the clause
+   list; with cnf_eq_res_del on for the problem the key does nothing. */
+static gptr* wr_ground_eqc=NULL; static long wr_ground_neqc=-1;
+extern int wr_cnf_eq_res_del;
+
+gptr wr_ground_input_clause(glb* g, gptr cl, long i) {
+  void* db=g->db;
+  if (!(g->ground_eq_res) || wr_cnf_eq_res_del) return cl;
+  if (wr_ground_neqc<0) {
+    // the copies, made at the first call
+    gint cell; gcell* cellptr; long n=0, k=0; int nlits=0;
+    for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) { cellptr=(gcell*)offsettoptr(db,cell); n++; }
+    wr_ground_eqc=(gptr*)sys_malloc(sizeof(gptr)*(n+1));
+    if (!wr_ground_eqc) { wr_ground_neqc=0; return cl; }
+    for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr,k++) {
+      gptr c, r;
+      cellptr=(gcell*)offsettoptr(db,cell);
+      wr_ground_eqc[k]=NULL;
+      if (!(cellptr->car)) continue;
+      c=offsettoptr(db,cellptr->car);
+      r=wr_cnf_eq_res_clause(g,c,&nlits);
+      wr_ground_eqc[k]=(r ? r : c);
+    }
+    wr_ground_neqc=n;
+    (g->stat_ground_eq_res_lits)=nlits;
+  }
+  if (i<0 || i>=wr_ground_neqc || !wr_ground_eqc[i]) return cl;
+  return wr_ground_eqc[i];
+}
+
 int wr_ground_sat_input_all(glb* g) {
   void* db=g->db; gint cell; gcell* cellptr; int r;
   long dl=((g->ground_sat_in_input) ? (g->ground_sat_input_deadline) : 0);
   // the grounding stops at the deadline of the check, as its solves
   wr_ground_input_late_counted=0;
   wr_ground_set_deadline(dl);
-  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+  long ci=0;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr,ci++) {
     cellptr=(gcell*)offsettoptr(db,cell);
     if (!(cellptr->car)) continue;
-    r=wr_cl_create_propinst(g,offsettoptr(db,cellptr->car));
+    r=wr_cl_create_propinst(g,wr_ground_input_clause(g,offsettoptr(db,cellptr->car),ci));
     if (r==2 || (g->proof_found)) { wr_ground_set_deadline(0); return 2; }
     if (r<0) { wr_ground_set_deadline(0); return -1; }
     if (dl>0 && (wr_ground_deadline_passed() || (long)clock()>=dl)) { (g->stat_ground_sat_input_timeouts)++; wr_ground_input_late_counted=1; break; }

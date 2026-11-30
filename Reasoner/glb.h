@@ -441,6 +441,8 @@ typedef struct glb {
   int ground_trig_multi;       // strategy key ground_trig_multi: 1: a clause with single triggers also takes the multi-trigger of its other terms
   int ground_trig_order;       // strategy key ground_trig_order: 1: the terms of a multi-trigger by the most new variables first, not by the order of the literals
   int ground_seed_ground_only; // strategy key ground_seed_ground_only: 1: the check of the input clauses grounds only the ground input clauses; a clause with variables gets its instances from the matching
+  int stat_ground_eq_res_lits; // ground_eq_res: the literals removed in the copies that the check reads
+  int ground_eq_res;           // strategy key ground_eq_res: 1: the check of the input clauses reads copies of the input clauses after equality resolution with deletion; the search keeps its clauses
   long stat_ground_match_steps; // the steps of the trigger joins modulo the classes (values 5 and 6)
   int stat_ground_sat_slices;  // the calls of the solver made by solves with a deadline
   int stat_ground_sat_ms;           // the ground step: the CPU time of the steps of the run (milliseconds)
