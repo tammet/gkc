@@ -39,7 +39,7 @@ gint wr_make_get_propvar(glb* g, gint atom);
 gint wr_make_get_propvar_eq(glb* g, gint atom);
 gint wr_prop_ground_term(glb* g, gint t, int isatom);
 
-#define GROUND_SAT_MAX_LEN 30 // the key ground_sat: a longer clause is not grounded
+#define GROUND_SAT_MAX_LEN 30 // the default of the key ground_sat_max_len: a longer clause is not grounded
 
 // the key ground_const_order: the order of the list of constants
 #define GROUND_ORDER_FQA 0           // "freq_question_assumption": the most frequent, then the question, then the assumptions

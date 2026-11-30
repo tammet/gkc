@@ -96,12 +96,20 @@ int wr_ground_clset_find(glb* g, gint* lits, int n) {
   return 0;
 }
 
+static gint* wr_ground_putbuf=NULL; static int wr_ground_putcap=0; // the literals of a clause put into the set
+
 static void wr_ground_clset_put(glb* g, int idx) {
   void* db=g->db; cvec clauses=rotp(g,g->prop_clauses); gptr rec=rotp(g,clauses[idx]);
-  gint lits[GROUND_SAT_MAX_LEN+1]; int n, i, s;
+  gint* lits; int n, i, s;
   UNUSED(db);
   n=wg_count_prop_clause_atoms(db,rec);
-  if (n>GROUND_SAT_MAX_LEN) return;
+  if (n+1>wr_ground_putcap) {
+    int nc=(n+1>2*wr_ground_putcap ? n+1 : 2*wr_ground_putcap);
+    gint* nb=(gint*)sys_realloc(wr_ground_putbuf,sizeof(gint)*nc);
+    if (!nb) return;
+    wr_ground_putbuf=nb; wr_ground_putcap=nc;
+  }
+  lits=wr_ground_putbuf;
   for(i=0;i<n;i++) lits[i]=wg_get_prop_clause_atom(db,rec,i);
   s=(int)(wr_ground_cl_hash(lits,n)%(unsigned long)(g->ground_clset_slots));
   while ((g->ground_clset)[s]>=0) s=(s+1)%(g->ground_clset_slots);
@@ -178,6 +186,20 @@ static int wr_gc_cmp(const void* a, const void* b) {
   return x->first-y->first;
 }
 
+/* 1 for a propositional atom: the record $pr(p) of the parser, whose argument
+   is the name of the atom and no constant (only an argument of a predicate or
+   a function is a constant of the list) */
+static int wr_gc_prop_atom(glb* g, gint a) {
+  gptr ap; gint fun; char* s;
+  if (!isdatarec(a)) return 1;
+  ap=decode_record(g->db,a);
+  if (get_record_len(ap)<=(g->unify_funpos)) return 0;
+  fun=ap[RECORD_HEADER_GINTS+(g->unify_funpos)];
+  if (wg_get_encoded_type(g->db,fun)!=WG_URITYPE) return 0;
+  s=wg_decode_uri(g->db,fun);
+  return (s && !strcmp(s,"$pr")) ? 1 : 0;
+}
+
 int wr_ground_make_consts(glb* g) {
   void* db=g->db;
   wr_gc_table t;
@@ -201,8 +223,11 @@ int wr_ground_make_consts(glb* g) {
     inq=(dec==WR_HISTORY_GOAL_ROLENR); ina=(dec==WR_HISTORY_ASSUMPTION_ROLENR);
     if (wg_rec_is_rule_clause(db,cl)) {
       m=wg_count_clause_atoms(db,cl);
-      for(k=0;k<m;k++) wr_gc_walk(g,&t,wg_get_rule_clause_atom(db,cl,k),inq,ina);
-    } else wr_gc_walk(g,&t,encode_record(db,cl),inq,ina);
+      for(k=0;k<m;k++) {
+        gint a=wg_get_rule_clause_atom(db,cl,k);
+        if (!wr_gc_prop_atom(g,a)) wr_gc_walk(g,&t,a,inq,ina);
+      }
+    } else if (!wr_gc_prop_atom(g,encode_record(db,cl))) wr_gc_walk(g,&t,encode_record(db,cl),inq,ina);
   }
   n=t.n;
   byfreq=(int*)sys_malloc(sizeof(int)*(n+1)); list=(int*)sys_malloc(sizeof(int)*(n+1)); used=(int*)sys_malloc(sizeof(int)*(n+1));
@@ -867,7 +892,7 @@ static int wr_gm_match(glb* g, gint atom, gint a) {
 
 /* the state of the grounding of one clause in a round */
 typedef struct {
-  gptr cl; int len; gint atoms[GROUND_SAT_MAX_LEN+1]; int neg[GROUND_SAT_MAX_LEN+1]; int hasvar[GROUND_SAT_MAX_LEN+1];
+  gptr cl; int len; gint* atoms; int* neg; int* hasvar; // len entries (the buffers of wr_gm_state_bufs)
   int nv; int nums[GROUND_MAX_VARS]; int budget; int count; int mode; int res;
 } wr_gm_state;
 
@@ -1054,11 +1079,33 @@ static void wr_gm_triggers(glb* g, wr_gm_state* s) {
   }
 }
 
+/* the buffers of the literals of the clause being matched, for clauses of up
+   to ground_sat_max_len literals */
+static gint* wr_gm_atbuf=NULL; static int* wr_gm_negbuf=NULL; static int* wr_gm_hvbuf=NULL; static int wr_gm_bufcap=0;
+static int wr_gm_state_bufs(glb* g, wr_gm_state* s) {
+  int need=(g->ground_sat_max_len)+1;
+  if (need>wr_gm_bufcap) {
+    gint* a=(gint*)sys_realloc(wr_gm_atbuf,sizeof(gint)*need);
+    int* n; int* h;
+    if (!a) return -1;
+    wr_gm_atbuf=a;
+    n=(int*)sys_realloc(wr_gm_negbuf,sizeof(int)*need);
+    if (!n) return -1;
+    wr_gm_negbuf=n;
+    h=(int*)sys_realloc(wr_gm_hvbuf,sizeof(int)*need);
+    if (!h) return -1;
+    wr_gm_hvbuf=h; wr_gm_bufcap=need;
+  }
+  s->atoms=wr_gm_atbuf; s->neg=wr_gm_negbuf; s->hasvar=wr_gm_hvbuf;
+  return 0;
+}
+
 /* one round. Returns 2 when the grounding found a contradiction, -1 on an
    error, 1 when no new atom was there to match, else 0 */
 int wr_ground_match_round(glb* g, int round) {
   void* db=g->db; int nnew, c, k, e, i, made0=(g->stat_ground_match_made);
   wr_gm_state s;
+  if (wr_gm_state_bufs(g,&s)<0) return -1;
   if (!(g->ground_consts)) wr_ground_make_consts(g);
   if ((g->ground_nconsts)<1) return 1;
   if (!wr_gm_src && wr_gm_make_sources(g)<0) return -1;
@@ -1074,7 +1121,7 @@ int wr_ground_match_round(glb* g, int round) {
     s.budget=((g->ground_inst_budget_on) ? (g->ground_inst_budget)[wr_gm_srckind[c]] : (g->ground_inst_cap));
     if (s.budget<=0) continue;
     s.len=(wg_rec_is_rule_clause(db,cl) ? wg_count_clause_atoms(db,cl) : 1);
-    if (s.len>GROUND_SAT_MAX_LEN) continue;
+    if (s.len>(g->ground_sat_max_len)) continue;
     for(k=0;k<s.len;k++) {
       int before=s.nv;
       if (wg_rec_is_rule_clause(db,cl)) {
@@ -1361,8 +1408,8 @@ int wr_cl_create_propinst1(glb* g, gptr cl) {
       (g->stat_ground_sat_skipped)++;
       return 0;
     }
-    if (wg_rec_is_rule_clause(db,cl) && wg_count_clause_atoms(db,cl)>GROUND_SAT_MAX_LEN) {
-      (g->stat_ground_sat_skipped)++;
+    if (wg_rec_is_rule_clause(db,cl) && wg_count_clause_atoms(db,cl)>(g->ground_sat_max_len)) {
+      (g->stat_ground_sat_skipped_len)++; // the length limit, apart from the cap
       return 0;
     }
   }

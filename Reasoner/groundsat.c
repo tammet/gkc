@@ -125,7 +125,7 @@ int wr_ground_sat_active(glb* g) {
 
 /* the literals of a ground clause for the solver: a buffer that grows, so a
    ground clause of any length reaches the solver (the grounder itself skips a
-   clause longer than GROUND_SAT_MAX_LEN unless instgen is on) */
+   clause longer than the key ground_sat_max_len unless instgen is on) */
 static int* wr_gs_lits=NULL; static int wr_gs_litscap=0;
 
 static int* wr_gs_litbuf(int len) {

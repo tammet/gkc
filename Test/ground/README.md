@@ -44,3 +44,11 @@ or list, worked out by hand. The regress cases are in `Test/regress_cases.tsv`
   made (0,0), (0,1), (1,0) and found no proof. A propositional atom of the
   input counts as a constant of the list (an atom g took the place of c2 in a
   first version of the test).
+* g2: the first version of g1, kept for the list of constants: the atom g of
+  the input is propositional (the parser stores it as $pr(g)) and no constant;
+  the list is c1, c2 and the instance (c2,c2) gives the proof. Before the
+  repair the list was c1, g, c2, and the limit 2 gave only c1 and g.
+* g3: the key `ground_sat_max_len`: the clause p1(X) | ... | p32(X) has 32
+  literals. With the default 30 its instances are not made
+  (`stat_ground_sat_skipped_len` 2: at the loading and in the check); with 40
+  the instance for a meets the units ~pi(a).

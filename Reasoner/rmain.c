@@ -2250,6 +2250,7 @@ void wr_show_stats(glb* g, int show_local_complex) {
     wr_printf("stat_ground_sat_share_stops: %d\n",g->stat_ground_sat_share_stops);
     wr_printf("stat_ground_sat_input_timeouts: %d\n",g->stat_ground_sat_input_timeouts);
     wr_printf("stat_ground_max_vars: %d\n",g->stat_ground_max_vars);
+    wr_printf("stat_ground_sat_skipped_len: %d\n",g->stat_ground_sat_skipped_len);
     wr_printf("stat_ground_sat_ms: %d\n",g->stat_ground_sat_ms);
     wr_printf("stat_ground_sat_resolves: %d\n",g->stat_ground_sat_resolves);
     if (g->ground_cc) {

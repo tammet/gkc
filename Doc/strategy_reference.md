@@ -785,6 +785,10 @@ propositional variable, a ground `t = t` makes its clause true and a ground
 
 * `ground_sat_min_slice` T (tenths of a second; default 0): no step in a run
   whose slice is shorter than T.
+* `ground_sat_max_len` N (default 30): a clause with more than N literals is not
+  grounded (with `instgen` the limit does not apply). The instances left out
+  for the length are counted in `stat_ground_sat_skipped_len`, apart from the
+  cap `ground_sat_clauses` (`stat_ground_sat_skipped`).
 * `ground_sat_clauses` N (default 100000): the most ground clauses of one run.
 * `ground_sat_decisions` N (default 10000, E's limit): the first decision
   limit of the solver in one step; when a solve ends at the limit and time of
@@ -949,6 +953,11 @@ argument place, a Skolem constant of the clausification included.
   clauses left, the unit clauses first and the others by length (as E's
   eground). It works with one instance per clause as well. The statistics print
   `stat_ground_pure_removed` (the clauses left out at the last solve).
+* The list of constants takes the constants that occur as an argument of a
+  predicate or a function in the input clauses; a propositional atom (a
+  predicate without arguments) is not a constant of the list. (Before 30
+  November 2026 a propositional atom took a place in the list, so within a
+  limit L a clause could get it in place of a constant.)
 * `ground_const_order`: the order of the list. `"freq_question_assumption"`
   (the default): the constant with the most occurrences, then the constants
   of the question (the clauses of the role goal), then of the assumptions
