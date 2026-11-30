@@ -14,3 +14,11 @@ the equality theory, and its conflict clause makes the ground set unsatisfiable.
 * c5: p(a,d), ~p(b,d), a = b: a predicate atom with equal arguments in two
   polarities; the conflict clause a != b | ~p(a,d) | p(b,d) (3 literals).
 * c6: satisfiable modulo equality: no conflict.
+* c7: a generated finite algebra (30 constants, the addition modulo 30 as a
+  table of ground equations with one entry changed, associativity, and the
+  distinctness of the constants). The check of the input clauses with the share
+  of a slice of 0.1 s (0.02 s) ends without a proof; with its own time
+  (`ground_sat_input_ms` 2000) the closure (about 30 ms) gives the proof.
+* c8: with a unit strategy (res_arglen_limit 1) the loading of the run leaves out
+  the non-unit clause a = b | p; the check with its own time grounds every input
+  clause, and the closure refutes the set.

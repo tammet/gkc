@@ -576,6 +576,9 @@ typedef struct glb {
   int stat_ground_cc_conflicts; // the conflict clauses of the closure
   int stat_ground_cc_ms;       // the time of the closure loop (milliseconds)
   int stat_ground_cc_closure_ms; // the time of the closures alone (milliseconds); the rest of stat_ground_cc_ms is the solver
+  int ground_sat_input_ms;     // strategy key ground_sat_input_ms: the time of the check of the input clauses (milliseconds; 0: the share of the first run)
+  int ground_sat_in_input;     // 1 while the check of the input clauses runs
+  long ground_sat_input_deadline; // the deadline of the check of the input clauses (clock())
   int stat_arithinst_clauses_scanned;
   int stat_arithinst_frontiers;
   int stat_arithinst_candidates;

@@ -302,6 +302,9 @@ int wr_glb_init_simple(glb* g) {
   (g->stat_ground_cc_conflicts)=0;
   (g->stat_ground_cc_ms)=0;
   (g->stat_ground_cc_closure_ms)=0;
+  (g->ground_sat_input_ms)=0;
+  (g->ground_sat_in_input)=0;
+  (g->ground_sat_input_deadline)=0;
   (g->stat_ground_match_rounds)=0;
   (g->stat_ground_match_made)=0;
   (g->stat_ground_match_matches)=0;

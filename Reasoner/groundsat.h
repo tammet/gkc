@@ -64,6 +64,10 @@ void wr_ground_cc_reset(void);
 void wr_ground_cc_lens(int* median, int* largest);
 int wr_instgen_solver_check(glb* g, int force);
 
+/* the check of the input clauses with its own time: every input clause
+   grounded (2 a contradiction found, -1 an error, else 0) */
+int wr_ground_sat_input_all(glb* g);
+
 /* the end of the share of the slice of the run in clock() ticks, or 0 */
 long wr_ground_sat_deadline(glb* g);
 

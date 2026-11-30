@@ -857,12 +857,23 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       } else {  
       //printf("\nwg_run_reasoner about to call wr_genloop now db is %lx and db->kb_db is %lx and g->db is %lx\n",
       //  (unsigned long int)db,(unsigned long int)(dbmemsegh(db)->kb_db),(unsigned long int)(g->db));   
-        if (wr_ground_sat_active(g) && !(g->ground_sat_exp) && !wr_ground_sat_input_checked) {
+        if (wr_ground_sat_active(g) && !(g->ground_sat_exp) && !wr_ground_sat_input_checked &&
+            (!(g->ground_sat_input_ms) || (g->current_fork_nr)==0)) {
           // the key ground_sat: the ground instances of the input clauses are the
           // same in every run, so they are checked once per process, before the
-          // first run (with -parallel each fork is a process and checks once)
+          // first run (with -parallel each fork is a process and checks once;
+          // with ground_sat_input_ms only the fork 0 checks, with its own time)
+          int sres;
           wr_ground_sat_input_checked=1;
-          if (wr_ground_sat_step(g)==2) { res=0; (g->stat_ground_sat_input_proofs)++; }
+          if (g->ground_sat_input_ms) {
+            (g->ground_sat_in_input)=1;
+            (g->ground_sat_input_deadline)=(long)(clock()+(clock_t)(((double)(g->ground_sat_input_ms)/1000.0)*(double)CLOCKS_PER_SEC));
+          }
+          sres=0;
+          if (g->ground_sat_input_ms) sres=wr_ground_sat_input_all(g); // all input clauses, not only those the first run loaded
+          if (sres!=2) sres=wr_ground_sat_step(g);
+          (g->ground_sat_in_input)=0;
+          if (sres==2) { res=0; (g->stat_ground_sat_input_proofs)++; }
           else { (g->ground_sat_done)=0; res=wr_genloop(g); }
         } else {
           res=wr_genloop(g);

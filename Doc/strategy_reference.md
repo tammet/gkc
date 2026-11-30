@@ -804,6 +804,13 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   clauses, so a time limit or the cap `ground_sat_clauses` leaves out the low
   kinds. With `ground_stages` the budget is not used, and it replaces
   `ground_inst_cap` and `ground_inst_kind`.
+* `ground_sat_input_ms` N (milliseconds; default 0): the check of the input
+  clauses before the first run gets N milliseconds of its own, in place of the
+  share of the slice of the first run (with 0, as before). With `-parallel`
+  only the fork 0 makes the check; the other forks start their runs at once.
+  The check grounds every input clause, also one that the loading of the first
+  run leaves out (a weight, size or depth over the limits of its strategy).
+  `ground_cc` and `ground_match` act inside the check when they are on.
 * `ground_cc` 1: congruence closure on the model of the ground solver (the lazy
   form of DPLL(T) for equality). After a solve that says satisfiable, the true
   equality atoms of the model are closed under congruence over the ground terms

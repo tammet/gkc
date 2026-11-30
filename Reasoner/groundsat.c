@@ -67,9 +67,27 @@ static wr_ground_sat_state* wr_ground_sat_get(glb* g) {
    max_run_seconds, or for a run without one max_seconds); the step runs after the
    search stopped at the rest, so the deadline is the end of the run limit; at the
    check of the input clauses (before the search) the step gets the share itself. */
+/* the check of the input clauses with its own time: every input clause of
+   the clause list is grounded, also one that the loading of the first run left
+   out (a weight or a size over the limits of the strategy, SInE); a ground
+   clause made at the loading is a repeat and is dropped */
+int wr_ground_sat_input_all(glb* g) {
+  void* db=g->db; gint cell; gcell* cellptr; int r;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    r=wr_cl_create_propinst(g,offsettoptr(db,cellptr->car));
+    if (r==2 || (g->proof_found)) return 2;
+    if (r<0) return -1;
+  }
+  return 0;
+}
+
 long wr_ground_sat_deadline(glb* g) {
   double lim=0, used;
   clock_t start;
+  // the check of the input clauses with its own time (ground_sat_input_ms)
+  if ((g->ground_sat_in_input) && (g->ground_sat_input_ms)>0) return (g->ground_sat_input_deadline);
   if (g->max_run_dseconds) lim=(g->max_run_dseconds)/10.0;
   else if (g->max_run_seconds) lim=(double)(g->max_run_seconds);
   if (lim>0) {
