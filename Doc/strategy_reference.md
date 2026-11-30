@@ -919,6 +919,20 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   used; it is found in a later round only if that other instance then comes as
   a repeat. `stat_ground_match_steps` counts the steps of the joins (values 5
   and 6).
+* `ground_trig_noskolem` (0 or 1, default 0): with `ground_match` 4 to 6, a
+  term that is or contains a term with a Skolem function is no trigger term. A
+  Skolem term of a clause has no ground instance before an instance of the
+  clause makes one, so as a trigger it blocks the clause. cvc5 has no such term:
+  its nested quantifier stays a literal of the formula. When the other terms
+  leave a variable of the clause uncovered, the clause takes its terms as
+  before, the Skolem terms with them.
+* `ground_trig_order` (0 or 1, default 0): with `ground_match` 4 to 6, the
+  terms of a multi-trigger are taken by the most new variables first (the
+  first of equals), until they cover the variables of the clause. Without the
+  key they are taken in the order of the literals while they add a variable.
+  cvc5 orders its candidate terms by a weight and then by the order of the
+  formula; the literals of a gkc clause come in another order than the parts of
+  the formula, so a rule that does not depend on the order is used.
   The instances of one clause in one round stop at the budget of its kind
   (`ground_inst_budget`, else `ground_inst_cap`). The statistics print
   `stat_ground_match_rounds`, `_made` and `_matches`.

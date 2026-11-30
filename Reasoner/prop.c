@@ -1042,11 +1042,32 @@ static unsigned long wr_gm_tvars(glb* g, gint t, wr_gm_state* s) {
   return m;
 }
 
+/* 1 when the term is or contains a term with a Skolem function ($sk...) */
+static int wr_gm_has_skolem(glb* g, gint t) {
+  gptr tp; gint f; int i, len;
+  if (!isdatarec(t)) return 0;
+  tp=decode_record(g->db,t); len=get_record_len(tp);
+  f=tp[RECORD_HEADER_GINTS+(g->unify_funpos)];
+  if (!isdatarec(f) && wg_get_encoded_type(g->db,f)==WG_URITYPE) {
+    char* nm=wg_decode_uri(g->db,f);
+    if (nm && !strncmp(nm,"$sk",3)) return 1;
+  }
+  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; i<RECORD_HEADER_GINTS+len; i++) if (wr_gm_has_skolem(g,tp[i])) return 1;
+  return 0;
+}
+
+/* the key ground_trig_noskolem: the candidates leave out the terms with a
+   Skolem function. A Skolem term of a clause has no ground instance before an
+   instance of the clause makes one, so as a trigger it blocks the clause; cvc5
+   has no such term (its nested quantifier stays a literal) */
+static int wr_gm_nosk=0;
+
 /* the candidates: the compound terms with variables (not the atoms); a term
    is left out when one of its subterms has the same variables (cvc5's min) */
 static void wr_gm_tcands(glb* g, gint t, wr_gm_state* s, gint* cands, unsigned long* cmask, int* nc) {
   gptr tp; int i, len, sub=0; unsigned long m;
   if (!isdatarec(t)) return;
+  if (wr_gm_nosk && wr_gm_has_skolem(g,t)) return; // its subterms with a Skolem term too
   m=wr_gm_tvars(g,t,s);
   if (!m) return;
   tp=decode_record(g->db,t); len=get_record_len(tp);
@@ -1091,13 +1112,22 @@ static void wr_gm_triggers(glb* g, wr_gm_state* s) {
   gint cands[GM_MAXTRIG], trig[GM_MAXTRIG]; unsigned long cmask[GM_MAXTRIG], all, have;
   int nc=0, k, i, ntrig, single=0, modcc=((g->ground_match)>=5 && wr_ground_cc_ready());
   all=(s->nv>=64 ? ~0UL : ((1UL<<s->nv)-1));
-  for(k=0;k<s->len;k++) {
-    gptr ap; int al, ai;
-    if (!isdatarec(s->atoms[k])) continue;
-    if (!wr_equality_atom(g,s->atoms[k])) { wr_gm_tcands(g,s->atoms[k],s,cands,cmask,&nc); continue; } // the atom and its subterms
-    ap=decode_record(g->db,s->atoms[k]); al=get_record_len(ap);
-    for(ai=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; ai<RECORD_HEADER_GINTS+al; ai++) wr_gm_tcands(g,ap[ai],s,cands,cmask,&nc);
+  // with ground_trig_noskolem first without the Skolem terms; when these leave
+  // a variable uncovered, all terms as before
+  for(wr_gm_nosk=((g->ground_trig_noskolem) ? 1 : 0); ; wr_gm_nosk=0) {
+    unsigned long cover=0;
+    nc=0;
+    for(k=0;k<s->len;k++) {
+      gptr ap; int al, ai;
+      if (!isdatarec(s->atoms[k])) continue;
+      if (!wr_equality_atom(g,s->atoms[k])) { wr_gm_tcands(g,s->atoms[k],s,cands,cmask,&nc); continue; } // the atom and its subterms
+      ap=decode_record(g->db,s->atoms[k]); al=get_record_len(ap);
+      for(ai=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; ai<RECORD_HEADER_GINTS+al; ai++) wr_gm_tcands(g,ap[ai],s,cands,cmask,&nc);
+    }
+    for(i=0;i<nc;i++) cover|=cmask[i];
+    if (!wr_gm_nosk || cover==all) break;
   }
+  wr_gm_nosk=0;
   for(i=0;i<nc;i++) if (cmask[i]==all) single=1;
   if (single) {
     // each single trigger alone
@@ -1115,9 +1145,20 @@ static void wr_gm_triggers(glb* g, wr_gm_state* s) {
     }
     return;
   }
-  // a multi-trigger: the candidates in order while they add a variable
+  // a multi-trigger: the candidates in order while they add a variable; with
+  // ground_trig_order the candidate with the most new variables first (the
+  // first of equals), so that the order of the literals does not decide
   ntrig=0; have=0;
-  for(i=0;i<nc && have!=all;i++) if ((cmask[i]&~have)!=0) { trig[ntrig++]=cands[i]; have|=cmask[i]; }
+  if (g->ground_trig_order) {
+    while (have!=all && ntrig<GM_MAXTRIG) {
+      int best=-1, bn=0, c;
+      for(i=0;i<nc;i++) { c=__builtin_popcountl(cmask[i]&~have); if (c>bn) { bn=c; best=i; } }
+      if (best<0) break;
+      trig[ntrig++]=cands[best]; have|=cmask[best];
+    }
+  } else {
+    for(i=0;i<nc && have!=all;i++) if ((cmask[i]&~have)!=0) { trig[ntrig++]=cands[i]; have|=cmask[i]; }
+  }
   if (have!=all) return; // some variable is in no compound term: no trigger (as cvc5)
   if (modcc && wr_ground_cc_ematch(g,trig,ntrig,s->nums,s->nv,wr_gm_cc_cb,s)>=0) return;
   for(k=0;k<ntrig && s->count<s->budget && s->res!=2 && s->res>=0;k++) {

@@ -50,3 +50,13 @@ grounding with one constant; the rounds after it make instances by matching.
   X = f(a), which the seed (the constants) does not give. The earlier binary
   took such a clause for a derived clause and left it out of the matching (no
   proof); now the proof is found.
+* m12: ground_trig_noskolem. In the clause g(X) | ~e(X,Y) | ~h(Z) |
+  s(sk(X,Y,Z),X,Y,Z) only the Skolem term covers all variables, so it is the
+  single trigger and has no ground instance: no proof without the key. With
+  the key the trigger is e(X,Y), h(Z), and the proof is found.
+* m13: ground_trig_order. The literal order gives the multi-trigger goal(X0),
+  r, r, r, whose join over 36 facts r(..) spends the budget of 64 per round
+  before the needed match (460 steps, no proof). With the key the trigger is
+  the two t terms of three variables each (32 steps, proof). The clausifier puts
+  the conjuncts of a condition in reverse order, so the t conditions come first
+  in the formula.
