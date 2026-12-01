@@ -299,6 +299,7 @@ int wr_glb_init_simple(glb* g) {
   (g->ground_eq_res)=0;
   (g->ground_trig_free)=0;
   (g->ground_match_new_only)=0;
+  (g->ground_reach_depth)=0;
   (g->ground_check_reverse)=0;
   (g->ground_sat_phase)=-1;
   (g->ground_check_run)=0;
@@ -332,6 +333,7 @@ int wr_glb_init_simple(glb* g) {
   (g->stat_ground_match_rounds)=0;
   (g->stat_ground_reach_capped)=0;
   (g->stat_ground_reach_atoms)=0;
+  (g->stat_ground_reach_deep)=0;
   (g->stat_ground_match_made)=0;
   (g->stat_ground_match_matches)=0;
   (g->stat_instgen_reselected)=0;

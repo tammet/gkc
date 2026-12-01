@@ -1416,6 +1416,8 @@ static wr_gm_entry* wr_gr_new=NULL; static int wr_gr_nnew=0;   // the atoms whos
 static wr_gr_aentry* wr_gr_arg=NULL; static long wr_gr_narg=0, wr_gr_argcap=0; // the reachable atoms by symbol, argument place and constant
 static int* wr_gr_rem=NULL; static int wr_gr_remcap=0;          // the negative literals of a clause still to match
 static int wr_gr_fun=-1;                                         // 1: a source clause has a function symbol
+static gint* wr_gr_terms=NULL; static long wr_gr_nterms=0, wr_gr_termscap=0; // ground_reach_depth: the ground compound terms of the reachable atoms
+static glb* wr_gr_g=NULL;                                        // the glb of the structural compare in qsort
 
 static void wr_gr_reset(void) {
   if (wr_gr_seen) sys_free(wr_gr_seen);
@@ -1427,6 +1429,8 @@ static void wr_gr_reset(void) {
   wr_gr_seencap=0; wr_gr_nall=0; wr_gr_nnew=0; wr_gr_narg=0; wr_gr_argcap=0; wr_gr_remcap=0;
   wr_gm_clauses_done=CVEC_START; // the signs are read again from the first ground clause
   wr_gr_fun=-1;
+  if (wr_gr_terms) sys_free(wr_gr_terms);
+  wr_gr_terms=NULL; wr_gr_nterms=0; wr_gr_termscap=0;
 }
 
 static int wr_gr_acmp(const void* a, const void* b) {
@@ -1489,13 +1493,65 @@ static int wr_gr_merge(void** arr, long* n, long* cap, void* add, long na, size_
   return 0;
 }
 
+/* ground_reach_depth: the depth of a term under the bindings (a constant
+   and a free variable 0, f(...) one more than its deepest argument) and of an
+   atom (its deepest argument) */
+static int wr_gr_tdepth(glb* g, gint t) {
+  gptr tp; int p, len, d=0, x;
+  if (isvar(t)) { gint v=(g->varbanks)[decode_var(t)]; return (v==UNASSIGNED) ? 0 : wr_gr_tdepth(g,v); }
+  if (!isdatarec(t)) return 0;
+  tp=decode_record(g->db,t); len=get_record_len(tp);
+  for(p=(g->unify_funarg1pos); p<len; p++) { x=wr_gr_tdepth(g,tp[RECORD_HEADER_GINTS+p]); if (x>d) d=x; }
+  return d+1;
+}
+
+static int wr_gr_adepth(glb* g, gint atom) {
+  gptr ap; int p, len, d=0, x;
+  if (!isdatarec(atom)) return 0;
+  ap=decode_record(g->db,atom); len=get_record_len(ap);
+  for(p=(g->unify_funarg1pos); p<len; p++) { x=wr_gr_tdepth(g,ap[RECORD_HEADER_GINTS+p]); if (x>d) d=x; }
+  return d;
+}
+
+/* the order of ground terms by their structure (a compound term is not
+   shared, so two equal terms are two records; they are walked) */
+static int wr_gr_tcmp(glb* g, gint a, gint b) {
+  gptr pa, pb; int la, lb, i, c, ra=isdatarec(a), rb=isdatarec(b);
+  if (a==b) return 0;
+  if (!ra || !rb) { if (ra!=rb) return ra ? 1 : -1; return (a<b) ? -1 : 1; }
+  pa=decode_record(g->db,a); pb=decode_record(g->db,b); la=get_record_len(pa); lb=get_record_len(pb);
+  if (la!=lb) return (la<lb) ? -1 : 1;
+  for(i=(g->unify_firstuseterm); i<la; i++) { c=wr_gr_tcmp(g,pa[RECORD_HEADER_GINTS+i],pb[RECORD_HEADER_GINTS+i]); if (c) return c; }
+  return 0;
+}
+
+static int wr_gr_tqcmp(const void* a, const void* b) { return wr_gr_tcmp(wr_gr_g,*(const gint*)a,*(const gint*)b); }
+
+/* the ground compound subterms of t, of depth at most the bound, into the list */
+static int wr_gr_tpush(glb* g, gint t, gint** arr, long* n, long* cap) {
+  gptr tp; int p, len;
+  if (!isdatarec(t)) return 0;
+  if (wr_gr_tdepth(g,t)<=(g->ground_reach_depth)) {
+    if (*n>=*cap) {
+      long nc=(*cap ? 2*(*cap) : 1024); gint* na=(gint*)sys_realloc(*arr,sizeof(gint)*nc);
+      if (!na) return -1;
+      *arr=na; *cap=nc;
+    }
+    (*arr)[(*n)++]=t;
+  }
+  tp=decode_record(g->db,t); len=get_record_len(tp);
+  for(p=(g->unify_funarg1pos); p<len; p++) if (wr_gr_tpush(g,tp[RECORD_HEADER_GINTS+p],arr,n,cap)<0) return -1;
+  return 0;
+}
+
 /* the atoms whose positive sign is new since the last call, merged into the
    indexes of the reachable atoms. Returns their number, -1 on an error */
 static int wr_gr_update(glb* g) {
   cvec gr;
   int i, top, len, p;
-  long nall, capall, nnew, cap2, nargnew=0, argnewcap=0;
+  long nall, capall, nnew, cap2, nargnew=0, argnewcap=0, ntermnew=0, termnewcap=0;
   wr_gr_aentry* argnew=NULL;
+  gint* termnew=NULL;
   if (wr_gr_signs(g)<0) return -1;
   gr=rotp(g,g->prop_groundings); top=(int)(g->prop_counter);
   if (top+1>wr_gr_seencap) {
@@ -1515,6 +1571,13 @@ static int wr_gr_update(glb* g) {
     a=gr[2*i];
     if (!isdatarec(a) || wr_prop_has_var(g,a)) continue;
     wr_gr_seen[i]=1;
+    // ground_reach_depth: an atom deeper than the bound is not reachable
+    if ((g->ground_reach_depth) && wr_gr_adepth(g,a)>(g->ground_reach_depth)) { (g->stat_ground_reach_deep)++; continue; }
+    if ((g->ground_reach_depth) && wr_gr_fun==1) {
+      int p2, l2; gptr ap2=decode_record(g->db,a); l2=get_record_len(ap2);
+      for(p2=(g->unify_funarg1pos); p2<l2; p2++)
+        if (wr_gr_tpush(g,ap2[RECORD_HEADER_GINTS+p2],&termnew,&ntermnew,&termnewcap)<0) { if (argnew) sys_free(argnew); if (termnew) sys_free(termnew); return -1; }
+    }
     sym=wr_gm_sym(g,a);
     wr_gr_new[wr_gr_nnew].sym=sym; wr_gr_new[wr_gr_nnew].pv=i; wr_gr_nnew++;
     if (wr_equality_atom(g,a)) continue; // an equation matches in both orientations, by its symbol
@@ -1526,6 +1589,7 @@ static int wr_gr_update(glb* g) {
         if (!na) { if (argnew) sys_free(argnew); return -1; }
         argnew=na; argnewcap=nc;
       }
+      if (isdatarec(ap[RECORD_HEADER_GINTS+p])) continue; // a compound term is not shared: no index by it
       argnew[nargnew].sym=sym; argnew[nargnew].pos=p;
       argnew[nargnew].val=ap[RECORD_HEADER_GINTS+p]; argnew[nargnew].pv=i; nargnew++;
     }
@@ -1539,6 +1603,24 @@ static int wr_gr_update(glb* g) {
   if (wr_gr_merge((void**)&wr_gr_arg,&wr_gr_narg,&cap2,argnew,nargnew,sizeof(wr_gr_aentry),wr_gr_acmp)<0) { if (argnew) sys_free(argnew); return -1; }
   wr_gr_argcap=cap2;
   if (argnew) sys_free(argnew);
+  if (termnew) {
+    // the new ground terms, sorted by structure, merged without repeats
+    long t1, t2, k3=0;
+    gint* m3;
+    wr_gr_g=g;
+    qsort(termnew,ntermnew,sizeof(gint),wr_gr_tqcmp);
+    m3=(gint*)sys_malloc(sizeof(gint)*(wr_gr_nterms+ntermnew+1));
+    if (!m3) { sys_free(termnew); return -1; }
+    for(t1=0,t2=0; t1<wr_gr_nterms || t2<ntermnew; ) {
+      gint x;
+      if (t2>=ntermnew || (t1<wr_gr_nterms && wr_gr_tcmp(g,wr_gr_terms[t1],termnew[t2])<=0)) x=wr_gr_terms[t1++]; else x=termnew[t2++];
+      if (k3>0 && wr_gr_tcmp(g,m3[k3-1],x)==0) continue;
+      m3[k3++]=x;
+    }
+    if (wr_gr_terms) sys_free(wr_gr_terms);
+    wr_gr_terms=m3; wr_gr_nterms=k3; wr_gr_termscap=k3+1;
+    sys_free(termnew);
+  }
   (g->stat_ground_reach_atoms)=wr_gr_nall;
   return wr_gr_nnew;
 }
@@ -1612,7 +1694,7 @@ static void wr_gr_join(glb* g, wr_gm_state* s, int nrem) {
     if (!WR_GR_STOP(s)) wr_gr_refl(g,s,atom,nrem-1);
   } else {
     gptr ap=decode_record(g->db,atom); int p, len=get_record_len(ap), pos=-1; gint val=0;
-    for(p=(g->unify_funarg1pos); p<len; p++) { val=wr_gr_value(g,ap[RECORD_HEADER_GINTS+p]); if (val) { pos=p; break; } }
+    for(p=(g->unify_funarg1pos); p<len; p++) { val=wr_gr_value(g,ap[RECORD_HEADER_GINTS+p]); if (val && !isdatarec(val)) { pos=p; break; } }
     if (pos>=0) {
       long e;
       for(e=wr_gr_afirst(sym,pos,val); e<wr_gr_narg && wr_gr_arg[e].sym==sym && wr_gr_arg[e].pos==pos && wr_gr_arg[e].val==val; e++) {
@@ -1643,8 +1725,10 @@ static int wr_gr_has_fun(glb* g, gint atom) {
 
 /* one round of value 7. Returns 2 for a contradiction, -1 on an error, 1 when
    no atom got a positive sign (or the value does nothing), else 0 */
+static int wr_gr_round_match(glb* g, wr_gm_state* s, int round, int nnew, int made0);
+
 static int wr_gr_round(glb* g, wr_gm_state* s, int round) {
-  void* db=g->db; int nnew, c, k, j, nneg, made0=(g->stat_ground_match_made);
+  void* db=g->db; int nnew, c, k, made0=(g->stat_ground_match_made);
   if (wr_gr_fun<0) {
     // a function symbol in a source clause: the value does nothing
     wr_gr_fun=0;
@@ -1654,8 +1738,8 @@ static int wr_gr_round(glb* g, wr_gm_state* s, int round) {
         if (wr_gr_has_fun(g,(wg_rec_is_rule_clause(db,cl) ? wg_get_rule_clause_atom(db,cl,k) : encode_record(db,cl)))) wr_gr_fun=1;
     }
   }
-  if (wr_gr_fun) return 1;
-  if ((g->ground_nconsts)<1) {
+  if (wr_gr_fun && !(g->ground_reach_depth)) return 1;
+  if ((g->ground_nconsts)<1 && !wr_gr_fun) {
     // no constant: the grounder puts its one constant for every variable, so
     // the full grounding is one instance of every clause, made in the first round
     int r;
@@ -1673,6 +1757,29 @@ static int wr_gr_round(glb* g, wr_gm_state* s, int round) {
   nnew=wr_gr_update(g);
   if (nnew<0) return -1;
   if (nnew==0 && round>1) return 1;
+  if (wr_gr_fun) {
+    // ground_reach_depth: a variable in no negative literal takes the
+    // constants of the list and the ground compound terms of the reachable
+    // atoms (wr_gr_terms), as the list of the round
+    gint* sc=(g->ground_consts); int sn=(g->ground_nconsts), r;
+    long i2, n2=(long)sn+wr_gr_nterms;
+    gint* all=(gint*)sys_malloc(sizeof(gint)*(n2+1));
+    if (!all) return -1;
+    for(i2=0;i2<sn;i2++) all[i2]=sc[i2];
+    for(i2=0;i2<wr_gr_nterms;i2++) all[sn+i2]=wr_gr_terms[i2];
+    if (n2==0) { all[0]=(g->prop_constant); n2=1; } // no constant: the grounder's constant
+    (g->ground_consts)=all; (g->ground_nconsts)=(int)n2;
+    r=wr_gr_round_match(g,s,round,nnew,made0);
+    (g->ground_consts)=sc; (g->ground_nconsts)=sn;
+    sys_free(all);
+    return r;
+  }
+  return wr_gr_round_match(g,s,round,nnew,made0);
+}
+
+/* the matching of one round of value 7 (wr_gr_round) */
+static int wr_gr_round_match(glb* g, wr_gm_state* s, int round, int nnew, int made0) {
+  void* db=g->db; int c, k, j, nneg;
   if ((g->ground_sat_max_len)+1>wr_gr_remcap) {
     int* nr=(int*)sys_realloc(wr_gr_rem,sizeof(int)*((g->ground_sat_max_len)+1));
     if (!nr) return -1;

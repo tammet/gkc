@@ -1006,10 +1006,21 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   unit makes true is not added, and a literal that a unit makes false is cut,
   as for every ground clause; such an instance gives no positive sign. With a
   function symbol of arity 1 or more in a clause the value does nothing (the
-  ground input clauses are still checked). Without a constant the grounder
-  puts its one constant for every variable, so the first round makes one
-  instance of every clause. `stat_ground_reach_atoms` counts
-  the reachable atoms.
+  ground input clauses are still checked), unless `ground_reach_depth` is
+  set. Without a constant the grounder puts its one constant for every
+  variable, so the first round makes one instance of every clause.
+  `stat_ground_reach_atoms` counts the reachable atoms.
+* `ground_reach_depth` N (default 0): `ground_match` 7 on clauses with
+  function symbols. With 0 the value does nothing when a clause has a function
+  symbol. With N of 1 or more the rounds run, and an atom whose deepest term is
+  deeper than N is not reachable (a constant has depth 0, f(t) one more than
+  its deepest argument; the atom's depth is that of its deepest argument). An
+  instance with such an atom is still made, but its atom does not start
+  further matches. A variable in no negative literal takes the constants of the
+  list and the ground compound terms of the reachable atoms of depth at most N
+  (equal terms once, compared by their structure), within the cap of tuples.
+  With the bound the method is not complete; a refutation of the instances made
+  is a proof. `stat_ground_reach_deep` counts the atoms deeper than the bound.
 * `ground_trig_noskolem` (0 or 1, default 0): with `ground_match` 4 to 6, a
   term that is or contains a term with a Skolem function is no trigger term. A
   Skolem term of a clause has no ground instance before an instance of the

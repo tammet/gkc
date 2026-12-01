@@ -14,3 +14,9 @@ cases are in `Test/regress_cases.tsv` (names `reach_*`).
 * r8: an atom that is first in the set with a negative sign only, and later
   gets a positive sign, must start the matches of a rule.
 * r9: no constant; the full grounding is one instance of every clause.
+* r10: a chain through a function symbol; the goal needs an atom of depth 3:
+  no proof with `ground_reach_depth` 2, a proof with 3, nothing without the key.
+* r11: a Skolem function in a conclusion (depth 1).
+* r12: a variable in no negative literal takes a compound ground term of the
+  set (f(a)).
+* r13: an equation that only the closure of the solve uses (`ground_cc` 1).

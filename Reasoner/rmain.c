@@ -2386,6 +2386,7 @@ void wr_show_stats(glb* g, int show_local_complex) {
       wr_printf("stat_ground_match_rounds: %d\n",g->stat_ground_match_rounds);
       wr_printf("stat_ground_reach_atoms: %d\n",g->stat_ground_reach_atoms);
       wr_printf("stat_ground_reach_capped: %d\n",g->stat_ground_reach_capped);
+      if (g->ground_reach_depth) wr_printf("stat_ground_reach_deep: %d\n",g->stat_ground_reach_deep);
     }
     if (g->ground_eq_res) wr_printf("stat_ground_eq_res_lits: %d\n",g->stat_ground_eq_res_lits);
     if ((g->ground_match)>=5) wr_printf("stat_ground_match_steps: %ld\n",g->stat_ground_match_steps);

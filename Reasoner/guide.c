@@ -529,6 +529,8 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       (g->ground_cc_conflicts)=(json_valueint(elem)<1 ? 1 : json_valueint(elem));
     } else if (!strcmp(key,"ground_match")) {
       (g->ground_match)=((json_valueint(elem)>=0 && json_valueint(elem)<=7) ? json_valueint(elem) : 0);
+    } else if (!strcmp(key,"ground_reach_depth")) {
+      (g->ground_reach_depth)=(json_valueint(elem)>0 ? json_valueint(elem) : 0);
     } else if (!strcmp(key,"ground_match_new_only")) {
       (g->ground_match_new_only)=(json_valueint(elem) ? 1 : 0);
     } else if (!strcmp(key,"ground_check_reverse")) {

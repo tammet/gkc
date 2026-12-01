@@ -442,6 +442,7 @@ typedef struct glb {
   int ground_trig_order;       // strategy key ground_trig_order: 1: the terms of a multi-trigger by the most new variables first, not by the order of the literals
   int ground_seed_ground_only; // strategy key ground_seed_ground_only: 1: the check of the input clauses grounds only the ground input clauses; a clause with variables gets its instances from the matching
   int stat_ground_eq_res_lits; // ground_eq_res: the literals removed in the copies that the check reads
+  int ground_reach_depth;       // strategy key ground_reach_depth: ground_match 7 with function symbols: 0 does nothing on a clause with a function symbol; N>0: an atom whose terms are deeper than N is not reachable
   int ground_match_new_only;   // strategy key ground_match_new_only: 1: the budget of a clause in a round of the matching counts the new instances only; the instances tried are bounded by ground_match_steps (if set) or 16 times the budget
   int ground_check_reverse;    // strategy key ground_check_reverse: 1: the check of the input clauses reads the clause list from its end (its seed and the sources of the matching); a run of the block of ground_block
   int ground_sat_phase;        // test key ground_sat_phase: PicoSAT's default phase (0 false, 1 true, 2 Jeroslow-Wang, 3 random); -1 PicoSAT's own default
@@ -598,6 +599,7 @@ typedef struct glb {
   int stat_ground_match_rounds;  // the matching rounds
   int stat_ground_reach_capped;  // ground_match 7: the matches whose variables in no negative literal had too many tuples (no instance)
   int stat_ground_reach_atoms;   // ground_match 7: the reachable atoms (with a positive sign in the ground set)
+  int stat_ground_reach_deep;    // ground_match 7 with ground_reach_depth: the atoms with a positive sign deeper than the bound (not reachable)
   int stat_ground_match_made;    // the instances made by the matching rounds
   int stat_ground_match_matches; // the matches of a literal or a trigger with a new ground atom or term
   int ground_cc;               // strategy key ground_cc: 1 congruence closure on the model of the ground solver
