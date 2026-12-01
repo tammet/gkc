@@ -997,9 +997,12 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   rounds end when no atom gets a new positive sign, and one solve follows (the
   rounds take at most four fifths of the time left). An instance that is not
   made has a condition whose atom is not reachable, so the set made is
-  satisfiable exactly when the full grounding is, provided that no clause was
-  left out (64 or more variables, or longer than `ground_sat_max_len`), no
-  match hit the cap of tuples, and the rounds ended on their own. An instance that a ground
+  satisfiable exactly when the full grounding is, provided that the problem
+  has no equality, no clause was left out (64 or more variables, or longer than
+  `ground_sat_max_len`), no match hit the cap of tuples, and the rounds ended
+  on their own. With equality the reachable atoms do not follow the equations
+  (p(a) and a = b do not make p(b) reachable), so a model of the set made need
+  not be a model of the problem; a refutation is a proof in every case. An instance that a ground
   unit makes true is not added, and a literal that a unit makes false is cut,
   as for every ground clause; such an instance gives no positive sign. With a
   function symbol of arity 1 or more in a clause the value does nothing (the

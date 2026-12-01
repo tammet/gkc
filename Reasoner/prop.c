@@ -1401,8 +1401,10 @@ int wr_ground_match_round(glb* g, int round) {
    There is no limit per clause; the cap ground_sat_clauses and the deadline
    stop the rounds. The rounds end when no atom gets a positive sign. An
    instance that is not made has a condition whose atom is not reachable;
-   with every such atom false, it is true, so the set made is satisfiable
-   exactly when the full grounding is. With a function symbol of arity 1 or
+   with every such atom false, it is true, so without equality, with no clause
+   left out, no capped match and the rounds ended, the set made is satisfiable
+   exactly when the full grounding is (the reachable atoms do not follow the
+   equations). With a function symbol of arity 1 or
    more in a source clause the value does nothing. */
 
 #define GROUND_REACH_FREE_CAP 2000
