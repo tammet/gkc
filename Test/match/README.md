@@ -85,3 +85,9 @@ grounding with one constant; the rounds after it make instances by matching.
   equations, so no trigger covers it and the matching gives no instance (no
   proof). With the key X takes the constants of the list, and the instance for
   c meets a != c and b != c (a proof).
+* m18: ground_match_new_only. With a budget of 1 instance per clause and round,
+  the first instance tried for ~p(X) | p(f(X)) adds nothing to the set, the
+  budget is used, and the check ends without a proof. With the key that
+  instance is not counted, the second one is made, and the check finds the
+  proof.
+

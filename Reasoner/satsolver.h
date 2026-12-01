@@ -77,6 +77,10 @@ long wr_sat_get_deadline(wr_satsolver* s); // the deadline set, or 0
 long wr_sat_slices(wr_satsolver* s);
 void wr_sat_set_slice(wr_satsolver* s, long propagations); // 0: the default
 
+/* PicoSAT's default phase of a decision variable: 0 false, 1 true, 2
+   Jeroslow-Wang (PicoSAT's default), 3 random */
+void wr_sat_set_phase(wr_satsolver* s, int phase);
+
 /* free the solver and all its memory */
 void wr_sat_free(wr_satsolver* s);
 

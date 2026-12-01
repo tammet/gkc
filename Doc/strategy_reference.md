@@ -943,6 +943,23 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   cvc5 orders its candidate terms by a weight and then by the order of the
   formula; the literals of a gkc clause come in another order than the parts of
   the formula, so a rule that does not depend on the order is used.
+* `ground_match_new_only` (0 or 1, default 0): with `ground_match` 1 to 6,
+  the budget of a clause in a round (`ground_inst_cap`, or
+  `ground_inst_budget` by kind) counts only the instances added to the ground
+  set. An instance that repeats one made before, is true by an atom already
+  true, or is a tautology is not counted. The instances tried for a clause in
+  a round have their own bound: `ground_match_steps` when it is set, else 16
+  times the budget. Without the key every instance tried counts, so a clause
+  whose first matches were made in an earlier round can spend its budget on
+  them again in each later round.
+* `ground_check_reverse` (0 or 1, default 0): a test key for the order of the
+  check of the input clauses. With 1 the check reads the clause list from its
+  end: the instances of the start of the check and the source clauses of the
+  matching (within each kind) come in the reverse order.
+* `ground_sat_phase` (0 to 3, default: PicoSAT's own): the default phase of
+  PicoSAT for the ground step (`picosat_set_global_default_phase`): 0 false,
+  1 true, 2 Jeroslow-Wang (PicoSAT's default), 3 random. A test key for the
+  start state of the solver.
 * `ground_trig_free` (0 or 1, default 0): with `ground_match` 4 to 6, a
   clause with a variable that is in no compound term (no atom other than an
   equation and no subterm covers it, as in `X = a | X = b`) gets no trigger and

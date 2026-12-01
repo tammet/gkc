@@ -442,6 +442,9 @@ typedef struct glb {
   int ground_trig_order;       // strategy key ground_trig_order: 1: the terms of a multi-trigger by the most new variables first, not by the order of the literals
   int ground_seed_ground_only; // strategy key ground_seed_ground_only: 1: the check of the input clauses grounds only the ground input clauses; a clause with variables gets its instances from the matching
   int stat_ground_eq_res_lits; // ground_eq_res: the literals removed in the copies that the check reads
+  int ground_match_new_only;   // strategy key ground_match_new_only: 1: the budget of a clause in a round of the matching counts the new instances only; the instances tried are bounded by ground_match_steps (if set) or 16 times the budget
+  int ground_check_reverse;    // test key ground_check_reverse: 1: the check of the input clauses reads the clause list from its end (its seed and the sources of the matching)
+  int ground_sat_phase;        // test key ground_sat_phase: PicoSAT's default phase (0 false, 1 true, 2 Jeroslow-Wang, 3 random); -1 PicoSAT's own default
   int ground_trig_free;        // strategy key ground_trig_free: 1: a variable in no trigger term takes the constants of the list (else the clause gets no instance)
   int ground_eq_res;           // strategy key ground_eq_res: 1: the check of the input clauses reads copies of the input clauses after equality resolution with deletion; the search keeps its clauses
   long stat_ground_match_steps; // the steps of the trigger joins modulo the classes (values 5 and 6)

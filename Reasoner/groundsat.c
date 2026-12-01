@@ -55,6 +55,7 @@ static wr_ground_sat_state* wr_ground_sat_get(glb* g) {
   st=(wr_ground_sat_state*)sys_malloc(sizeof(wr_ground_sat_state));
   if (!st) return NULL;
   st->solver=wr_sat_new(1); // with the trace for the clausal core
+  if (st->solver && (g->ground_sat_phase)>=0) wr_sat_set_phase(st->solver,g->ground_sat_phase); // the test key ground_sat_phase
   if (st->solver) wr_sat_set_slice(st->solver,(long)(g->ground_sat_slice));
   if (!st->solver) { sys_free(st); return NULL; }
   st->given=2; st->nsrcs=0; st->capsrcs=1024; st->sat=0; st->iglimit=0; st->igsince=0; st->slices0=0;
@@ -115,16 +116,26 @@ int wr_ground_sat_input_all(glb* g) {
   // the grounding stops at the deadline of the check, as its solves
   wr_ground_input_late_counted=0;
   wr_ground_set_deadline(dl);
-  long ci=0;
-  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr,ci++) {
+  long ci=0, nrev=0, ri;
+  gint* rev=NULL;
+  if (g->ground_check_reverse) {
+    // the test key ground_check_reverse: the clause list from its end
+    for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) { cellptr=(gcell*)offsettoptr(db,cell); nrev++; }
+    rev=(gint*)sys_malloc(sizeof(gint)*(nrev+1));
+    if (rev) { ri=0; for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) { cellptr=(gcell*)offsettoptr(db,cell); rev[ri++]=cell; } }
+  }
+  for(cell=(dbmemsegh(db)->clauselist), ri=nrev-1; (rev ? ri>=0 : cell!=0); ) {
+    if (rev) { cell=rev[ri]; ci=ri; }
     cellptr=(gcell*)offsettoptr(db,cell);
+    if (rev) ri--; else { cell=cellptr->cdr; ci++; }
     if (!(cellptr->car)) continue;
-    r=wr_cl_create_propinst(g,wr_ground_input_clause(g,offsettoptr(db,cellptr->car),ci));
-    if (r==2 || (g->proof_found)) { wr_ground_set_deadline(0); return 2; }
-    if (r<0) { wr_ground_set_deadline(0); return -1; }
+    r=wr_cl_create_propinst(g,wr_ground_input_clause(g,offsettoptr(db,cellptr->car),(rev ? ci : ci-1)));
+    if (r==2 || (g->proof_found)) { if (rev) sys_free(rev); wr_ground_set_deadline(0); return 2; }
+    if (r<0) { if (rev) sys_free(rev); wr_ground_set_deadline(0); return -1; }
     if (dl>0 && (wr_ground_deadline_passed() || (long)clock()>=dl)) { (g->stat_ground_sat_input_timeouts)++; wr_ground_input_late_counted=1; break; }
     if ((g->ground_sat_clauses)>0 && (g->stat_prop_inst_derived_cl)>=(g->ground_sat_clauses)) { (g->stat_ground_sat_skipped)++; break; } // the cap
   }
+  if (rev) sys_free(rev);
   wr_ground_set_deadline(0);
   return 0;
 }
@@ -276,6 +287,7 @@ static int wr_ground_sat_add_pure(glb* g, wr_ground_sat_state* st) {
   st->solver=wr_sat_new(1);
   st->nsrcs=0;
   if (!st->solver) goto FAIL;
+  if ((g->ground_sat_phase)>=0) wr_sat_set_phase(st->solver,g->ground_sat_phase);
   wr_sat_set_slice(st->solver,(long)(g->ground_sat_slice));
   lits=wr_gs_litbuf(maxlen);
   if (!lits) goto FAIL;

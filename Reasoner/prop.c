@@ -820,6 +820,11 @@ static int wr_gm_make_sources(glb* g) {
         if (n>=cap) { cap*=2; wr_gm_src=(gptr*)sys_realloc(wr_gm_src,sizeof(gptr)*cap); wr_gm_srckind=(int*)sys_realloc(wr_gm_srckind,sizeof(int)*cap); if (!wr_gm_src || !wr_gm_srckind) return -1; }
         wr_gm_src[n]=cl; wr_gm_srckind[n]=pass; n++;
       }
+      if (g->ground_check_reverse) {
+        // the test key ground_check_reverse: the sources of this pass from the end of the clause list
+        int a, b; for(b=n-1, a=b; a>0 && wr_gm_srckind[a-1]==pass; a--);
+        for(; a<b; a++, b--) { gptr t=wr_gm_src[a]; wr_gm_src[a]=wr_gm_src[b]; wr_gm_src[b]=t; }
+      }
     } else {
       gint vec=(pass==3 ? (g->clactive) : (g->clqueue));
       if (!vec) continue;
@@ -962,6 +967,7 @@ static int wr_gm_match(glb* g, gint atom, gint a) {
 typedef struct {
   gptr cl; int len; gint* atoms; int* neg; int* hasvar; // len entries (the buffers of wr_gm_state_bufs)
   int nv; int nums[GROUND_MAX_VARS]; int budget; int count; int mode; int res;
+  long attempts; long maxatt; // ground_match_new_only: the instances tried, and their bound
 } wr_gm_state;
 
 static long wr_gm_tuples=0;
@@ -989,8 +995,15 @@ static void wr_gm_emit(glb* g, wr_gm_state* s) {
       for(;;) {
         for(i=0;i<nf;i++) subst[free[i]]=(g->ground_consts)[idx[i]];
         (g->prop_subst_term)=wr_ground_subst_term(g,s->nums,s->nv);
-        m=wr_cl_create_propinst1(g,s->cl);
-        (s->count)++; (g->stat_ground_match_made)++;
+        { long before=(g->stat_prop_inst_derived_cl);
+          m=wr_cl_create_propinst1(g,s->cl);
+          (g->stat_ground_match_made)++;
+          // ground_match_new_only: the budget counts the instances added to the
+          // set (not a repeat, a true or a tautological instance), and the
+          // instances tried have their own bound
+          if (!(g->ground_match_new_only) || (g->stat_prop_inst_derived_cl)>before) (s->count)++;
+          if ((g->ground_match_new_only) && ++(s->attempts)>=(s->maxatt)) s->count=s->budget;
+        }
         if (m==2 || m<0) { s->res=m; stop=1; break; }
         if (s->count>=s->budget) { stop=1; break; }
         if (wr_ground_past_deadline()) { stop=1; break; } // an instance of deep terms can take long
@@ -1261,9 +1274,10 @@ int wr_ground_match_round(glb* g, int round) {
     gptr cl=wr_gm_src[c]; int seen[GROUND_MAX_VARS], lits[GROUND_MAX_VARS];
     if (wr_ground_past_deadline()) break;
     if ((g->ground_sat_clauses)>0 && (g->stat_prop_inst_derived_cl)>=(g->ground_sat_clauses)) break;
-    s.cl=cl; s.mode=(g->ground_match); s.res=0; s.count=0; s.nv=0;
+    s.cl=cl; s.mode=(g->ground_match); s.res=0; s.count=0; s.nv=0; s.attempts=0;
     s.budget=((g->ground_inst_budget_on) ? (g->ground_inst_budget)[wr_gm_srckind[c]] : (g->ground_inst_cap));
     if (s.budget<=0) continue;
+    s.maxatt=((g->ground_match_steps)>0 ? (long)(g->ground_match_steps) : 16L*(long)(s.budget));
     s.len=(wg_rec_is_rule_clause(db,cl) ? wg_count_clause_atoms(db,cl) : 1);
     if (s.len>(g->ground_sat_max_len)) continue;
     for(k=0;k<s.len;k++) {

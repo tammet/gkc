@@ -171,6 +171,8 @@ long wr_sat_get_deadline(wr_satsolver* s) { return s->deadline; }
 
 long wr_sat_slices(wr_satsolver* s) { return s->slices; }
 
+void wr_sat_set_phase(wr_satsolver* s, int phase) { if (s && s->ps && phase>=0 && phase<=3) picosat_set_global_default_phase(s->ps,phase); }
+
 void wr_sat_set_slice(wr_satsolver* s, long propagations) { s->slice=(propagations>0 ? propagations : (long)WR_SAT_SLICE); }
 
 void wr_sat_free(wr_satsolver* s) {
