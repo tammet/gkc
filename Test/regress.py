@@ -263,7 +263,11 @@ def run_case(binary, case):
       return False, f"error text in output: {m.group(0)!r} (class {got})", secs
   if exp.startswith("output:"):
     for text in exp[len("output:"):].split(";;"):
-      if text not in out:
+      if text.startswith("!"):
+        # a text that must not occur
+        if text[1:] in out:
+          return False, f"text {text[1:]!r} in output", secs
+      elif text not in out:
         return False, f"text {text!r} not in output", secs
     return True, "", secs
   if exp == "noproof":

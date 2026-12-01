@@ -290,10 +290,11 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       guide=wr_parse_guide_str(guidestr);       
       if (guide==NULL) {  return -1; } 
     } else {
-      { // the key ground_block of -addkeys, which the schedule builder reads
+      { // the key ground_block of -addkeys, which the schedule builder reads;
+        // default 1: the block is in the automatic schedule
         extern int wr_ground_block;
         cJSON *ak=(wr_addkeys_text ? cJSON_Parse(wr_addkeys_text) : NULL), *gb;
-        wr_ground_block=0;
+        wr_ground_block=1;
         if (ak) {
           gb=cJSON_GetObjectItem(ak,"ground_block");
           if (gb && cJSON_IsNumber(gb) && gb->valueint>=0) wr_ground_block=(gb->valueint>2 ? 2 : gb->valueint);

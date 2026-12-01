@@ -1184,9 +1184,11 @@ query preference handling:
 // passed guideparam is 1 iff LTBSPECIAL
 
 /* the key ground_block (read from -addkeys in Reasoner/rmain.c before the
-   schedule is made): 1 puts a block of runs with propositional methods into the
-   automatic schedule after the runs of 1 s, with 5 s per run; 2 (a test form)
-   makes a schedule of the block alone. Not with the schedule of the LTB mode. */
+   schedule is made; default 1 there): 1 puts a block of runs with
+   propositional methods into the automatic schedule after the runs of 1 s,
+   with 5 s per run; 0 leaves it out; 2 (a test form) makes a schedule of the
+   block alone. Not with the schedule of the LTB mode, and not with a shared KB
+   (a check run reads the clause list of one database). */
 int wr_ground_block=0;
 /* 1 when the block has a run that checks the input clauses (ground_check_run):
    then the input clauses are copied before the forks (Reasoner/rmain.c) */
@@ -1367,11 +1369,11 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
     //printf("\nstrat timeloop %d starts\n",i);
     iteration=i+1;  
 
-    if (!(wr_ground_block==2 && guideparam!=1))
+    if (!(wr_ground_block==2 && guideparam!=1 && !kb_g))
       pos=make_guide(buf,pos,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok);      
     // the key ground_block: the block of propositional methods after the runs of
     // the second iteration (1 s per run)
-    if (wr_ground_block && guideparam!=1 && iteration==2) pos=make_ground_block(g,buf,pos,eq,ueq);
+    if (wr_ground_block && guideparam!=1 && !kb_g && iteration==2) pos=make_ground_block(g,buf,pos,eq,ueq);
 
     //pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"query_preference\":0},\n",1);
     //pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"unit\"], \"query_preference\":0},\n",1);

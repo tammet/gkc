@@ -450,6 +450,9 @@ block_b6_empty_seed	-tptp -print 15 -addkeys '{"ground_block":2}' Test/block/b6_
 block_b1_four_runs	-tptp -print 13 -addkeys '{"ground_block":2}' Test/block/b1_feq.p	output:"ground_inst_cap":1000;;"ground_trig_multi":1;;"ground_check_reverse":1;;SZS status Theorem	10
 # a larger value counts as 2 (the block alone)
 block_b1_value_above_two	-tptp -print 15 -addkeys '{"ground_block":4}' Test/block/b1_feq.p	output:% ground_check_run: run 1, fork 0: 3 ground clauses;;SZS status Theorem	10
+# the block is on by default: the automatic schedule has it with no key, and not with ground_block 0
+block_b1_default_on	-tptp -print 13 Test/block/b1_feq.p	output:"ground_check_run":1, "ground_sat":20;;"ground_check_reverse":1;;SZS status Theorem	10
+block_b1_off	-tptp -print 13 -addkeys '{"ground_block":0}' Test/block/b1_feq.p	output:!"ground_check_run";;SZS status Theorem	10
 # ground_check_all: every run of the block runs, also after a proof (the FEQ problem: all four check runs prove it)
 block_b1_check_all	-tptp -print 15 -addkeys '{"ground_block":2,"ground_check_all":1}' Test/block/b1_feq.p	output:run 1, fork 0: 3 ground clauses;;run 2, fork 0;;run 3, fork 0;;run 4, fork 0;;SZS status Timeout	10
 # 4 forks: a fork with no run of the block exits without a proof; a proof ends the other forks and names its run

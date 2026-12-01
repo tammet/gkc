@@ -67,7 +67,12 @@ From these counts, `make_auto_guide()` computes routing flags passed to
 `make_auto_guide()` calls `make_guide()` across **5 escalating time iterations**
 (`iteration = 0..4`), multiplying `dsecs` (deciseconds per strategy run) on
 each round so fast strategies finish quickly while harder problems receive
-progressively longer slices.
+progressively longer slices. After the second iteration (1 s per run) it adds
+the block of propositional methods (`make_ground_block`, on by default; the key
+`ground_block` of `-addkeys`, see `Doc/strategy_reference.md`): checks of the
+input clauses with ground instances and a SAT solver, 5 s per run, chosen by
+the class of the problem (FEQ four runs, UEQ two, no function symbols up to
+three, FNE with function symbols none).
 
 Inside `make_guide()`:
 

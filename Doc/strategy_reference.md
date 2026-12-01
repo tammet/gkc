@@ -85,7 +85,9 @@ The generator derives several gates from those statistics:
   deciseconds; other problems start at 1 decisecond.
 
 `make_auto_guide()` emits five template blocks. The first uses the initial time
-slice, the second multiplies it by 10, and later blocks multiply it by 5. Each
+slice, the second multiplies it by 10, and later blocks multiply it by 5. After
+the second template block it adds the block of propositional methods (see
+`ground_block` below), unless `-addkeys '{"ground_block":0}'` is given. Each
 block calls the generated `make_guide()` in `Reasoner/makeguide.c`, which emits
 the concrete portfolio: combinations of unit/query/hardness preferences,
 equality and paramodulation restrictions, rewriting choices, SINE levels,
@@ -111,13 +113,17 @@ in `Reasoner/analyze.c`; the concrete generated portfolio lives in
 
 ### `ground_block`: a block of propositional methods in the schedule
 
-`ground_block` is read from `-addkeys` before the automatic schedule is made
-(`Reasoner/rmain.c`), so `-addkeys '{"ground_block":1}'` turns it on. Default
-0: the schedule is as without the key. It does nothing with a strategy file or
-text, and nothing in the schedule of the LTB mode.
+The automatic schedule has a block of runs with propositional methods. The key
+`ground_block` is read from `-addkeys` before the schedule is made
+(`Reasoner/rmain.c`); `-addkeys '{"ground_block":0}'` gives the schedule
+without the block. The block is not in a strategy file or text, not in the
+schedule of the LTB mode, and not with a shared KB (`-usekb`): a check run reads
+the clause list of one database.
 
-* 1: the block stands after the runs of the second block of the schedule (1 s
-  per run; longer for a problem of more than 500,000 clauses) with 5 s per run.
+* 1 (the default): the block stands after the runs of the second block of the
+  schedule (1 s per run; longer for a problem of more than 500,000 clauses)
+  with 5 s per run.
+* 0: no block.
 * 2 (a test form): the schedule holds the block alone. A process with no run
   left stops without a search of its own; a fork then exits without a proof.
   A larger value counts as 2.
