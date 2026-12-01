@@ -442,6 +442,8 @@ int wr_glb_init_simple(glb* g) {
   (g->stat_dc_pick_instance)=0;
   (g->stat_dc_derived)=0;
   (g->stat_dc_pick_legacy)=0;
+  (g->stat_dc_check_mismatch)=0;
+  (g->stat_dc_miss_usec)=0;
   (g->stat_dc_filed_rewritten)=0;
   (g->ucm_pick_self)=NULL;
   (g->stat_ucm_inserted)=0;

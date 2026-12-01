@@ -2442,6 +2442,12 @@ void wr_show_stats(glb* g, int show_local_complex) {
     wr_printf("stat_dc_pick_instance: %ld\n",g->stat_dc_pick_instance);
     wr_printf("stat_dc_derived: %ld\n",g->stat_dc_derived);
     wr_printf("stat_dc_pick_legacy: %ld\n",g->stat_dc_pick_legacy);
+#ifdef GKC_DC_CHECK
+    wr_printf("stat_dc_check_mismatch: %ld\n",g->stat_dc_check_mismatch);
+#endif
+#ifdef GKC_DC_COUNT
+    wr_printf("stat_dc_miss_usec: %ld\n",g->stat_dc_miss_usec);
+#endif
     wr_printf("stat_dc_filed_rewritten: %ld\n",g->stat_dc_filed_rewritten);
   }
   wr_printf("stat_hyperres_partial_cl: %d\n",g->stat_hyperres_partial_cl);

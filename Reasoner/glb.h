@@ -910,6 +910,8 @@ typedef struct glb {
   long stat_dc_derived;         // derived double cuts while double_cut_exact bit 2 is on
   long stat_dc_pick_legacy;     // double cuts of picked clauses by the legacy check (counted with the keys)
   long stat_dc_filed_rewritten; // picked binaries filed after a same-length change
+  long stat_dc_check_mismatch;  // check build (GKC_DC_CHECK): picks where the exhaustive scan and the indexed lookup disagree
+  long stat_dc_miss_usec;       // counting build (GKC_DC_COUNT): microseconds of the passes that cut nothing
   gptr ucm_pick_self;         // the picked clause during its simplification (the trees leave it out)
   long stat_ucm_inserted;  // units filed in the two trees
   long stat_ucm_lookups;   // walks of the unit trees (two for an equality literal without a match)

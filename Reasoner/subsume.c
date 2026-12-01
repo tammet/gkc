@@ -857,6 +857,22 @@ static gint wr_dcm_sym(glb* g, gint atom) {
   return ((gptr)decode_record(g->db,atom))[RECORD_HEADER_GINTS+(g->unify_funpos)];
 }
 
+#ifdef GKC_DC_CHECK
+/* the check build: every filed binary, for an exhaustive scan at each pick (a process-wide
+   list; the check build runs one search per process) */
+static gptr* wr_dc_all=NULL; static long wr_dc_nall=0, wr_dc_capall=0;
+static void wr_dc_check_file(gptr cl) {
+  long i;
+  for(i=0;i<wr_dc_nall;i++) if (wr_dc_all[i]==cl) return;
+  if (wr_dc_nall>=wr_dc_capall) {
+    long nc=(wr_dc_capall ? 2*wr_dc_capall : 1024); gptr* na=(gptr*)realloc(wr_dc_all,sizeof(gptr)*nc);
+    if (!na) return;
+    wr_dc_all=na; wr_dc_capall=nc;
+  }
+  wr_dc_all[wr_dc_nall++]=cl;
+}
+#endif
+
 /* file a two-literal clause into hash_doublepreds, in both orientations */
 void wr_push_doublepred(glb* g, gptr cl) {
   void* db=g->db;
@@ -864,6 +880,9 @@ void wr_push_doublepred(glb* g, gptr cl) {
   uint64_t key;
   UNUSED(db);
   if (!(g->hash_doublepreds) || (g->inkb)) return;
+#ifdef GKC_DC_CHECK
+  wr_dc_check_file(cl);
+#endif
   hasharr=rotp(g,g->hash_doublepreds);
   a0=wg_get_rule_clause_atom(db,cl,0); a1=wg_get_rule_clause_atom(db,cl,1);
   m0=wg_get_rule_clause_atom_meta(db,cl,0); m1=wg_get_rule_clause_atom_meta(db,cl,1);
@@ -1008,10 +1027,59 @@ static gptr wr_dc_match_at(glb* g, gptr lits, int n, int p, gptr skipcl, int mod
   return NULL;
 }
 
+#ifdef GKC_DC_CHECK
+/* the check build: does some filed binary cut a literal of lits (mode: as the key, exact
+   cutters included as variants)? An exhaustive scan with the same per-candidate test */
+static int wr_dc_scan(glb* g, gptr lits, int n, gptr skipcl, int mode) {
+  void* db=g->db; long c; int p, q, o;
+  wr_dcm_map m;
+  UNUSED(db);
+  for(c=0;c<wr_dc_nall;c++) {
+    gptr ycl=wr_dc_all[c];
+    if (ycl==skipcl) continue;
+    for(o=0;o<2;o++) {
+      gint ya=wg_get_rule_clause_atom(db,ycl,o), ym=wg_get_rule_clause_atom_meta(db,ycl,o);
+      gint za=wg_get_rule_clause_atom(db,ycl,1-o), zm=wg_get_rule_clause_atom_meta(db,ycl,1-o);
+      for(p=0;p<n;p++) for(q=0;q<n;q++) {
+        gint ap=lits[p*LIT_WIDTH+LIT_ATOM_POS], aq=lits[q*LIT_WIDTH+LIT_ATOM_POS];
+        if (p==q || !isdatarec(ap) || !isdatarec(aq)) continue;
+        if ((wg_atom_meta_is_neg(db,ym) ? 1 : 0)==(wg_atom_meta_is_neg(db,lits[p*LIT_WIDTH+LIT_META_POS]) ? 1 : 0)) continue;
+        if ((wg_atom_meta_is_neg(db,zm) ? 1 : 0)!=(wg_atom_meta_is_neg(db,lits[q*LIT_WIDTH+LIT_META_POS]) ? 1 : 0)) continue;
+        m.n=0;
+        if (!wr_dcm_match(g,ya,ap,&m) || !wr_dcm_match(g,za,aq,&m)) continue;
+        if (mode>=2 || wr_dcm_variant(g,&m,ap,aq)) return 1;
+      }
+    }
+  }
+  return 0;
+}
+#endif
+
 /* the double cut on the current literals: returns the position of the cut
    literal (and the cutter) or -1. exact: try the exact cut; mode: the value
    of double_cut_pick_match */
+static int wr_dc_current_cut_aux(glb* g, gptr lits, int n, gptr skipcl, int exact, int mode, gptr* cutter);
+
 int wr_dc_current_cut(glb* g, gptr lits, int n, gptr skipcl, int exact, int mode, gptr* cutter) {
+  int r;
+#ifdef GKC_DC_COUNT
+  struct timespec t0, t1;
+  clock_gettime(CLOCK_MONOTONIC,&t0);
+#endif
+  r=wr_dc_current_cut_aux(g,lits,n,skipcl,exact,mode,cutter);
+#ifdef GKC_DC_COUNT
+  clock_gettime(CLOCK_MONOTONIC,&t1);
+  if (r<0) (g->stat_dc_miss_usec)+=(long)((t1.tv_sec-t0.tv_sec)*1000000L+(t1.tv_nsec-t0.tv_nsec)/1000);
+#endif
+#ifdef GKC_DC_CHECK
+  // the indexed matching lookup against the scan (the exact path needs a changed clause, so it
+  // is compared only through the matching modes)
+  if (mode && n>=2 && ((r>=0)!=wr_dc_scan(g,lits,n,skipcl,mode))) (g->stat_dc_check_mismatch)++;
+#endif
+  return r;
+}
+
+static int wr_dc_current_cut_aux(glb* g, gptr lits, int n, gptr skipcl, int exact, int mode, gptr* cutter) {
   int p, proper=0;
   gptr ycl;
   if (n<2) return -1;
