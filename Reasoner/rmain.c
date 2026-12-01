@@ -932,6 +932,11 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
           wr_ground_check_reset(g);
           if (sres==2) { res=0; (g->stat_ground_sat_input_proofs)++; }
           else res=2;
+          if (sres==2 && (g->ground_check_all)) {
+            // the test key ground_check_all: the proof is counted in the line
+            // below, and the run ends without it so that the next run follows
+            res=2; (g->proof_found)=0;
+          }
           if ((g->print_flag) && (g->print_level_flag)>=15)
             printf("%% ground_check_run: run %d, fork %d: %d ground clauses, %d new atom rounds, %ld ms, %s\n",
               iter+1,(int)(g->current_fork_nr),(int)(g->stat_prop_inst_derived_cl),(int)(g->stat_ground_match_rounds),

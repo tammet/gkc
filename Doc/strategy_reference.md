@@ -159,6 +159,12 @@ and the limit of the run, both from the start of the run. A proof ends the run
 with the result of a proof; otherwise the run ends without one. The block of
 `ground_block` uses it; it can be given in any strategy.
 
+`ground_check_all` 1 (a test key, default 0): a check run that finds a proof
+prints its line (`% ground_check_run: ... proof`) and ends without the result
+of a proof, so the next run of the schedule follows. With `-addkeys` and a test
+form of `ground_block` every run of the block runs on a problem, for a count of
+the proofs of each run.
+
 ## Time Limits
 
 ### `max_seconds`

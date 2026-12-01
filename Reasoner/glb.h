@@ -446,6 +446,7 @@ typedef struct glb {
   int ground_check_reverse;    // strategy key ground_check_reverse: 1: the check of the input clauses reads the clause list from its end (its seed and the sources of the matching); a run of the block of ground_block
   int ground_sat_phase;        // test key ground_sat_phase: PicoSAT's default phase (0 false, 1 true, 2 Jeroslow-Wang, 3 random); -1 PicoSAT's own default
   int ground_trig_free;        // strategy key ground_trig_free: 1: a variable in no trigger term takes the constants of the list (else the clause gets no instance)
+  int ground_check_all;        // test key ground_check_all: 1: a check run (ground_check_run) that finds a proof prints its line and ends without the result of a proof, so the next run follows
   int ground_check_run;        // strategy key ground_check_run: 1: the run is a check of the input clauses only (in this run and process, no search, from a clean state)
   int ground_eq_res;           // strategy key ground_eq_res: 1: the check of the input clauses reads copies of the input clauses after equality resolution with deletion; the search keeps its clauses
   long stat_ground_match_steps; // the steps of the trigger joins modulo the classes (values 5 and 6)
