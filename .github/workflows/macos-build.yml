@@ -41,8 +41,9 @@ jobs:
           # -static (invalid on macOS).
           # macOS ships bash 3.2 (no mapfile); the .c paths have no spaces,
           # so plain word-splitting into the array is safe.
+          # PicoSAT is compiled on its own below, with the defines of compile.sh
           SRC=( $(awk '/^\$\{?CC/{f=1} f{print} /-lm/{f=0}' compile.sh \
-            | grep -oE '[A-Za-z_]+/[A-Za-z0-9_.]+\.c' | sort -u) )
+            | grep -oE '[A-Za-z_]+/[A-Za-z0-9_.]+\.c' | grep -v '^Picosat/' | sort -u) )
           echo "source files: ${#SRC[@]}"
           printf '  %s\n' "${SRC[@]}"
 
@@ -51,10 +52,16 @@ jobs:
             ARCH_FLAGS=(-arch arm64 -arch x86_64)
           fi
 
+          # PicoSAT with -DTRACE (the clausal core) and -DNDEBUG, as compile.sh
+          clang -O3 -DTRACE -DNDEBUG \
+            -mmacosx-version-min=11.0 \
+            ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"} \
+            -c -o Picosat/picosat.o Picosat/picosat.c
+
           clang -O3 -Wall -Wmissing-field-initializers \
             -mmacosx-version-min=11.0 \
             ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"} \
-            -o gkc "${SRC[@]}" -lm
+            -o gkc "${SRC[@]}" Picosat/picosat.o -lm
 
           file gkc
           ls -lh gkc
