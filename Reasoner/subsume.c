@@ -834,27 +834,68 @@ int wr_active_subsumed_lit(glb* g, gint atom, int negflag) {
   sign equal to (exact) or matching (double_cut_pick_match) the atom of p,
   and its other literal equal to or matching, with the same bindings, the
   atom of another literal q of the same sign. Exact cutters come from the
-  buckets of the double cut; matching cutters from hash_doublepreds, keyed by
-  the predicate symbols and signs of both literals. The matcher keeps the
-  bindings of the cutter's variables in a local array: the target's
-  variables are constants, so the two clauses are apart whatever their
-  variable banks, and a failed candidate leaves nothing behind. */
+  buckets of the double cut; matching cutters from hash_doublepreds. Its key
+  holds, for each literal of the pair, the predicate symbol, the sign and the
+  top symbols of the first DCM_NARGS arguments. A variable argument of a
+  cutter is filed as 0 (any symbol). The lookup tries, at each argument place
+  of the target, its top symbol and 0; a variable of the target is a
+  constant that only a cutter variable matches, so it tries 0 only. Each
+  entry has a filing number, and the lookup takes the earliest filed cutter
+  that matches: the same cutter as a walk of all binaries with the two
+  predicate symbols in filing order. The matcher keeps the bindings of the
+  cutter's variables in a local array: the target's variables are
+  constants, so the two clauses are apart whatever their variable banks, and
+  a failed candidate leaves nothing behind. */
 
 #define DCM_MAXVARS 64
+#define DCM_NARGS 2   // the argument places of an atom in the key
 
 typedef struct { gint var[DCM_MAXVARS]; gint val[DCM_MAXVARS]; int n; } wr_dcm_map;
 
-static uint64_t wr_dcm_key(gint s1, int n1, gint s2, int n2) {
-  uint64_t a=(((uint64_t)(uint64_t)s1)<<1)|(n1 ? 1 : 0);
-  uint64_t b=(((uint64_t)(uint64_t)s2)<<1)|(n2 ? 1 : 0);
-  uint64_t k=(a*UINT64_C(0x9E3779B97F4A7C15))^(b*UINT64_C(0xC2B2AE3D27D4EB4F)+(a<<6)+(a>>2));
-  k^=k>>31; k*=UINT64_C(0xBF58476D1CE4E5B9); k^=k>>29;
+static uint64_t wr_dcm_mix(uint64_t k, uint64_t x) {
+  k^=x+UINT64_C(0x9E3779B97F4A7C15)+(k<<6)+(k>>2);
+  k*=UINT64_C(0xBF58476D1CE4E5B9); k^=k>>29;
+  return k;
+}
+
+/* the key of an ordered pair of literals: the predicate symbol, the sign and
+   the top argument symbols t[0..DCM_NARGS-1] of each */
+static uint64_t wr_dcm_key(gint s1, int n1, gint* t1, gint s2, int n2, gint* t2) {
+  uint64_t k=UINT64_C(0x243F6A8885A308D3);
+  int i;
+  k=wr_dcm_mix(k,(((uint64_t)s1)<<1)|(n1 ? 1 : 0));
+  for(i=0;i<DCM_NARGS;i++) k=wr_dcm_mix(k,(uint64_t)t1[i]);
+  k=wr_dcm_mix(k,(((uint64_t)s2)<<1)|(n2 ? 1 : 0));
+  for(i=0;i<DCM_NARGS;i++) k=wr_dcm_mix(k,(uint64_t)t2[i]);
+  k^=k>>31;
   return k;
 }
 
 static gint wr_dcm_sym(glb* g, gint atom) {
   if (!isdatarec(atom)) return atom;
   return ((gptr)decode_record(g->db,atom))[RECORD_HEADER_GINTS+(g->unify_funpos)];
+}
+
+/* the top symbol of an argument: the function symbol of a compound term, the
+   gint of a constant, 0 for a variable */
+static gint wr_dcm_top(glb* g, gint t) {
+  gint s;
+  if (isvar(t)) return 0;
+  if (!isdatarec(t)) return t;
+  s=((gptr)decode_record(g->db,t))[RECORD_HEADER_GINTS+(g->unify_funpos)];
+  return (isvar(s) ? 0 : s);
+}
+
+/* the top symbols of the first DCM_NARGS arguments of an atom; 0 for an absent place */
+static void wr_dcm_tops(glb* g, gint atom, gint* top) {
+  gptr ap;
+  int i, len;
+  for(i=0;i<DCM_NARGS;i++) top[i]=0;
+  if (!isdatarec(atom)) return;
+  ap=decode_record(g->db,atom);
+  len=get_record_len(ap);
+  for(i=0;i<DCM_NARGS && (g->unify_funarg1pos)+i<len;i++)
+    top[i]=wr_dcm_top(g,ap[RECORD_HEADER_GINTS+(g->unify_funarg1pos)+i]);
 }
 
 #ifdef GKC_DC_CHECK
@@ -873,10 +914,12 @@ static void wr_dc_check_file(gptr cl) {
 }
 #endif
 
-/* file a two-literal clause into hash_doublepreds, in both orientations */
+/* file a two-literal clause into hash_doublepreds, in both orientations. An
+   entry is three gints: the key, the filing number and the clause */
 void wr_push_doublepred(glb* g, gptr cl) {
   void* db=g->db;
-  gint* hasharr; gint a0, a1, m0, m1, idx, bucket, nbucket; cvec vec; int o;
+  gint* hasharr; gint a0, a1, m0, m1, s0, s1, idx, bucket, nbucket, seq; cvec vec; int o, n0, n1;
+  gint t0[DCM_NARGS], t1[DCM_NARGS];
   uint64_t key;
   UNUSED(db);
   if (!(g->hash_doublepreds) || (g->inkb)) return;
@@ -886,9 +929,12 @@ void wr_push_doublepred(glb* g, gptr cl) {
   hasharr=rotp(g,g->hash_doublepreds);
   a0=wg_get_rule_clause_atom(db,cl,0); a1=wg_get_rule_clause_atom(db,cl,1);
   m0=wg_get_rule_clause_atom_meta(db,cl,0); m1=wg_get_rule_clause_atom_meta(db,cl,1);
+  s0=wr_dcm_sym(g,a0); s1=wr_dcm_sym(g,a1);
+  n0=(wg_atom_meta_is_neg(db,m0) ? 1 : 0); n1=(wg_atom_meta_is_neg(db,m1) ? 1 : 0);
+  wr_dcm_tops(g,a0,t0); wr_dcm_tops(g,a1,t1);
+  seq=(g->dc_filed_seq)++;
   for(o=0;o<2;o++) {
-    key=(o==0 ? wr_dcm_key(wr_dcm_sym(g,a0),wg_atom_meta_is_neg(db,m0),wr_dcm_sym(g,a1),wg_atom_meta_is_neg(db,m1))
-              : wr_dcm_key(wr_dcm_sym(g,a1),wg_atom_meta_is_neg(db,m1),wr_dcm_sym(g,a0),wg_atom_meta_is_neg(db,m0)));
+    key=(o==0 ? wr_dcm_key(s0,n0,t0,s1,n1,t1) : wr_dcm_key(s1,n1,t1,s0,n0,t0));
     idx=1+(gint)(key%(uint64_t)(hasharr[0]-1));
     bucket=hasharr[idx];
     if (!bucket) {
@@ -900,6 +946,7 @@ void wr_push_doublepred(glb* g, gptr cl) {
     // (wr_sort_cl), so the entry holds the clause only; the lookup tries both
     // of its literals
     vec=wr_cvec_push(g,rotp(g,bucket),(gint)key);
+    if (vec!=NULL) vec=wr_cvec_push(g,vec,seq);
     if (vec!=NULL) vec=wr_cvec_push(g,vec,rpto(g,cl));
     if (vec==NULL) { (g->alloc_err)=1; return; }
     nbucket=rpto(g,vec);
@@ -984,45 +1031,76 @@ static gptr wr_dc_exact_at(glb* g, gptr lits, int n, int p, gptr skipcl) {
   return NULL;
 }
 
+/* does the binary ycl cut the target literal ap (sign negp) with the companion aq (sign negq)?
+   0: no; 1: by a variant; 2: by a match that is not a variant (only for mode 2) */
+static int wr_dcm_try(glb* g, gptr ycl, gint ap, int negp, gint aq, int negq, int mode) {
+  void* db=g->db;
+  int o;
+  gint ya, ym, za, zm;
+  wr_dcm_map m;
+  UNUSED(db);
+  for(o=0;o<2;o++) {
+    ya=wg_get_rule_clause_atom(db,ycl,o); ym=wg_get_rule_clause_atom_meta(db,ycl,o);
+    za=wg_get_rule_clause_atom(db,ycl,1-o); zm=wg_get_rule_clause_atom_meta(db,ycl,1-o);
+    if ((wg_atom_meta_is_neg(db,ym) ? 1 : 0)==negp || (wg_atom_meta_is_neg(db,zm) ? 1 : 0)!=negq) continue;
+    if (wr_dcm_sym(g,ya)!=wr_dcm_sym(g,ap) || wr_dcm_sym(g,za)!=wr_dcm_sym(g,aq)) continue;
+    m.n=0;
+    if (!wr_dcm_match(g,ya,ap,&m)) continue;
+    if (!wr_dcm_match(g,za,aq,&m)) continue;
+    if (wr_dcm_variant(g,&m,ap,aq)) return 1;
+    if (mode>=2) return 2;
+  }
+  return 0;
+}
+
 /* the matching cut of literal p (mode 1 variant, 2 any match). Returns the cutter or NULL; *proper is
-   set to 1 for a match that is not a variant */
+   set to 1 for a match that is not a variant. For each companion q it probes the keys of every choice
+   of a top symbol or 0 at the argument places, and takes the earliest filed cutter that cuts */
 static gptr wr_dc_match_at(glb* g, gptr lits, int n, int p, gptr skipcl, int mode, int* proper) {
   void* db=g->db;
   gint ap=lits[p*LIT_WIDTH+LIT_ATOM_POS], mp=lits[p*LIT_WIDTH+LIT_META_POS];
-  int negp=(wg_atom_meta_is_neg(db,mp) ? 1 : 0), q, k;
-  gint* hasharr; uint64_t key; gint bucket; gptr vec;
-  wr_dcm_map m;
+  int negp=(wg_atom_meta_is_neg(db,mp) ? 1 : 0), q, k, c, i, skip, r, bestr;
+  gint* hasharr; uint64_t key; gint bucket, sp, sq, bestseq; gptr vec, ycl, best;
+  gint tp[DCM_NARGS], tq[DCM_NARGS], kp[DCM_NARGS], kq[DCM_NARGS];
   UNUSED(db);
   if (!(g->hash_doublepreds) || !isdatarec(ap)) return NULL;
   hasharr=rotp(g,g->hash_doublepreds);
+  sp=wr_dcm_sym(g,ap);
+  wr_dcm_tops(g,ap,tp);
   for(q=0;q<n;q++) {
     gint aq, mq; int negq;
     if (q==p) continue;
     aq=lits[q*LIT_WIDTH+LIT_ATOM_POS]; mq=lits[q*LIT_WIDTH+LIT_META_POS];
     if (!isdatarec(aq)) continue;
     negq=(wg_atom_meta_is_neg(db,mq) ? 1 : 0);
-    key=wr_dcm_key(wr_dcm_sym(g,ap),!negp,wr_dcm_sym(g,aq),negq);
-    bucket=hasharr[1+(gint)(key%(uint64_t)(hasharr[0]-1))];
-    if (!bucket) continue;
-    vec=rotp(g,bucket);
-    for(k=2;k<vec[1];k+=2) {
-      gptr ycl; int o; gint ya, ym, za, zm;
-      if (vec[k]!=(gint)key) continue;
-      ycl=rotp(g,vec[k+1]);
-      if (ycl==skipcl) continue;
-      (g->stat_dc_pick_cands)++;
-      for(o=0;o<2;o++) {
-        ya=wg_get_rule_clause_atom(db,ycl,o); ym=wg_get_rule_clause_atom_meta(db,ycl,o);
-        za=wg_get_rule_clause_atom(db,ycl,1-o); zm=wg_get_rule_clause_atom_meta(db,ycl,1-o);
-        if ((wg_atom_meta_is_neg(db,ym) ? 1 : 0)==negp || (wg_atom_meta_is_neg(db,zm) ? 1 : 0)!=negq) continue;
-        if (wr_dcm_sym(g,ya)!=wr_dcm_sym(g,ap) || wr_dcm_sym(g,za)!=wr_dcm_sym(g,aq)) continue;
-        m.n=0;
-        if (!wr_dcm_match(g,ya,ap,&m)) continue;
-        if (!wr_dcm_match(g,za,aq,&m)) continue;
-        if (wr_dcm_variant(g,&m,ap,aq)) { *proper=0; return ycl; }
-        if (mode>=2) { *proper=1; return ycl; }
+    sq=wr_dcm_sym(g,aq);
+    wr_dcm_tops(g,aq,tq);
+    best=NULL; bestseq=0; bestr=0;
+    for(c=0;c<(1<<(2*DCM_NARGS));c++) {
+      // bit i of c: place i of p as 0; bit DCM_NARGS+i: place i of q as 0. A place that is
+      // already 0 (a variable or no argument) has the one choice 0
+      skip=0;
+      for(i=0;i<DCM_NARGS;i++) {
+        if (c&(1<<i)) { if (!tp[i]) { skip=1; break; } kp[i]=0; } else kp[i]=tp[i];
+        if (c&(1<<(DCM_NARGS+i))) { if (!tq[i]) { skip=1; break; } kq[i]=0; } else kq[i]=tq[i];
+      }
+      if (skip) continue;
+      key=wr_dcm_key(sp,!negp,kp,sq,negq,kq);
+      bucket=hasharr[1+(gint)(key%(uint64_t)(hasharr[0]-1))];
+      if (!bucket) continue;
+      vec=rotp(g,bucket);
+      // the entries of a bucket stand in filing order
+      for(k=2;k<vec[1];k+=3) {
+        if (best && vec[k+1]>=bestseq) break;
+        if (vec[k]!=(gint)key) continue;
+        ycl=rotp(g,vec[k+2]);
+        if (ycl==skipcl) continue;
+        (g->stat_dc_pick_cands)++;
+        r=wr_dcm_try(g,ycl,ap,negp,aq,negq,mode);
+        if (r) { best=ycl; bestseq=vec[k+1]; bestr=r; break; }
       }
     }
+    if (best) { *proper=(bestr==2); return best; }
   }
   return NULL;
 }

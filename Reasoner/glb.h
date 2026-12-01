@@ -901,7 +901,8 @@ typedef struct glb {
   int double_cut_exact;         // strategy key double_cut_exact: 1 the double cut on the current literals of a picked clause; 2 the derived double cut without the stale literal metadata check; 3 both
   int double_cut_pick_match;    // strategy key double_cut_pick_match: 1 a picked clause is also cut by a binary that matches it as a variant, 2 by any one-way match (after exact misses)
   int dc_current;               // internal: 1 while the derived double cut runs without the literal metadata check (double_cut_exact bit 2)
-  gint hash_doublepreds;        // double_cut_pick_match: the two-literal clauses by the predicate symbols and signs of their literals
+  gint hash_doublepreds;        // double_cut_pick_match: the two-literal clauses by the predicate symbols, signs and top argument symbols of their literals
+  gint dc_filed_seq;            // double_cut_pick_match: the number of the next entry filed into hash_doublepreds
   long stat_dc_pick_probes;     // double cut on the current literals of a picked clause: the passes run
   long stat_dc_pick_cands;      // ... the candidate binaries compared
   long stat_dc_pick_exact;      // ... cuts by an exact binary

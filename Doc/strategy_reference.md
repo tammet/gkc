@@ -1037,8 +1037,10 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   of the other sign, one of the same sign): 1 only when the substitution maps
   the cutter's variables one to one onto the variables of those two literals
   (a variant), 2 for any one-way match. The target's variables are not bound.
-  The binaries are found in a table by the predicate symbols and signs of
-  both literals. Counters `stat_dc_pick_*` (exact, variant and instance cuts,
+  The binaries are found in a table keyed by the predicate symbol, the sign
+  and the top symbols of the first two arguments of both literals; a
+  variable argument of a binary is filed as any symbol. Of several binaries
+  that cut, the first filed one is taken. Counters `stat_dc_pick_*` (exact, variant and instance cuts,
   candidates compared, passes), `stat_dc_derived` and
   `stat_dc_filed_rewritten` are printed when one of the two keys is on.
 * `ground_trig_noskolem` (0 or 1, default 0): with `ground_match` 4 to 6, a

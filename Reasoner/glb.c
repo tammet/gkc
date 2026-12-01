@@ -435,6 +435,7 @@ int wr_glb_init_simple(glb* g) {
   (g->double_cut_exact)=0;
   (g->double_cut_pick_match)=0;
   (g->dc_current)=0;
+  (g->dc_filed_seq)=0;
   (g->stat_dc_pick_probes)=0;
   (g->stat_dc_pick_cands)=0;
   (g->stat_dc_pick_exact)=0;
