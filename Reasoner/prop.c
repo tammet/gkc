@@ -1319,9 +1319,12 @@ int wr_ground_match_round(glb* g, int round) {
   wr_gm_state s;
   if (wr_gm_state_bufs(g,&s)<0) return -1;
   if (!(g->ground_consts)) wr_ground_make_consts(g);
+  if ((g->ground_match)==7) {
+    if (!wr_gm_src && wr_gm_make_sources(g)<0) return -1;
+    return wr_gr_round(g,&s,round);
+  }
   if ((g->ground_nconsts)<1) return 1;
   if (!wr_gm_src && wr_gm_make_sources(g)<0) return -1;
-  if ((g->ground_match)==7) return wr_gr_round(g,&s,round);
   nnew=wr_gm_update(g);
   if (nnew<0) return -1;
   if (nnew==0) return 1;
@@ -1650,6 +1653,21 @@ static int wr_gr_round(glb* g, wr_gm_state* s, int round) {
     }
   }
   if (wr_gr_fun) return 1;
+  if ((g->ground_nconsts)<1) {
+    // no constant: the grounder puts its one constant for every variable, so
+    // the full grounding is one instance of every clause, made in the first round
+    int r;
+    if (round>1) return 1;
+    (g->stat_ground_match_rounds)++;
+    for(c=0;c<wr_gm_nsrc;c++) {
+      if ((g->ground_sat_clauses)>0 && (g->stat_prop_inst_derived_cl)>=(g->ground_sat_clauses)) break;
+      r=wr_cl_create_propinst1(g,wr_gm_src[c]);
+      (g->stat_ground_match_made)++;
+      if (r==2) return 2;
+      if (r<0) return -1;
+    }
+    return 0;
+  }
   nnew=wr_gr_update(g);
   if (nnew<0) return -1;
   if (nnew==0 && round>1) return 1;

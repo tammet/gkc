@@ -134,7 +134,7 @@ clausification (`make_ground_block` in `Reasoner/analyze.c`):
 | class | runs |
 |---|---|
 | unit equality | the cvc5-style check from the ground clauses (`ground_match` 5, `ground_trig_noskolem` 1, `ground_trig_order` 1, `ground_seed_ground_only` 1, `ground_eq_res` 1), then trigger matching modulo the closure from one instance of every clause (`ground_match` 5); both with `ground_inst_cap` 1000 |
-| no function symbols (no function symbol of arity 1 or more in any clause, Skolem functions included) | the cvc5-style check; the grounding with all constants in stages (`ground_stages` 1, cap 3,000,000) when the estimated full grounding is at most 3,000,000 ground clauses; without equality also Inst-Gen with dismatching constraints (`instgen` 3, `instgen_dismatch`, `instgen_group`, `instgen_drop_replaced`) |
+| no function symbols (no function symbol of arity 1 or more in any clause, Skolem functions included) | the cvc5-style check; the grounding over the reachable atoms (`ground_match` 7, cap 3,000,000); the grounding with all constants in stages (`ground_stages` 1, cap 3,000,000) when the estimated full grounding is at most 3,000,000 ground clauses; without equality also Inst-Gen with dismatching constraints (`instgen` 3, `instgen_dismatch`, `instgen_group`, `instgen_drop_replaced`) |
 | equality with function symbols | the cvc5-style check with `ground_inst_cap` 64 (the default) and with 1000, then with the wider trigger rules (`ground_trig_noskolem` 2, `ground_trig_multi` 1), then with 64 and `ground_check_reverse` 1 |
 | no equality, with function symbols | no block |
 
@@ -1001,7 +1001,9 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   unit makes true is not added, and a literal that a unit makes false is cut,
   as for every ground clause; such an instance gives no positive sign. With a
   function symbol of arity 1 or more in a clause the value does nothing (the
-  ground input clauses are still checked). `stat_ground_reach_atoms` counts
+  ground input clauses are still checked). Without a constant the grounder
+  puts its one constant for every variable, so the first round makes one
+  instance of every clause. `stat_ground_reach_atoms` counts
   the reachable atoms.
 * `ground_trig_noskolem` (0 or 1, default 0): with `ground_match` 4 to 6, a
   term that is or contains a term with a Skolem function is no trigger term. A

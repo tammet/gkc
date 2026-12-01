@@ -72,7 +72,7 @@ the block of propositional methods (`make_ground_block`, on by default; the key
 `ground_block` of `-addkeys`, see `Doc/strategy_reference.md`): checks of the
 input clauses with ground instances and a SAT solver, 5 s per run, chosen by
 the class of the problem (FEQ four runs, UEQ two, no function symbols up to
-three, FNE with function symbols none).
+four, FNE with function symbols none).
 
 Inside `make_guide()`:
 

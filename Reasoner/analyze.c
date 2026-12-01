@@ -1221,11 +1221,14 @@ static int make_ground_block(glb* g, char* buf, int pos, int eq, int ueq) {
     pos+=sprintf(buf+pos,"{%s, \"ground_match\":5, \"ground_inst_cap\":1000},\n",check);
     wr_ground_block_has_check=1;
   } else if (nofun) {
-    // no function symbols: the cvc5-style check; the grounding with all
-    // constants in stages when the full grounding fits under the cap; without
-    // equality also Inst-Gen with dismatching constraints
+    // no function symbols: the cvc5-style check; the grounding over the
+    // reachable atoms; the grounding with all constants in stages when the
+    // full grounding fits under the cap; without equality also Inst-Gen with
+    // dismatching constraints
     long size=wr_ground_full_size(g,GROUND_BLOCK_STAGES_CAP);
     pos+=sprintf(buf+pos,"{%s, %s},\n",check,cvc);
+    pos+=sprintf(buf+pos,"{%s, \"ground_match\":7, \"ground_sat_clauses\":%d, \"ground_sat_max_len\":1000},\n",
+      check,GROUND_BLOCK_STAGES_CAP);
     wr_ground_block_has_check=1;
     if (size>=0 && size<=GROUND_BLOCK_STAGES_CAP)
       pos+=sprintf(buf+pos,"{%s, \"ground_stages\":1, \"ground_sat_clauses\":%d, \"ground_sat_max_len\":1000},\n",

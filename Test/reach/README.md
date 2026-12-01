@@ -13,3 +13,4 @@ cases are in `Test/regress_cases.tsv` (names `reach_*`).
 * r7: a function symbol; the value does nothing.
 * r8: an atom that is first in the set with a negative sign only, and later
   gets a positive sign, must start the matches of a rule.
+* r9: no constant; the full grounding is one instance of every clause.
