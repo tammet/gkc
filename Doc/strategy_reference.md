@@ -116,22 +116,23 @@ in `Reasoner/analyze.c`; the concrete generated portfolio lives in
 0: the schedule is as without the key. It does nothing with a strategy file or
 text, and nothing in the schedule of the LTB mode.
 
-* 1: the block stands twice in the schedule: after the runs of the second
-  block of the schedule (1 s per run; longer for a problem of more than
-  500,000 clauses) with 5 s per run, and after the runs of the third block
-  with 25 s per run.
+* 1: the block stands after the runs of the second block of the schedule (1 s
+  per run; longer for a problem of more than 500,000 clauses) with 5 s per run.
+  For equality with function symbols one run more stands after the runs of the
+  third block: the cvc5-style check with `ground_inst_cap` 64 and 25 s (the
+  second place).
 * 2, 3, 4 (test forms): the schedule holds the block alone, at both places (2),
   at the first place (3) or at the second place (4). A process with no run
   left stops without a search of its own; a fork then exits without a proof.
 
-The runs of the block depend on the class of the problem, decided after the
-clausification (`make_ground_block` in `Reasoner/analyze.c`):
+The runs of the first place depend on the class of the problem, decided after
+the clausification (`make_ground_block` in `Reasoner/analyze.c`):
 
 | class | runs |
 |---|---|
 | unit equality | the cvc5-style check from the ground clauses (`ground_match` 5, `ground_trig_noskolem` 1, `ground_trig_order` 1, `ground_seed_ground_only` 1, `ground_eq_res` 1), then trigger matching modulo the closure from one instance of every clause (`ground_match` 5); both with `ground_inst_cap` 1000 |
 | no function symbols (no function symbol of arity 1 or more in any clause, Skolem functions included) | the cvc5-style check; the grounding with all constants in stages (`ground_stages` 1, cap 3,000,000) when the estimated full grounding is at most 3,000,000 ground clauses; without equality also Inst-Gen with dismatching constraints (`instgen` 3, `instgen_dismatch`, `instgen_group`, `instgen_drop_replaced`) |
-| equality with function symbols | the cvc5-style check with `ground_inst_cap` 64 (the default) and with 1000, then with the wider trigger rules (`ground_trig_noskolem` 2, `ground_trig_multi` 1) |
+| equality with function symbols | the cvc5-style check with `ground_inst_cap` 64 (the default) and with 1000, then with the wider trigger rules (`ground_trig_noskolem` 2, `ground_trig_multi` 1), then with 64 and `ground_check_reverse` 1 |
 | no equality, with function symbols | no block |
 
 Every check run has `ground_check_run` 1, `ground_cc` 1, `ground_sat` 20,
@@ -1001,10 +1002,12 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   times the budget. Without the key every instance tried counts, so a clause
   whose first matches were made in an earlier round can spend its budget on
   them again in each later round.
-* `ground_check_reverse` (0 or 1, default 0): a test key for the order of the
-  check of the input clauses. With 1 the check reads the clause list from its
-  end: the instances of the start of the check and the source clauses of the
-  matching (within each kind) come in the reverse order.
+* `ground_check_reverse` (0 or 1, default 0): the order of the check of the
+  input clauses. With 1 the check reads the clause list from its end: the
+  instances of the start of the check and the source clauses of the matching
+  (within each kind) come in the reverse order. The check depends on its start
+  state, and the reverse order proves other problems than the list order; the
+  block of `ground_block` has a run with it for FEQ.
 * `ground_sat_phase` (0 to 3, default: PicoSAT's own): the default phase of
   PicoSAT for the ground step (`picosat_set_global_default_phase`): 0 false,
   1 true, 2 Jeroslow-Wang (PicoSAT's default), 3 random. A test key for the

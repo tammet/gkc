@@ -1185,8 +1185,8 @@ query preference handling:
 
 /* the key ground_block (read from -addkeys in Reasoner/rmain.c before the
    schedule is made): 1 puts a block of runs with propositional methods into the
-   automatic schedule twice, after the runs of 1 s with 5 s per run and after
-   the runs of 5 s with 25 s per run. The test forms make a schedule of the
+   automatic schedule after the runs of 1 s with 5 s per run, and for equality
+   with function symbols one run more after the runs of 5 s with 25 s. The test forms make a schedule of the
    block alone: 2 both places, 3 the first place, 4 the second place. Not with
    the schedule of the LTB mode. */
 int wr_ground_block=0;
@@ -1199,7 +1199,7 @@ int wr_ground_block_has_check=0;
 #define GROUND_BLOCK_STAGES_CAP 3000000
 
 /* the runs of the block at one place, each with a limit of dsecs tenths of a
-   second, by the class of the problem: eq, ueq as the schedule builder decides
+   second (the first place 50, the second 250), by the class of the problem: eq, ueq as the schedule builder decides
    them; nofun: no clause has a function symbol of arity 1 or more (Skolem
    functions included). A check run (ground_check_run) makes the check of the
    input clauses in its own time and no search. */
@@ -1210,6 +1210,15 @@ static int make_ground_block(glb* g, char* buf, int pos, int eq, int ueq, int ds
   sprintf(check,"\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"query_preference\":0, "
     "\"ground_check_run\":1, \"ground_sat\":20, \"ground_sat_input_ms\":%d, \"ground_sat_input_only\":1, "
     "\"ground_cc\":1, \"ground_const_order\":\"freq_question_assumption_rest\"",dsecs,dsecs*100);
+  if (dsecs>50) {
+    // the second place (25 s): only for equality with function symbols, the
+    // cvc5-style check with 64 instances per clause and round
+    if (eq && !ueq && !nofun) {
+      pos+=sprintf(buf+pos,"{%s, %s},\n",check,cvc);
+      wr_ground_block_has_check=1;
+    }
+    return pos;
+  }
   if (ueq) {
     // unit equality: the cvc5-style check from the ground clauses, then trigger
     // matching modulo the classes of the closure from one instance of every
@@ -1232,11 +1241,13 @@ static int make_ground_block(glb* g, char* buf, int pos, int eq, int ueq, int ds
         "\"instgen\":3, \"instgen_dismatch\":1, \"instgen_group\":1, \"instgen_drop_replaced\":1},\n",dsecs);
   } else if (eq) {
     // equality with function symbols: the cvc5-style check with 64 and with 1000
-    // instances per clause and round, then with the wider trigger rules
+    // instances per clause and round, then with the wider trigger rules, then
+    // with 64 and the input clauses read from the end of the clause list
     pos+=sprintf(buf+pos,"{%s, %s},\n",check,cvc);
     pos+=sprintf(buf+pos,"{%s, %s, \"ground_inst_cap\":1000},\n",check,cvc);
     pos+=sprintf(buf+pos,"{%s, \"ground_match\":5, \"ground_trig_noskolem\":2, \"ground_trig_multi\":1, "
       "\"ground_trig_order\":1, \"ground_seed_ground_only\":1, \"ground_eq_res\":1},\n",check);
+    pos+=sprintf(buf+pos,"{%s, %s, \"ground_check_reverse\":1},\n",check,cvc);
     wr_ground_block_has_check=1;
   }
   // no equality with function symbols: no block
