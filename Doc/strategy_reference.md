@@ -109,6 +109,55 @@ The exact run list is implementation-specific. Selection and time growth live
 in `Reasoner/analyze.c`; the concrete generated portfolio lives in
 `Reasoner/makeguide.c`.
 
+### `ground_block`: a block of propositional methods in the schedule
+
+`ground_block` is read from `-addkeys` before the automatic schedule is made
+(`Reasoner/rmain.c`), so `-addkeys '{"ground_block":1}'` turns it on. Default
+0: the schedule is as without the key. It does nothing with a strategy file or
+text, and nothing in the schedule of the LTB mode.
+
+* 1: the block stands twice in the schedule: after the runs of the second
+  block of the schedule (1 s per run; longer for a problem of more than
+  500,000 clauses) with 5 s per run, and after the runs of the third block
+  with 25 s per run.
+* 2, 3, 4 (test forms): the schedule holds the block alone, at both places (2),
+  at the first place (3) or at the second place (4). A process with no run
+  left stops without a search of its own; a fork then exits without a proof.
+
+The runs of the block depend on the class of the problem, decided after the
+clausification (`make_ground_block` in `Reasoner/analyze.c`):
+
+| class | runs |
+|---|---|
+| unit equality | the cvc5-style check from the ground clauses (`ground_match` 5, `ground_trig_noskolem` 1, `ground_trig_order` 1, `ground_seed_ground_only` 1, `ground_eq_res` 1), then trigger matching modulo the closure from one instance of every clause (`ground_match` 5); both with `ground_inst_cap` 1000 |
+| no function symbols (no function symbol of arity 1 or more in any clause, Skolem functions included) | the cvc5-style check; the grounding with all constants in stages (`ground_stages` 1, cap 3,000,000) when the estimated full grounding is at most 3,000,000 ground clauses; without equality also Inst-Gen with dismatching constraints (`instgen` 3, `instgen_dismatch`, `instgen_group`, `instgen_drop_replaced`) |
+| equality with function symbols | the cvc5-style check with `ground_inst_cap` 64 (the default) and with 1000, then with the wider trigger rules (`ground_trig_noskolem` 2, `ground_trig_multi` 1) |
+| no equality, with function symbols | no block |
+
+Every check run has `ground_check_run` 1, `ground_cc` 1, `ground_sat` 20,
+`ground_sat_input_only` 1 and the order `freq_question_assumption_rest`. The
+estimated size of the full grounding is the sum over the input clauses of
+C to the power of the number of variables, with C the number of constants of
+the list of the grounder (1 when there is none). When the block has a check
+run, the input clauses are copied before the forks (one record per clause of
+two or more literals, with the history of the clause, so that a proof prints
+it as the input clause), and every check reads the copies: a search sorts the
+literals of a clause that it picks in place, and a check after a search in
+the same process would otherwise read another order. A check run prints one
+line at print level 15: `% ground_check_run: run N, fork F: ...` with the
+ground clauses, the rounds, the time and the result.
+
+### `ground_check_run`
+
+`ground_check_run` 1 in a run: the run is a check of the input clauses and no
+search. The check runs in the process that gets the run, from an empty state
+(the closure, the matcher, the tables and sources of the matching and the
+copies of `ground_eq_res` are reset before and after it), and the clauses are
+not loaded for a search. Its deadline is the earlier of `ground_sat_input_ms`
+and the limit of the run, both from the start of the run. A proof ends the run
+with the result of a proof; otherwise the run ends without one. The block of
+`ground_block` uses it; it can be given in any strategy.
+
 ## Time Limits
 
 ### `max_seconds`

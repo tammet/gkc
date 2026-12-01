@@ -537,6 +537,10 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       (g->ground_sat_phase)=((json_valueint(elem)>=0 && json_valueint(elem)<=3) ? json_valueint(elem) : -1);
     } else if (!strcmp(key,"ground_trig_free")) {
       (g->ground_trig_free)=(json_valueint(elem) ? 1 : 0);
+    } else if (!strcmp(key,"ground_check_run")) {
+      (g->ground_check_run)=(json_valueint(elem) ? 1 : 0);
+    } else if (!strcmp(key,"ground_block")) {
+      // read by the schedule builder (before the runs); nothing in a run
     } else if (!strcmp(key,"ground_eq_res")) {
       (g->ground_eq_res)=(json_valueint(elem) ? 1 : 0);
     } else if (!strcmp(key,"ground_seed_ground_only")) {

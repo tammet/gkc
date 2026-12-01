@@ -301,6 +301,7 @@ int wr_glb_init_simple(glb* g) {
   (g->ground_match_new_only)=0;
   (g->ground_check_reverse)=0;
   (g->ground_sat_phase)=-1;
+  (g->ground_check_run)=0;
   (g->stat_ground_eq_res_lits)=0;
   (g->stat_ground_match_steps)=0;
   (g->stat_ground_sat_slices)=0;

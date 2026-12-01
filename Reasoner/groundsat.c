@@ -85,8 +85,72 @@ static int wr_ground_input_late_counted=0; // the check of the input clauses: it
 static gptr* wr_ground_eqc=NULL; static long wr_ground_neqc=-1;
 extern int wr_cnf_eq_res_del;
 
+/* the key ground_check_run: the state of the check that lives in the process
+   and not in the run (the closure, the matcher, the tables and sources of the
+   matching, the copies of ground_eq_res, the counters) made empty, so that a
+   check does not depend on a check or a step made earlier in the process, and
+   leaves nothing for the runs after it */
+void wr_ground_check_reset(glb* g) {
+  wr_ground_cc_reset();
+  wr_ground_match_reset(g);
+  if (wr_ground_eqc) sys_free(wr_ground_eqc);
+  wr_ground_eqc=NULL; wr_ground_neqc=-1;
+  wr_ground_input_late_counted=0;
+  wr_ground_set_deadline(0);
+}
+
+/* the copies of the input clauses made before the forks (wr_ground_copy_input):
+   a search sorts the literals of a clause it picks in place (wr_sort_cl), so a
+   check that runs after a search in the same process would read the input
+   clauses in another order. A copy has the fields of the clause, its history
+   included, so a proof prints it as the input clause itself. The copies are in
+   the order of the clause list (an empty cell has none). */
+static gptr* wr_ground_pre=NULL; static long wr_ground_npre=0, wr_ground_pre_bytes=0, wr_ground_pre_copied=0;
+long wr_ground_copy_bytes(void) { return wr_ground_pre_bytes; }
+
+/* the copies; called once, before the forks, when the block of the schedule
+   has a check run (Reasoner/analyze.c). Returns the number of clauses copied,
+   -1 on an error (then the check reads the clause list) */
+long wr_ground_copy_input(glb* g, void* db) {
+  gint cell; gcell* cellptr; long n=0, k=0, copied=0; gptr cl, rec; int len, i;
+  if (wr_ground_pre) return wr_ground_pre_copied;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) { cellptr=(gcell*)offsettoptr(db,cell); n++; }
+  wr_ground_pre=(gptr*)sys_malloc(sizeof(gptr)*(n+1));
+  if (!wr_ground_pre) return -1;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr,k++) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    wr_ground_pre[k]=NULL;
+    if (!(cellptr->car)) continue;
+    cl=offsettoptr(db,cellptr->car);
+    // a fact clause and a clause of one literal are never reordered
+    if (!wg_rec_is_rule_clause(db,cl) || wg_count_clause_atoms(db,cl)<2) continue;
+    len=get_record_len(cl);
+    rec=wg_create_raw_record(db,len);
+    if (!rec) { sys_free(wr_ground_pre); wr_ground_pre=NULL; wr_ground_npre=0; return -1; }
+    rec[RECORD_META_POS]=cl[RECORD_META_POS];
+    for(i=0;i<len;i++) rec[RECORD_HEADER_GINTS+i]=cl[RECORD_HEADER_GINTS+i];
+    wr_ground_pre[k]=rec;
+    wr_ground_pre_bytes+=(long)sizeof(gint)*(RECORD_HEADER_GINTS+len);
+    copied++;
+  }
+  wr_ground_npre=n;
+  wr_ground_pre_bytes+=(long)sizeof(gptr)*(n+1);
+  wr_ground_pre_copied=copied;
+  UNUSED(g);
+  return copied;
+}
+
+/* the input clause number i of the clause list (cl itself) as the check reads
+   it: its copy made before the forks, if there is one */
+gptr wr_ground_input_original(glb* g, gptr cl, long i) {
+  UNUSED(g);
+  if (wr_ground_pre && i>=0 && i<wr_ground_npre && wr_ground_pre[i]) return wr_ground_pre[i];
+  return cl;
+}
+
 gptr wr_ground_input_clause(glb* g, gptr cl, long i) {
   void* db=g->db;
+  cl=wr_ground_input_original(g,cl,i);
   if (!(g->ground_eq_res) || wr_cnf_eq_res_del) return cl;
   if (wr_ground_neqc<0) {
     // the copies, made at the first call
@@ -99,7 +163,7 @@ gptr wr_ground_input_clause(glb* g, gptr cl, long i) {
       cellptr=(gcell*)offsettoptr(db,cell);
       wr_ground_eqc[k]=NULL;
       if (!(cellptr->car)) continue;
-      c=offsettoptr(db,cellptr->car);
+      c=wr_ground_input_original(g,offsettoptr(db,cellptr->car),k);
       r=wr_cnf_eq_res_clause(g,c,&nlits);
       wr_ground_eqc[k]=(r ? r : c);
     }

@@ -290,11 +290,32 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       guide=wr_parse_guide_str(guidestr);       
       if (guide==NULL) {  return -1; } 
     } else {
+      { // the key ground_block of -addkeys, which the schedule builder reads
+        extern int wr_ground_block;
+        cJSON *ak=(wr_addkeys_text ? cJSON_Parse(wr_addkeys_text) : NULL), *gb;
+        wr_ground_block=0;
+        if (ak) {
+          gb=cJSON_GetObjectItem(ak,"ground_block");
+          if (gb && cJSON_IsNumber(gb) && gb->valueint>=0 && gb->valueint<=4) wr_ground_block=gb->valueint;
+          cJSON_Delete(ak);
+        }
+      }
       guidebuf=make_auto_guide(analyze_g,kb_g,0);     
       guide=wr_parse_guide_str(guidebuf);       
       if (guide==NULL) {  return -1; } 
       //if (guidebuf!=NULL) wr_free(g,(void*)guidebuf);
       if (guidebuf!=NULL) { sys_free(guidebuf); guidebuf=NULL; }
+      { // the key ground_block: when the block has a check run, the input
+        // clauses are copied before the forks, and every check reads the copies
+        extern int wr_ground_block, wr_ground_block_has_check;
+        if (wr_ground_block && wr_ground_block_has_check && db==child_db) {
+          clock_t c0=clock();
+          long nc=wr_ground_copy_input(analyze_g,db);
+          if ((dbmemsegh(db)->printlevel)>15)
+            printf("%% ground_block: %ld input clauses copied for the checks, %ld ms, %ld bytes\n",nc,
+              (long)(((double)(clock()-c0)*1000.0)/CLOCKS_PER_SEC),wr_ground_copy_bytes());
+        }
+      }
     }
   }
   if (wr_apply_addkeys(guide)) return -1; // the test option -addkeys
@@ -546,6 +567,19 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     if (iter==0) (g->allruns_start_clock)=clock();    
     guidetext=NULL;
     guideres=wr_parse_guide_section(g,guide,iter,&guidetext,-1); 
+    { extern int wr_ground_block;
+      if (wr_ground_block>=2 && !givenguide && guideres>=0 && !guidetext) {
+        // the key ground_block 2 to 4 (the block alone, a test form): past the runs of
+        // the block the process stops, with no ordinary search of the top level;
+        // a fork exits with a code other than 0 (0 tells the parent that a proof
+        // was found) and prints nothing, so the parent waits for the others
+        sys_free(g); res=2;
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+        if (!pid && maxforks) { fflush(stdout); exit(1); }
+#endif
+        break;
+      }
+    }
     if ((g->instgen_runs)>1 && (g->instgen_strat) && (iter%(g->instgen_runs))!=0) {
       // the test key instgen_runs k: the instgen keys (with ground_sat, which
       // they need) only in the runs 0, k, 2k, ...; the other runs as without them
@@ -661,7 +695,13 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     }
     // if two db-s, this will take the clauses from the shared db     
     clause_count=0;
-    if (db!=child_db) {
+    if ((g->ground_check_run) && db==child_db) {
+      // the key ground_check_run: the check reads the clause list itself, so
+      // the clauses are not loaded for a search
+      if (!(g->in_poseq_clause_count) &&  !(g->in_negeq_clause_count)) (g->use_equality)=0;
+      else (g->use_equality)=(g->use_equality_strat);
+      clause_count=1;
+    } else if (db!=child_db) {
       // two separate db-s
 #ifdef DEBUG
       wr_printf("\n *** separate (local) child kb found, using\n");
@@ -872,7 +912,31 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       } else {  
       //printf("\nwg_run_reasoner about to call wr_genloop now db is %lx and db->kb_db is %lx and g->db is %lx\n",
       //  (unsigned long int)db,(unsigned long int)(dbmemsegh(db)->kb_db),(unsigned long int)(g->db));   
-        if (wr_ground_sat_active(g) && !(g->ground_sat_exp) && !wr_ground_sat_input_checked &&
+        if ((g->ground_check_run) && db==child_db) {
+          // the key ground_check_run: a check of the input clauses in this run,
+          // whichever process it is, from a clean state and with no search; its
+          // deadline is the earlier of the run's limit and ground_sat_input_ms
+          // from the start of the run
+          int sres;
+          long dl=(long)curclock+(long)(((double)(g->ground_sat_input_ms)/1000.0)*(double)CLOCKS_PER_SEC);
+          if ((g->max_run_dseconds)>0) {
+            long rl=(long)curclock+(long)(((double)(g->max_run_dseconds)/10.0)*(double)CLOCKS_PER_SEC);
+            if (rl<dl) dl=rl;
+          }
+          wr_ground_check_reset(g);
+          (g->ground_sat_in_input)=1;
+          (g->ground_sat_input_deadline)=dl;
+          sres=wr_ground_sat_input_all(g);
+          if (sres!=2) sres=wr_ground_sat_step(g);
+          (g->ground_sat_in_input)=0;
+          wr_ground_check_reset(g);
+          if (sres==2) { res=0; (g->stat_ground_sat_input_proofs)++; }
+          else res=2;
+          if ((g->print_flag) && (g->print_level_flag)>=15)
+            printf("%% ground_check_run: run %d, fork %d: %d ground clauses, %d new atom rounds, %ld ms, %s\n",
+              iter+1,(int)(g->current_fork_nr),(int)(g->stat_prop_inst_derived_cl),(int)(g->stat_ground_match_rounds),
+              (long)(((double)(clock()-curclock)*1000.0)/CLOCKS_PER_SEC),(sres==2 ? "proof" : "no proof"));
+        } else if (wr_ground_sat_active(g) && !(g->ground_sat_exp) && !wr_ground_sat_input_checked &&
             (!(g->ground_sat_input_ms) || (g->current_fork_nr)==0)) {
           // the key ground_sat: the ground instances of the input clauses are the
           // same in every run, so they are checked once per process, before the

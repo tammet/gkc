@@ -83,6 +83,13 @@ int wr_ground_sat_input_all(glb* g);
    cl at the position i of the clause list (a copy after equality resolution
    with deletion, or cl) */
 gptr wr_ground_input_clause(glb* g, gptr cl, long i);
+long wr_ground_copy_input(glb* g, void* db);
+long wr_ground_copy_bytes(void);
+gptr wr_ground_input_original(glb* g, gptr cl, long i);
+
+/* the key ground_check_run: the state of the check kept in the process (the
+   closure, the matching, the copies, the counters) made empty */
+void wr_ground_check_reset(glb* g);
 
 /* the end of the share of the slice of the run in clock() ticks, or 0 */
 long wr_ground_sat_deadline(glb* g);

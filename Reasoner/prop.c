@@ -213,10 +213,11 @@ int wr_ground_make_consts(glb* g) {
   t.slots=(int*)sys_malloc(sizeof(int)*t.nslots);
   if (!t.e || !t.slots) { if (t.e) sys_free(t.e); if (t.slots) sys_free(t.slots); return 0; }
   for(i=0;i<t.nslots;i++) t.slots[i]=-1;
-  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+  long ci=0;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr,ci++) {
     cellptr=(gcell*)offsettoptr(db,cell);
     if (!(cellptr->car)) continue;
-    cl=offsettoptr(db,cellptr->car);
+    cl=wr_ground_input_original(g,offsettoptr(db,cellptr->car),ci); // the copy made before the forks, if any
     h=wr_get_history(g,cl);
     prio=((h && isdatarec(h)) ? wr_get_history_record_field(g,rotp(g,h),HISTORY_PRIORITY_POS) : 0);
     dec=(prio ? wr_decode_priority(g,prio) : 0);
@@ -264,6 +265,54 @@ int wr_ground_make_consts(glb* g) {
   if (used) sys_free(used);
   sys_free(t.e); sys_free(t.slots);
   return (g->ground_nconsts);
+}
+
+static void wr_gv_walk(glb* g, gint x, int* nums, int* lits, int* nv, int* seen, int litnr);
+
+/* the size of the full grounding of the input clauses: the sum over the
+   clauses of C^v, C the number of constants of the grounder's list (the same
+   walk as wr_ground_make_consts: no propositional atom counts as a constant;
+   with no constant at all C is 1, since the grounder then puts one constant for
+   every variable) and v the number of distinct variables of the clause. The
+   count stops above cap and returns cap+1; -1 when no memory is left. */
+long wr_ground_full_size(glb* g, long cap) {
+  void* db=g->db;
+  wr_gc_table t;
+  gint cell; gcell* cellptr; gptr cl;
+  int i, m, k, nums[GROUND_MAX_VARS], lits[GROUND_MAX_VARS], seen[GROUND_MAX_VARS], nv;
+  long c, size=0, term;
+  t.cap=100000; t.n=0; t.nslots=2*t.cap+1;
+  t.e=(wr_gc_entry*)sys_malloc(sizeof(wr_gc_entry)*t.cap);
+  t.slots=(int*)sys_malloc(sizeof(int)*t.nslots);
+  if (!t.e || !t.slots) { if (t.e) sys_free(t.e); if (t.slots) sys_free(t.slots); return -1; }
+  for(i=0;i<t.nslots;i++) t.slots[i]=-1;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    cl=offsettoptr(db,cellptr->car);
+    if (wg_rec_is_rule_clause(db,cl)) {
+      m=wg_count_clause_atoms(db,cl);
+      for(k=0;k<m;k++) {
+        gint a=wg_get_rule_clause_atom(db,cl,k);
+        if (!wr_gc_prop_atom(g,a)) wr_gc_walk(g,&t,a,0,0);
+      }
+    } else if (!wr_gc_prop_atom(g,encode_record(db,cl))) wr_gc_walk(g,&t,encode_record(db,cl),0,0);
+  }
+  c=(t.n>0 ? t.n : 1);
+  sys_free(t.e); sys_free(t.slots);
+  for(cell=(dbmemsegh(db)->clauselist); cell && size<=cap; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    cl=offsettoptr(db,cellptr->car);
+    nv=0;
+    if (wg_rec_is_rule_clause(db,cl)) {
+      m=wg_count_clause_atoms(db,cl);
+      for(k=0;k<m;k++) wr_gv_walk(g,wg_get_rule_clause_atom(db,cl,k),nums,lits,&nv,seen,k);
+    } else wr_gv_walk(g,encode_record(db,cl),nums,lits,&nv,seen,0);
+    for(term=1,k=0;k<nv && term<=cap;k++) term*=c;
+    size+=term;
+  }
+  return (size>cap ? cap+1 : size);
 }
 
 /* the variables of a clause: their numbers, and in how many literals each occurs */
@@ -441,10 +490,11 @@ static wr_gp_table* wr_ground_pos_table(glb* g) {
   t->slots=(int*)sys_malloc(sizeof(int)*t->nslots);
   if (!t->e || !t->slots) { if (t->e) sys_free(t->e); if (t->slots) sys_free(t->slots); sys_free(t); return NULL; }
   for(i=0;i<t->nslots;i++) t->slots[i]=-1;
-  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+  long ci=0;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr,ci++) {
     cellptr=(gcell*)offsettoptr(db,cell);
     if (!(cellptr->car)) continue;
-    cl=offsettoptr(db,cellptr->car);
+    cl=wr_ground_input_original(g,offsettoptr(db,cellptr->car),ci); // the copy made before the forks, if any
     m=(wg_rec_is_rule_clause(db,cl) ? wg_count_clause_atoms(db,cl) : 1);
     for(k=0;k<m;k++) {
       a=(wg_rec_is_rule_clause(db,cl) ? wg_get_rule_clause_atom(db,cl,k) : encode_record(db,cl));

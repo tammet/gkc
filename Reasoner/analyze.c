@@ -1183,10 +1183,70 @@ query preference handling:
 
 // passed guideparam is 1 iff LTBSPECIAL
 
+/* the key ground_block (read from -addkeys in Reasoner/rmain.c before the
+   schedule is made): 1 puts a block of runs with propositional methods into the
+   automatic schedule twice, after the runs of 1 s with 5 s per run and after
+   the runs of 5 s with 25 s per run. The test forms make a schedule of the
+   block alone: 2 both places, 3 the first place, 4 the second place. Not with
+   the schedule of the LTB mode. */
+int wr_ground_block=0;
+/* 1 when the block has a run that checks the input clauses (ground_check_run):
+   then the input clauses are copied before the forks (Reasoner/rmain.c) */
+int wr_ground_block_has_check=0;
+
+/* the run that grounds with all constants in stages: only when the estimated
+   full grounding is at most this many ground clauses, which is also its cap */
+#define GROUND_BLOCK_STAGES_CAP 3000000
+
+/* the runs of the block at one place, each with a limit of dsecs tenths of a
+   second, by the class of the problem: eq, ueq as the schedule builder decides
+   them; nofun: no clause has a function symbol of arity 1 or more (Skolem
+   functions included). A check run (ground_check_run) makes the check of the
+   input clauses in its own time and no search. */
+static int make_ground_block(glb* g, char* buf, int pos, int eq, int ueq, int dsecs) {
+  int nofun=((g->sin_max_depth)<=1);
+  char check[400];
+  const char* cvc="\"ground_match\":5, \"ground_trig_noskolem\":1, \"ground_trig_order\":1, \"ground_seed_ground_only\":1, \"ground_eq_res\":1";
+  sprintf(check,"\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"query_preference\":0, "
+    "\"ground_check_run\":1, \"ground_sat\":20, \"ground_sat_input_ms\":%d, \"ground_sat_input_only\":1, "
+    "\"ground_cc\":1, \"ground_const_order\":\"freq_question_assumption_rest\"",dsecs,dsecs*100);
+  if (ueq) {
+    // unit equality: the cvc5-style check from the ground clauses, then trigger
+    // matching modulo the classes of the closure from one instance of every
+    // clause; both with 1000 instances per clause and round
+    pos+=sprintf(buf+pos,"{%s, %s, \"ground_inst_cap\":1000},\n",check,cvc);
+    pos+=sprintf(buf+pos,"{%s, \"ground_match\":5, \"ground_inst_cap\":1000},\n",check);
+    wr_ground_block_has_check=1;
+  } else if (nofun) {
+    // no function symbols: the cvc5-style check; the grounding with all
+    // constants in stages when the full grounding fits under the cap; without
+    // equality also Inst-Gen with dismatching constraints
+    long size=wr_ground_full_size(g,GROUND_BLOCK_STAGES_CAP);
+    pos+=sprintf(buf+pos,"{%s, %s},\n",check,cvc);
+    wr_ground_block_has_check=1;
+    if (size>=0 && size<=GROUND_BLOCK_STAGES_CAP)
+      pos+=sprintf(buf+pos,"{%s, \"ground_stages\":1, \"ground_sat_clauses\":%d, \"ground_sat_max_len\":1000},\n",
+        check,GROUND_BLOCK_STAGES_CAP);
+    if (!eq)
+      pos+=sprintf(buf+pos,"{\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"ground_sat\":20, "
+        "\"instgen\":3, \"instgen_dismatch\":1, \"instgen_group\":1, \"instgen_drop_replaced\":1},\n",dsecs);
+  } else if (eq) {
+    // equality with function symbols: the cvc5-style check with 64 and with 1000
+    // instances per clause and round, then with the wider trigger rules
+    pos+=sprintf(buf+pos,"{%s, %s},\n",check,cvc);
+    pos+=sprintf(buf+pos,"{%s, %s, \"ground_inst_cap\":1000},\n",check,cvc);
+    pos+=sprintf(buf+pos,"{%s, \"ground_match\":5, \"ground_trig_noskolem\":2, \"ground_trig_multi\":1, "
+      "\"ground_trig_order\":1, \"ground_seed_ground_only\":1, \"ground_eq_res\":1},\n",check);
+    wr_ground_block_has_check=1;
+  }
+  // no equality with function symbols: no block
+  return pos;
+}
+
 char* make_auto_guide(glb* g, glb* kb_g, int guideparam) { 
   void* db=g->db;
   char *buf=NULL,*pref; 
-  int i,j,pos,iterations=5,dsecs;
+  int i,j,pos,iterations=5,dsecs,runs_start=0;
   int probsize,eq,ueq,depth,length,size; //,bigratio;
   int iteration, queryok=1, qp1ok=1, qp2ok=1, qp3ok=1, sineok=1; // query preference strats default ok
   int tmp;
@@ -1231,7 +1291,7 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
 
   //(dbmemsegh(db)->printlevel)=12;
 
-  buf=(char*)wr_malloc(g,50000);
+  buf=(char*)wr_malloc(g,(wr_ground_block ? 60000 : 50000));
   //buf=(char*)wr_malloc(g,5000000);
 
   gint min_strat_timeloop_nr=0, max_strat_timeloop_nr=1000;
@@ -1265,6 +1325,7 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
     pos+=sprintf(buf+pos,"\"equality\":0,\n");
   }
   pos+=sprintf(buf+pos,"\"runs\":[\n");
+  runs_start=pos; // the block alone of a class without a block has no run
   
   /*
   (g->sin_clause_count)=5001;
@@ -1303,7 +1364,12 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
     //printf("\nstrat timeloop %d starts\n",i);
     iteration=i+1;  
 
-    pos=make_guide(buf,pos,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok);      
+    if (!(wr_ground_block>=2 && guideparam!=1))
+      pos=make_guide(buf,pos,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok);      
+    // the key ground_block: the block of propositional methods after the runs of
+    // the second iteration (5 s per run) and after those of the third (25 s)
+    if (wr_ground_block && guideparam!=1 && iteration==2 && wr_ground_block!=4) pos=make_ground_block(g,buf,pos,eq,ueq,50);
+    if (wr_ground_block && guideparam!=1 && iteration==3 && wr_ground_block!=3) pos=make_ground_block(g,buf,pos,eq,ueq,250);
 
     //pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"query_preference\":0},\n",1);
     //pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"unit\"], \"query_preference\":0},\n",1);
@@ -1332,7 +1398,7 @@ BLOCKEND:
 
   // overwrite last comma
 
-  for(j=pos;j>0;j--) {
+  for(j=pos;j>runs_start;j--) {
     if (*(buf+j)==',') {
       *(buf+j)=' ';
       break;

@@ -7,8 +7,8 @@ Run from any folder:
   python3 Test/regress.py --binary path/gkc  # tests another binary
   python3 Test/regress.py --only kb_steam    # runs cases whose name contains kb_steam
 
-The case list is Test/regress_cases.tsv. Each case runs with -parallel 0 and
-a wall-clock timeout. The whole process group of a case is killed at the
+The case list is Test/regress_cases.tsv. Each case runs with -parallel 0 (unless
+its arguments give -parallel) and a wall-clock timeout. The whole process group of a case is killed at the
 timeout. The script prints one line per failed case and a final count. The
 exit code is 0 only when every case passes.
 
@@ -244,7 +244,7 @@ def check_answers(case, out, wanted):
 
 def run_case(binary, case):
   """Run one ordinary case. Return (ok, message, seconds)."""
-  cmd = [str(binary)] + case.args + ["-parallel", "0"]
+  cmd = [str(binary)] + case.args + ([] if "-parallel" in case.args else ["-parallel", "0"])
   stdout = [] if "-json" in case.args else None
   rc, out, timed_out, secs = run_gkc(cmd, case.timeout, stdout)
   jsonout = stdout[0] if stdout else out  # the JSON checks read stdout only
