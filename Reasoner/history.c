@@ -1976,11 +1976,14 @@ static void* df_entry(void* child_db, char* name) {
    variables free; a fof line must be closed, so the formula prints as
    ! [X1,...] : (formula) over its free variables: the variable names of the
    printed text that no quantifier list of the text binds (names in quotes are
-   skipped). Returns the new position, or <0. */
+   skipped). The skolemizer leaves no quantifier in a stored formula (each
+   universal variable gets a new number from one counter, each existential a
+   Skolem term), so a name bound by an inner list does not also occur free.
+   Returns the new position, or <0. */
 static int wr_print_frm_tptp_closed(glb* g, void* db, void* frm, char** buf, int* blen, int bpos) {
-  int p0=bpos, tpos, i, j, nv=0, nb=0, k, start, plen=0, nfree=0;
-  char *tb, *pre;
-  char* vs[256]; int vl[256]; char* bs[256]; int bl[256];
+  int p0=bpos, tpos, i, j, nv=0, nb=0, k, start, plen=0, nfree=0, maxn, sumlen=0;
+  char *tb, *pre, **vs, **bs;
+  int *vl, *bl;
   // print as before into the buffer of the proof, then put the prefix in front
   bpos=wg_print_frm_tptp(db,frm,buf,blen,bpos);
   if (bpos<0) return bpos;
@@ -1988,6 +1991,18 @@ static int wr_print_frm_tptp_closed(glb* g, void* db, void* frm, char** buf, int
   tb=(char*)sys_malloc(tpos+1);
   if (!tb) return -1;
   memcpy(tb,(*buf)+p0,tpos); tb[tpos]=0;
+  // a name has at least one character and a separator after it: at most
+  // tpos/2+1 names, the arrays have room for all
+  maxn=tpos/2+2;
+  vs=(char**)sys_malloc(sizeof(char*)*maxn); bs=(char**)sys_malloc(sizeof(char*)*maxn);
+  vl=(int*)sys_malloc(sizeof(int)*maxn); bl=(int*)sys_malloc(sizeof(int)*maxn);
+  if (!vs || !bs || !vl || !bl) {
+    if (vs) sys_free(vs);
+    if (bs) sys_free(bs);
+    if (vl) sys_free(vl);
+    if (bl) sys_free(bl);
+    sys_free(tb); return -1;
+  }
   for(i=0;i<tpos;) {
     char c=tb[i];
     if (c=='\'' || c=='"') { char q=c; i++; while (i<tpos && tb[i]!=q) { if (tb[i]=='\\') i++; i++; } i++; continue; }
@@ -1999,7 +2014,7 @@ static int wr_print_frm_tptp_closed(glb* g, void* db, void* frm, char** buf, int
         while (j<tpos && tb[j]!=']') {
           while (j<tpos && (tb[j]==' ' || tb[j]==',')) j++;
           start=j; while (j<tpos && (isalnum((unsigned char)tb[j]) || tb[j]=='_')) j++;
-          if (j>start && nb<256) { bs[nb]=tb+start; bl[nb]=j-start; nb++; }
+          if (j>start && nb<maxn) { bs[nb]=tb+start; bl[nb]=j-start; nb++; }
           if (j==start) j++;
         }
         i=j+1; continue;
@@ -2008,30 +2023,30 @@ static int wr_print_frm_tptp_closed(glb* g, void* db, void* frm, char** buf, int
     if (isupper((unsigned char)c) && (i==0 || !(isalnum((unsigned char)tb[i-1]) || tb[i-1]=='_' || tb[i-1]=='$'))) {
       start=i; while (i<tpos && (isalnum((unsigned char)tb[i]) || tb[i]=='_')) i++;
       for(k=0;k<nv;k++) if (vl[k]==i-start && !strncmp(vs[k],tb+start,i-start)) break;
-      if (k==nv && nv<256) { vs[nv]=tb+start; vl[nv]=i-start; nv++; }
+      if (k==nv && nv<maxn) { vs[nv]=tb+start; vl[nv]=i-start; nv++; sumlen+=i-start; }
       continue;
     }
     i++;
   }
-  pre=(char*)sys_malloc(20+nv*(64+2));
-  if (!pre) { sys_free(tb); return -1; }
+  pre=(char*)sys_malloc(20+sumlen+nv);
+  if (!pre) { sys_free(tb); sys_free(vs); sys_free(bs); sys_free(vl); sys_free(bl); return -1; }
   pre[0]=0;
   for(k=0;k<nv;k++) {
     int bound=0;
     for(j=0;j<nb;j++) if (bl[j]==vl[k] && !strncmp(bs[j],vs[k],vl[k])) bound=1;
-    if (bound || vl[k]>64) continue;
+    if (bound) continue;
     plen+=sprintf(pre+plen,"%s%.*s",(nfree ? "," : "! ["),vl[k],vs[k]);
     nfree++;
   }
   if (nfree) {
     plen+=sprintf(pre+plen,"] : (");
-    if (!wr_str_guarantee_space(g,buf,blen,bpos+plen+10)) { sys_free(tb); sys_free(pre); return -1; }
+    if (!wr_str_guarantee_space(g,buf,blen,bpos+plen+10)) { sys_free(tb); sys_free(pre); sys_free(vs); sys_free(bs); sys_free(vl); sys_free(bl); return -1; }
     memmove((*buf)+p0+plen,(*buf)+p0,tpos);
     memcpy((*buf)+p0,pre,plen);
     bpos+=plen;
     bpos+=snprintf((*buf)+bpos,(*blen)-bpos,")");
   }
-  sys_free(tb); sys_free(pre);
+  sys_free(tb); sys_free(pre); sys_free(vs); sys_free(bs); sys_free(vl); sys_free(bl);
   return bpos;
 }
 

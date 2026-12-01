@@ -86,6 +86,7 @@ tptp_output_answer	Examples/example2.txt -tptp	answer:$ans(pete)	10
 # the TPTP proof print: the formula of a skolemized step is closed by a quantifier; a propositional atom prints without $pr
 tptp_print_sk_closed	-tptp Test/defects/print_sk_closed.p	output:fof('a_$sk', plain, ! [X1] : ((r(X1) | ~q(X1)))	10
 tptp_print_prop_atom	-tptp Test/defects/print_prop_atom.p	output:cnf('1', plain, (~a4 | b5),;;cnf('2', plain, (a4),	10
+tptp_print_sk_many_vars	-tptp Test/defects/print_sk_many_vars.p	output:fof('a_$sk', plain, ! [X300,;;X3,X2,X1] : ((q	10
 json_output_answer	Examples/example3.txt -json -print 10	answer:[["$ans","mark"]]	10
 #
 # Expected errors
