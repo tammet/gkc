@@ -446,15 +446,12 @@ block_b4_nofun	-tptp -print 15 -addkeys '{"ground_block":2}' Test/block/b4_nofun
 block_b5_nofun_eq	-tptp -print 15 -addkeys '{"ground_block":2}' Test/block/b5_nofun_eq.p	output:% ground_check_run: run 1, fork 0;;SZS status Unsatisfiable	10
 # an empty seed: the check run ends at once; the grounding in stages proves it
 block_b6_empty_seed	-tptp -print 15 -addkeys '{"ground_block":2}' Test/block/b6_empty_seed.p	output:% ground_check_run: run 1, fork 0: 0 ground clauses, 0 new atom rounds;;by run 2 strategy;;SZS status Unsatisfiable	10
-# the second place alone (25 s per run)
-block_b1_second_place	-tptp -print 15 -addkeys '{"ground_block":4}' Test/block/b1_feq.p	output:"max_dseconds":250;;SZS status Theorem	10
 # the schedule of the block for FEQ: four runs, the fourth with the clause list read from its end
-block_b1_four_runs	-tptp -print 13 -addkeys '{"ground_block":3}' Test/block/b1_feq.p	output:"ground_inst_cap":1000;;"ground_trig_multi":1;;"ground_check_reverse":1;;SZS status Theorem	10
-# UEQ and the problems without function symbols have no second place: the second place alone has no run
-block_b3_ueq_second_place_none	-tptp -print 15 -addkeys '{"ground_block":4}' Test/block/b3_ueq.p	output:SZS status Timeout	10
-block_b4_nofun_second_place_none	-tptp -print 15 -addkeys '{"ground_block":4}' Test/block/b4_nofun.p	output:SZS status Timeout	10
+block_b1_four_runs	-tptp -print 13 -addkeys '{"ground_block":2}' Test/block/b1_feq.p	output:"ground_inst_cap":1000;;"ground_trig_multi":1;;"ground_check_reverse":1;;SZS status Theorem	10
+# a larger value counts as 2 (the block alone)
+block_b1_value_above_two	-tptp -print 15 -addkeys '{"ground_block":4}' Test/block/b1_feq.p	output:% ground_check_run: run 1, fork 0: 3 ground clauses;;SZS status Theorem	10
 # ground_check_all: every run of the block runs, also after a proof (the FEQ problem: all four check runs prove it)
-block_b1_check_all	-tptp -print 15 -addkeys '{"ground_block":3,"ground_check_all":1}' Test/block/b1_feq.p	output:run 1, fork 0: 3 ground clauses;;run 2, fork 0;;run 3, fork 0;;run 4, fork 0;;SZS status Timeout	10
+block_b1_check_all	-tptp -print 15 -addkeys '{"ground_block":2,"ground_check_all":1}' Test/block/b1_feq.p	output:run 1, fork 0: 3 ground clauses;;run 2, fork 0;;run 3, fork 0;;run 4, fork 0;;SZS status Timeout	10
 # 4 forks: a fork with no run of the block exits without a proof; a proof ends the other forks and names its run
 block_b4_four_forks	-tptp -print 15 -parallel 4 -addkeys '{"ground_block":2}' Test/block/b4_nofun.p	output:by run;;SZS status Unsatisfiable	10
 block_b2_four_forks_none	-tptp -print 15 -parallel 4 -addkeys '{"ground_block":2}' Test/block/b2_fne.p	output:SZS status Timeout	10

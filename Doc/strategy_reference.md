@@ -118,15 +118,12 @@ text, and nothing in the schedule of the LTB mode.
 
 * 1: the block stands after the runs of the second block of the schedule (1 s
   per run; longer for a problem of more than 500,000 clauses) with 5 s per run.
-  For equality with function symbols one run more stands after the runs of the
-  third block: the cvc5-style check with `ground_inst_cap` 64 and 25 s (the
-  second place).
-* 2, 3, 4 (test forms): the schedule holds the block alone, at both places (2),
-  at the first place (3) or at the second place (4). A process with no run
+* 2 (a test form): the schedule holds the block alone. A process with no run
   left stops without a search of its own; a fork then exits without a proof.
+  A larger value counts as 2.
 
-The runs of the first place depend on the class of the problem, decided after
-the clausification (`make_ground_block` in `Reasoner/analyze.c`):
+The runs of the block depend on the class of the problem, decided after the
+clausification (`make_ground_block` in `Reasoner/analyze.c`):
 
 | class | runs |
 |---|---|

@@ -296,7 +296,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
         wr_ground_block=0;
         if (ak) {
           gb=cJSON_GetObjectItem(ak,"ground_block");
-          if (gb && cJSON_IsNumber(gb) && gb->valueint>=0 && gb->valueint<=4) wr_ground_block=gb->valueint;
+          if (gb && cJSON_IsNumber(gb) && gb->valueint>=0) wr_ground_block=(gb->valueint>2 ? 2 : gb->valueint);
           cJSON_Delete(ak);
         }
       }
@@ -568,8 +568,8 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     guidetext=NULL;
     guideres=wr_parse_guide_section(g,guide,iter,&guidetext,-1); 
     { extern int wr_ground_block;
-      if (wr_ground_block>=2 && !givenguide && guideres>=0 && !guidetext) {
-        // the key ground_block 2 to 4 (the block alone, a test form): past the runs of
+      if (wr_ground_block==2 && !givenguide && guideres>=0 && !guidetext) {
+        // the key ground_block 2 (the block alone, a test form): past the runs of
         // the block the process stops, with no ordinary search of the top level;
         // a fork exits with a code other than 0 (0 tells the parent that a proof
         // was found) and prints nothing, so the parent waits for the others
