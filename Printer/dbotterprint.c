@@ -1614,7 +1614,10 @@ int wg_print_subfrm_tptp(void* db, void* ptr,int depth,int pflag, int termflag, 
     type=wg_atomtype(db,ptr);    
     p=wg_atomstr1(db,ptr);   
     //p2=wg_atomstr2(db,ptr); 
-    if (!wg_str_guarantee_space(db,buf,len,pos+1000)) return -1; 
+    // the room for the name itself: a quoted name grows by its escapes (at most
+    // six characters for one character)
+    if (!wg_str_guarantee_space(db,buf,len,pos+1000+(p ? 6*(int)strlen(p) : 0)+
+                                (wg_atomstr2(db,ptr) ? 6*(int)strlen(wg_atomstr2(db,ptr)) : 0))) return -1; 
     switch (type) {
       /*
       case 0: printf("_:"); break;
@@ -1680,7 +1683,7 @@ int wg_print_subfrm_tptp(void* db, void* ptr,int depth,int pflag, int termflag, 
       }
       default: {         
         if (p!=NULL) {
-          if (!wg_str_guarantee_space(db,buf,len,pos+1000)) return -1;
+          if (!wg_str_guarantee_space(db,buf,len,pos+1000+6*(int)strlen(p))) return -1;
           if (!strcmp(p,EMPTYSTRING)) {
             pos+=snprintf((*buf)+pos,(*len)-pos,"''");
             return pos;
@@ -2128,7 +2131,7 @@ int wg_print_term_tptp(void* db, void* ptr,int depth,int pflag,char** buf, int *
     */
 
     if (p!=NULL) {      
-      if (!wg_str_guarantee_space(db,buf,len,pos+strlen(p)+1000)) return -1; 
+      if (!wg_str_guarantee_space(db,buf,len,pos+6*strlen(p)+1000)) return -1; 
       if (!strcmp(p,EMPTYSTRING)) {
         printf("''");
       } else if (wg_should_quote(p)) {
@@ -2141,7 +2144,7 @@ int wg_print_term_tptp(void* db, void* ptr,int depth,int pflag,char** buf, int *
     }
     p=wg_atomstr2(db,ptr);
     if (p!=NULL) {
-      if (!wg_str_guarantee_space(db,buf,len,pos+strlen(p)+1000)) return -1;
+      if (!wg_str_guarantee_space(db,buf,len,pos+6*strlen(p)+1000)) return -1;
       if (wg_should_quote(p)) {
         printf("^^\"%s\"",p);
       } else {

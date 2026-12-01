@@ -30,6 +30,7 @@
 
 #include <stdlib.h>
 #include <stdio.h>
+#include <stdarg.h>
 #include <string.h>
 #include <ctype.h>
 
@@ -1814,6 +1815,19 @@ int wr_show_result(glb* g, gint history) {
   if (buf) wr_free(g,buf);
   return bpos;
 }
+/* a print into the proof buffer with the room for the whole text reserved
+   first (the text can hold a formula name of any length); a negative position
+   (an earlier failure) is passed on unchanged; -1 when no room can be had */
+static int wr_hprintf(glb* g, char** buf, int* blen, int bpos, const char* fmt, ...) {
+  va_list ap; int n;
+  if (bpos<0) return bpos;
+  va_start(ap,fmt); n=vsnprintf(NULL,0,fmt,ap); va_end(ap);
+  if (n<0) return -1;
+  if (!wr_str_guarantee_space(g,buf,blen,bpos+n+1)) return -1;
+  va_start(ap,fmt); vsnprintf((*buf)+bpos,(*blen)-bpos,fmt,ap); va_end(ap);
+  return bpos+n;
+}
+
  
 #define INPUTS_INITIAL_SIZE 1000
 
@@ -1831,7 +1845,7 @@ int wr_strprint_flat_history(glb* g, void* mpool, char** buf, int* blen, int bpo
   //printf("\nwr_strprint_flat_history starts\n");
   namebuf[0]=0;
   if (g->print_json) {
-    bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\"proof\":\n[");
+    bpos=wr_hprintf(g,buf,blen,bpos,"\"proof\":\n[");
   }
   // get and show inputs
   skinputcount=0;
@@ -1863,13 +1877,13 @@ int wr_strprint_flat_history(glb* g, void* mpool, char** buf, int* blen, int bpo
       bpos=wr_strprint_one_history(g,mpool,buf,blen,bpos,history,rotp(g,cl),namebuf,maxclnr,assoc,
                                    skinputcount,skinputs);
       if (g->print_json) { //&& wg_ispair(db,wg_rest(db,part))) {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",");
+        bpos=wr_hprintf(g,buf,blen,bpos,",");
       }
       if (bpos<0) return bpos;
     }
   }
   //if (g->print_json) {
-  //    bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n]");
+  //    bpos=wr_hprintf(g,buf,blen,bpos,"\n]");
   //}
   return bpos;
 }
@@ -1985,6 +1999,7 @@ static int wr_print_frm_tptp_closed(glb* g, void* db, void* frm, char** buf, int
   char *tb, *pre, **vs, **bs;
   int *vl, *bl;
   // print as before into the buffer of the proof, then put the prefix in front
+  if (bpos<0) return bpos;
   bpos=wg_print_frm_tptp(db,frm,buf,blen,bpos);
   if (bpos<0) return bpos;
   tpos=bpos-p0;
@@ -2044,7 +2059,7 @@ static int wr_print_frm_tptp_closed(glb* g, void* db, void* frm, char** buf, int
     memmove((*buf)+p0+plen,(*buf)+p0,tpos);
     memcpy((*buf)+p0,pre,plen);
     bpos+=plen;
-    bpos+=snprintf((*buf)+bpos,(*blen)-bpos,")");
+    bpos=wr_hprintf(g,buf,blen,bpos,")");
   }
   sys_free(tb); sys_free(pre); sys_free(vs); sys_free(bs); sys_free(vl); sys_free(bl);
   return bpos;
@@ -2156,7 +2171,7 @@ static int df_print_cites(glb* g, char* prefix, char** names, int n, char** buf,
     snprintf(nb,999,"%s_%s",prefix,names[i]);
     if (!df_is_used(nb)) continue;
     if (!wr_str_guarantee_space(g,buf,blen,bpos+strlen(nb)+10)) return -1;
-    bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",'%s'",nb);
+    bpos=wr_hprintf(g,buf,blen,bpos,",'%s'",nb);
   }
   return bpos;
 }
@@ -2191,7 +2206,7 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
       //wr_printf("\nn %d %s \n",n,wg_decode_unistr(child_db,uri,WG_URITYPE));
       if (frm) {        
         inputstr=inputs[i];
-        inpslen=strnlen(inputstr,900);
+        inpslen=strlen(inputstr);
         atomstr=wg_atomstr1(child_db,wg_nth(child_db,frm,1));  
         if (!strcmp(inputstr,atomstr)) {   
           // exact str match, original input           
@@ -2201,25 +2216,27 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
           if (tmpptr) {
             if (g->print_proof_tptp) {              
               if (tmpptr && wg_isatom(child_db,tmpptr) && wg_atomstr1(child_db,tmpptr)) {
-                //bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\nfof('%s', axiom, ",inputstr);
-                //bpos+=snprintf((*buf)+bpos,(*blen)-bpos," [%s] ",wg_atomstr1(child_db,tmpptr)); 
+                //bpos=wr_hprintf(g,buf,blen,bpos,"\nfof('%s', axiom, ",inputstr);
+                //bpos=wr_hprintf(g,buf,blen,bpos," [%s] ",wg_atomstr1(child_db,tmpptr)); 
 
-                bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\nfof('%s', %s, ",
+                bpos=wr_hprintf(g,buf,blen,bpos,"\nfof('%s', %s, ",
                   inputstr,wg_atomstr1(child_db,tmpptr));
               } else {
-                bpos+=snprintf((*buf)+bpos,(*blen)-bpos," [%s] ","input");
+                bpos=wr_hprintf(g,buf,blen,bpos," [%s] ","input");
               } 
-              //bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\ncnf('%s', axiom, ",inputstr);  
+              //bpos=wr_hprintf(g,buf,blen,bpos,"\ncnf('%s', axiom, ",inputstr);  
+              if (bpos<0) return bpos;
               bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
-              bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",\n  input). ");    
+              bpos=wr_hprintf(g,buf,blen,bpos,",\n  input). ");    
             } else {
-              bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:",inputstr);    
+              bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:",inputstr);    
               if (bpos<0) return bpos;
               if (tmpptr && wg_isatom(child_db,tmpptr) && wg_atomstr1(child_db,tmpptr)) {
-                bpos+=snprintf((*buf)+bpos,(*blen)-bpos," [%s] ",wg_atomstr1(child_db,tmpptr)); 
+                bpos=wr_hprintf(g,buf,blen,bpos," [%s] ",wg_atomstr1(child_db,tmpptr)); 
               } else {
-                bpos+=snprintf((*buf)+bpos,(*blen)-bpos," [%s] ","input");
+                bpos=wr_hprintf(g,buf,blen,bpos," [%s] ","input");
               }   
+              if (bpos<0) return bpos;
               bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
             }            
           }
@@ -2230,18 +2247,20 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
             // not used by this proof
           } else if (g->print_proof_tptp) {
             if (!wr_str_guarantee_space(g,buf,blen,bpos+2*strlen(atomstr)+200)) return -1;
-            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\nfof('%s', definition, ",atomstr);
+            bpos=wr_hprintf(g,buf,blen,bpos,"\nfof('%s', definition, ",atomstr);
+            if (bpos<0) return bpos;
             bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
-            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",\n  introduced(definition,[new_symbols(definition,[%s])])).",
+            bpos=wr_hprintf(g,buf,blen,bpos,",\n  introduced(definition,[new_symbols(definition,[%s])])).",
                            atomstr+inpslen+1);
           } else {
-            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s: [definition] ",atomstr);
+            bpos=wr_hprintf(g,buf,blen,bpos,"\n %s: [definition] ",atomstr);
+            if (bpos<0) return bpos;
             bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
           }
           // not counted: the loop ends after the input and its skolem step (n>1),
           // and the definitions come between them in the list
         } else {
-          slen=strnlen(atomstr,900);
+          slen=strlen(atomstr);
           //printf("\n** sk compare atomstr %s ",atomstr,)
           minlen=inpslen;
           if (slen<minlen) minlen=slen;
@@ -2261,33 +2280,34 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
               // print
               if (g->print_proof_tptp) {
                 if (tmpptr && wg_isatom(child_db,tmpptr) && wg_atomstr1(child_db,tmpptr)) {
-                  bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\nfof('%s', plain, ",atomstr);
-                  //bpos+=snprintf((*buf)+bpos,(*blen)-bpos," [%s] ",wg_atomstr1(child_db,tmpptr)); 
+                  bpos=wr_hprintf(g,buf,blen,bpos,"\nfof('%s', plain, ",atomstr);
+                  //bpos=wr_hprintf(g,buf,blen,bpos," [%s] ",wg_atomstr1(child_db,tmpptr)); 
 
-                  //bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\nfof('%s', %s, ",
+                  //bpos=wr_hprintf(g,buf,blen,bpos,"\nfof('%s', %s, ",
                   //  atomstr,wg_atomstr1(child_db,tmpptr));
                 } else {
-                  bpos+=snprintf((*buf)+bpos,(*blen)-bpos," [%s] ","input");
+                  bpos=wr_hprintf(g,buf,blen,bpos," [%s] ","input");
                 } 
-                //bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\ncnf('%s', axiom, ",inputstr);  
+                //bpos=wr_hprintf(g,buf,blen,bpos,"\ncnf('%s', axiom, ",inputstr);  
                 bpos=wr_print_frm_tptp_closed(g,child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
                 if (bpos<0) return bpos;
-                bpos+=snprintf((*buf)+bpos,(*blen)-bpos,
+                bpos=wr_hprintf(g,buf,blen,bpos,
                   ",\n  inference(negpush_and_skolemize,[],['%s'",inputstr);
                 { // the definitions that the step contains
                   char* dn[200]; int dnn=df_names_frm(child_db,wg_nth(child_db,frm,3),dn,0,200);
                   bpos=df_print_cites(g,inputstr,dn,dnn,buf,blen,bpos);
                   if (bpos<0) return bpos;
                 }
-                bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"])).");
+                bpos=wr_hprintf(g,buf,blen,bpos,"])).");
               } else {
-                bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:",atomstr);    
+                bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:",atomstr);    
                 if (bpos<0) return bpos;
                 if (tmpptr && wg_isatom(child_db,tmpptr) && wg_atomstr1(child_db,tmpptr)) {                                           
-                  bpos+=snprintf((*buf)+bpos,(*blen)-bpos," [sk,%s] ",inputstr); 
+                  bpos=wr_hprintf(g,buf,blen,bpos," [sk,%s] ",inputstr); 
                 } else {
-                  bpos+=snprintf((*buf)+bpos,(*blen)-bpos," [%s] ","input");
+                  bpos=wr_hprintf(g,buf,blen,bpos," [%s] ","input");
                 }   
+                if (bpos<0) return bpos;
                 bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
               }  
             }
@@ -2351,14 +2371,14 @@ int wr_strprint_one_history
   namebuf1[0]=(char)0;  
   if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
   //if (g->print_json) {
-  //  bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"[");
+  //  bpos=wr_hprintf(g,buf,blen,bpos,"[");
   //}
   if (!history) {
     // empty history
     if (g->print_json) {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s, []]",clns);
+      bpos=wr_hprintf(g,buf,blen,bpos,"%s, []]",clns);
     } else {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s: [] ",clns);
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n %s: [] ",clns);
     }
     bpos=wr_strprint_clause(g,cl,buf,blen,bpos);   
     return bpos;
@@ -2376,22 +2396,22 @@ int wr_strprint_one_history
     historyptr=otp(db,history);    
     name = wr_get_history_record_field(db,historyptr,HISTORY_NAME_POS);
     if (g->print_json) {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"in\"",clns,orderbuf);         
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"in\"",clns,orderbuf);         
     } else if (g->print_proof_tptp) {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\ncnf('%s',%s ",clns,orderbuf);  
+      bpos=wr_hprintf(g,buf,blen,bpos,"\ncnf('%s',%s ",clns,orderbuf);  
     } else {  
       if (name && wg_get_encoded_type(db,name)==WG_STRTYPE && 
          (g->print_fof_conversion_proof)) {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [cnf",clns,orderbuf);
+        bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [cnf",clns,orderbuf);
       } else {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [in",clns,orderbuf);
+        bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [in",clns,orderbuf);
       }  
     }     
     //historyptr=otp(db,history);    
     //name = wr_get_history_record_field(db,historyptr,HISTORY_NAME_POS);
     if (name && wg_get_encoded_type(db,name)==WG_STRTYPE) {
       if (g->print_proof_tptp) {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"plain, ");
+        bpos=wr_hprintf(g,buf,blen,bpos,"plain, ");
         bpos=wr_strprint_clause(g,cl,buf,blen,bpos);  
         if (bpos<0) return bpos;
       }
@@ -2399,7 +2419,7 @@ int wr_strprint_one_history
       if (!wr_str_guarantee_space(g,buf,blen,bpos+100+6*strlen(namestr))) return -1;
       if (g->print_json) {
         /* the name as an escaped json string */
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", ");
+        bpos=wr_hprintf(g,buf,blen,bpos,", ");
         bpos+=wg_print_dquoted(buf,*blen,bpos,namestr,0,0);
       }
       else {
@@ -2417,38 +2437,38 @@ int wr_strprint_one_history
           if (skfound) {
             if (g->print_proof_tptp) {
               char* dn[200]; int dnn=df_names_clause(g,cl,dn,0,200);
-              bpos+=snprintf((*buf)+bpos,(*blen)-bpos,
+              bpos=wr_hprintf(g,buf,blen,bpos,
                 ",\n  inference(cnf_transformation,[],['%s%s'",namestr,SKOLEM_CLNAME_SUFFIX);
               bpos=df_print_cites(g,namestr,dn,dnn,buf,blen,bpos); // the definitions of its predicates
               if (bpos<0) return bpos;
-              bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"]))");
+              bpos=wr_hprintf(g,buf,blen,bpos,"]))");
             } else {
-              bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",%s%s",namestr,SKOLEM_CLNAME_SUFFIX);
+              bpos=wr_hprintf(g,buf,blen,bpos,",%s%s",namestr,SKOLEM_CLNAME_SUFFIX);
             }
           } else {
             if (g->print_proof_tptp && !strncmp(namestr,"$eqax",5)) {
               // the key cnf_eq_axioms: an equality axiom is valid in logic with
               // equality and has no input formula
-              bpos+=snprintf((*buf)+bpos,(*blen)-bpos,
+              bpos=wr_hprintf(g,buf,blen,bpos,
                 ",\n  introduced(tautology,[equality_axiom]))");
             } else if (g->print_proof_tptp) {
-              bpos+=snprintf((*buf)+bpos,(*blen)-bpos,
+              bpos=wr_hprintf(g,buf,blen,bpos,
                 ",\n  inference(cnf_transformation,[],['%s']))",namestr);
             } else {
-              bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",%s",namestr);
+              bpos=wr_hprintf(g,buf,blen,bpos,",%s",namestr);
             }  
           }  
         } else {
-          bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",%s",namestr);
+          bpos=wr_hprintf(g,buf,blen,bpos,",%s",namestr);
         }  
       } 
     } else if (g->print_proof_tptp) {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"plain, ");
+      bpos=wr_hprintf(g,buf,blen,bpos,"plain, ");
       bpos=wr_strprint_clause(g,cl,buf,blen,bpos);  
       if (bpos<0) return bpos;
     } else if (name && wg_get_encoded_type(db,name)==WG_INTTYPE) {
       if (!(g->print_proof_tptp)) {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",%d",(int)(wg_decode_int(db,name)));
+        bpos=wr_hprintf(g,buf,blen,bpos,",%d",(int)(wg_decode_int(db,name)));
       }  
     }
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;   
@@ -2456,16 +2476,16 @@ int wr_strprint_one_history
       bpos=wr_strprint_history_extra(g,buf,blen,bpos,history);
       if (bpos<0) return bpos;
     } else {
-      if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"], ");
-      else if (g->print_proof_tptp) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,".");
-      else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"] ");
+      if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,"], ");
+      else if (g->print_proof_tptp) bpos=wr_hprintf(g,buf,blen,bpos,".");
+      else bpos=wr_hprintf(g,buf,blen,bpos,"] ");
     }   
     if (!(g->print_proof_tptp)) {
       bpos=wr_strprint_clause(g,cl,buf,blen,bpos);  
       if (bpos<0) return bpos;
-      if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"]");
+      if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,"]");
     }
-    //else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"] ");
+    //else bpos=wr_hprintf(g,buf,blen,bpos,"] ");
     return bpos;
 
   } 
@@ -2532,55 +2552,55 @@ int wr_strprint_one_history
         int nv=0, k, m, slen=get_record_len(sp), vi;
         int vnums[64];
         // the variables of S (V) and the other variables of C2 (W)
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\nfof('%s_def', definition, (",sname);
+        bpos=wr_hprintf(g,buf,blen,bpos,"\nfof('%s_def', definition, (",sname);
         if (slen>(g->unify_firstuseterm)+1) {
-          bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"! [");
+          bpos=wr_hprintf(g,buf,blen,bpos,"! [");
           for(k=RECORD_HEADER_GINTS+(g->unify_funpos)+1; k<RECORD_HEADER_GINTS+slen; k++) {
-            if (k>RECORD_HEADER_GINTS+(g->unify_funpos)+1) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",");
+            if (k>RECORD_HEADER_GINTS+(g->unify_funpos)+1) bpos=wr_hprintf(g,buf,blen,bpos,",");
             bpos=wg_nice_strprint_var(g,decode_var(sp[k]),buf,blen,bpos);
             if (bpos<0) return bpos;
             if (nv<64) vnums[nv++]=decode_var(sp[k]);
           }
-          bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"] : ");
+          bpos=wr_hprintf(g,buf,blen,bpos,"] : ");
         }
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"(");
+        bpos=wr_hprintf(g,buf,blen,bpos,"(");
         bpos=wr_strprint_term_otter(g,satom,(g->print_clause_detaillevel),buf,blen,bpos);
         if (bpos<0) return bpos;
         if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos," <=> ");
+        bpos=wr_hprintf(g,buf,blen,bpos," <=> ");
         { // W: the variables of C2 that are not in V
           int wn=0, w[64], q;
           int c2len=wg_count_clause_atoms(db,c2cl);
           for(m=0;m<c2len;m++) wr_groundsplit_vars(g,wg_get_rule_clause_atom(db,c2cl,m),w,&wn,vnums,nv);
           if (wn>0) {
-            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"! [");
+            bpos=wr_hprintf(g,buf,blen,bpos,"! [");
             for(q=0;q<wn;q++) {
-              if (q>0) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",");
+              if (q>0) bpos=wr_hprintf(g,buf,blen,bpos,",");
               bpos=wg_nice_strprint_var(g,w[q],buf,blen,bpos);
               if (bpos<0) return bpos;
             }
-            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"] : ");
+            bpos=wr_hprintf(g,buf,blen,bpos,"] : ");
           }
         }
         bpos=wr_strprint_clause(g,c2cl,buf,blen,bpos);
         if (bpos<0) return bpos;
         if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,")),\n  introduced(definition,[new_symbols(definition,[%s])])).",sname);
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\ncnf('%s', plain, ",clns);
+        bpos=wr_hprintf(g,buf,blen,bpos,")),\n  introduced(definition,[new_symbols(definition,[%s])])).",sname);
+        bpos=wr_hprintf(g,buf,blen,bpos,"\ncnf('%s', plain, ",clns);
         bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
         if (bpos<0) return bpos;
         if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",\n  inference(cnf_transformation,[],['%s_def'])).",sname);
+        bpos=wr_hprintf(g,buf,blen,bpos,",\n  inference(cnf_transformation,[],['%s_def'])).",sname);
         UNUSED(vi);
       } else {
         cl1=wr_get_history_record_field(g,otp(db,history),HISTORY_PARENT1_POS);
         tmp1=wg_get_assoc(db,(void *)cl1,*assoc);
         num=(int)(gint)(wg_nth(db,tmp1,2));
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\ncnf('%s', plain, ",clns);
+        bpos=wr_hprintf(g,buf,blen,bpos,"\ncnf('%s', plain, ",clns);
         bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
         if (bpos<0) return bpos;
         if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",\n  inference(split,[],['%d','%s_def'])).",num,sname);
+        bpos=wr_hprintf(g,buf,blen,bpos,",\n  inference(split,[],['%d','%s_def'])).",num,sname);
       }
       return bpos;
     }
@@ -2588,28 +2608,28 @@ int wr_strprint_one_history
     if (tag==WR_HISTORY_TAG_GROUNDCC) {
       // the key ground_cc: a conflict clause, valid in logic with equality
       if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\ncnf('%s', plain, ",clns);
+      bpos=wr_hprintf(g,buf,blen,bpos,"\ncnf('%s', plain, ",clns);
       bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
       if (bpos<0) return bpos;
       if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",\n  introduced(tautology,[congruence])).");
+      bpos=wr_hprintf(g,buf,blen,bpos,",\n  introduced(tautology,[congruence])).");
       return bpos;
     }
     // print out
-    bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\ncnf('%s', plain, ",clns);
+    bpos=wr_hprintf(g,buf,blen,bpos,"\ncnf('%s', plain, ",clns);
     bpos=wr_strprint_clause(g,cl,buf,blen,bpos);  
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
     if (tag==WR_HISTORY_TAG_PROPINST) {
       // a ground instance: the substitution (every variable gets the constant)
       // is the useful information
       gint sterm=wr_get_history_record_field(g,otp(db,history),HISTORY_PARENT2_POS);
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",\n  inference(%s,[ground_with(",rulestr);
+      bpos=wr_hprintf(g,buf,blen,bpos,",\n  inference(%s,[ground_with(",rulestr);
       if (isdatarec(sterm) && (g->ground_subst_symbol) &&
           ((gptr)rotp(g,sterm))[RECORD_HEADER_GINTS+(g->unify_funpos)]==(g->ground_subst_symbol)) {
         // several variables: the constants in the order of the variable numbers
         gptr sp=rotp(g,sterm); int si, slen=get_record_len(sp);
         for(si=RECORD_HEADER_GINTS+(g->unify_funpos)+1; si<RECORD_HEADER_GINTS+slen; si++) {
-          if (si>RECORD_HEADER_GINTS+(g->unify_funpos)+1) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",");
+          if (si>RECORD_HEADER_GINTS+(g->unify_funpos)+1) bpos=wr_hprintf(g,buf,blen,bpos,",");
           bpos=wr_strprint_term_otter(g,sp[si],(g->print_clause_detaillevel),buf,blen,bpos);
           if (bpos<0) return bpos;
           if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
@@ -2619,9 +2639,9 @@ int wr_strprint_one_history
       }
       if (bpos<0) return bpos;
       if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,")],[");
+      bpos=wr_hprintf(g,buf,blen,bpos,")],[");
     } else {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",\n  inference(%s,%s,[",rulestr,extrastr);
+      bpos=wr_hprintf(g,buf,blen,bpos,",\n  inference(%s,%s,[",rulestr,extrastr);
     }
     
     if (tag==WR_HISTORY_TAG_ARITHINST) {
@@ -2633,13 +2653,13 @@ int wr_strprint_one_history
       cl1=wr_get_history_record_field(g,otp(db,history),HISTORY_ARITH_PARENT_POS);
       tmp1=wg_get_assoc(db,(void*)cl1,*assoc);
       num=(int)(gint)(wg_nth(db,tmp1,2));
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"'%d'",num);
+      bpos=wr_hprintf(g,buf,blen,bpos,"'%d'",num);
       for(i=0;i<cut_count;i++) {
         if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
         cl1=wr_get_history_record_field(g,otp(db,history),cut_count_pos+1+i);
         tmp1=wg_get_assoc(db,(void*)cl1,*assoc);
         num=(int)(gint)(wg_nth(db,tmp1,2));
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",'%d'",num);
+        bpos=wr_hprintf(g,buf,blen,bpos,",'%d'",num);
       }
     } else if (tag==WR_HISTORY_TAG_PROPINST) {
       // the parent, then the units that cut literals; the constant is not a clause
@@ -2649,20 +2669,20 @@ int wr_strprint_one_history
         tmp1=wg_get_assoc(db,(void *)cl1,*assoc);
         num=(int)(gint)(wg_nth(db,tmp1,2));
         if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s'%d'",(i>pos1 ? "," : ""),num);
+        bpos=wr_hprintf(g,buf,blen,bpos,"%s'%d'",(i>pos1 ? "," : ""),num);
       }
     } else for(i=pos1;i<len;i++) {
       cl1=wr_get_history_record_field(g,otp(db,history),i);
       tmp1=wg_get_assoc(db,(void *)cl1,*assoc);
       num=(int)(gint)(wg_nth(db,tmp1,2));      
       //snprintf(namebuf1,19,"'%d'",num);
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"'%d'",num);
+      bpos=wr_hprintf(g,buf,blen,bpos,"'%d'",num);
       if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
       if (i+1<len) {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,",");
+        bpos=wr_hprintf(g,buf,blen,bpos,",");
       }
     }  
-    bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"]))."); 
+    bpos=wr_hprintf(g,buf,blen,bpos,"]))."); 
     return bpos;
   }
   
@@ -2678,10 +2698,10 @@ int wr_strprint_one_history
     tmp1=wg_get_assoc(db,(void*)cl1,*assoc);
     num=(int)(gint)(wg_nth(db,tmp1,2));
     if (g->print_json)
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,
+      bpos=wr_hprintf(g,buf,blen,bpos,
                      "\n[%s,%s [\"arithinst\", %d, [",clns,orderbuf,num);
     else
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,
+      bpos=wr_hprintf(g,buf,blen,bpos,
                      "\n %s:%s [arithinst, %d",clns,orderbuf,num);
     for(i=0;i<subst_count;i++) {
       if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
@@ -2690,24 +2710,24 @@ int wr_strprint_one_history
       gint value=wr_get_history_record_field(g,otp(db,history),
                                              HISTORY_ARITH_VALUE_POS(i));
       if (g->print_json)
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s[\"V%d\",",
+        bpos=wr_hprintf(g,buf,blen,bpos,"%s[\"V%d\",",
                        i ? "," : "",var);
       else
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", V%d=",var);
+        bpos=wr_hprintf(g,buf,blen,bpos,", V%d=",var);
       bpos=wr_strprint_term_otter(g,value,g->print_clause_detaillevel,
                                   buf,blen,bpos);
-      if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"]");
+      if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,"]");
     }
-    if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"]");
+    if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,"]");
     for(i=0;i<cut_count;i++) {
       if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
       cl1=wr_get_history_record_field(g,otp(db,history),cut_count_pos+1+i);
       tmp1=wg_get_assoc(db,(void*)cl1,*assoc);
       num=(int)(gint)(wg_nth(db,tmp1,2));
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", %d",num);
+      bpos=wr_hprintf(g,buf,blen,bpos,", %d",num);
     }
-    if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"], ");
-    else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"] ");
+    if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,"], ");
+    else bpos=wr_hprintf(g,buf,blen,bpos,"] ");
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
     bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
     if (bpos<0) return bpos;
@@ -2715,21 +2735,21 @@ int wr_strprint_one_history
       || tag==WR_HISTORY_TAG_INSTGEN) {
     if (tag==WR_HISTORY_TAG_RESOLVE) {
       if (g->print_json) {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"mp\", ",clns,orderbuf); 
+        bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"mp\", ",clns,orderbuf); 
       } else {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [mp, ",clns,orderbuf);
+        bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [mp, ",clns,orderbuf);
       }
     } else if (tag==WR_HISTORY_TAG_INSTGEN) {
       if (g->print_json) {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"instgen\", ",clns,orderbuf); 
+        bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"instgen\", ",clns,orderbuf); 
       } else {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [instgen, ",clns,orderbuf);
+        bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [instgen, ",clns,orderbuf);
       }      
     } else {
       if (g->print_json) {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"fmp\", ",clns,orderbuf); 
+        bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"fmp\", ",clns,orderbuf); 
       } else {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [fmp, ",clns,orderbuf);
+        bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [fmp, ",clns,orderbuf);
       }
     }
     for(i=HISTORY_PARENT1_POS;i<len;i++) {
@@ -2741,32 +2761,32 @@ int wr_strprint_one_history
       if (i==1+HISTORY_DERIVATION_TAG_POS) {
         if (pos1) {
           if (g->print_json) {
-            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"[%s,%d]",namebuf1,pos1);
+            bpos=wr_hprintf(g,buf,blen,bpos,"[%s,%d]",namebuf1,pos1);
           } else {
-            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s.%d",namebuf1,pos1);
+            bpos=wr_hprintf(g,buf,blen,bpos,"%s.%d",namebuf1,pos1);
           }
         } else {
           if (g->print_json) {
-            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s",namebuf1);
+            bpos=wr_hprintf(g,buf,blen,bpos,"%s",namebuf1);
           } else {
-            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s",namebuf1);
+            bpos=wr_hprintf(g,buf,blen,bpos,"%s",namebuf1);
           }
         }  
       } else if (i==2+HISTORY_DERIVATION_TAG_POS) {
         if (pos2) {
           if (g->print_json) {
-            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"[%s,%d]",namebuf1,pos2);
+            bpos=wr_hprintf(g,buf,blen,bpos,"[%s,%d]",namebuf1,pos2);
           } else {
-            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s.%d",namebuf1,pos2);
+            bpos=wr_hprintf(g,buf,blen,bpos,"%s.%d",namebuf1,pos2);
           }         
         } else {
-          bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s",namebuf1);
+          bpos=wr_hprintf(g,buf,blen,bpos,"%s",namebuf1);
         }  
       } else {
-       bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s",namebuf1);
+       bpos=wr_hprintf(g,buf,blen,bpos,"%s",namebuf1);
       }    
       if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
-      if (i<len-1) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", ");
+      if (i<len-1) bpos=wr_hprintf(g,buf,blen,bpos,", ");
     }    
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
     if (g->print_history_extra) {
@@ -2774,9 +2794,9 @@ int wr_strprint_one_history
       if (bpos<0) return bpos;
     } else {
       if (g->print_json) {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"], ");
+        bpos=wr_hprintf(g,buf,blen,bpos,"], ");
       } else {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"] ");
+        bpos=wr_hprintf(g,buf,blen,bpos,"] ");
       }      
     }
     bpos=wr_strprint_clause(g,cl,buf,blen,bpos);            
@@ -2785,9 +2805,9 @@ int wr_strprint_one_history
   } else if (tag==WR_HISTORY_TAG_FACTORIAL) {
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
     if (g->print_json) {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"merge\", ",clns,orderbuf);       
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"merge\", ",clns,orderbuf);       
     } else {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [merge, ",clns,orderbuf); 
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [merge, ",clns,orderbuf); 
     }      
     for(i=HISTORY_PARENT1_POS;i<len;i++) {
       cl1=wr_get_history_record_field(g,otp(db,history),i);
@@ -2797,14 +2817,14 @@ int wr_strprint_one_history
       if (i==1+HISTORY_DERIVATION_TAG_POS) {
         if (!wr_str_guarantee_space(g,buf,blen,bpos+100+strlen(namebuf1))) return -1;
         if (g->print_json) {
-          bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"[%s,%d,%d]",namebuf1,pos1,pos2);          
+          bpos=wr_hprintf(g,buf,blen,bpos,"[%s,%d,%d]",namebuf1,pos1,pos2);          
         } else {
-          bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s.%d.%d",namebuf1,pos1,pos2);
+          bpos=wr_hprintf(g,buf,blen,bpos,"%s.%d.%d",namebuf1,pos1,pos2);
         }               
       } else {
-       bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s",namebuf1);
+       bpos=wr_hprintf(g,buf,blen,bpos,"%s",namebuf1);
       }    
-      if (i<len-1) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", ");
+      if (i<len-1) bpos=wr_hprintf(g,buf,blen,bpos,", ");
     }    
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
     if (g->print_history_extra) {
@@ -2812,8 +2832,8 @@ int wr_strprint_one_history
       if (bpos<0) return bpos;
     } else {
       /* json: a comma before the clause */
-      if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"], ");
-      else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"] ");
+      if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,"], ");
+      else bpos=wr_hprintf(g,buf,blen,bpos,"] ");
     } 
     bpos=wr_strprint_clause(g,cl,buf,blen,bpos);        
     if (bpos<0) return bpos;
@@ -2824,9 +2844,9 @@ int wr_strprint_one_history
     //printf("\n");
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
     if (g->print_json) {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"inst\", ",clns,orderbuf);       
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"inst\", ",clns,orderbuf);       
     } else {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [inst, ",clns,orderbuf); 
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [inst, ",clns,orderbuf); 
     }      
     for(i=HISTORY_PARENT1_POS;i<len;i++) {
       cl1=wr_get_history_record_field(g,otp(db,history),i);      
@@ -2840,12 +2860,12 @@ int wr_strprint_one_history
         snprintf(namebuf1,19,"%d",num);
         if (!wr_str_guarantee_space(g,buf,blen,bpos+100+strlen(namebuf1))) return -1;
         if (g->print_json) {
-          bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s",namebuf1);          
+          bpos=wr_hprintf(g,buf,blen,bpos,"%s",namebuf1);          
         } else {
-          bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s",namebuf1);
+          bpos=wr_hprintf(g,buf,blen,bpos,"%s",namebuf1);
         }               
       } 
-      if (i<len-1) { bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", "); }
+      if (i<len-1) { bpos=wr_hprintf(g,buf,blen,bpos,", "); }
     }    
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
     if (g->print_history_extra) {
@@ -2853,8 +2873,8 @@ int wr_strprint_one_history
       if (bpos<0) return bpos;
     } else {
       /* json: a comma before the clause */
-      if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"], ");
-      else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"] ");
+      if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,"], ");
+      else bpos=wr_hprintf(g,buf,blen,bpos,"] ");
     } 
     bpos=wr_strprint_clause(g,cl,buf,blen,bpos);        
     if (bpos<0) return bpos;
@@ -2862,20 +2882,20 @@ int wr_strprint_one_history
     } else if (tag==WR_HISTORY_TAG_EXTPROP) {    
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
     if (g->print_json) {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"extprop\"], 0]",clns,orderbuf);       
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"extprop\"], 0]",clns,orderbuf);       
     } else if (g->print_clauses_tptp) {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [extprop] ($false)",clns,orderbuf);  
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [extprop] ($false)",clns,orderbuf);  
     } else {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [extprop] false.",clns,orderbuf); 
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [extprop] false.",clns,orderbuf); 
     }                  
     if (bpos<0) return bpos;
 
    } else if (tag==WR_HISTORY_TAG_EQUALITY_REFLEXIVE) {
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
     if (g->print_json) {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"r=\", ",clns,orderbuf);          
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"r=\", ",clns,orderbuf);          
     } else {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [r=, ",clns,orderbuf); 
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [r=, ",clns,orderbuf); 
     }     
     for(i=HISTORY_PARENT1_POS;i<len;i++) {
       cl1=wr_get_history_record_field(g,otp(db,history),i);
@@ -2885,15 +2905,15 @@ int wr_strprint_one_history
       if (!wr_str_guarantee_space(g,buf,blen,bpos+100+strlen(namebuf1))) return -1;
       if (i==1+HISTORY_DERIVATION_TAG_POS) {
         if (g->print_json) {
-          bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"[%s,%d]",namebuf1,pos1);               
+          bpos=wr_hprintf(g,buf,blen,bpos,"[%s,%d]",namebuf1,pos1);               
         } else {
-          bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s.%d",namebuf1,pos1); 
+          bpos=wr_hprintf(g,buf,blen,bpos,"%s.%d",namebuf1,pos1); 
         }               
       } else {
-       bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s",namebuf1);
+       bpos=wr_hprintf(g,buf,blen,bpos,"%s",namebuf1);
       }    
       if (i<len-1) {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", ");
+        bpos=wr_hprintf(g,buf,blen,bpos,", ");
       }  
     }     
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
@@ -2902,9 +2922,9 @@ int wr_strprint_one_history
       if (bpos<0) return bpos;
     } else {
       if (g->print_json) {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"], ");
+        bpos=wr_hprintf(g,buf,blen,bpos,"], ");
       } else {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"] ");
+        bpos=wr_hprintf(g,buf,blen,bpos,"] ");
       }      
     } 
     bpos=wr_strprint_clause(g,cl,buf,blen,bpos);    
@@ -2913,9 +2933,9 @@ int wr_strprint_one_history
   } else if (tag==WR_HISTORY_TAG_PARA) {
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
     if (g->print_json) {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"=\", ",clns,orderbuf);  
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"=\", ",clns,orderbuf);  
     } else {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [=, ",clns,orderbuf); 
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [=, ",clns,orderbuf); 
     }       
     leftflag=wr_get_history_extra(g,dechead);
     path=wr_get_history_record_field(g,otp(db,history),HISTORY_PATH_POS);   
@@ -2930,50 +2950,50 @@ int wr_strprint_one_history
         if (pos1) {
           if (!leftflag) {
             if (g->print_json) {
-              bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"[%s,%d,\"R\"]",namebuf1,pos1);
+              bpos=wr_hprintf(g,buf,blen,bpos,"[%s,%d,\"R\"]",namebuf1,pos1);
             } else {
-              bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s.%d.R",namebuf1,pos1);
+              bpos=wr_hprintf(g,buf,blen,bpos,"%s.%d.R",namebuf1,pos1);
             }             
           } else {
             if (g->print_json) {
-              bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"[%s,%d,\"L\"]",namebuf1,pos1);
+              bpos=wr_hprintf(g,buf,blen,bpos,"[%s,%d,\"L\"]",namebuf1,pos1);
             } else {
-              bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s.%d.L",namebuf1,pos1);
+              bpos=wr_hprintf(g,buf,blen,bpos,"%s.%d.L",namebuf1,pos1);
             }
           }  
         } else {
           if (leftflag) {
             if (g->print_json) {
-              bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s",namebuf1);
+              bpos=wr_hprintf(g,buf,blen,bpos,"%s",namebuf1);
             } else {
-              bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s",namebuf1);
+              bpos=wr_hprintf(g,buf,blen,bpos,"%s",namebuf1);
             }           
           } else {
             if (g->print_json) {
-              bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"[%s,0,\"R\"]",namebuf1);
+              bpos=wr_hprintf(g,buf,blen,bpos,"[%s,0,\"R\"]",namebuf1);
             } else {
-              bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s.0.R",namebuf1);
+              bpos=wr_hprintf(g,buf,blen,bpos,"%s.0.R",namebuf1);
             }           
           }  
         }  
       } else if (i==3+HISTORY_DERIVATION_TAG_POS) {
         if (pos2) {
           if (g->print_json) {
-            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"[%s,%d,%d]",namebuf1,pos2,termpos);
+            bpos=wr_hprintf(g,buf,blen,bpos,"[%s,%d,%d]",namebuf1,pos2,termpos);
           } else {
-            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s.%d.%d",namebuf1,pos2,termpos);
+            bpos=wr_hprintf(g,buf,blen,bpos,"%s.%d.%d",namebuf1,pos2,termpos);
           }            
         } else {
           if (g->print_json) {
-            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"[%s,0,%d]",namebuf1,termpos);
+            bpos=wr_hprintf(g,buf,blen,bpos,"[%s,0,%d]",namebuf1,termpos);
           } else {
-            bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s.0.%d",namebuf1,termpos);
+            bpos=wr_hprintf(g,buf,blen,bpos,"%s.0.%d",namebuf1,termpos);
           }            
         }  
       } else {
-       bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s",namebuf1);
+       bpos=wr_hprintf(g,buf,blen,bpos,"%s",namebuf1);
       }    
-      if (i<len-1) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", ");
+      if (i<len-1) bpos=wr_hprintf(g,buf,blen,bpos,", ");
     }   
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
     if (g->print_history_extra) {
@@ -2981,9 +3001,9 @@ int wr_strprint_one_history
       if (bpos<0) return bpos;
     } else {
       if (g->print_json) {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"], ");
+        bpos=wr_hprintf(g,buf,blen,bpos,"], ");
       } else {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"] ");
+        bpos=wr_hprintf(g,buf,blen,bpos,"] ");
       }      
     }
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
@@ -2993,9 +3013,9 @@ int wr_strprint_one_history
   } else if (tag==WR_HISTORY_TAG_SIMPLIFY) {
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
     if (g->print_json) {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"simp\", ",clns,orderbuf);  
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"simp\", ",clns,orderbuf);  
     } else {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [simp, ",clns,orderbuf);
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [simp, ",clns,orderbuf);
     }          
     for(i=HISTORY_PARENT1_POS;i<len;i++) {
       cl1=wr_get_history_record_field(g,otp(db,history),i);
@@ -3003,8 +3023,8 @@ int wr_strprint_one_history
       num=(int)(gint)(wg_nth(db,tmp1,2));
       snprintf(namebuf1,19,"%d",num);
       if (!wr_str_guarantee_space(g,buf,blen,bpos+100+strlen(namebuf1))) return -1;
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s",namebuf1);          
-      if (i<len-1) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", ");
+      bpos=wr_hprintf(g,buf,blen,bpos,"%s",namebuf1);          
+      if (i<len-1) bpos=wr_hprintf(g,buf,blen,bpos,", ");
     }      
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
     if (g->print_history_extra) {
@@ -3012,9 +3032,9 @@ int wr_strprint_one_history
       if (bpos<0) return bpos;
     } else {
       if (g->print_json) {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"], ");
+        bpos=wr_hprintf(g,buf,blen,bpos,"], ");
       } else {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"] ");
+        bpos=wr_hprintf(g,buf,blen,bpos,"] ");
       }      
     }
     bpos=wr_strprint_clause(g,cl,buf,blen,bpos); 
@@ -3023,9 +3043,9 @@ int wr_strprint_one_history
   } else if (tag==WR_HISTORY_TAG_GROUNDSAT) {
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
     if (g->print_json) {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"sat\", ",clns,orderbuf);  
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"sat\", ",clns,orderbuf);  
     } else {
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [sat, ",clns,orderbuf);
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [sat, ",clns,orderbuf);
     }          
     for(i=HISTORY_PARENT1_POS;i<len;i++) {
       cl1=wr_get_history_record_field(g,otp(db,history),i);
@@ -3033,8 +3053,8 @@ int wr_strprint_one_history
       num=(int)(gint)(wg_nth(db,tmp1,2));
       snprintf(namebuf1,19,"%d",num);
       if (!wr_str_guarantee_space(g,buf,blen,bpos+100+strlen(namebuf1))) return -1;
-      bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"%s",namebuf1);          
-      if (i<len-1) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", ");
+      bpos=wr_hprintf(g,buf,blen,bpos,"%s",namebuf1);          
+      if (i<len-1) bpos=wr_hprintf(g,buf,blen,bpos,", ");
     }      
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
     if (g->print_history_extra) {
@@ -3042,9 +3062,9 @@ int wr_strprint_one_history
       if (bpos<0) return bpos;
     } else {
       if (g->print_json) {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"], ");
+        bpos=wr_hprintf(g,buf,blen,bpos,"], ");
       } else {
-        bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"] ");
+        bpos=wr_hprintf(g,buf,blen,bpos,"] ");
       }      
     }
     bpos=wr_strprint_clause(g,cl,buf,blen,bpos); 
@@ -3060,24 +3080,24 @@ int wr_strprint_one_history
       tmp1=wg_get_assoc(db,(void *)cl1,*assoc); n1=(int)(gint)(wg_nth(db,tmp1,2));
       cl1=wr_get_history_record_field(g,otp(db,history),HISTORY_PARENT2_POS);
       tmp1=wg_get_assoc(db,(void *)cl1,*assoc); n2=(int)(gint)(wg_nth(db,tmp1,2));
-      if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"split\", %d, %d], ",clns,orderbuf,n1,n2);
-      else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [split, %d, %d] ",clns,orderbuf,n1,n2);
+      if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"split\", %d, %d], ",clns,orderbuf,n1,n2);
+      else bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [split, %d, %d] ",clns,orderbuf,n1,n2);
     } else {
-      if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"splitdef\"], ",clns,orderbuf);
-      else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [splitdef] ",clns,orderbuf);
+      if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"splitdef\"], ",clns,orderbuf);
+      else bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [splitdef] ",clns,orderbuf);
     }
     bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
     if (bpos<0) return bpos;
   } else if (tag==WR_HISTORY_TAG_GROUNDCC) {
     // the key ground_cc: a conflict clause of the congruence closure
     if (!wr_str_guarantee_space(g,buf,blen,bpos+200)) return -1;
-    if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n[%s,%s [\"congruence\"], ",clns,orderbuf);
-    else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\n %s:%s [congruence] ",clns,orderbuf);
+    if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"congruence\"], ",clns,orderbuf);
+    else bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [congruence] ",clns,orderbuf);
     bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
     if (bpos<0) return bpos;
   }
   if (g->print_json) {
-    bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"]");
+    bpos=wr_hprintf(g,buf,blen,bpos,"]");
   }
   return bpos;
 }
@@ -3092,35 +3112,35 @@ int wr_strprint_history_extra(glb* g, char** buf, int* blen, int bpos, gint hist
   decprior=wr_decode_priority(g,priority);
   if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
   if (decprior==WR_HISTORY_GOAL_ROLENR) {
-    if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", \"goal\"], ");
-    else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", goal] ");
+    if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,", \"goal\"], ");
+    else bpos=wr_hprintf(g,buf,blen,bpos,", goal] ");
   } else if (decprior==WR_HISTORY_ASSUMPTION_ROLENR) {
-    if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", \"assumption\"], ");
-    else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", assumption] ");
+    if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,", \"assumption\"], ");
+    else bpos=wr_hprintf(g,buf,blen,bpos,", assumption] ");
   } else if (decprior==WR_HISTORY_FROMGOALASSUMPTION_ROLENR) {
-    if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", \"fromga\"], "); 
-    else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", fromga] "); 
+    if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,", \"fromga\"], "); 
+    else bpos=wr_hprintf(g,buf,blen,bpos,", fromga] "); 
   } else if (decprior==WR_HISTORY_FROMGOAL_ROLENR) {
-    if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", \"fromgoal\"], ");
-    else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", fromgoal] ");
+    if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,", \"fromgoal\"], ");
+    else bpos=wr_hprintf(g,buf,blen,bpos,", fromgoal] ");
   } else if (decprior==WR_HISTORY_FROMASSUMPTION_ROLENR) {
-    if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", \"fromassumption\"], ");
-    else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", fromassumption] ");
+    if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,", \"fromassumption\"], ");
+    else bpos=wr_hprintf(g,buf,blen,bpos,", fromassumption] ");
   } else if (decprior==WR_HISTORY_AXIOM_ROLENR) {
-    if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", \"axiom\"], ");
-    else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", axiom] ");
+    if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,", \"axiom\"], ");
+    else bpos=wr_hprintf(g,buf,blen,bpos,", axiom] ");
   } else if (decprior==WR_HISTORY_FROMAXIOM_ROLENR) {
-    if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", \"fromaxiom\"], ");
-    else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", fromaxiom] ");
+    if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,", \"fromaxiom\"], ");
+    else bpos=wr_hprintf(g,buf,blen,bpos,", fromaxiom] ");
   } else if (decprior==WR_HISTORY_EXTAXIOM_ROLENR) {
-    if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", \"extaxiom\"], ");
-    else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", extaxiom] ");
+    if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,", \"extaxiom\"], ");
+    else bpos=wr_hprintf(g,buf,blen,bpos,", extaxiom] ");
   } else if (decprior) {
-    if (g->print_json) bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", \"dp\", %d], ",(int)decprior);
-    else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,", dp %d] ",(int)decprior);
+    if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,", \"dp\", %d], ",(int)decprior);
+    else bpos=wr_hprintf(g,buf,blen,bpos,", dp %d] ",(int)decprior);
   } else {
-    if (g->print_json)  bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"], ");
-    else bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"] ");   
+    if (g->print_json)  bpos=wr_hprintf(g,buf,blen,bpos,"], ");
+    else bpos=wr_hprintf(g,buf,blen,bpos,"] ");   
   }  
   return bpos;
 }
