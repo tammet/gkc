@@ -1377,7 +1377,7 @@ int wr_ground_match_round(glb* g, int round) {
     if (s.res<0) return -1;
     if (wr_ground_deadline_hit) break;
   }
-  if ((g->print_flag) && (g->print_level_flag)>=15)
+  if ((g->print_flag) && (g->print_level_flag)>15) // above the default level of -tptp
     wr_printf("%% ground_match round %d: %d new atoms, %d instances\n",round,nnew,(g->stat_ground_match_made)-made0);
   UNUSED(i);
   return 0;
@@ -1723,7 +1723,7 @@ static int wr_gr_round(glb* g, wr_gm_state* s, int round) {
     if (s->res<0) return -1;
     if (wr_ground_deadline_hit) break;
   }
-  if ((g->print_flag) && (g->print_level_flag)>=15)
+  if ((g->print_flag) && (g->print_level_flag)>15) // above the default level of -tptp
     wr_printf("%% ground_match round %d: %d atoms with a new positive sign, %d reachable, %d instances\n",
       round,nnew,wr_gr_nall,(g->stat_ground_match_made)-made0);
   return 0;

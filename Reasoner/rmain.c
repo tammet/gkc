@@ -925,6 +925,10 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
             if (rl<dl) dl=rl;
           }
           wr_ground_check_reset(g);
+          // the loading of a search clears the variable banks; the check does
+          // not load, so it clears them itself (a bank not cleared makes a
+          // variable look bound, and a match fails)
+          wr_clear_all_varbanks(g);
           (g->ground_sat_in_input)=1;
           (g->ground_sat_input_deadline)=dl;
           sres=wr_ground_sat_input_all(g);
