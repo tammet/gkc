@@ -938,7 +938,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
             // below, and the run ends without it so that the next run follows
             res=2; (g->proof_found)=0;
           }
-          if ((g->print_flag) && (g->print_level_flag)>=15)
+          if ((g->print_flag) && (g->print_level_flag)>15) // above the default level of -tptp
             printf("%% ground_check_run: run %d, fork %d: %d ground clauses, %d new atom rounds, %ld ms, %s\n",
               iter+1,(int)(g->current_fork_nr),(int)(g->stat_prop_inst_derived_cl),(int)(g->stat_ground_match_rounds),
               (long)(((double)(clock()-curclock)*1000.0)/CLOCKS_PER_SEC),(sres==2 ? "proof" : "no proof"));

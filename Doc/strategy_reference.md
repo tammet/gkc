@@ -148,8 +148,9 @@ two or more literals, with the history of the clause, so that a proof prints
 it as the input clause), and every check reads the copies: a search sorts the
 literals of a clause that it picks in place, and a check after a search in
 the same process would otherwise read another order. A check run prints one
-line at print level 15: `% ground_check_run: run N, fork F: ...` with the
-ground clauses, the rounds, the time and the result.
+line from print level 16 (above the default of `-tptp`):
+`% ground_check_run: run N, fork F: ...` with the ground clauses, the rounds,
+the time and the result.
 
 ### `ground_check_run`
 
