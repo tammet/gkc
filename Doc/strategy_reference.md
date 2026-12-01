@@ -979,6 +979,30 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   used; it is found in a later round only if that other instance then comes as
   a repeat. `stat_ground_match_steps` counts the steps of the joins (values 5
   and 6).
+  7: grounding over the reachable atoms, for problems without function
+  symbols. A clause is a rule: its negative literals are the conditions, its
+  positive literals the conclusions. An atom is reachable when it has a
+  positive sign in the ground set. The check starts from the ground input
+  clauses only (as `ground_seed_ground_only`). A round matches all negative
+  literals of each clause against reachable atoms, one of them against an atom
+  whose positive sign is new since the round before; the next literal to match
+  is the one with the most bound arguments, and its candidates come from an
+  index by predicate, argument place and constant. A variable in no negative
+  literal takes every constant of the list, unless such variables have more
+  than 2,000 tuples (then the match gives no instance;
+  `stat_ground_reach_capped` counts these). A clause without a negative literal
+  gets all its tuples in the first round. A negative equation also matches
+  c = c for every constant. There is no limit per clause (`ground_inst_cap` is
+  not used); the cap `ground_sat_clauses` and the deadline stop the rounds. The
+  rounds end when no atom gets a new positive sign, and one solve follows (the
+  rounds take at most four fifths of the time left). An instance that is not
+  made has a condition whose atom is not reachable, so the set made is
+  satisfiable exactly when the full grounding is. An instance that a ground
+  unit makes true is not added, and a literal that a unit makes false is cut,
+  as for every ground clause; such an instance gives no positive sign. With a
+  function symbol of arity 1 or more in a clause the value does nothing (the
+  ground input clauses are still checked). `stat_ground_reach_atoms` counts
+  the reachable atoms.
 * `ground_trig_noskolem` (0 or 1, default 0): with `ground_match` 4 to 6, a
   term that is or contains a term with a Skolem function is no trigger term. A
   Skolem term of a clause has no ground instance before an instance of the

@@ -1528,17 +1528,21 @@ int wr_ground_sat_step(glb* g) {
   if ((g->ground_match) && !(g->ground_stages) && res!=WR_SAT_UNSATISFIABLE && !(g->proof_found)) {
     // the key ground_match in the normal step (also the check of the input
     // clauses): the matching rounds, each followed by a solve, within the share
-    long dl=wr_ground_sat_deadline(g);
-    int round, mres;
+    long dl=wr_ground_sat_deadline(g), dlm=dl;
+    int round, mres, reach=((g->ground_match)==7);
+    // ground_match 7: one solve after the rounds; the rounds take at most four
+    // fifths of the time left, so that the solve has the rest
+    if (reach && dl>0 && dl>(long)clock()) dlm=(long)clock()+(dl-(long)clock())*4/5;
     wr_ground_match_reset(g);
     for(round=1; ; round++) {
-      if (dl>0 && (long)clock()>=dl) break;
-      wr_ground_set_deadline(dl);
+      if (dlm>0 && (long)clock()>=dlm) break;
+      wr_ground_set_deadline(dlm);
       mres=wr_ground_match_round(g,round);
       wr_ground_set_deadline(0);
       if (mres==2 || (g->proof_found)) { wr_ground_match_reset(g); (g->ground_sat_done)=1; return 2; }
       if (mres!=0) break;
       if (wr_ground_sat_add(g)<0) break;
+      if (reach) continue;
       {
         // the solve within the deadline of the step (a solve of the share would
         // take a new share from the present time at each round)
@@ -1548,6 +1552,18 @@ int wr_ground_sat_step(glb* g) {
         if (st && dl>0) wr_sat_set_deadline(st->solver,0);
       }
       if (res==WR_SAT_UNSATISFIABLE || (g->proof_found)) break;
+    }
+    if (reach && !(g->proof_found) && wr_ground_sat_add(g)>=0) {
+      // ground_match 7: the solve of the instances made, in the time left
+      wr_ground_sat_state* st=(wr_ground_sat_state*)(g->ground_sat_state);
+      clock_t ts=clock();
+      if (st && dl>0) wr_sat_set_deadline(st->solver,dl);
+      res=wr_ground_sat_solve_once(g,(dl>0 ? -1 : g->ground_sat_decisions));
+      if (st && dl>0) wr_sat_set_deadline(st->solver,0);
+      if ((g->print_flag) && (g->print_level_flag)>15)
+        printf("%% ground_match 7: the rounds %ld ms, the solve %ld ms, %s\n",
+          (long)(((double)(ts-t0)*1000.0)/CLOCKS_PER_SEC),(long)(((double)(clock()-ts)*1000.0)/CLOCKS_PER_SEC),
+          (res==WR_SAT_UNSATISFIABLE ? "unsatisfiable" : (res==WR_SAT_SATISFIABLE ? "satisfiable" : "unknown")));
     }
     wr_ground_match_reset(g);
   }

@@ -594,8 +594,10 @@ typedef struct glb {
   int ig5_ratio_counter;      // instgen 5: the picks from clpick_queues since the last pick from ig5_clpick_queues
   int stat_ig5_given_inst;    // instgen 5: the given clauses from clpick_queues
   int stat_ig5_given_res;     // instgen 5: the given clauses from ig5_clpick_queues
-  int ground_match;             // strategy key ground_match: the matching rounds of the experiment mode (1 one literal, 2 all but one, 3 all literals against the ground atoms; 4 triggers against the ground terms)
+  int ground_match;             // strategy key ground_match: the matching rounds of the experiment mode (1 one literal, 2 all but one, 3 all literals against the ground atoms; 4 triggers against the ground terms; 7 the negative literals against the reachable atoms)
   int stat_ground_match_rounds;  // the matching rounds
+  int stat_ground_reach_capped;  // ground_match 7: the matches whose variables in no negative literal had too many tuples (no instance)
+  int stat_ground_reach_atoms;   // ground_match 7: the reachable atoms (with a positive sign in the ground set)
   int stat_ground_match_made;    // the instances made by the matching rounds
   int stat_ground_match_matches; // the matches of a literal or a trigger with a new ground atom or term
   int ground_cc;               // strategy key ground_cc: 1 congruence closure on the model of the ground solver

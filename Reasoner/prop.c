@@ -730,7 +730,8 @@ int wr_cl_create_propinst(glb* g, gptr cl) {
   if ((g->ground_sat) && wr_ground_sat_input_pending(g)) return 0; // the check to come grounds the input clauses
   // ground_seed_ground_only: a clause with variables gets its instances from the
   // matching only, also at the loading of the search and in its steps
-  if ((g->ground_sat) && (g->ground_seed_ground_only) && wr_ground_clause_has_var(g,cl)) return 0;
+  // (ground_match 7 always starts from the ground clauses only)
+  if ((g->ground_sat) && ((g->ground_seed_ground_only) || (g->ground_match)==7) && wr_ground_clause_has_var(g,cl)) return 0;
   res=wr_cl_create_propinst_all(g,cl);
   if (g->ground_sat) wr_ground_count_kind(g,cl,(g->stat_prop_inst_derived_cl)-before);
   return res;
@@ -779,6 +780,7 @@ int wr_ground_add_stage(glb* g, int stage) {
    orientations. */
 
 static int wr_prop_has_var(glb* g, gint t);
+static void wr_gr_reset(void);
 
 typedef struct { gint sym; int pv; } wr_gm_entry;
 static wr_gm_entry* wr_gm_all=NULL; static int wr_gm_nall=0;  // the atoms with a sign, by symbol
@@ -814,6 +816,7 @@ void wr_ground_match_reset(glb* g) {
   if (wr_gm_tall) sys_free(wr_gm_tall);
   if (wr_gm_tnew) sys_free(wr_gm_tnew);
   wr_gm_tall=NULL; wr_gm_tnew=NULL; wr_gm_ntall=0; wr_gm_ntnew=0; wr_gm_captall=0; wr_gm_captnew=0;
+  wr_gr_reset();
 }
 
 static int wr_gm_tcmp(const void* a, const void* b) {
@@ -1309,6 +1312,8 @@ static int wr_gm_state_bufs(glb* g, wr_gm_state* s) {
 
 /* one round. Returns 2 when the grounding found a contradiction, -1 on an
    error, 1 when no new atom was there to match, else 0 */
+static int wr_gr_round(glb* g, wr_gm_state* s, int round);
+
 int wr_ground_match_round(glb* g, int round) {
   void* db=g->db; int nnew, c, k, e, i, made0=(g->stat_ground_match_made);
   wr_gm_state s;
@@ -1316,6 +1321,7 @@ int wr_ground_match_round(glb* g, int round) {
   if (!(g->ground_consts)) wr_ground_make_consts(g);
   if ((g->ground_nconsts)<1) return 1;
   if (!wr_gm_src && wr_gm_make_sources(g)<0) return -1;
+  if ((g->ground_match)==7) return wr_gr_round(g,&s,round);
   nnew=wr_gm_update(g);
   if (nnew<0) return -1;
   if (nnew==0) return 1;
@@ -1371,6 +1377,337 @@ int wr_ground_match_round(glb* g, int round) {
   if ((g->print_flag) && (g->print_level_flag)>=15)
     wr_printf("%% ground_match round %d: %d new atoms, %d instances\n",round,nnew,(g->stat_ground_match_made)-made0);
   UNUSED(i);
+  return 0;
+}
+
+/* ---- value 7: grounding over the reachable atoms ----
+
+   A clause is a rule: its negative literals are the conditions, its positive
+   literals the conclusions. An atom is reachable when it has a positive sign
+   in the ground set: the ground clauses of the input (the start), and every
+   instance made. A round matches the negative literals of every source clause
+   against the reachable atoms, with at least one of them matched against an
+   atom whose positive sign is new since the round before (the semi-naive
+   rule); the next literal to match is the one with the most bound arguments,
+   and its candidates come from an index by predicate, argument place and
+   constant (the gint of the constant). A variable in no negative literal takes
+   every constant of the list, unless the tuples of such variables are more
+   than GROUND_REACH_FREE_CAP (then the match gives no instance and is
+   counted). A clause without a negative literal gets all its tuples in the
+   first round. A negative equation also matches c = c for every constant.
+   There is no limit per clause; the cap ground_sat_clauses and the deadline
+   stop the rounds. The rounds end when no atom gets a positive sign. An
+   instance that is not made has a condition whose atom is not reachable;
+   with every such atom false, it is true, so the set made is satisfiable
+   exactly when the full grounding is. With a function symbol of arity 1 or
+   more in a source clause the value does nothing. */
+
+#define GROUND_REACH_FREE_CAP 2000
+
+typedef struct { gint sym; gint val; int pos; int pv; } wr_gr_aentry;
+static unsigned char* wr_gr_seen=NULL; static int wr_gr_seencap=0; // 1: the atom had a positive sign in an earlier round
+static wr_gm_entry* wr_gr_all=NULL; static int wr_gr_nall=0;   // the reachable atoms, by symbol
+static wr_gm_entry* wr_gr_new=NULL; static int wr_gr_nnew=0;   // the atoms whose positive sign is new, by symbol
+static wr_gr_aentry* wr_gr_arg=NULL; static long wr_gr_narg=0, wr_gr_argcap=0; // the reachable atoms by symbol, argument place and constant
+static int* wr_gr_rem=NULL; static int wr_gr_remcap=0;          // the negative literals of a clause still to match
+static int wr_gr_fun=-1;                                         // 1: a source clause has a function symbol
+
+static void wr_gr_reset(void) {
+  if (wr_gr_seen) sys_free(wr_gr_seen);
+  if (wr_gr_all) sys_free(wr_gr_all);
+  if (wr_gr_new) sys_free(wr_gr_new);
+  if (wr_gr_arg) sys_free(wr_gr_arg);
+  if (wr_gr_rem) sys_free(wr_gr_rem);
+  wr_gr_seen=NULL; wr_gr_all=NULL; wr_gr_new=NULL; wr_gr_arg=NULL; wr_gr_rem=NULL;
+  wr_gr_seencap=0; wr_gr_nall=0; wr_gr_nnew=0; wr_gr_narg=0; wr_gr_argcap=0; wr_gr_remcap=0;
+  wr_gm_clauses_done=CVEC_START; // the signs are read again from the first ground clause
+  wr_gr_fun=-1;
+}
+
+static int wr_gr_acmp(const void* a, const void* b) {
+  const wr_gr_aentry* x=(const wr_gr_aentry*)a; const wr_gr_aentry* y=(const wr_gr_aentry*)b;
+  if (x->sym!=y->sym) return (x->sym<y->sym) ? -1 : 1;
+  if (x->pos!=y->pos) return (x->pos<y->pos) ? -1 : 1;
+  if (x->val!=y->val) return (x->val<y->val) ? -1 : 1;
+  return (x->pv<y->pv) ? -1 : (x->pv>y->pv);
+}
+
+/* the first entry with the symbol, the place and the value, or n */
+static long wr_gr_afirst(gint sym, int pos, gint val) {
+  long lo=0, hi=wr_gr_narg;
+  wr_gr_aentry key; key.sym=sym; key.pos=pos; key.val=val; key.pv=0;
+  while (lo<hi) { long m=(lo+hi)/2; if (wr_gr_acmp(&wr_gr_arg[m],&key)<0) lo=m+1; else hi=m; }
+  return lo;
+}
+
+/* the signs of the ground clauses made since the last call (as in
+   wr_gm_update, without its lists) */
+static int wr_gr_signs(glb* g) {
+  void* db=g->db; cvec clauses=rotp(g,g->prop_clauses);
+  int i, k, n, top=(int)(g->prop_counter);
+  UNUSED(db);
+  if (top+1>wr_gm_signcap) {
+    int nc=2*top+1024;
+    unsigned char* ns=(unsigned char*)sys_realloc(wr_gm_sign,nc);
+    if (!ns) return -1;
+    for(i=wr_gm_signcap;i<nc;i++) ns[i]=0;
+    wr_gm_sign=ns; wr_gm_signcap=nc;
+  }
+  for(i=wr_gm_clauses_done;i<CVEC_NEXT(clauses);i++) {
+    gptr rec=rotp(g,clauses[i]);
+    n=wg_count_prop_clause_atoms(db,rec);
+    for(k=0;k<n;k++) {
+      gint l=wg_get_prop_clause_atom(db,rec,k);
+      if (l>0 && l<top) wr_gm_sign[l]|=1; else if (l<0 && -l<top) wr_gm_sign[-l]|=2;
+    }
+  }
+  wr_gm_clauses_done=CVEC_NEXT(clauses);
+  return 0;
+}
+
+/* merge the sorted array add (na entries) into the sorted array *arr (*n
+   entries, room *cap), entries of size sz compared by cmp */
+static int wr_gr_merge(void** arr, long* n, long* cap, void* add, long na, size_t sz, int (*cmp)(const void*, const void*)) {
+  char *a, *b, *out;
+  long i=0, j=0, k=0;
+  if (na==0) return 0;
+  out=(char*)sys_malloc(sz*(*n+na+1));
+  if (!out) return -1;
+  a=(char*)(*arr); b=(char*)add;
+  while (i<*n || j<na) {
+    if (j>=na || (i<*n && cmp(a+i*sz,b+j*sz)<=0)) { memcpy(out+k*sz,a+i*sz,sz); i++; }
+    else { memcpy(out+k*sz,b+j*sz,sz); j++; }
+    k++;
+  }
+  if (*arr) sys_free(*arr);
+  *arr=out; *n=k; *cap=k+1;
+  return 0;
+}
+
+/* the atoms whose positive sign is new since the last call, merged into the
+   indexes of the reachable atoms. Returns their number, -1 on an error */
+static int wr_gr_update(glb* g) {
+  cvec gr;
+  int i, top, len, p;
+  long nall, capall, nnew, cap2, nargnew=0, argnewcap=0;
+  wr_gr_aentry* argnew=NULL;
+  if (wr_gr_signs(g)<0) return -1;
+  gr=rotp(g,g->prop_groundings); top=(int)(g->prop_counter);
+  if (top+1>wr_gr_seencap) {
+    int nc=2*top+1024; unsigned char* ns=(unsigned char*)sys_realloc(wr_gr_seen,nc);
+    if (!ns) return -1;
+    for(i=wr_gr_seencap;i<nc;i++) ns[i]=0;
+    wr_gr_seen=ns; wr_gr_seencap=nc;
+  }
+  if (wr_gr_new) sys_free(wr_gr_new);
+  wr_gr_new=(wr_gm_entry*)sys_malloc(sizeof(wr_gm_entry)*(top+1));
+  if (!wr_gr_new) return -1;
+  wr_gr_nnew=0;
+  for(i=1;i<top && i<wr_gm_signcap;i++) {
+    gint a, sym; gptr ap;
+    if (!(wr_gm_sign[i]&1) || wr_gr_seen[i]) continue;
+    if (2*i>=(int)(gr[0])) break;
+    a=gr[2*i];
+    if (!isdatarec(a) || wr_prop_has_var(g,a)) continue;
+    wr_gr_seen[i]=1;
+    sym=wr_gm_sym(g,a);
+    wr_gr_new[wr_gr_nnew].sym=sym; wr_gr_new[wr_gr_nnew].pv=i; wr_gr_nnew++;
+    if (wr_equality_atom(g,a)) continue; // an equation matches in both orientations, by its symbol
+    ap=decode_record(g->db,a); len=get_record_len(ap);
+    for(p=(g->unify_funarg1pos); p<len; p++) {
+      if (nargnew>=argnewcap) {
+        long nc=(argnewcap ? 2*argnewcap : 1024);
+        wr_gr_aentry* na=(wr_gr_aentry*)sys_realloc(argnew,sizeof(wr_gr_aentry)*nc);
+        if (!na) { if (argnew) sys_free(argnew); return -1; }
+        argnew=na; argnewcap=nc;
+      }
+      argnew[nargnew].sym=sym; argnew[nargnew].pos=p;
+      argnew[nargnew].val=ap[RECORD_HEADER_GINTS+p]; argnew[nargnew].pv=i; nargnew++;
+    }
+  }
+  qsort(wr_gr_new,wr_gr_nnew,sizeof(wr_gm_entry),wr_gm_cmp);
+  if (argnew) qsort(argnew,nargnew,sizeof(wr_gr_aentry),wr_gr_acmp);
+  nall=wr_gr_nall; capall=0; nnew=wr_gr_nnew;
+  if (wr_gr_merge((void**)&wr_gr_all,&nall,&capall,wr_gr_new,nnew,sizeof(wr_gm_entry),wr_gm_cmp)<0) { if (argnew) sys_free(argnew); return -1; }
+  wr_gr_nall=(int)nall;
+  cap2=wr_gr_argcap;
+  if (wr_gr_merge((void**)&wr_gr_arg,&wr_gr_narg,&cap2,argnew,nargnew,sizeof(wr_gr_aentry),wr_gr_acmp)<0) { if (argnew) sys_free(argnew); return -1; }
+  wr_gr_argcap=cap2;
+  if (argnew) sys_free(argnew);
+  (g->stat_ground_reach_atoms)=wr_gr_nall;
+  return wr_gr_nnew;
+}
+
+/* the value of an argument of a pattern: a constant, the binding of a bound
+   variable, or 0 for a free variable */
+static gint wr_gr_value(glb* g, gint x) {
+  if (isvar(x)) { gint v=(g->varbanks)[decode_var(x)]; return (v==UNASSIGNED) ? 0 : v; }
+  return x;
+}
+
+static int wr_gr_nbound(glb* g, gint atom) {
+  gptr ap=decode_record(g->db,atom); int p, len=get_record_len(ap), n=0;
+  for(p=(g->unify_funarg1pos); p<len; p++) if (wr_gr_value(g,ap[RECORD_HEADER_GINTS+p])) n++;
+  return n;
+}
+
+/* the instance with the bindings made; the variables in no negative literal
+   take the constants of the list (wr_gm_emit), within GROUND_REACH_FREE_CAP */
+static void wr_gr_emit(glb* g, wr_gm_state* s) {
+  int i; double n=1;
+  for(i=0;i<s->nv;i++)
+    if ((g->varbanks)[s->nums[i]]==UNASSIGNED) {
+      n*=(double)(g->ground_nconsts);
+      if (n>GROUND_REACH_FREE_CAP) { (g->stat_ground_reach_capped)++; return; }
+    }
+  wr_gm_emit(g,s);
+}
+
+static void wr_gr_join(glb* g, wr_gm_state* s, int nrem);
+
+#define WR_GR_STOP(s) ((s)->res==2 || (s)->res<0 || wr_ground_deadline_hit || \
+  ((g->ground_sat_clauses)>0 && (g->stat_prop_inst_derived_cl)>=(g->ground_sat_clauses)))
+
+/* a negative equation a = b against c = c: the two sides take the same constant */
+static void wr_gr_refl(glb* g, wr_gm_state* s, gint atom, int nrem) {
+  gptr ap=decode_record(g->db,atom);
+  gint a=ap[RECORD_HEADER_GINTS+(g->unify_funarg1pos)], b=ap[RECORD_HEADER_GINTS+(g->unify_funarg2pos)];
+  gint va=wr_gr_value(g,a), vb=wr_gr_value(g,b);
+  int mark=(int)((g->varstack)[1]), i;
+  if (va && vb) { if (va==vb) wr_gr_join(g,s,nrem); return; }
+  if (va || vb) {
+    if (wr_match_term(g,(va ? b : a),(va ? va : vb),1)) wr_gr_join(g,s,nrem);
+    wr_clear_varstack_topslice(g,g->varstack,mark);
+    return;
+  }
+  for(i=0;i<(g->ground_nconsts);i++) {
+    gint c=(g->ground_consts)[i];
+    if (wr_match_term(g,a,c,1) && wr_match_term(g,b,c,1)) wr_gr_join(g,s,nrem);
+    wr_clear_varstack_topslice(g,g->varstack,mark);
+    if (WR_GR_STOP(s)) return;
+  }
+}
+
+/* match the negative literals wr_gr_rem[0..nrem-1] against the reachable atoms */
+static void wr_gr_join(glb* g, wr_gm_state* s, int nrem) {
+  int i, best=0, bb=-1, k, t, mark;
+  gint atom, sym;
+  if (WR_GR_STOP(s)) return;
+  if (((++wr_gm_tuples)&1023)==0 && wr_ground_past_deadline()) return;
+  if (nrem==0) { wr_gr_emit(g,s); return; }
+  for(i=0;i<nrem;i++) { int b=wr_gr_nbound(g,s->atoms[wr_gr_rem[i]]); if (b>bb) { bb=b; best=i; } }
+  k=wr_gr_rem[best]; wr_gr_rem[best]=wr_gr_rem[nrem-1]; wr_gr_rem[nrem-1]=k; // the chosen literal last
+  atom=s->atoms[k]; sym=wr_gm_sym(g,atom); mark=(int)((g->varstack)[1]);
+  if (wr_equality_atom(g,atom)) {
+    int e;
+    for(e=wr_gm_first(wr_gr_all,wr_gr_nall,sym); e<wr_gr_nall && wr_gr_all[e].sym==sym; e++) {
+      if (wr_gm_match(g,atom,(rotp(g,g->prop_groundings))[2*wr_gr_all[e].pv])) { wr_gr_join(g,s,nrem-1); wr_clear_varstack_topslice(g,g->varstack,mark); }
+      if (WR_GR_STOP(s)) break;
+    }
+    if (!WR_GR_STOP(s)) wr_gr_refl(g,s,atom,nrem-1);
+  } else {
+    gptr ap=decode_record(g->db,atom); int p, len=get_record_len(ap), pos=-1; gint val=0;
+    for(p=(g->unify_funarg1pos); p<len; p++) { val=wr_gr_value(g,ap[RECORD_HEADER_GINTS+p]); if (val) { pos=p; break; } }
+    if (pos>=0) {
+      long e;
+      for(e=wr_gr_afirst(sym,pos,val); e<wr_gr_narg && wr_gr_arg[e].sym==sym && wr_gr_arg[e].pos==pos && wr_gr_arg[e].val==val; e++) {
+        if (wr_match_term(g,atom,(rotp(g,g->prop_groundings))[2*wr_gr_arg[e].pv],1)) wr_gr_join(g,s,nrem-1);
+        wr_clear_varstack_topslice(g,g->varstack,mark);
+        if (WR_GR_STOP(s)) break;
+      }
+    } else {
+      int e;
+      for(e=wr_gm_first(wr_gr_all,wr_gr_nall,sym); e<wr_gr_nall && wr_gr_all[e].sym==sym; e++) {
+        if (wr_match_term(g,atom,(rotp(g,g->prop_groundings))[2*wr_gr_all[e].pv],1)) wr_gr_join(g,s,nrem-1);
+        wr_clear_varstack_topslice(g,g->varstack,mark);
+        if (WR_GR_STOP(s)) break;
+      }
+    }
+  }
+  t=wr_gr_rem[nrem-1]; wr_gr_rem[nrem-1]=wr_gr_rem[best]; wr_gr_rem[best]=t; // back in place
+}
+
+/* 1 when the term has a compound subterm (a function symbol of arity 1 or more) */
+static int wr_gr_has_fun(glb* g, gint atom) {
+  gptr ap; int p, len;
+  if (!isdatarec(atom)) return 0;
+  ap=decode_record(g->db,atom); len=get_record_len(ap);
+  for(p=(g->unify_funarg1pos); p<len; p++) if (isdatarec(ap[RECORD_HEADER_GINTS+p])) return 1;
+  return 0;
+}
+
+/* one round of value 7. Returns 2 for a contradiction, -1 on an error, 1 when
+   no atom got a positive sign (or the value does nothing), else 0 */
+static int wr_gr_round(glb* g, wr_gm_state* s, int round) {
+  void* db=g->db; int nnew, c, k, j, nneg, made0=(g->stat_ground_match_made);
+  if (wr_gr_fun<0) {
+    // a function symbol in a source clause: the value does nothing
+    wr_gr_fun=0;
+    for(c=0;c<wr_gm_nsrc && !wr_gr_fun;c++) {
+      gptr cl=wr_gm_src[c]; int n=(wg_rec_is_rule_clause(db,cl) ? wg_count_clause_atoms(db,cl) : 1);
+      for(k=0;k<n && !wr_gr_fun;k++)
+        if (wr_gr_has_fun(g,(wg_rec_is_rule_clause(db,cl) ? wg_get_rule_clause_atom(db,cl,k) : encode_record(db,cl)))) wr_gr_fun=1;
+    }
+  }
+  if (wr_gr_fun) return 1;
+  nnew=wr_gr_update(g);
+  if (nnew<0) return -1;
+  if (nnew==0 && round>1) return 1;
+  if ((g->ground_sat_max_len)+1>wr_gr_remcap) {
+    int* nr=(int*)sys_realloc(wr_gr_rem,sizeof(int)*((g->ground_sat_max_len)+1));
+    if (!nr) return -1;
+    wr_gr_rem=nr; wr_gr_remcap=(g->ground_sat_max_len)+1;
+  }
+  (g->stat_ground_match_rounds)++;
+  // (the vector of groundings can move when an instance makes a new atom, so
+  // it is read again at every use)
+  for(c=0;c<wr_gm_nsrc;c++) {
+    gptr cl=wr_gm_src[c]; int seen[GROUND_MAX_VARS], lits[GROUND_MAX_VARS];
+    if (wr_ground_past_deadline()) break;
+    if ((g->ground_sat_clauses)>0 && (g->stat_prop_inst_derived_cl)>=(g->ground_sat_clauses)) break;
+    s->cl=cl; s->mode=7; s->res=0; s->count=0; s->nv=0; s->attempts=0; s->maxatt=0;
+    s->budget=0x3fffffff; // no limit per clause
+    s->len=(wg_rec_is_rule_clause(db,cl) ? wg_count_clause_atoms(db,cl) : 1);
+    if (s->len>(g->ground_sat_max_len)) continue;
+    for(k=0;k<s->len;k++) {
+      int before=s->nv;
+      if (wg_rec_is_rule_clause(db,cl)) {
+        s->atoms[k]=wg_get_rule_clause_atom(db,cl,k);
+        s->neg[k]=wg_atom_meta_is_neg(db,wg_get_rule_clause_atom_meta(db,cl,k)) ? 1 : 0;
+      } else { s->atoms[k]=encode_record(db,cl); s->neg[k]=0; }
+      wr_gv_walk(g,s->atoms[k],s->nums,lits,&(s->nv),seen,k);
+      s->hasvar[k]=(s->nv>before || wr_prop_has_var(g,s->atoms[k]));
+    }
+    if (s->nv==0 || s->nv>=GROUND_MAX_VARS) continue; // a ground clause is in the set already
+    nneg=0;
+    for(k=0;k<s->len;k++) if (s->neg[k] && isdatarec(s->atoms[k])) wr_gr_rem[nneg++]=k;
+    if (nneg==0) {
+      // no condition: all tuples, in the first round
+      if (round==1) wr_gr_emit(g,s);
+    } else {
+      // one condition against an atom whose positive sign is new, the others against all
+      for(j=0;j<nneg && !WR_GR_STOP(s);j++) {
+        int e, mark=(int)((g->varstack)[1]), t;
+        gint atom, sym;
+        k=wr_gr_rem[j]; wr_gr_rem[j]=wr_gr_rem[nneg-1]; wr_gr_rem[nneg-1]=k;
+        atom=s->atoms[k]; sym=wr_gm_sym(g,atom);
+        for(e=wr_gm_first(wr_gr_new,wr_gr_nnew,sym); e<wr_gr_nnew && wr_gr_new[e].sym==sym; e++) {
+          if (wr_gm_match(g,atom,(rotp(g,g->prop_groundings))[2*wr_gr_new[e].pv])) { wr_gr_join(g,s,nneg-1); wr_clear_varstack_topslice(g,g->varstack,mark); }
+          if (WR_GR_STOP(s)) break;
+        }
+        // c = c is reachable from the start: in the first round a negative
+        // equation can take it as its new atom
+        if (round==1 && wr_equality_atom(g,atom) && !WR_GR_STOP(s)) wr_gr_refl(g,s,atom,nneg-1);
+        t=wr_gr_rem[nneg-1]; wr_gr_rem[nneg-1]=wr_gr_rem[j]; wr_gr_rem[j]=t;
+      }
+    }
+    if (s->res==2) return 2;
+    if (s->res<0) return -1;
+    if (wr_ground_deadline_hit) break;
+  }
+  if ((g->print_flag) && (g->print_level_flag)>=15)
+    wr_printf("%% ground_match round %d: %d atoms with a new positive sign, %d reachable, %d instances\n",
+      round,nnew,wr_gr_nall,(g->stat_ground_match_made)-made0);
   return 0;
 }
 

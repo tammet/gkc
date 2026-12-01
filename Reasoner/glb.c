@@ -330,6 +330,8 @@ int wr_glb_init_simple(glb* g) {
   (g->ground_sat_in_input)=0;
   (g->ground_sat_input_deadline)=0;
   (g->stat_ground_match_rounds)=0;
+  (g->stat_ground_reach_capped)=0;
+  (g->stat_ground_reach_atoms)=0;
   (g->stat_ground_match_made)=0;
   (g->stat_ground_match_matches)=0;
   (g->stat_instgen_reselected)=0;
