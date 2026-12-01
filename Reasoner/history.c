@@ -31,6 +31,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
 
 /*
 #include <sys/types.h>
@@ -1724,7 +1725,9 @@ int wr_show_result(glb* g, gint history) {
       }  
 #endif        
     } 
+    wr_printing_proof=1; // a propositional atom of a clause line prints without $pr (Printer/dbotterprint.c)
     bpos=wr_strprint_flat_history(g,mpool,&buf,&blen,bpos,clnr,&assoc);
+    wr_printing_proof=0;
     if (bpos<0) {
       if (buf) { 
         wr_free(g,buf);
@@ -1969,6 +1972,69 @@ static void* df_entry(void* child_db, char* name) {
 }
 
 /* the names $dfK in a stored formula (atoms of the parser's lists) */
+/* a formula of a stored skolemized step (<name>_$sk) has its universal
+   variables free; a fof line must be closed, so the formula prints as
+   ! [X1,...] : (formula) over its free variables: the variable names of the
+   printed text that no quantifier list of the text binds (names in quotes are
+   skipped). Returns the new position, or <0. */
+static int wr_print_frm_tptp_closed(glb* g, void* db, void* frm, char** buf, int* blen, int bpos) {
+  int p0=bpos, tpos, i, j, nv=0, nb=0, k, start, plen=0, nfree=0;
+  char *tb, *pre;
+  char* vs[256]; int vl[256]; char* bs[256]; int bl[256];
+  // print as before into the buffer of the proof, then put the prefix in front
+  bpos=wg_print_frm_tptp(db,frm,buf,blen,bpos);
+  if (bpos<0) return bpos;
+  tpos=bpos-p0;
+  tb=(char*)sys_malloc(tpos+1);
+  if (!tb) return -1;
+  memcpy(tb,(*buf)+p0,tpos); tb[tpos]=0;
+  for(i=0;i<tpos;) {
+    char c=tb[i];
+    if (c=='\'' || c=='"') { char q=c; i++; while (i<tpos && tb[i]!=q) { if (tb[i]=='\\') i++; i++; } i++; continue; }
+    if ((c=='!' || c=='?') && i+1<tpos) {
+      // a quantifier list: ! [A,B] :
+      j=i+1; while (j<tpos && tb[j]==' ') j++;
+      if (j<tpos && tb[j]=='[') {
+        j++;
+        while (j<tpos && tb[j]!=']') {
+          while (j<tpos && (tb[j]==' ' || tb[j]==',')) j++;
+          start=j; while (j<tpos && (isalnum((unsigned char)tb[j]) || tb[j]=='_')) j++;
+          if (j>start && nb<256) { bs[nb]=tb+start; bl[nb]=j-start; nb++; }
+          if (j==start) j++;
+        }
+        i=j+1; continue;
+      }
+    }
+    if (isupper((unsigned char)c) && (i==0 || !(isalnum((unsigned char)tb[i-1]) || tb[i-1]=='_' || tb[i-1]=='$'))) {
+      start=i; while (i<tpos && (isalnum((unsigned char)tb[i]) || tb[i]=='_')) i++;
+      for(k=0;k<nv;k++) if (vl[k]==i-start && !strncmp(vs[k],tb+start,i-start)) break;
+      if (k==nv && nv<256) { vs[nv]=tb+start; vl[nv]=i-start; nv++; }
+      continue;
+    }
+    i++;
+  }
+  pre=(char*)sys_malloc(20+nv*(64+2));
+  if (!pre) { sys_free(tb); return -1; }
+  pre[0]=0;
+  for(k=0;k<nv;k++) {
+    int bound=0;
+    for(j=0;j<nb;j++) if (bl[j]==vl[k] && !strncmp(bs[j],vs[k],vl[k])) bound=1;
+    if (bound || vl[k]>64) continue;
+    plen+=sprintf(pre+plen,"%s%.*s",(nfree ? "," : "! ["),vl[k],vs[k]);
+    nfree++;
+  }
+  if (nfree) {
+    plen+=sprintf(pre+plen,"] : (");
+    if (!wr_str_guarantee_space(g,buf,blen,bpos+plen+10)) { sys_free(tb); sys_free(pre); return -1; }
+    memmove((*buf)+p0+plen,(*buf)+p0,tpos);
+    memcpy((*buf)+p0,pre,plen);
+    bpos+=plen;
+    bpos+=snprintf((*buf)+bpos,(*blen)-bpos,")");
+  }
+  sys_free(tb); sys_free(pre);
+  return bpos;
+}
+
 static int df_names_frm(void* db, void* frm, char** out, int n, int max) {
   void* part; char* s;
   if (!frm) return n;
@@ -2189,7 +2255,8 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
                   bpos+=snprintf((*buf)+bpos,(*blen)-bpos," [%s] ","input");
                 } 
                 //bpos+=snprintf((*buf)+bpos,(*blen)-bpos,"\ncnf('%s', axiom, ",inputstr);  
-                bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
+                bpos=wr_print_frm_tptp_closed(g,child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
+                if (bpos<0) return bpos;
                 bpos+=snprintf((*buf)+bpos,(*blen)-bpos,
                   ",\n  inference(negpush_and_skolemize,[],['%s'",inputstr);
                 { // the definitions that the step contains

@@ -956,7 +956,8 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   search keeps its clauses. Each copy has the history of its steps from the
   original, so a proof cites the step. With `cnf_eq_res_del` on for the
   problem the key does nothing. `stat_ground_eq_res_lits` counts the literals
-  removed in the copies. Without the key the seed
+  removed in the copies. The copies are made inside the time of the check
+  (`ground_sat_input_ms`). Without the key the seed
   holds one instance of every input clause, and the terms of these instances
   are candidates of the triggers. cvc5's candidates are only the terms of the
   asserted literals. With `ground_match` 6 a seed term can take a term that
