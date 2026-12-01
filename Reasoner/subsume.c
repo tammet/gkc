@@ -825,6 +825,216 @@ int wr_active_subsumed_lit(glb* g, gint atom, int negflag) {
 
 
 
+/* ---- the double cut on the current literals of a picked clause ----
+
+  double_cut_exact bit 1 and double_cut_pick_match. The literals are given as
+  an array lits of n literals of LIT_WIDTH (meta, atom) as they stand after
+  rewriting, calculation and unit cuts. One literal is cut: the first literal
+  p (in order) for which a stored binary cutter has a literal of the other
+  sign equal to (exact) or matching (double_cut_pick_match) the atom of p,
+  and its other literal equal to or matching, with the same bindings, the
+  atom of another literal q of the same sign. Exact cutters come from the
+  buckets of the double cut; matching cutters from hash_doublepreds, keyed by
+  the predicate symbols and signs of both literals. The matcher keeps the
+  bindings of the cutter's variables in a local array: the target's
+  variables are constants, so the two clauses are apart whatever their
+  variable banks, and a failed candidate leaves nothing behind. */
+
+#define DCM_MAXVARS 64
+
+typedef struct { gint var[DCM_MAXVARS]; gint val[DCM_MAXVARS]; int n; } wr_dcm_map;
+
+static uint64_t wr_dcm_key(gint s1, int n1, gint s2, int n2) {
+  uint64_t a=(((uint64_t)(uint64_t)s1)<<1)|(n1 ? 1 : 0);
+  uint64_t b=(((uint64_t)(uint64_t)s2)<<1)|(n2 ? 1 : 0);
+  uint64_t k=(a*UINT64_C(0x9E3779B97F4A7C15))^(b*UINT64_C(0xC2B2AE3D27D4EB4F)+(a<<6)+(a>>2));
+  k^=k>>31; k*=UINT64_C(0xBF58476D1CE4E5B9); k^=k>>29;
+  return k;
+}
+
+static gint wr_dcm_sym(glb* g, gint atom) {
+  if (!isdatarec(atom)) return atom;
+  return ((gptr)decode_record(g->db,atom))[RECORD_HEADER_GINTS+(g->unify_funpos)];
+}
+
+/* file a two-literal clause into hash_doublepreds, in both orientations */
+void wr_push_doublepred(glb* g, gptr cl) {
+  void* db=g->db;
+  gint* hasharr; gint a0, a1, m0, m1, idx, bucket, nbucket; cvec vec; int o;
+  uint64_t key;
+  UNUSED(db);
+  if (!(g->hash_doublepreds) || (g->inkb)) return;
+  hasharr=rotp(g,g->hash_doublepreds);
+  a0=wg_get_rule_clause_atom(db,cl,0); a1=wg_get_rule_clause_atom(db,cl,1);
+  m0=wg_get_rule_clause_atom_meta(db,cl,0); m1=wg_get_rule_clause_atom_meta(db,cl,1);
+  for(o=0;o<2;o++) {
+    key=(o==0 ? wr_dcm_key(wr_dcm_sym(g,a0),wg_atom_meta_is_neg(db,m0),wr_dcm_sym(g,a1),wg_atom_meta_is_neg(db,m1))
+              : wr_dcm_key(wr_dcm_sym(g,a1),wg_atom_meta_is_neg(db,m1),wr_dcm_sym(g,a0),wg_atom_meta_is_neg(db,m0)));
+    idx=1+(gint)(key%(uint64_t)(hasharr[0]-1));
+    bucket=hasharr[idx];
+    if (!bucket) {
+      vec=wr_cvec_new(g,6);
+      if (vec==NULL) { (g->alloc_err)=1; return; }
+      bucket=rpto(g,vec); hasharr[idx]=bucket;
+    }
+    // the literals of a clause can be reordered in place when it is picked
+    // (wr_sort_cl), so the entry holds the clause only; the lookup tries both
+    // of its literals
+    vec=wr_cvec_push(g,rotp(g,bucket),(gint)key);
+    if (vec!=NULL) vec=wr_cvec_push(g,vec,rpto(g,cl));
+    if (vec==NULL) { (g->alloc_err)=1; return; }
+    nbucket=rpto(g,vec);
+    if (nbucket!=bucket) hasharr[idx]=nbucket;
+  }
+}
+
+/* one-way match of the cutter term pat onto the target term inst, with the
+   bindings in m; the target's variables are constants */
+static int wr_dcm_match(glb* g, gint pat, gint inst, wr_dcm_map* m) {
+  gptr pp, ip; int i, plen, ilen;
+  if (isvar(pat)) {
+    for(i=0;i<m->n;i++) if (m->var[i]==pat) return wr_equal_term(g,m->val[i],inst,1);
+    if (m->n>=DCM_MAXVARS) return 0;
+    m->var[m->n]=pat; m->val[m->n]=inst; (m->n)++;
+    return 1;
+  }
+  if (!isdatarec(pat)) return pat==inst;
+  if (!isdatarec(inst)) return 0;
+  pp=decode_record(g->db,pat); ip=decode_record(g->db,inst);
+  plen=get_record_len(pp); ilen=get_record_len(ip);
+  if (plen!=ilen) return 0;
+  for(i=(g->unify_firstuseterm); i<plen; i++)
+    if (!wr_dcm_match(g,pp[RECORD_HEADER_GINTS+i],ip[RECORD_HEADER_GINTS+i],m)) return 0;
+  return 1;
+}
+
+/* the distinct variables of a term, added to vars (at most DCM_MAXVARS) */
+static void wr_dcm_vars(glb* g, gint t, gint* vars, int* n) {
+  gptr tp; int i, len;
+  if (isvar(t)) {
+    for(i=0;i<*n;i++) if (vars[i]==t) return;
+    if (*n<DCM_MAXVARS) vars[(*n)++]=t;
+    return;
+  }
+  if (!isdatarec(t)) return;
+  tp=decode_record(g->db,t); len=get_record_len(tp);
+  for(i=(g->unify_firstuseterm); i<len; i++) wr_dcm_vars(g,tp[RECORD_HEADER_GINTS+i],vars,n);
+}
+
+/* the bindings form a variant: distinct variables, onto the variables of the two target atoms */
+static int wr_dcm_variant(glb* g, wr_dcm_map* m, gint ap, gint aq) {
+  gint tv[DCM_MAXVARS]; int tn=0, i, j;
+  for(i=0;i<m->n;i++) {
+    if (!isvar(m->val[i])) return 0;
+    for(j=0;j<i;j++) if (m->val[j]==m->val[i]) return 0;
+  }
+  wr_dcm_vars(g,ap,tv,&tn); wr_dcm_vars(g,aq,tv,&tn);
+  return tn==m->n;
+}
+
+/* the exact cut of literal p through the bucket of its atom: the companion
+   of the cutter equals a literal q != p of the same sign. Returns the cutter
+   or NULL */
+static gptr wr_dc_exact_at(glb* g, gptr lits, int n, int p, gptr skipcl) {
+  void* db=g->db;
+  gint atom=lits[p*LIT_WIDTH+LIT_ATOM_POS], meta=lits[p*LIT_WIDTH+LIT_META_POS];
+  int negp=(wg_atom_meta_is_neg(db,meta) ? 1 : 0), j, i, q;
+  gint bucket; gptr b;
+  UNUSED(db);
+  if (!isdatarec(atom)) return NULL;
+  bucket=wr_find_offset_termbucket(g,rotp(g,(negp ? g->hash_pos_grounddoubles : g->hash_neg_grounddoubles)),
+                                   rotp(g,atom),wr_lit_hash(g,atom));
+  if (!bucket) return NULL;
+  b=rotp(g,bucket);
+  for(j=2;j<b[0] && j<b[1]; j=j+2) {
+    gptr ycl=rotp(g,b[j+1]);
+    if (ycl==skipcl) continue;
+    (g->stat_dc_pick_cands)++;
+    for(i=0;i<2;i++) {
+      gint ya=wg_get_rule_clause_atom(db,ycl,i), ym=wg_get_rule_clause_atom_meta(db,ycl,i);
+      gint za=wg_get_rule_clause_atom(db,ycl,1-i), zm=wg_get_rule_clause_atom_meta(db,ycl,1-i);
+      if ((wg_atom_meta_is_neg(db,ym) ? 1 : 0)==negp) continue;
+      if (!wr_equal_term(g,ya,atom,1)) continue;
+      for(q=0;q<n;q++) {
+        if (q==p) continue;
+        if ((wg_atom_meta_is_neg(db,lits[q*LIT_WIDTH+LIT_META_POS]) ? 1 : 0)!=(wg_atom_meta_is_neg(db,zm) ? 1 : 0)) continue;
+        if (wr_equal_term(g,za,lits[q*LIT_WIDTH+LIT_ATOM_POS],1)) return ycl;
+      }
+    }
+  }
+  return NULL;
+}
+
+/* the matching cut of literal p (mode 1 variant, 2 any match). Returns the cutter or NULL; *proper is
+   set to 1 for a match that is not a variant */
+static gptr wr_dc_match_at(glb* g, gptr lits, int n, int p, gptr skipcl, int mode, int* proper) {
+  void* db=g->db;
+  gint ap=lits[p*LIT_WIDTH+LIT_ATOM_POS], mp=lits[p*LIT_WIDTH+LIT_META_POS];
+  int negp=(wg_atom_meta_is_neg(db,mp) ? 1 : 0), q, k;
+  gint* hasharr; uint64_t key; gint bucket; gptr vec;
+  wr_dcm_map m;
+  UNUSED(db);
+  if (!(g->hash_doublepreds) || !isdatarec(ap)) return NULL;
+  hasharr=rotp(g,g->hash_doublepreds);
+  for(q=0;q<n;q++) {
+    gint aq, mq; int negq;
+    if (q==p) continue;
+    aq=lits[q*LIT_WIDTH+LIT_ATOM_POS]; mq=lits[q*LIT_WIDTH+LIT_META_POS];
+    if (!isdatarec(aq)) continue;
+    negq=(wg_atom_meta_is_neg(db,mq) ? 1 : 0);
+    key=wr_dcm_key(wr_dcm_sym(g,ap),!negp,wr_dcm_sym(g,aq),negq);
+    bucket=hasharr[1+(gint)(key%(uint64_t)(hasharr[0]-1))];
+    if (!bucket) continue;
+    vec=rotp(g,bucket);
+    for(k=2;k<vec[1];k+=2) {
+      gptr ycl; int o; gint ya, ym, za, zm;
+      if (vec[k]!=(gint)key) continue;
+      ycl=rotp(g,vec[k+1]);
+      if (ycl==skipcl) continue;
+      (g->stat_dc_pick_cands)++;
+      for(o=0;o<2;o++) {
+        ya=wg_get_rule_clause_atom(db,ycl,o); ym=wg_get_rule_clause_atom_meta(db,ycl,o);
+        za=wg_get_rule_clause_atom(db,ycl,1-o); zm=wg_get_rule_clause_atom_meta(db,ycl,1-o);
+        if ((wg_atom_meta_is_neg(db,ym) ? 1 : 0)==negp || (wg_atom_meta_is_neg(db,zm) ? 1 : 0)!=negq) continue;
+        if (wr_dcm_sym(g,ya)!=wr_dcm_sym(g,ap) || wr_dcm_sym(g,za)!=wr_dcm_sym(g,aq)) continue;
+        m.n=0;
+        if (!wr_dcm_match(g,ya,ap,&m)) continue;
+        if (!wr_dcm_match(g,za,aq,&m)) continue;
+        if (wr_dcm_variant(g,&m,ap,aq)) { *proper=0; return ycl; }
+        if (mode>=2) { *proper=1; return ycl; }
+      }
+    }
+  }
+  return NULL;
+}
+
+/* the double cut on the current literals: returns the position of the cut
+   literal (and the cutter) or -1. exact: try the exact cut; mode: the value
+   of double_cut_pick_match */
+int wr_dc_current_cut(glb* g, gptr lits, int n, gptr skipcl, int exact, int mode, gptr* cutter) {
+  int p, proper=0;
+  gptr ycl;
+  if (n<2) return -1;
+  (g->stat_dc_pick_probes)++;
+  if (exact) {
+    for(p=0;p<n;p++) {
+      ycl=wr_dc_exact_at(g,lits,n,p,skipcl);
+      if (ycl) { *cutter=ycl; (g->stat_dc_pick_exact)++; return p; }
+    }
+  }
+  if (mode) {
+    for(p=0;p<n;p++) {
+      ycl=wr_dc_match_at(g,lits,n,p,skipcl,mode,&proper);
+      if (ycl) {
+        *cutter=ycl;
+        if (proper) (g->stat_dc_pick_instance)++; else (g->stat_dc_pick_variant)++;
+        return p;
+      }
+    }
+  }
+  return -1;
+}
+
 /*
 
   return -1 if subsumed
@@ -1805,7 +2015,8 @@ int wr_atom_doublecut_aux(glb* g, gint xatom, gint xatommeta, gptr xcl, int pos,
             (!wg_atom_meta_is_neg(db,yclmeta) && !wg_atom_meta_is_neg(db,xclmeta)) )) {
         // same polarities and atom is not the same as cutoff atom
         if (jused!=j && iused!=i &&
-            ((yclmeta&(ATOM_META_CANSUBS_MASK<<SMALLINTSHFT))==(xclmeta&(ATOM_META_CANSUBS_MASK<<SMALLINTSHFT))) &&
+            ((g->dc_current) || // double_cut_exact bit 2: the metadata of a resolvent can be stale
+             ((yclmeta&(ATOM_META_CANSUBS_MASK<<SMALLINTSHFT))==(xclmeta&(ATOM_META_CANSUBS_MASK<<SMALLINTSHFT)))) &&
             wr_equal_term(g,yclatom,xclatom,1)) {
           //printf("\nposmatch found\n");    
           //wr_print_term(g,yclatom);
@@ -1827,7 +2038,8 @@ int wr_atom_doublecut_aux(glb* g, gint xatom, gint xatommeta, gptr xcl, int pos,
             jused!=j && iused!=i &&
             ( (wg_atom_meta_is_neg(db,yclmeta) && !wg_atom_meta_is_neg(db,xclmeta)) ||
               (!wg_atom_meta_is_neg(db,yclmeta) && wg_atom_meta_is_neg(db,xclmeta))) && 
-            ((yclmeta&(ATOM_META_CANSUBS_MASK<<SMALLINTSHFT))==(xclmeta&(ATOM_META_CANSUBS_MASK<<SMALLINTSHFT))) && 
+            ((g->dc_current) ||
+             ((yclmeta&(ATOM_META_CANSUBS_MASK<<SMALLINTSHFT))==(xclmeta&(ATOM_META_CANSUBS_MASK<<SMALLINTSHFT)))) && 
             wr_equal_term(g,yclatom,xclatom,1)) {
           //printf("\nnegmatch found\n");     
           //wr_print_term(g,yclatom);

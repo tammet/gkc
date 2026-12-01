@@ -289,7 +289,14 @@ static void wr_process_derived_final(glb* g, gptr res, gint* lithash, gint histo
   if (doublecutflag) {
     gptr simp2=NULL;
     gint cl_metablock2[CLMETABLOCK_ELS];
+    int savecurrent=(g->dc_current);
+    long dc0=(g->stat_lit_hash_cut_ok);
+    // double_cut_exact bit 2: the literal metadata of res is still that of its
+    // parents (refreshed at the keep below), so the check confirms the atoms only
+    if ((g->double_cut_exact)&2) (g->dc_current)=1;
     simp2=wr_simplify_doublecut_cl(g,res,cl_metablock2,lithash);
+    (g->dc_current)=savecurrent;
+    if (((g->double_cut_exact)&2) && (g->stat_lit_hash_cut_ok)!=dc0) (g->stat_dc_derived)++;
     if (!simp2) {
       return;
     }
@@ -2528,6 +2535,8 @@ gint wr_add_cl_to_doublehash_h(glb* g, gptr cl, gint* lithash) {
   //printf("\nlen %d wg_rec_is_rule_clause %d\n",len,wg_rec_is_rule_clause(db,cl));
 
   if (len==2) { //} && wg_atom_meta_is_ground(db,clmeta)) { //} && wg_rec_is_rule_clause(db,cl)) {
+    // double_cut_pick_match: the table by predicate symbols and signs
+    if (g->double_cut_pick_match) wr_push_doublepred(g,cl);
 #ifdef USE_LIT_HASH64
     gint ph[2];   // literal hashes and signs for the pair table
     int pneg[2];

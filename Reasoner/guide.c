@@ -292,6 +292,10 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       // 1: a stored unit of the same sign that matches a literal subsumes the
       // clause, after the unit tables; 2: the tree in place of the local unit tables
       (g->unit_subsume_match)=(json_valueint(elem)==2 ? 2 : (json_valueint(elem) ? 1 : 0));
+    } else if (!strcmp(key,"double_cut_exact")) {
+      (g->double_cut_exact)=((json_valueint(elem)>=0 && json_valueint(elem)<=3) ? json_valueint(elem) : 0);
+    } else if (!strcmp(key,"double_cut_pick_match")) {
+      (g->double_cut_pick_match)=((json_valueint(elem)>=0 && json_valueint(elem)<=2) ? json_valueint(elem) : 0);
     } else if (!strcmp(key,"pick_full_simplify")) {
       // 1: the picked clause is cut also by a more general stored unit (the
       // unit tree after the tables), a picked fact clause too, and the

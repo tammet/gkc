@@ -2434,6 +2434,16 @@ void wr_show_stats(glb* g, int show_local_complex) {
     wr_printf("stat_ucm_pick_cut: %ld\n",g->stat_ucm_pick_cut);
     wr_printf("stat_pick_rounds: %ld\n",g->stat_pick_rounds);
   }
+  if ((g->double_cut_exact) || (g->double_cut_pick_match)) {
+    wr_printf("stat_dc_pick_probes: %ld\n",g->stat_dc_pick_probes);
+    wr_printf("stat_dc_pick_cands: %ld\n",g->stat_dc_pick_cands);
+    wr_printf("stat_dc_pick_exact: %ld\n",g->stat_dc_pick_exact);
+    wr_printf("stat_dc_pick_variant: %ld\n",g->stat_dc_pick_variant);
+    wr_printf("stat_dc_pick_instance: %ld\n",g->stat_dc_pick_instance);
+    wr_printf("stat_dc_derived: %ld\n",g->stat_dc_derived);
+    wr_printf("stat_dc_pick_legacy: %ld\n",g->stat_dc_pick_legacy);
+    wr_printf("stat_dc_filed_rewritten: %ld\n",g->stat_dc_filed_rewritten);
+  }
   wr_printf("stat_hyperres_partial_cl: %d\n",g->stat_hyperres_partial_cl);
   wr_printf("stat_made_rewriters: %d\n", g->stat_made_rewriters);
   wr_printf("stat_backward_subsumed: %d\n",g->stat_backward_subsumed);

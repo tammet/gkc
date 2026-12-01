@@ -51,6 +51,8 @@ void wr_push_doublepair(glb* g, gptr cl, gint h0, int neg0, gint h1, int neg1);
 int wr_atom_doublecut_hp(glb* g, gint xatom, gint xatommeta, gptr xcl, int len, int pos,
                          cvec* foundbucket, gint hash, gint* hashes);
 int wr_atom_doublecut_aux(glb* g, gint xatom, gint xatommeta, gptr xcl, int pos, cvec bucket);
+void wr_push_doublepred(glb* g, gptr cl);
+int wr_dc_current_cut(glb* g, gptr lits, int n, gptr skipcl, int exact, int mode, gptr* cutter);
 int wr_derived_cl_strong_cut(glb* g, gptr rptr, int rpos, int prevcuts); 
 gptr strongly_cut_atom(glb* g, gint xatom, vec hashvec, int usematch);
 gptr strongly_cut_atom_lists(glb* g, gint xatom, vec hashvec, int usematch);

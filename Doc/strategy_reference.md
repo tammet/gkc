@@ -1021,6 +1021,26 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   (equal terms once, compared by their structure), within the cap of tuples.
   With the bound the method is not complete; a refutation of the instances made
   is a proof. `stat_ground_reach_deep` counts the atoms deeper than the bound.
+* `double_cut_exact` (0 to 3, default 0): a stage mask of the double cut, in
+  which a stored two-literal clause `~A | B` removes `A` from a clause
+  `A | B | R`. 0: the legacy check. Bit 1 (pick): after the rewriting,
+  calculation and unit cuts of a picked clause, its literals as they stand
+  are checked (the legacy check looks a rewritten atom up and verifies it
+  against the old clause); one cut per pass, with the cutter, the rewrite and
+  the unit-cut parents in the history; a picked binary changed at the same
+  length is filed in its new form. Bit 2 (derived): the double cut of a
+  resolvent confirms the atoms without the literal metadata, which is still
+  that of the parents until the clause is kept. 3: both.
+* `double_cut_pick_match` (0 to 2, default 0): on a picked clause, after the
+  exact cut misses, a stored binary also cuts when one substitution of its
+  variables makes its two literals equal to two literals of the clause (one
+  of the other sign, one of the same sign): 1 only when the substitution maps
+  the cutter's variables one to one onto the variables of those two literals
+  (a variant), 2 for any one-way match. The target's variables are not bound.
+  The binaries are found in a table by the predicate symbols and signs of
+  both literals. Counters `stat_dc_pick_*` (exact, variant and instance cuts,
+  candidates compared, passes), `stat_dc_derived` and
+  `stat_dc_filed_rewritten` are printed when one of the two keys is on.
 * `ground_trig_noskolem` (0 or 1, default 0): with `ground_match` 4 to 6, a
   term that is or contains a term with a Skolem function is no trigger term. A
   Skolem term of a clause has no ground instance before an instance of the

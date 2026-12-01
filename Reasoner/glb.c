@@ -432,6 +432,17 @@ int wr_glb_init_simple(glb* g) {
   (g->stat_ucm_pick_cut)=0;
   (g->stat_usm_pick_subsumed)=0;
   (g->stat_pick_rounds)=0;
+  (g->double_cut_exact)=0;
+  (g->double_cut_pick_match)=0;
+  (g->dc_current)=0;
+  (g->stat_dc_pick_probes)=0;
+  (g->stat_dc_pick_cands)=0;
+  (g->stat_dc_pick_exact)=0;
+  (g->stat_dc_pick_variant)=0;
+  (g->stat_dc_pick_instance)=0;
+  (g->stat_dc_derived)=0;
+  (g->stat_dc_pick_legacy)=0;
+  (g->stat_dc_filed_rewritten)=0;
   (g->ucm_pick_self)=NULL;
   (g->stat_ucm_inserted)=0;
   (g->stat_ucm_lookups)=0;
@@ -847,6 +858,9 @@ int wr_glb_init_shared_complex(glb* g) {
   (g->hash_doublepairs)=(gint)NULL;
 #endif
   (g->doublepair_seq)=0;
+  // double_cut_pick_match: a table of the run, as the pair table (not in a KB)
+  if (g->inkb) (g->hash_doublepreds)=(gint)NULL;
+  else (g->hash_doublepreds)=rpto(g,wr_vec_new_zero(g,NROF_CLTERM_HASHVEC_ELS));
   //wr_vec_zero(rotp(g,g->hash_pos_grounddoubles)); 
   
   (g->hash_neg_active_groundunits)=rpto(g,wr_vec_new_zero(g,NROF_ACTIVE_UNIT_HASHVEC_ELS));
@@ -1415,6 +1429,8 @@ int wr_glb_free_shared_complex(glb* g) {
   wr_free_termhash(g,rotp(g,g->hash_pos_grounddoubles));
   if (g->hash_doublepairs) wr_free_termhash(g,rotp(g,g->hash_doublepairs));
   (g->hash_doublepairs)=(gint)NULL;
+  if (g->hash_doublepreds) wr_free_termhash(g,rotp(g,g->hash_doublepreds));
+  (g->hash_doublepreds)=(gint)NULL;
   wr_free_termhash(g,rotp(g,g->hash_neg_grounddoubles));
 
   wr_free_termhash(g,rotp(g,g->hash_pos_active_groundunits));

@@ -898,6 +898,18 @@ typedef struct glb {
   long stat_ucm_pick_cut;      // unit_cut_match 2: literals of picked clauses cut by the tree
   long stat_usm_pick_subsumed; // unit_subsume_match 2: picked clauses subsumed by the tree
   long stat_pick_rounds;        // pick_full_simplify: repeated simplifications of a picked clause that changed it again
+  int double_cut_exact;         // strategy key double_cut_exact: 1 the double cut on the current literals of a picked clause; 2 the derived double cut without the stale literal metadata check; 3 both
+  int double_cut_pick_match;    // strategy key double_cut_pick_match: 1 a picked clause is also cut by a binary that matches it as a variant, 2 by any one-way match (after exact misses)
+  int dc_current;               // internal: 1 while the derived double cut runs without the literal metadata check (double_cut_exact bit 2)
+  gint hash_doublepreds;        // double_cut_pick_match: the two-literal clauses by the predicate symbols and signs of their literals
+  long stat_dc_pick_probes;     // double cut on the current literals of a picked clause: the passes run
+  long stat_dc_pick_cands;      // ... the candidate binaries compared
+  long stat_dc_pick_exact;      // ... cuts by an exact binary
+  long stat_dc_pick_variant;    // ... cuts by a variant of a binary (double_cut_pick_match)
+  long stat_dc_pick_instance;   // ... cuts by a binary that matches with a proper instance (double_cut_pick_match 2)
+  long stat_dc_derived;         // derived double cuts while double_cut_exact bit 2 is on
+  long stat_dc_pick_legacy;     // double cuts of picked clauses by the legacy check (counted with the keys)
+  long stat_dc_filed_rewritten; // picked binaries filed after a same-length change
   gptr ucm_pick_self;         // the picked clause during its simplification (the trees leave it out)
   long stat_ucm_inserted;  // units filed in the two trees
   long stat_ucm_lookups;   // walks of the unit trees (two for an equality literal without a match)

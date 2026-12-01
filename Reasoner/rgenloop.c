@@ -842,6 +842,13 @@ int wr_genloop(glb* g) {
       // insert the active copy: given_cl lies in given_termbuf, which is
       // reused for the next given clause
       wr_add_cl_to_doublehash(g,given_cl_as_active);
+    } else if (simplen==2 && given_cl_cand!=picked_given_cl_cand &&
+               (((g->double_cut_exact)&1) || (g->double_cut_pick_match))) {
+      // double_cut_exact bit 1, double_cut_pick_match: a binary changed at the
+      // same length (a rewrite) is filed in its new form; an unchanged pick
+      // was filed when it was kept
+      wr_add_cl_to_doublehash(g,given_cl_as_active);
+      (g->stat_dc_filed_rewritten)++;
     }  
      
     // do factorizations with the given clause

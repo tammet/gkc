@@ -325,6 +325,7 @@ gptr wr_simplify_cl(glb* g, gptr cl, gptr cl_metablock) {
         (g->cut_clvec)[cuts+1]=(gint)NULL;
       }  
       (g->stat_lit_hash_cut_ok)++;  
+      (g->stat_dc_pick_legacy)++;
     } else if (prev_rewrites!=(g->tmp_rewrites)) {
       // rewrites done
       //printf("\n rewrites done (g->cut_clvec)[0] is %d, cuts is %d \n",(g->cut_clvec)[0],cuts);
@@ -357,6 +358,33 @@ gptr wr_simplify_cl(glb* g, gptr cl, gptr cl_metablock) {
   //if (!rewritten_atoms) {
   //    CVEC_NEXT(g->build_buffer)=initial_queue_termbuf_next; // initial next-to-take restored
   //}   
+
+  // double_cut_exact bit 1 and double_cut_pick_match: the double cut on the
+  // literals as they stand now (after rewriting, calculation and unit cuts);
+  // the exact check runs only when the pick changed the clause (the loop
+  // above checked an unchanged clause on the same literals), the matching
+  // check always; one cut, as the loop
+  if (!doublecut_found && rpos>=2 &&
+      (((g->double_cut_exact)&1) || (g->double_cut_pick_match))) {
+    gptr dcutter=NULL;
+    int changed=(cuts || calccuts || rewritten_atoms);
+    int dpos=wr_dc_current_cut(g,rptr,rpos,cl,changed,(g->double_cut_pick_match),&dcutter);
+    if (dpos>=0) {
+      int k2;
+      for(k2=dpos; k2<rpos-1; k2++) {
+        rptr[(k2*LIT_WIDTH)+LIT_META_POS]=rptr[((k2+1)*LIT_WIDTH)+LIT_META_POS];
+        rptr[(k2*LIT_WIDTH)+LIT_ATOM_POS]=rptr[((k2+1)*LIT_WIDTH)+LIT_ATOM_POS];
+      }
+      rpos--;
+      doublecut_found=1;
+      cuts++;
+      if ((int)((g->cut_clvec)[0])>cuts+2) {
+        (g->cut_clvec)[cuts]=(gint)dcutter;
+        (g->cut_clvec)[cuts+1]=(gint)NULL;
+      }
+      (g->stat_lit_hash_cut_ok)++;
+    }
+  }
 
   // if no cuts and rewrites, return the unchanged original clause
   if (!cuts && !calccuts && !rewritten_atoms) {
