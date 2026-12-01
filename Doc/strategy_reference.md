@@ -943,6 +943,13 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   cvc5 orders its candidate terms by a weight and then by the order of the
   formula; the literals of a gkc clause come in another order than the parts of
   the formula, so a rule that does not depend on the order is used.
+* `ground_trig_free` (0 or 1, default 0): with `ground_match` 4 to 6, a
+  clause with a variable that is in no compound term (no atom other than an
+  equation and no subterm covers it, as in `X = a | X = b`) gets no trigger and
+  no instance from the matching, as in cvc5. With the key the terms found are
+  the trigger, and the variables they leave free take the constants of the
+  list in stages, within the budget of the clause in a round; with no term at
+  all the clause gets those instances alone.
 * `ground_seed_ground_only` (0 or 1, default 0): the check of the input
   clauses grounds only the ground input clauses; a clause with variables gets
   its instances from the matching (`ground_match`). The same holds for every

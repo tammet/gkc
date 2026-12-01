@@ -1203,7 +1203,14 @@ static void wr_gm_triggers(glb* g, wr_gm_state* s) {
   } else {
     for(i=0;i<nc && have!=all;i++) if ((cmask[i]&~have)!=0) { trig[ntrig++]=cands[i]; have|=cmask[i]; }
   }
-  if (have!=all) return; // some variable is in no compound term: no trigger (as cvc5)
+  if (have!=all) {
+    // some variable is in no compound term: no trigger (as cvc5); with
+    // ground_trig_free the terms found are the trigger and the variables they
+    // leave free take the constants of the list (wr_gm_emit), within the budget
+    // of the clause; with no term at all the clause gets those instances alone
+    if (!(g->ground_trig_free)) return;
+    if (ntrig==0) { wr_gm_emit(g,s); return; }
+  }
   if (modcc && wr_ground_cc_ematch(g,trig,ntrig,s->nums,s->nv,wr_gm_cc_cb,s)>=0) return;
   for(k=0;k<ntrig && s->count<s->budget && s->res!=2 && s->res>=0;k++) {
     gint sym=((gptr)decode_record(g->db,trig[k]))[RECORD_HEADER_GINTS+(g->unify_funpos)]; long e;

@@ -81,3 +81,7 @@ grounding with one constant; the rounds after it make instances by matching.
   there is no instance (no proof). With the key the check reads the copy
   ~p(X) | q(X) and proves the task; the proof cites the step from the original
   clause to the copy (reflexivity), and E checks it.
+* m17: ground_trig_free. The clause X = a | X = b has its variable only in
+  equations, so no trigger covers it and the matching gives no instance (no
+  proof). With the key X takes the constants of the list, and the instance for
+  c meets a != c and b != c (a proof).

@@ -297,6 +297,7 @@ int wr_glb_init_simple(glb* g) {
   (g->ground_trig_order)=0;
   (g->ground_seed_ground_only)=0;
   (g->ground_eq_res)=0;
+  (g->ground_trig_free)=0;
   (g->stat_ground_eq_res_lits)=0;
   (g->stat_ground_match_steps)=0;
   (g->stat_ground_sat_slices)=0;
