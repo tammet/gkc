@@ -1286,6 +1286,33 @@ static int make_selection_block(char* buf, int pos, int dsecs, int probsize, int
   return pos;
 }
 
+/* Additional ordinary FEQ runs apply to every input size. */
+static int append_feq_selection_runs(char* buf, int pos, int dsecs) {
+  if (dsecs!=1 && dsecs!=10 && dsecs!=50) return pos;
+
+  if (dsecs==1) {
+    pos=append_selection_run(buf,pos,dsecs,"fewest_inferences","negative_pref",2,",\"depth_penalty\":50");
+    pos+=sprintf(buf+pos,
+      "{\"max_dseconds\":%d,\"literal_selection\":\"fewest_inferences\","
+      "\"strategy\":[\"negative_pref\",\"hornpref\",\"max_weight\"],\"query_preference\":0,"
+      "\"length_penalty\":100,\"depth_penalty\":100,\"max_depth\":2},\n",dsecs);
+  }
+  if (dsecs==1 || dsecs==10) {
+    pos+=sprintf(buf+pos,
+      "{\"max_dseconds\":%d,\"literal_selection\":\"single_best\","
+      "\"strategy\":[\"negative_pref\",\"prohibit_nested_para\",\"prohibit_unordered_para\","
+      "\"prohibit_deep_para\"],\"query_preference\":0},\n",dsecs);
+    pos=append_selection_run(buf,pos,dsecs,"fewest_inferences","negative_pref",0,
+                             ",\"weight_select_ratio\":100,\"depth_penalty\":100,\"length_penalty\":100");
+    pos+=sprintf(buf+pos,
+      "{\"max_dseconds\":%d,\"literal_selection\":\"single_best\","
+      "\"strategy\":[\"query_focus\",\"prohibit_nested_para\"],\"query_preference\":1,"
+      "\"weight_select_ratio\":100,\"var_weight\":70,\"repeat_var_weight\":70,\"length_penalty\":100},\n",dsecs);
+  }
+  pos=append_selection_run(buf,pos,dsecs,"fewest_inferences","negative_pref",1,"");
+  return append_selection_run(buf,pos,dsecs,"single_best","negative_pref",0,"");
+}
+
 char* make_auto_guide(glb* g, glb* kb_g, int guideparam) { 
   void* db=g->db;
   char *buf=NULL,*pref; 
@@ -1334,8 +1361,8 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
 
   //(dbmemsegh(db)->printlevel)=12;
 
-  /* At most 13 additional literal-selection entries across all time slices. */
-  buf=(char*)wr_malloc(g,(wr_ground_block ? 60000 : 50000)+4096);
+  /* At most 27 additional literal-selection entries across all time slices. */
+  buf=(char*)wr_malloc(g,(wr_ground_block ? 60000 : 50000)+8192);
   //buf=(char*)wr_malloc(g,5000000);
 
   gint min_strat_timeloop_nr=0, max_strat_timeloop_nr=1000;
@@ -1401,6 +1428,7 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
   else
     ueq=0;    
 
+  int ordinary_feq=eq && !ueq && !kb_g && guideparam!=1;
   for(i=0;i<iterations;i++) { 
     if (i<min_strat_timeloop_nr) goto BLOCKEND;
     if (i>max_strat_timeloop_nr) break;
@@ -1409,9 +1437,16 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
     iteration=i+1;  
 
     if (!(wr_ground_block==2 && guideparam!=1 && !kb_g)) {
+      /* Very large inputs start the main templates at 5 s. */
+      if (ordinary_feq && i==0 && dsecs==50) {
+        pos=append_feq_selection_runs(buf,pos,1);
+        pos=append_feq_selection_runs(buf,pos,10);
+      }
       pos=make_guide(buf,pos,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok);
-      if (!ueq && !kb_g)
+      if (!ueq && !kb_g) {
         pos=make_selection_block(buf,pos,dsecs,probsize,eq);
+        if (ordinary_feq) pos=append_feq_selection_runs(buf,pos,dsecs);
+      }
     }
     // the key ground_block: the block of propositional methods after the runs of
     // the second iteration (1 s per run)

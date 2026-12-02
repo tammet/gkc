@@ -135,6 +135,20 @@ with `query_preference=0`, `var_weight=1`, `repeat_var_weight=1`, and
 `depth_penalty=100` in both blocks. FEQ also gets the first table entry in
 the 5-second block when it has fewer than 100 clauses.
 
+Ordinary FEQ auto also includes the following runs at every input size.
+Above 500,000 clauses, the 0.1- and 1-second entries in this table precede
+the first 5-second template block.
+
+| Slices (seconds) | Literal selector | Strategy | `query_preference` | Additional settings |
+|---|---|---|---:|---|
+| 0.1 | `fewest_inferences` | `negative_pref` | 2 | `depth_penalty=50` |
+| 0.1 | `fewest_inferences` | `negative_pref, hornpref, max_weight` | 0 | `length_penalty=100`, `depth_penalty=100`, `max_depth=2` |
+| 0.1, 1 | `single_best` | `negative_pref, prohibit_nested_para, prohibit_unordered_para, prohibit_deep_para` | 0 | |
+| 0.1, 1 | `fewest_inferences` | `negative_pref` | 0 | `weight_select_ratio=100`, `depth_penalty=100`, `length_penalty=100` |
+| 0.1, 1 | `single_best` | `query_focus, prohibit_nested_para` | 1 | `weight_select_ratio=100`, `var_weight=70`, `repeat_var_weight=70`, `length_penalty=100` |
+| 0.1, 1, 5 | `fewest_inferences` | `negative_pref` | 1 | |
+| 0.1, 1, 5 | `single_best` | `negative_pref` | 0 | |
+
 ### `ground_block`: a block of propositional methods in the schedule
 
 The automatic schedule has a block of runs with propositional methods. The key
