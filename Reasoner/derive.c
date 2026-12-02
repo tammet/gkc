@@ -481,6 +481,7 @@ void wr_process_resolve_result
   if (WR_USE_LITERAL_SELECTION(g)) {
     if (!wr_instance_literal_allowed(g,xcl,xatom) || !wr_instance_literal_allowed(g,ycl,yatom)) return;
   }
+  if (g->sel_counting) { wr_sel_count_hit(g); return; } // fewest_inferences: a count, no clause
   if (g->derived_overflow_timeout) return; // time limit passed at a drop
   ++(g->stat_derived_cl);
   ++(g->stat_binres_derived_cl);  
@@ -1205,6 +1206,7 @@ void wr_process_factor_result
   wr_print_vardata(g);
 #endif  
 
+  if (g->sel_counting) { wr_sel_count_hit(g); return; } // fewest_inferences: a count, no clause
   if (g->derived_overflow_timeout) return; // time limit passed at a drop
   ++(g->stat_derived_cl);
   ++(g->stat_factor_derived_cl);
@@ -1414,6 +1416,7 @@ void wr_process_paramodulate_result
       target=wg_get_rule_clause_atom(g->db,ycl,wr_decode_para_termpath_litnr(g,path));
     if (!wr_instance_literal_allowed(g,xcl,xatom) || !wr_instance_literal_allowed(g,ycl,target)) return;
   }
+  if (g->sel_counting) { wr_sel_count_hit(g); return; } // fewest_inferences: a count, no clause
   if (g->derived_overflow_timeout) return; // time limit passed at a drop
   ++(g->stat_derived_cl);
   ++(g->stat_para_derived_cl);

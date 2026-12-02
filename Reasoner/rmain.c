@@ -2499,6 +2499,21 @@ void wr_show_stats(glb* g, int show_local_complex) {
     wr_printf("stat_sci_unify_tests:         %13ld\n",g->stat_sci_unify_tests);
     wr_printf("stat_sci_unify_ok:            %13ld\n",g->stat_sci_unify_ok);
   }
+  if (g->literal_selection) {
+    wr_printf("stat_sel_choices:             %13ld\n",g->stat_sel_choices);
+  }
+  if ((g->literal_selection)==WR_SEL_FEWEST) {
+    wr_printf("stat_sel_fi_choices:          %13ld\n",g->stat_sel_fi_choices);
+    wr_printf("stat_sel_fi_literals:         %13ld\n",g->stat_sel_fi_literals);
+    wr_printf("stat_sel_fi_candidates:       %13ld\n",g->stat_sel_fi_candidates);
+    wr_printf("stat_sel_fi_cutoffs:          %13ld\n",g->stat_sel_fi_cutoffs);
+#ifdef GKC_SEL_TIMING
+    wr_printf("stat_sel_fi_usec:             %13ld\n",g->stat_sel_fi_usec);
+#endif
+#ifdef GKC_SEL_CHECK
+    wr_printf("stat_sel_check_mismatch:      %13ld\n",g->stat_sel_check_mismatch);
+#endif
+  }
   if ((g->unit_cut_match) || (g->unit_subsume_match)) {
     wr_printf("stat_ucm_cut:                 %13ld\n",g->stat_ucm_cut);
     wr_printf("stat_usm_subsumed:            %13ld\n",g->stat_usm_subsumed);

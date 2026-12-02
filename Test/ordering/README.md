@@ -58,3 +58,13 @@ The regress cases `ord_*` run all of them with the automatic strategy, and
 some with a fixed strategy. With the strategy `query_focus` (set of
 support), v2, v3, v4, v6 and s1 to s4 end without a proof: their proofs
 need a step between two clauses that are not in the set of support.
+
+* litsel_*: the selectors `single_best`, `unique_max_or_complex` and
+  `fewest_inferences` of the key `literal_selection` (regress cases
+  `order_literal_*`). litsel_single_best_nonmax: a selected positive
+  equation that is not maximal, used in a paramodulation under X=b.
+  litsel_unique_max_head: a unique maximal positive beside a negative.
+  litsel_max_vs_avoid: a maximal negative whose predicate occurs
+  positively, against a negative that avoids it. litsel_satisfiable: a
+  satisfiable control. litsel_fewest_res and litsel_fewest_eq: fixed active
+  sets with the counts of `fewest_inferences` written in the files.

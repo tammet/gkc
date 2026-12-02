@@ -39,6 +39,9 @@ extern "C" {
 #endif
 
 #include "rincludes.h"
+#ifdef GKC_SEL_TIMING
+#include <time.h>
+#endif
  
 
 /* ====== Private headers and defs ======== */
@@ -1371,14 +1374,27 @@ static int wr_literal_maximal(glb* g, gptr cl, int pos, int len, gptr vb) {
   return 1;
 }
 
+static int wr_unique_max_explicit(glb* g, gptr cl, int len);
+
 /* Called under the unifier. A selected negative remains eligible under
-   substitution. Every other ordinary literal used here came from maximals. */
+   substitution. Every other ordinary literal used here came from maximals,
+   except in the modes single_best and fewest_inferences, which select one
+   literal of either sign explicitly: it stays eligible. In
+   unique_max_or_complex a literal admitted as maximal (the clause has no
+   negative or at most one maximal literal) is checked again, of either
+   sign; a negative selected by the ranking stays eligible. */
 int wr_instance_literal_allowed(glb* g, gptr cl, gint atom) {
   int i,len;
   if (!wg_rec_is_rule_clause(g->db,cl)) return 1;
   len=wg_count_clause_atoms(g->db,cl);
   if (len<=1 || wr_specialcomp_lit(g,atom)) return 1;
+  if (g->literal_selection==WR_SEL_SINGLE_BEST || g->literal_selection==WR_SEL_FEWEST) return 1;
   for(i=0;i<len;i++) if (wg_get_rule_clause_atom(g->db,cl,i)==atom) {
+    if (g->literal_selection==WR_SEL_UNIQUE_MAX) {
+      if (wg_atom_meta_is_neg(g->db,wg_get_rule_clause_atom_meta(g->db,cl,i)) &&
+          wr_unique_max_explicit(g,cl,len)) return 1;
+      return wr_literal_maximal(g,cl,i,len,g->varbanks);
+    }
     if (g->literal_selection!=WR_SEL_MAXIMAL &&
         wg_atom_meta_is_neg(g->db,wg_get_rule_clause_atom_meta(g->db,cl,i))) return 1;
     return wr_literal_maximal(g,cl,i,len,g->varbanks);
@@ -1484,6 +1500,317 @@ static int wr_unique_maximal_head(glb* g, gptr cl, int len) {
   return 1;
 }
 
+
+/* ---- the selectors single_best, unique_max_or_complex and fewest_inferences ---- */
+
+static int wr_sel_ordinary(glb* g, gint atom) {
+  return !wr_answer_lit(g,atom) && !wr_specialcomp_lit(g,atom);
+}
+
+static int wr_sel_neg(glb* g, gptr cl, int i) {
+  return !!wg_atom_meta_is_neg(g->db,wg_get_rule_clause_atom_meta(g->db,cl,i));
+}
+
+/* single_best: one ordinary literal of either sign. A negative equality
+   first, then the larger symbol count, then the negative sign; the first in
+   the clause on a tie. A positive or a literal that is not maximal can win. */
+
+static int wr_single_best_literal(glb* g, gptr cl, int len) {
+  int i,best=-1,bp=0,bs=0,bn=0,p,sz,n;
+  gint atom,sides[2];
+  for(i=0;i<len;i++) {
+    atom=wg_get_rule_clause_atom(g->db,cl,i);
+    if (!wr_sel_ordinary(g,atom)) continue;
+    n=wr_sel_neg(g,cl,i);
+    p=(n && wr_sel_eq_sides(g,atom,sides));
+    sz=wr_selection_size(g,atom);
+    if (best<0 || p>bp || (p==bp && (sz>bs || (sz==bs && n>bn)))) { best=i; bp=p; bs=sz; bn=n; }
+  }
+  return best;
+}
+
+/* The standard term weight of E: 2 for a symbol (a function symbol, a
+   constant, a string or a number), 1 for a variable. */
+
+static long wr_sel_std_weight(glb* g, gint t) {
+  gptr rec;
+  int i,end;
+  long w=0;
+  if (isvar(t)) return 1;
+  if (!isdatarec(t)) return 2;
+  rec=rotp(g,t);
+  end=wr_term_unify_endpos(g,rec);
+  for(i=wr_term_unify_startpos(g);i<end;i++) w+=wr_sel_std_weight(g,rec[i]);
+  return w;
+}
+
+/* unique_max_or_complex, the case with a negative and at least two maximal
+   literals: 1 when the clause is in it. The maximal literals are those of
+   the selection (no substitution); with stop the count ends at two. */
+
+static int wr_unique_max_explicit(glb* g, gptr cl, int len) {
+  int i,nneg=0,nmax=0;
+  gint atom;
+  for(i=0;i<len;i++) {
+    atom=wg_get_rule_clause_atom(g->db,cl,i);
+    if (wr_sel_ordinary(g,atom) && wr_sel_neg(g,cl,i)) { nneg=1; break; }
+  }
+  if (!nneg) return 0;
+  for(i=0;i<len && nmax<2;i++) {
+    atom=wg_get_rule_clause_atom(g->db,cl,i);
+    if (wr_sel_ordinary(g,atom) && wr_literal_maximal(g,cl,i,len,NULL)) nmax++;
+  }
+  return nmax>=2;
+}
+
+/* unique_max_or_complex (E's SelectMaxLComplexAvoidPosPred): mask holds the
+   maximal flags of the ordinary literals. With no negative or at most one
+   maximal literal the maximal set stays. Otherwise one negative: the least
+   of (w1, w2, w3), the first in the clause on a tie: w1 = 100 if not
+   maximal, +10 if not a disequality of two variables, +1 if not ground; w2 =
+   minus (100*|l-r| + l + r) with the standard weights of the two sides (a
+   predicate atom against a truth constant of weight 2); w3 = the positive
+   literals of the clause with the same predicate (for an equality: the
+   positive equalities). */
+
+static void wr_unique_max_or_complex(glb* g, gptr cl, int len, gptr mask) {
+  int i,j,nneg=0,nmax=0,best=-1,eq,eqj;
+  long w1,w2,w3,b1=0,b2=0,b3=0,l,r;
+  gint atom,meta,sides[2],sj[2],head,pred;
+  for(i=0;i<len;i++) {
+    atom=wg_get_rule_clause_atom(g->db,cl,i);
+    if (!wr_sel_ordinary(g,atom)) continue;
+    if (mask[i+1]) nmax++;
+    if (wr_sel_neg(g,cl,i)) nneg++;
+  }
+  if (!nneg || nmax<=1) return;
+  head=RECORD_HEADER_GINTS+g->unify_funpos;
+  for(i=0;i<len;i++) {
+    atom=wg_get_rule_clause_atom(g->db,cl,i);
+    if (!wr_sel_ordinary(g,atom) || !wr_sel_neg(g,cl,i)) continue;
+    meta=wg_get_rule_clause_atom_meta(g->db,cl,i);
+    eq=wr_sel_eq_sides(g,atom,sides);
+    w1=(mask[i+1] ? 0 : 100);
+    if (!(eq && isvar(sides[0]) && isvar(sides[1]))) w1+=10;
+    if (!wg_atom_meta_is_ground(g->db,meta)) w1+=1;
+    if (eq) { l=wr_sel_std_weight(g,sides[0]); r=wr_sel_std_weight(g,sides[1]); }
+    else { l=wr_sel_std_weight(g,atom); r=2; }
+    w2=-(100*(l>r ? l-r : r-l)+l+r);
+    pred=rotp(g,atom)[head];
+    w3=0;
+    for(j=0;j<len;j++) {
+      gint aj=wg_get_rule_clause_atom(g->db,cl,j);
+      if (!wr_sel_ordinary(g,aj) || wr_sel_neg(g,cl,j)) continue;
+      eqj=wr_sel_eq_sides(g,aj,sj);
+      if (eq ? eqj : (!eqj && rotp(g,aj)[head]==pred)) w3++;
+    }
+    if (best<0 || w1<b1 || (w1==b1 && (w2<b2 || (w2==b2 && w3<b3)))) {
+      best=i; b1=w1; b2=w2; b3=w3;
+    }
+  }
+  for(i=0;i<len;i++) {
+    atom=wg_get_rule_clause_atom(g->db,cl,i);
+    if (wr_sel_ordinary(g,atom)) mask[i+1]=(i==best);
+  }
+}
+
+/* fewest_inferences: the count of the generating inferences of the literal
+   i of the given clause cl with the active clauses, before the clause is
+   built: equality resolution, binary resolution, and both directions of
+   paramodulation when the run uses them, as in the given-clause loop
+   (wr_genloop). The inference loops run with a mask of the literal i alone
+   and with g->sel_counting set: the result functions count a candidate and
+   build nothing (wr_sel_count_hit). The count stops above limit (-1: no
+   limit): derived_overflow_timeout ends every loop, as at a time limit, and
+   is restored afterwards. kinds: 1 resolution, 2 equality resolution, 4
+   paramodulation. Every unification is undone by the loops. */
+
+static long wr_fewest_count(glb* g, gptr cl, int len, int i, long limit, int kinds) {
+  gptr mask=g->tmp_resolvability_vec;
+  int k,savedtimeout=(g->derived_overflow_timeout);
+  int savedsel=(g->print_litterm_selection), savedact=(g->print_active_cl);
+  for(k=0;k<len;k++) mask[k+1]=(k==i);
+  (g->print_litterm_selection)=0; (g->print_active_cl)=0;
+  (g->sel_count)=0; (g->sel_count_limit)=limit; (g->sel_counting)=1;
+  if ((kinds&2) && (g->use_equality)) wr_resolve_equality_reflexive(g,cl,NULL);
+  if ((kinds&1) && !(g->derived_overflow_timeout)) wr_resolve_binary_all_active(g,cl,NULL,mask);
+  if ((kinds&4) && !(g->derived_overflow_timeout) && (g->use_equality) && !(g->rewrite_only_strat) &&
+      !(g->endgame_mode) &&
+      (!(g->prohibit_nested_para) || wr_get_cl_history_tag(g,cl)!=WR_HISTORY_TAG_PARA)) {
+    wr_paramodulate_from_all_active(g,cl,NULL,mask);
+    if (!(g->derived_overflow_timeout)) wr_paramodulate_into_all_active(g,cl,NULL,mask);
+  }
+  (g->sel_counting)=0;
+  (g->derived_overflow_timeout)=savedtimeout;
+  (g->print_litterm_selection)=savedsel; (g->print_active_cl)=savedact;
+  (g->stat_sel_fi_literals)++;
+  return (g->sel_count);
+}
+
+/* called by the result functions while counting */
+
+void wr_sel_count_hit(glb* g) {
+  (g->sel_count)++;
+  (g->stat_sel_fi_candidates)++;
+  if ((g->sel_count_limit)>=0 && (g->sel_count)>(g->sel_count_limit)) (g->derived_overflow_timeout)=1;
+}
+
+static void wr_sel_vars(glb* g, gint t, gint* vs, int* n, int max) {
+  gptr rec;
+  int i,end,k;
+  if (isvar(t)) {
+    for(k=0;k<*n;k++) if (vs[k]==t) return;
+    if (*n<max) vs[(*n)++]=t;
+    return;
+  }
+  if (!isdatarec(t)) return;
+  rec=rotp(g,t);
+  end=wr_term_unify_endpos(g,rec);
+  for(i=wr_term_unify_startpos(g);i<end;i++) wr_sel_vars(g,rec[i],vs,n,max);
+}
+
+/* the tie order of fewest_inferences after the count, as in the reference:
+   not a positive equality, fewer variables at the top level, fewer
+   distinct variables; 1 if literal i comes before literal j */
+
+static int wr_fewest_tie_better(glb* g, gptr cl, int i, int j) {
+  gint a=wg_get_rule_clause_atom(g->db,cl,i), b=wg_get_rule_clause_atom(g->db,cl,j);
+  gint sides[2], vs[64];
+  int pa,pb,ta=0,tb=0,dva=0,dvb=0,k,end;
+  gptr rec;
+  pa=(!wr_sel_neg(g,cl,i) && wr_sel_eq_sides(g,a,sides));
+  pb=(!wr_sel_neg(g,cl,j) && wr_sel_eq_sides(g,b,sides));
+  if (pa!=pb) return pa<pb;
+  rec=rotp(g,a); end=wr_term_unify_endpos(g,rec);
+  for(k=RECORD_HEADER_GINTS+g->unify_funarg1pos;k<end;k++) ta+=!!isvar(rec[k]);
+  rec=rotp(g,b); end=wr_term_unify_endpos(g,rec);
+  for(k=RECORD_HEADER_GINTS+g->unify_funarg1pos;k<end;k++) tb+=!!isvar(rec[k]);
+  if (ta!=tb) return ta<tb;
+  wr_sel_vars(g,a,vs,&dva,64);
+  dvb=0;
+  wr_sel_vars(g,b,vs+dva,&dvb,64-dva);
+  return dva<dvb;
+}
+
+#ifdef GKC_SEL_CHECK
+/* the check build: the resolution candidates of the literal i by a walk over
+   every bucket of the active atoms of the opposite sign, with the partner
+   tests of wr_resolve_binary_all_active; compared with the count of the
+   loop, which reads only the buckets of the prefix hashes of the atom. An
+   atom is filed in a bucket per prefix length, so the walk collects the
+   pairs (clause, atom), sorts them and unifies each distinct pair once. */
+static int wr_sel_pair_cmp(const void* a, const void* b) {
+  const gint* x=(const gint*)a; const gint* y=(const gint*)b;
+  if (x[0]!=y[0]) return x[0]<y[0] ? -1 : 1;
+  if (x[1]!=y[1]) return x[1]<y[1] ? -1 : 1;
+  return 0;
+}
+static long wr_fewest_res_exhaustive(glb* g, gptr cl, int len, int i) {
+  void* db=g->db;
+  gint xatom=wg_get_rule_clause_atom(db,cl,i), yatom, node, ycl;
+  vec hashvec=rotp(g,wr_sel_neg(g,cl,i) ? g->hash_pos_atoms : g->hash_neg_atoms);
+  gptr yclp;
+  gint* pairs=NULL;
+  long n=0, np=0, cap=0, k2;
+  int k, nonanslen=wr_count_cl_nonans_atoms(g,cl), upon=((g->up_index)!=NULL);
+  UNUSED(len);
+  for(k=1;k<VEC_LEN(hashvec);k++) {
+    if (!hashvec[k]) continue;
+    for(node=wr_clterm_hashlist_start(g,hashvec,k); node; node=wr_clterm_hashlist_next(g,hashvec,node)) {
+      yatom=(otp(db,node))[CLTERM_HASHNODE_TERM_POS];
+      ycl=(otp(db,node))[CLTERM_HASHNODE_CL_POS];
+      if (np>=cap) {
+        gint* q=realloc(pairs,sizeof(gint)*2*(cap ? cap*2 : 64));
+        if (!q) { free(pairs); return -1; }
+        pairs=q; cap=(cap ? cap*2 : 64);
+      }
+      pairs[2*np]=ycl; pairs[2*np+1]=yatom; np++;
+    }
+  }
+  if (np) qsort(pairs,np,2*sizeof(gint),wr_sel_pair_cmp);
+  for(k2=0;k2<np;k2++) {
+    if (k2>0 && pairs[2*k2]==pairs[2*k2-2] && pairs[2*k2+1]==pairs[2*k2-1]) continue;
+    yclp=otp(db,pairs[2*k2]); yatom=pairs[2*k2+1];
+    if (upon && wr_up_unusable(g,yclp)) continue;
+    if ((g->back_subsume) && wr_get_cl_backsubsumed(g,yclp)) continue;
+    if ((g->res_arglen_limit) && wg_rec_is_rule_clause(db,yclp) &&
+        wr_count_cl_nonans_atoms(g,yclp)>(g->res_arglen_limit)) continue;
+    if ((g->res_shortarglen_limit) && nonanslen>(g->res_shortarglen_limit) &&
+        wr_count_cl_nonans_atoms(g,yclp)>(g->res_shortarglen_limit)) continue;
+    if (wr_unify_term(g,xatom,yatom,1)) n++;
+    wr_clear_varstack(g,g->varstack);
+  }
+  free(pairs);
+  return n;
+}
+#endif
+
+/* fewest_inferences: the ordinary literal with the fewest generating
+   inferences at activation, of either sign; ties as wr_fewest_tie_better,
+   then the first in the clause. Every literal is counted, also a variant of
+   another literal: the count depends on the rest of the clause (a variable
+   side of an equation that occurs in another literal is not used). Every
+   count stops above the best count so far, so a tie is still counted in
+   full. */
+
+static int wr_fewest_literal(glb* g, gptr cl, int len) {
+  int i,best=-1,n=0;
+  long c,bestc=-1;
+  gint atom;
+#ifdef GKC_SEL_TIMING
+  struct timespec t0,t1;
+  clock_gettime(CLOCK_MONOTONIC,&t0);
+#endif
+  for(i=0;i<len;i++) if (wr_sel_ordinary(g,wg_get_rule_clause_atom(g->db,cl,i))) { n++; best=i; }
+  if (n<=1) return best;
+  best=-1;
+  (g->stat_sel_fi_choices)++;
+  for(i=0;i<len;i++) {
+    atom=wg_get_rule_clause_atom(g->db,cl,i);
+    if (!wr_sel_ordinary(g,atom)) continue;
+    c=wr_fewest_count(g,cl,len,i,bestc,7);
+    if (g->print_litterm_selection) wr_printf("\nfewest count nr %d: %ld%s",i,c,(bestc>=0 && c>bestc) ? " (stopped)" : "");
+    if (bestc>=0 && c>bestc) { (g->stat_sel_fi_cutoffs)++; continue; }
+    if (best<0 || c<bestc || wr_fewest_tie_better(g,cl,i,best)) { best=i; bestc=c; }
+  }
+#ifdef GKC_SEL_CHECK
+  {
+    /* the full counts without the stop, the choice made from them, the
+       resolution part against the walk over every bucket, and no binding
+       left on the variable stack */
+    int fb=-1;
+    long fc=-1;
+    for(i=0;i<len;i++) {
+      atom=wg_get_rule_clause_atom(g->db,cl,i);
+      if (!wr_sel_ordinary(g,atom)) continue;
+      c=wr_fewest_count(g,cl,len,i,-1,7);
+      if (fb<0 || c<fc || (c==fc && wr_fewest_tie_better(g,cl,i,fb))) { fb=i; fc=c; }
+      {
+        long lr=wr_fewest_count(g,cl,len,i,-1,1), er=wr_fewest_res_exhaustive(g,cl,len,i);
+        if (lr!=er) {
+          (g->stat_sel_check_mismatch)++;
+          wr_printf("\nSEL_CHECK resolution: literal %d loop %ld walk %ld in ",i,lr,er);
+          wr_print_clause(g,cl);
+        }
+      }
+      if ((g->varstack)[1]!=2) {
+        (g->stat_sel_check_mismatch)++;
+        wr_printf("\nSEL_CHECK bindings left: %ld",(long)((g->varstack)[1]));
+      }
+    }
+    if (fc!=bestc || fb!=best) {
+      (g->stat_sel_check_mismatch)++;
+      wr_printf("\nSEL_CHECK choice: stopped count %ld literal %d, full count %ld literal %d",bestc,best,fc,fb);
+    }
+  }
+#endif
+#ifdef GKC_SEL_TIMING
+  clock_gettime(CLOCK_MONOTONIC,&t1);
+  (g->stat_sel_fi_usec)+=(long)((t1.tv_sec-t0.tv_sec)*1000000L+(t1.tv_nsec-t0.tv_nsec)/1000);
+#endif
+  return best;
+}
+
 static int wr_select_ordered_literals(glb* g, gptr cl, int len) {
   int i,neg=-1,has_worst=0,use_neg=0;
   gint atom,meta;
@@ -1491,6 +1818,32 @@ static int wr_select_ordered_literals(glb* g, gptr cl, int len) {
   gptr mask=wr_vec_store(g,g->tmp_resolvability_vec,len,0);
   if (!mask) return 0;
   g->tmp_resolvability_vec=mask;
+  {
+    int nord=0;
+    for(i=0;i<len && nord<2;i++) nord+=wr_sel_ordinary(g,wg_get_rule_clause_atom(g->db,cl,i));
+    if (nord>=2) (g->stat_sel_choices)++;
+  }
+  if (g->literal_selection==WR_SEL_SINGLE_BEST || g->literal_selection==WR_SEL_FEWEST) {
+    int one=(g->literal_selection==WR_SEL_SINGLE_BEST ? wr_single_best_literal(g,cl,len) : wr_fewest_literal(g,cl,len));
+    mask=g->tmp_resolvability_vec;
+    for(i=0;i<len;i++) {
+      atom=wg_get_rule_clause_atom(g->db,cl,i);
+      if (wr_answer_lit(g,atom)) mask[i+1]=0;
+      else if (wr_specialcomp_lit(g,atom)) mask[i+1]=1;
+      else mask[i+1]=(i==one);
+    }
+    return 1;
+  }
+  if (g->literal_selection==WR_SEL_UNIQUE_MAX) {
+    for(i=0;i<len;i++) {
+      atom=wg_get_rule_clause_atom(g->db,cl,i);
+      if (wr_answer_lit(g,atom)) mask[i+1]=0;
+      else if (wr_specialcomp_lit(g,atom)) mask[i+1]=1;
+      else mask[i+1]=wr_literal_maximal(g,cl,i,len,NULL);
+    }
+    wr_unique_max_or_complex(g,cl,len,mask);
+    return 1;
+  }
   if (g->literal_selection!=WR_SEL_MAXIMAL &&
       !(g->literal_selection==WR_SEL_COMPLEX_HORN && wr_unique_maximal_head(g,cl,len))) {
     for(i=0;i<len;i++) {

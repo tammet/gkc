@@ -370,12 +370,13 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
     } else if (!strcmp(key,"literal_selection")) {
       static const char* const modes[]={"default","superposition","first_negative",
         "smallest_negative","largest_negative","complex","avoid_positive_predicate",
-        "best_negative","lookahead","complex_horn"};
+        "best_negative","lookahead","complex_horn","single_best","unique_max_or_complex",
+        "fewest_inferences"};
       int mode;
-      for(mode=WR_SEL_DEFAULT; mode<=WR_SEL_COMPLEX_HORN; mode++) {
+      for(mode=WR_SEL_DEFAULT; mode<=WR_SEL_FEWEST; mode++) {
         if (json_isstring(elem) && !strcmp(json_valuestring(elem),modes[mode])) break;
       }
-      if (mode>WR_SEL_COMPLEX_HORN) {
+      if (mode>WR_SEL_FEWEST) {
         wr_errprint("unknown literal_selection strategy");
         return -1;
       }

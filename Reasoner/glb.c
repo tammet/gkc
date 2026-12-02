@@ -378,6 +378,16 @@ int wr_glb_init_simple(glb* g) {
   (g->ti_selftest)=0;
   (g->order_selftest)=0;
   (g->literal_selection)=WR_SEL_DEFAULT;
+  (g->sel_counting)=0;
+  (g->sel_count)=0;
+  (g->sel_count_limit)=-1;
+  (g->stat_sel_choices)=0;
+  (g->stat_sel_fi_choices)=0;
+  (g->stat_sel_fi_literals)=0;
+  (g->stat_sel_fi_candidates)=0;
+  (g->stat_sel_fi_cutoffs)=0;
+  (g->stat_sel_fi_usec)=0;
+  (g->stat_sel_check_mismatch)=0;
   (g->term_ordering)=TERM_ORDER_KBO; // strategy key term_ordering
   (g->sos_ordering)=SOS_ORDERING_TODAY; // strategy key sos_ordering
   (g->kbo_weights)=KBO_WEIGHTS_EQUAL; // strategy key kbo_weights

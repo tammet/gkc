@@ -925,11 +925,22 @@ typedef struct glb {
   long stat_sci_unify_tests;   // ... candidates tested with wr_unify_term
   long stat_sci_unify_ok;      // ... tests that passed
   int literal_selection;
+  int sel_counting;        // fewest_inferences: 1 while the inference loops count candidates for a selection
+  long sel_count;          // ... the candidates counted for the literal under test
+  long sel_count_limit;    // ... the count stops above this limit (the best count so far); -1 no limit
+  long stat_sel_choices;       // literal_selection: selections on a clause with two or more ordinary literals
+  long stat_sel_fi_choices;    // fewest_inferences: selections with two or more candidate literals
+  long stat_sel_fi_literals;   // ... literals whose candidates were counted
+  long stat_sel_fi_candidates; // ... candidates examined (unified with a literal under test)
+  long stat_sel_fi_cutoffs;    // ... counts stopped above the best count so far
+  long stat_sel_fi_usec;       // ... time in the selection, in microseconds (instrumentation build only)
+  long stat_sel_check_mismatch; // the check build of fewest_inferences: selections that differ from the full count
 } glb;
 
 enum wr_literal_selection {
   WR_SEL_DEFAULT, WR_SEL_MAXIMAL, WR_SEL_FIRST_NEG, WR_SEL_MIN_NEG, WR_SEL_MAX_NEG,
-  WR_SEL_COMPLEX, WR_SEL_AVOID_POS, WR_SEL_BEST_NEGATIVE, WR_SEL_LOOKAHEAD, WR_SEL_COMPLEX_HORN
+  WR_SEL_COMPLEX, WR_SEL_AVOID_POS, WR_SEL_BEST_NEGATIVE, WR_SEL_LOOKAHEAD, WR_SEL_COMPLEX_HORN,
+  WR_SEL_SINGLE_BEST, WR_SEL_UNIQUE_MAX, WR_SEL_FEWEST
 };
 
 /* Hyperresolution and model-guided instantiation own their selection masks.
