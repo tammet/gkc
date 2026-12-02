@@ -149,6 +149,9 @@ the first 5-second template block.
 | 0.1, 1, 5 | `fewest_inferences` | `negative_pref` | 1 | |
 | 0.1, 1, 5 | `single_best` | `negative_pref` | 0 | |
 
+Ordinary FNE auto adds the generic `fewest_inferences` run with `negative_pref`
+and `query_preference=1` once at 0.1 seconds, at every input size.
+
 ### `ground_block`: a block of propositional methods in the schedule
 
 The automatic schedule has a block of runs with propositional methods. The key
