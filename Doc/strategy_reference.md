@@ -143,8 +143,8 @@ the first 5-second template block.
 |---|---|---|---:|---|
 | 0.1 | `fewest_inferences` | `negative_pref` | 2 | `depth_penalty=50` |
 | 0.1 | `fewest_inferences` | `negative_pref, hornpref, max_weight` | 0 | `length_penalty=100`, `depth_penalty=100`, `max_depth=2` |
-| 0.1, 1 | `single_best` | `negative_pref, prohibit_nested_para, prohibit_unordered_para, prohibit_deep_para` | 0 | |
-| 0.1, 1 | `fewest_inferences` | `negative_pref` | 0 | `weight_select_ratio=100`, `depth_penalty=100`, `length_penalty=100` |
+| 0.1, 1, 5 | `single_best` | `negative_pref, prohibit_nested_para, prohibit_unordered_para, prohibit_deep_para` | 0 | |
+| 0.1, 1, 5 | `fewest_inferences` | `negative_pref` | 0 | `weight_select_ratio=100`, `depth_penalty=100`, `length_penalty=100` |
 | 0.1, 1 | `single_best` | `query_focus, prohibit_nested_para` | 1 | `weight_select_ratio=100`, `var_weight=70`, `repeat_var_weight=70`, `length_penalty=100` |
 | 0.1, 1, 5 | `fewest_inferences` | `negative_pref` | 1 | |
 | 0.1, 1, 5 | `single_best` | `negative_pref` | 0 | |

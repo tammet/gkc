@@ -1297,13 +1297,13 @@ static int append_feq_selection_runs(char* buf, int pos, int dsecs) {
       "\"strategy\":[\"negative_pref\",\"hornpref\",\"max_weight\"],\"query_preference\":0,"
       "\"length_penalty\":100,\"depth_penalty\":100,\"max_depth\":2},\n",dsecs);
   }
-  if (dsecs==1 || dsecs==10) {
-    pos+=sprintf(buf+pos,
-      "{\"max_dseconds\":%d,\"literal_selection\":\"single_best\","
-      "\"strategy\":[\"negative_pref\",\"prohibit_nested_para\",\"prohibit_unordered_para\","
-      "\"prohibit_deep_para\"],\"query_preference\":0},\n",dsecs);
-    pos=append_selection_run(buf,pos,dsecs,"fewest_inferences","negative_pref",0,
-                             ",\"weight_select_ratio\":100,\"depth_penalty\":100,\"length_penalty\":100");
+  pos+=sprintf(buf+pos,
+    "{\"max_dseconds\":%d,\"literal_selection\":\"single_best\","
+    "\"strategy\":[\"negative_pref\",\"prohibit_nested_para\",\"prohibit_unordered_para\","
+    "\"prohibit_deep_para\"],\"query_preference\":0},\n",dsecs);
+  pos=append_selection_run(buf,pos,dsecs,"fewest_inferences","negative_pref",0,
+                           ",\"weight_select_ratio\":100,\"depth_penalty\":100,\"length_penalty\":100");
+  if (dsecs!=50) {
     pos+=sprintf(buf+pos,
       "{\"max_dseconds\":%d,\"literal_selection\":\"single_best\","
       "\"strategy\":[\"query_focus\",\"prohibit_nested_para\"],\"query_preference\":1,"
@@ -1361,7 +1361,7 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
 
   //(dbmemsegh(db)->printlevel)=12;
 
-  /* At most 27 additional literal-selection entries across all time slices. */
+  /* At most 29 additional literal-selection entries across all time slices. */
   buf=(char*)wr_malloc(g,(wr_ground_block ? 60000 : 50000)+8192);
   //buf=(char*)wr_malloc(g,5000000);
 
