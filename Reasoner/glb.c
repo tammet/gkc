@@ -420,11 +420,23 @@ int wr_glb_init_simple(glb* g) {
   (g->stat_demod_tautologies)=0;
   (g->stat_demod_neg_removed)=0;
   (g->stat_demod_empty)=0;
+  // the unit tree (64-bit builds): the picked clause is simplified until
+  // nothing changes, also by a more general unit; a derived clause is cut by a
+  // matching unit; the trees hold the active units and have compressed paths.
+  // The key values pick_full_simplify 0, unit_cut_match 0, unit_tree_units 1
+  // and tree_compress 0 give the earlier default. A build without the tree
+  // keeps the earlier default.
+#ifdef USE_TERM_INDEX
+  (g->unit_cut_match)=1; // strategy key unit_cut_match
+  (g->unit_tree_units)=2; // strategy key unit_tree_units
+  (g->pick_full_simplify)=1; // strategy key pick_full_simplify
+#else
   (g->unit_cut_match)=0;
-  (g->unit_subsume_match)=0;
-  (g->unit_match_equal)=0;
   (g->unit_tree_units)=1;
   (g->pick_full_simplify)=0;
+#endif
+  (g->unit_subsume_match)=0;
+  (g->unit_match_equal)=0;
   (g->stat_given_subsumed)=0;
   (g->ucm_scratch)=NULL;
   (g->ucm_scratch_cap)=0;
@@ -451,7 +463,11 @@ int wr_glb_init_simple(glb* g) {
   (g->stat_ucm_inserted)=0;
   (g->stat_ucm_lookups)=0;
   (g->stat_ucm_stopped)=0;
+#ifdef USE_TERM_INDEX
+  (g->tree_compress)=1; // strategy key tree_compress
+#else
   (g->tree_compress)=0;
+#endif
   (g->stat_sci_match_lookups)=0;
   (g->stat_sci_match_found)=0;
   (g->stat_sci_unify_lookups)=0;

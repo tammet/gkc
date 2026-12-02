@@ -884,11 +884,11 @@ typedef struct glb {
   long stat_demod_tautologies;  // demod_derived: rewritten clauses dropped, a literal and its negation
   long stat_demod_neg_removed;  // demod_derived: literals s!=s removed after the rewriting
   long stat_demod_empty;        // demod_derived: rewritten clauses that became empty (a proof)
-  int unit_cut_match;      // strategy key unit_cut_match: 1 a stored unit of the opposite sign that matches a literal cuts it
+  int unit_cut_match;      // strategy key unit_cut_match: 1 a stored unit of the opposite sign that matches a literal cuts it (the default with the unit tree)
   int unit_subsume_match;  // strategy key unit_subsume_match: 1 a stored unit of the same sign that matches a literal subsumes the clause
   int unit_match_equal;    // strategy key unit_match_equal: 1 the unit trees accept only what the unit tables accept
-  int unit_tree_units;     // strategy key unit_tree_units: 1 the unit trees hold every kept unit, 2 the active units only
-  int pick_full_simplify;  // strategy key pick_full_simplify: 1 the picked clause is cut by a more general unit too, repeated
+  int unit_tree_units;     // strategy key unit_tree_units: 1 the unit trees hold every kept unit, 2 the active units only (the default with the unit tree)
+  int pick_full_simplify;  // strategy key pick_full_simplify: 1 the picked clause is cut by a more general unit too, repeated (the default with the unit tree)
   void* ucm_pos;           // the tree of the positive stored units, NULL, or 1 after a failure
   void* ucm_neg;           // the tree of the negative stored units, NULL, or 1 after a failure
   gptr ucm_scratch;        // a record for the swapped sides of an equality literal
@@ -917,7 +917,7 @@ typedef struct glb {
   long stat_ucm_inserted;  // units filed in the two trees
   long stat_ucm_lookups;   // walks of the unit trees (two for an equality literal without a match)
   int stat_ucm_stopped;    // the unit trees stopped: 1 no memory, 3 unify settings
-  int tree_compress;       // strategy key tree_compress: 1 the discrimination trees have compressed paths
+  int tree_compress;       // strategy key tree_compress: 1 the discrimination trees have compressed paths (the default with the unit tree)
   long stat_sci_match_lookups; // the strong cut on the tree: lookups by matching
   long stat_sci_match_found;   // ... that found a cutter
   long stat_sci_unify_lookups; // the strong cut on the tree: lookups by unification (the filter)

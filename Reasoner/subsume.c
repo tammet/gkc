@@ -1249,6 +1249,11 @@ void wr_ucm_insert(glb* g, gptr cl, gptr xatom, int neg) {
   ti_index* x=(ti_index*)(*slot);
   if (x==(void*)1 || (g->inkb)) return;
   if (!(g->unify_samelen) || (g->unify_maxuseterms)) { wr_ucm_fail(g,3); return; }
+#ifdef GKC_UCM_FAIL_TEST
+  // the test build: the trees stop at the given count of filed units, as
+  // after a failed allocation
+  if ((g->stat_ucm_inserted)>=GKC_UCM_FAIL_TEST) { wr_ucm_fail(g,1); return; }
+#endif
   if (!x) {
     x=ti_new((g->varbanks)+TREE_VARBANK*NROF_VARSINBANK,g->tree_compress);
     if (!x) { wr_ucm_fail(g,1); return; }

@@ -333,30 +333,32 @@ queues; the picked clause is then not rewritten with its own entry and is
 not filed a second time at its activation. The key is independent of
 `demod_derived`. No effect with `query_focus`.
 
-### `tree_compress` (experimental)
+### `tree_compress`
 
-`1`: the discrimination trees of the demodulators and of the full unit cut
-and subsumption have compressed paths: a node holds the run of symbols that
-every stored term below it shares, and a new term splits that run where it
-differs. The lookups give the same answers in the same order; the trees
-are smaller and their inserts cheaper. `0` or a missing key: one node per
-symbol, as before.
+`1` or a missing key (the default in a 64-bit build): the discrimination
+trees of the demodulators and of the full unit cut and subsumption have
+compressed paths: a node holds the run of symbols that every stored term
+below it shares, and a new term splits that run where it differs. The
+lookups give the same answers in the same order; the trees are smaller and
+their inserts cheaper. `0`: one node per symbol, the default until December
+2026 and in a build without the trees.
 
-### `unit_cut_match` (experimental)
+### `unit_cut_match`
 
-`1`: a literal of a derived clause is cut when a stored unit of the
-opposite sign matches it, that is, the unit is equal to the literal or more
-general (the unit `p(X,a)` cuts `-p(b,a)`). An equality literal is matched
-in both orders of its sides. The unit tables are asked first; the units are
-also kept in a discrimination tree per sign, which finds what the tables
-miss. The unit is a parent of the derivation step. `0` or a missing key:
-only an equal literal (a variant with `unit_variant_hash`) is cut, as
-before. The picked clause and the units of an attached KB are not searched
-in the tree. `2`: the tree in place of the local unit tables, for the
-derived clauses and at the pick: every stored unit that matches a literal
-cuts it, found by the tree alone. The tables of an attached KB are still
-asked, and when a tree has failed (no memory), only the local tables
-answer, as with `0`.
+`1` or a missing key (the default in a 64-bit build): a literal of a derived
+clause is cut when a stored unit of the opposite sign matches it, that is,
+the unit is equal to the literal or more general (the unit `p(X,a)` cuts
+`-p(b,a)`). An equality literal is matched in both orders of its sides. The
+unit tables are asked first; the units are also kept in a discrimination
+tree per sign, which finds what the tables miss. The unit is a parent of the
+derivation step. `0`: only an equal literal (a variant with
+`unit_variant_hash`) is cut, the default until December 2026 and in a build
+without the trees (32-bit, or `-DGKC_NO_TERM_INDEX`). The picked clause and
+the units of an attached KB are not searched in the tree. `2`: the tree in
+place of the local unit tables, for the derived clauses and at the pick:
+every stored unit that matches a literal cuts it, found by the tree alone.
+The tables of an attached KB are still asked, and when a tree has failed (no
+memory), only the local tables answer, as with `0`.
 
 ### `unit_subsume_match` (experimental)
 
@@ -365,26 +367,33 @@ one of its literals (with `forward_subsume_derived`, as for the unit
 tables). Independent of `unit_cut_match`. `0` or a missing key: only an
 equal literal (a variant with `unit_variant_hash`), as before.
 
-### `pick_full_simplify` (experimental)
+### `pick_full_simplify`
 
-`1`: the picked clause is simplified in full before it becomes the given
-clause. It is cut also by a stored unit that is more general than a
-literal (the unit tree, after the unit tables), and a picked fact clause
-that a negative unit covers gives the empty clause. The simplification is
-repeated until it changes nothing (at most 8 rounds). The subsumption of
-the picked clause by the active clauses is as before. The key fills the
-unit trees itself, so it needs no `unit_cut_match`; which units the trees
-hold is set by `unit_tree_units`. `0` or a missing key: the picked clause is
-rewritten and cut only by an equal unit (the unit tables), once.
+`1` or a missing key (the default in a 64-bit build): the picked clause is
+simplified in full before it becomes the given clause. It is cut also by a
+stored unit that is more general than a literal (the unit tree, after the
+unit tables), and a picked fact clause that a negative unit covers gives the
+empty clause. The simplification is repeated until it changes nothing (at
+most 8 rounds). The subsumption of the picked clause by the active clauses
+is as before. The key fills the unit trees itself, so it needs no
+`unit_cut_match`; which units the trees hold is set by `unit_tree_units`.
+`0`: the picked clause is rewritten and cut only by an equal unit (the unit
+tables), once; the default until December 2026 and in a build without the
+trees. When the unit trees stop during a run (a failed allocation), the
+run goes on with the unit tables.
 
-### `unit_tree_units` (experimental)
+### `unit_tree_units`
 
 Which units the unit trees hold (the trees of `unit_cut_match`,
-`unit_subsume_match` and `pick_full_simplify`). `1` or a missing key: every
-kept unit, filed when it is kept. `2`: only the active units, filed when
-their clause becomes active; a passive unit then cuts and subsumes nothing
-through a tree (the unit tables still find an equal unit). No effect
-without one of these three keys.
+`unit_subsume_match` and `pick_full_simplify`). `1`: every kept unit, filed
+when it is kept; the default until December 2026. `2` or a missing key: only
+the active units, filed when their clause becomes active; a passive unit
+then cuts and subsumes nothing through a tree (the unit tables still find an
+equal unit). No effect without one of these three keys.
+
+A 32-bit build (wasm) and a build with `-DGKC_NO_TERM_INDEX` have no unit
+trees, and keep the earlier defaults of the four keys `tree_compress`,
+`unit_cut_match`, `pick_full_simplify` and `unit_tree_units`.
 
 ### `unit_match_equal` (experimental)
 
