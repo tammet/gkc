@@ -146,7 +146,7 @@ void wr_resolve_binary_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resol
   // loop over literals
   resolvedliterals=0;
   for(i=0; i<len; i++) {     
-    if ((g->queryfocus_strat) && resolvedliterals) break;    
+    if ((g->queryfocus_strat) && !WR_USE_LITERAL_SELECTION(g) && resolvedliterals) break;
     negflag=0;
     if (!ruleflag) {
       xatom=encode_record(db,xcl);
@@ -465,7 +465,7 @@ void wr_factor(glb* g, gptr cl, gptr cl_as_active) {
   xcl=cl;  
   // loop over literals
   for(i=0; i<len; i++) { 
-    if ((g->queryfocus_strat) && i>0) break; // only the first lit of given allowed for query strat     
+    if ((g->queryfocus_strat) && !WR_USE_LITERAL_SELECTION(g) && i>0) break; // only the first lit of given allowed for query strat
     //termflag=0;
     //addflag=0;   
     xmeta=wg_get_rule_clause_atom_meta(db,xcl,i);
@@ -477,6 +477,7 @@ void wr_factor(glb* g, gptr cl, gptr cl_as_active) {
       if (wg_atom_meta_is_neg(db,ymeta)) ynegflag=1;   
       else ynegflag=0;
       if (ynegflag!=xnegflag) continue;
+      if (WR_USE_LITERAL_SELECTION(g) && !g->tmp_resolvability_vec[i+1] && !g->tmp_resolvability_vec[j+1]) continue;
       yatom=wg_get_rule_clause_atom(db,xcl,j);
 #ifdef DEBUG                  
       wr_printf("--- xatom i %d \n",i);        
@@ -1580,7 +1581,8 @@ void wr_resolve_equality_reflexive(glb* g, gptr cl, gptr cl_as_active) {
   xcl=cl;  
   // loop over literals
   for(i=0; i<len; i++) {
-    if ((g->queryfocus_strat) && i>0) break; // only the first lit of given allowed for query strat      
+    if ((g->queryfocus_strat) && !WR_USE_LITERAL_SELECTION(g) && i>0) break; // only the first lit of given allowed for query strat
+    if (WR_USE_LITERAL_SELECTION(g) && !g->tmp_resolvability_vec[i+1]) continue;
     // can only resolve on negative equalities 
     xmeta=wg_get_rule_clause_atom_meta(db,xcl,i);
     if (! wg_atom_meta_is_neg(db,xmeta)) continue;

@@ -377,6 +377,7 @@ int wr_glb_init_simple(glb* g) {
   (g->rewrite_self)=NULL;
   (g->ti_selftest)=0;
   (g->order_selftest)=0;
+  (g->literal_selection)=WR_SEL_DEFAULT;
   (g->term_ordering)=TERM_ORDER_KBO; // strategy key term_ordering
   (g->sos_ordering)=SOS_ORDERING_TODAY; // strategy key sos_ordering
   (g->kbo_weights)=KBO_WEIGHTS_EQUAL; // strategy key kbo_weights

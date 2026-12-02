@@ -2525,7 +2525,7 @@ int wr_strprint_one_history
     }
     else if (tag==WR_HISTORY_TAG_SIMPLIFY) { rulestr="simplify"; }
     else if (tag==WR_HISTORY_TAG_PROPINST) {
-      // a ground instance (the name of Vampire); the constant of the
+      // a ground instance; the constant of the
       // substitution goes into the useful information
       rulestr="instantiation";
       extrastr="[]";

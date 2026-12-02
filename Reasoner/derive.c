@@ -478,6 +478,9 @@ void wr_process_resolve_result
   wr_printf("\n");
   wr_print_vardata(g);  
 #endif  
+  if (WR_USE_LITERAL_SELECTION(g)) {
+    if (!wr_instance_literal_allowed(g,xcl,xatom) || !wr_instance_literal_allowed(g,ycl,yatom)) return;
+  }
   if (g->derived_overflow_timeout) return; // time limit passed at a drop
   ++(g->stat_derived_cl);
   ++(g->stat_binres_derived_cl);  
@@ -1405,6 +1408,12 @@ void wr_process_paramodulate_result
   wr_printf("\leftflag: %d\n",leftflag); 
   wr_print_vardata(g);
 #endif  
+  if (WR_USE_LITERAL_SELECTION(g)) {
+    gint target=yatom;
+    if (!target && wg_rec_is_rule_clause(g->db,ycl))
+      target=wg_get_rule_clause_atom(g->db,ycl,wr_decode_para_termpath_litnr(g,path));
+    if (!wr_instance_literal_allowed(g,xcl,xatom) || !wr_instance_literal_allowed(g,ycl,target)) return;
+  }
   if (g->derived_overflow_timeout) return; // time limit passed at a drop
   ++(g->stat_derived_cl);
   ++(g->stat_para_derived_cl);

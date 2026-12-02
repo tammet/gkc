@@ -1251,6 +1251,41 @@ static int make_ground_block(glb* g, char* buf, int pos, int eq, int ueq) {
   return pos;
 }
 
+static int append_selection_run(char* buf, int pos, int dsecs, const char* selector,
+                                const char* strategy, int query_preference, const char* extra) {
+  return pos+sprintf(buf+pos,
+    "{\"max_dseconds\":%d,\"literal_selection\":\"%s\",\"strategy\":[\"%s\"],\"query_preference\":%d%s},\n",
+    dsecs,selector,strategy,query_preference,extra);
+}
+
+/* The short selection runs use the number of input clauses after clausification. */
+static int make_selection_block(char* buf, int pos, int dsecs, int probsize, int eq) {
+  if (probsize>=1000) return pos;
+  if (dsecs==50 && eq && probsize<100)
+    return append_selection_run(buf,pos,dsecs,"best_negative","negative_pref",1,"");
+  if (dsecs!=1 && dsecs!=10) return pos;
+
+  if (eq) {
+    pos=append_selection_run(buf,pos,dsecs,"best_negative","negative_pref",1,"");
+    pos=append_selection_run(buf,pos,dsecs,"best_negative","positive_pref",0,",\"length_penalty\":100");
+    pos=append_selection_run(buf,pos,dsecs,"best_negative","negative_pref",1,",\"sine\":5");
+    pos=append_selection_run(buf,pos,dsecs,"complex_horn","query_focus",1,
+                             ",\"weight_select_ratio\":30,\"depth_penalty\":100");
+    pos=append_selection_run(buf,pos,dsecs,"best_negative","query_focus",2,",\"sine\":1");
+    pos=append_selection_run(buf,pos,dsecs,"best_negative","query_focus",2,"");
+  } else {
+    pos=append_selection_run(buf,pos,dsecs,"first_negative","unit",0,
+                             ",\"repeat_var_weight\":1,\"depth_penalty\":100");
+    pos=append_selection_run(buf,pos,dsecs,"first_negative","max_ground_weight",0,"");
+    pos=append_selection_run(buf,pos,dsecs,"first_negative","query_focus",1,"");
+    pos=append_selection_run(buf,pos,dsecs,"best_negative","unit",0,"");
+    if (probsize<100)
+      pos=append_selection_run(buf,pos,dsecs,"first_negative","unit",0,
+                               ",\"var_weight\":1,\"repeat_var_weight\":1,\"depth_penalty\":100");
+  }
+  return pos;
+}
+
 char* make_auto_guide(glb* g, glb* kb_g, int guideparam) { 
   void* db=g->db;
   char *buf=NULL,*pref; 
@@ -1299,7 +1334,8 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
 
   //(dbmemsegh(db)->printlevel)=12;
 
-  buf=(char*)wr_malloc(g,(wr_ground_block ? 60000 : 50000));
+  /* At most 13 additional literal-selection entries across all time slices. */
+  buf=(char*)wr_malloc(g,(wr_ground_block ? 60000 : 50000)+4096);
   //buf=(char*)wr_malloc(g,5000000);
 
   gint min_strat_timeloop_nr=0, max_strat_timeloop_nr=1000;
@@ -1372,8 +1408,11 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
     //printf("\nstrat timeloop %d starts\n",i);
     iteration=i+1;  
 
-    if (!(wr_ground_block==2 && guideparam!=1 && !kb_g))
-      pos=make_guide(buf,pos,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok);      
+    if (!(wr_ground_block==2 && guideparam!=1 && !kb_g)) {
+      pos=make_guide(buf,pos,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok);
+      if (!ueq && !kb_g)
+        pos=make_selection_block(buf,pos,dsecs,probsize,eq);
+    }
     // the key ground_block: the block of propositional methods after the runs of
     // the second iteration (1 s per run)
     if (wr_ground_block && guideparam!=1 && !kb_g && iteration==2) pos=make_ground_block(g,buf,pos,eq,ueq);
@@ -2002,7 +2041,7 @@ static int pe_unify(glb* g, gint x, int xo, gint y, int yo) {
    P(t1..tn) are matched pair by pair: a pair with a variable side (that
    does not occur in the other side) is bound, an equal pair is dropped,
    and every other pair stays as a disequality si != ti of the resolvent
-   (the flattening of Vampire's PredicateElimination and of Khasidashvili
+   (the flattening of Khasidashvili
    and Korovin); no pair is decomposed. The pairs are in pe_dx..pe_dyo. */
 
 #define PE_MAXDIS 32
@@ -2337,7 +2376,7 @@ int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb) {
 }
 
 /* The switch cnf_eq_res_del: equality resolution with deletion on the input
-   clauses, as Vampire's EqResWithDeletion (Shell/EqResWithDeletion.cpp). In a
+   clauses. In a
    clause, the first negative equation with a variable side X that does not
    occur in the other side t is removed, and t is put for X in the other
    literals; this repeats until no such literal is left. Each step is a new

@@ -333,7 +333,7 @@ int wr_cl_store_res_terms(glb* g, gptr cl, cvec resolvability) {
 #endif  
   // loop over literals
   for(i=0; i<len; i++) {  
-    if (!resolvability[i+1] && !(g->queryfocus_strat)) continue;
+    if (!resolvability[i+1] && (!(g->queryfocus_strat) || WR_USE_LITERAL_SELECTION(g))) continue;
     negflag=0;
     if (!ruleflag) {
       atom=encode_record(db,cl);      
@@ -547,7 +547,7 @@ int wr_cl_store_para_terms(glb* g, gptr cl, cvec resolvability) {
 #endif  
   // loop over literals
   for(i=0; i<len; i++) {  
-    if (!resolvability[i+1] && !(g->queryfocus_strat)) continue;
+    if (!resolvability[i+1] && (!(g->queryfocus_strat) || WR_USE_LITERAL_SELECTION(g))) continue;
     negflag=0;
     atom=0;
     termpath=0;
@@ -710,8 +710,8 @@ void wr_cl_store_unoriented_rewriter(glb* g, gptr cl, gint a, int atype, gint b,
    paramodulation into the given clause: a variable unifies with every term,
    so the side has no bucket of its own top symbol in hash_eq_terms; it goes
    to the one bucket of hash_eq_varsides. Left out (counted) when the
-   variable occurs in another literal of the clause: the condition of
-   superposition from a variable in Vampire (checkSuperpositionFromVariable).
+   variable occurs in another literal of the clause (the restriction on
+   superposition from a variable).
    With the strategy negative_pref, Test/ordering/s1 and s4 end without a
    proof by this condition; without it, equations like X = a | X = b
    (frequent in the GEO and SEV problems) make millions of steps. */

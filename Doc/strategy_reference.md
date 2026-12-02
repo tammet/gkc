@@ -76,7 +76,8 @@ The generator derives several gates from those statistics:
   templates are omitted.
 * `ueq` is true only when every clause is a unit equality clause. This selects a
   dedicated unit-equality group at the start of `make_guide()`.
-* SINE variants are enabled only above 50 clauses.
+* The generated templates gate SINE variants at more than 50 clauses. The
+  literal-selection entries below also use SINE on smaller inputs.
 * query-preference variants are suppressed when the analyzed role distribution
   makes them unhelpful. In particular, preferences 2 and 3 are gated by the
   presence and polarity of axioms, assumptions, and goals; preference 1 is
@@ -110,6 +111,29 @@ Use `-print 13` or a higher run-printing level to inspect the generated runs.
 The exact run list is implementation-specific. Selection and time growth live
 in `Reasoner/analyze.c`; the concrete generated portfolio lives in
 `Reasoner/makeguide.c`.
+
+For standalone problems with fewer than 1,000 input clauses after
+clausification, auto appends the following runs to both the 0.1-second and
+1-second template blocks. FEQ means equality is present and the input is
+outside the unit-equality class. FNE means equality is absent.
+
+| Class | Literal selector | Strategy | `query_preference` | Additional settings |
+|---|---|---|---:|---|
+| FEQ | `best_negative` | `negative_pref` | 1 | |
+| FEQ | `best_negative` | `positive_pref` | 0 | `length_penalty=100` |
+| FEQ | `best_negative` | `negative_pref` | 1 | `sine=5` |
+| FEQ | `complex_horn` | `query_focus` | 1 | `weight_select_ratio=30`, `depth_penalty=100` |
+| FEQ | `best_negative` | `query_focus` | 2 | `sine=1` |
+| FEQ | `best_negative` | `query_focus` | 2 | |
+| FNE | `first_negative` | `unit` | 0 | `repeat_var_weight=1`, `depth_penalty=100` |
+| FNE | `first_negative` | `max_ground_weight` | 0 | |
+| FNE | `first_negative` | `query_focus` | 1 | |
+| FNE | `best_negative` | `unit` | 0 | |
+
+With fewer than 100 clauses, FNE also gets the `first_negative` unit run
+with `query_preference=0`, `var_weight=1`, `repeat_var_weight=1`, and
+`depth_penalty=100` in both blocks. FEQ also gets the first table entry in
+the 5-second block when it has fewer than 100 clauses.
 
 ### `ground_block`: a block of propositional methods in the schedule
 
@@ -256,8 +280,7 @@ attached KB keep the hash of today.
 
 ### `para_into_ordered`
 
-The default is `2` (also when the key is absent), as E, Vampire and iProver
-do. `1`: paramodulation with an equation of an active clause into the given
+The default is `2` (also when the key is absent). `1`: paramodulation with an equation of an active clause into the given
 clause is done only when the replaced side is not the smaller one in the
 term ordering after the unification, as paramodulation from the given
 clause does today. The test is made only for a side of an unorientable
@@ -402,8 +425,7 @@ strategy.
   definition of one direction for a positive position, the other for a
   negative one, and both under an equivalence. Equal parts (up to the names
   of the variables) share one definition. With the key, tautologies and
-  repeated literals are removed from the clauses. Vampire's default
-  threshold is 8, E's 24. In a TPTP proof a definition prints as its own
+  repeated literals are removed from the clauses. E's default threshold is 24. In a TPTP proof a definition prints as its own
   formula, `fof('a_$dfK', definition, (d <=> part),
   introduced(definition,[new_symbols(definition,[$dfK])]))`, printed only when
   a step of the proof uses it, and the clausification steps of the formula `a`
@@ -422,8 +444,7 @@ strategy.
   `cnf_pure` hold too. `2`: also for a problem with equality: a resolvent then
   gets the disequalities `si != ti` of the arguments that are not bound.
   A resolvent prints in a proof as a resolution step from its two parents.
-* `cnf_eq_res_del` 1: equality resolution with deletion, as Vampire's
-  `EqResWithDeletion` (its option `equality_resolution_with_deletion`). In an
+* `cnf_eq_res_del` 1: equality resolution with deletion. In an
   input clause the first literal `X != t` with the variable `X` not in `t` is
   removed and `t` is put for `X` in the other literals; this repeats until no
   such literal is left. It runs after the clausification, before `cnf_pure`
@@ -651,6 +672,27 @@ Accepted names in `Reasoner/guide.c`:
 
 Strategy names combine by setting several flags. Some combinations are useful,
 for example `query_focus` with `unit`; others may overconstrain search.
+
+
+### Literal selection for generating inferences
+
+Set the per-run key `literal_selection` in a guide or with `-addkeys`. An explicit guide run uses the established selection rule when this key is absent or set to `"default"`. The following settings select ordinary literals at activation for both given and indexed active premises. Unit clauses need no choice. Hyperresolution, Inst-Gen and attached-KB runs retain their own selection behavior. Answer and interpreted comparison literals keep their special treatment.
+
+| Value | Selection on a non-unit clause |
+|---|---|
+| `superposition` | All undominated literals under the superposition literal order. |
+| `first_negative` | First negative in gkc's sorted clause. Fall back to all maximal literals if none is negative. |
+| `smallest_negative`, `largest_negative` | One negative by syntactic symbol count, with the same fallback. |
+| `complex` | Prefer a variable-variable disequality, then the smallest ground negative, then the greatest difference in equation-side sizes. For a predicate use the size difference against a single truth constant. |
+| `complex_horn` | Use `complex`, allowing a unique strictly maximal positive Horn head to be selected instead. |
+| `avoid_positive_predicate` | Prefer a negative whose predicate has no positive occurrence in this clause. Break ties by greatest symbol count. |
+| `best_negative` | Compare the best negative to the worst maximal literal. Prefer a negative equality, then greater size, then negative polarity. Choose the qualifying negative or retain all maximal positives. |
+| `lookahead` | Choose the negative with the fewest estimated opposite-polarity active resolution candidates, using prefix-bucket lengths. |
+
+The ordered modes compare predicate atoms by gkc's KBO, with a negative above the same positive atom. Predicates rank above proper equations, following iProver's mixed literal order. For an equality compare the multiset of its sides. A disequality contains two copies of each side. Incomparable literals can both be maximal. Ordinary ties in negative selection follow the clause's existing order.
+
+Binary resolution and both directions of paramodulation recheck maximality of ordered literals under the unifier. Heuristically selected negatives bypass this recheck. Factoring uses pairs containing an eligible literal and equality resolution uses eligible disequalities. Existing equation-side, rewriting, inference-budget and time-limit options still apply. The experiment changes literal eligibility and makes no refutational completeness claim for gkc's whole strategy.
+
 
 ## Clause Queue and Role Settings
 
@@ -941,7 +983,7 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   `stat_ground_cc_solves`, `_conflicts`, `_ms` (the closures and the solves of
   the loop), `_closure_ms` (the closures alone), `_len_median` and `_len_max`.
   An explanation skips an equality that the pairs explained so far already
-  imply (a union-find of the explained pairs, as Vampire's getUnsatCore).
+  imply (a union-find of the explained pairs).
   Default 0.
 * `ground_cc_check` 1: a test of the closure. After the merges of each closure,
   a naive closure of the same true equalities is computed apart (its own

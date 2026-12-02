@@ -442,8 +442,7 @@ int wr_ground_sat_add(glb* g) {
 
 /* ======== the key ground_cc: congruence closure on the model of PicoSAT ========
    The lazy form of DPLL(T) for the theory of equality: the solver and the
-   closure in a loop (the method of Vampire's SimpleCongruenceClosure and of
-   Nieuwenhuis and Oliveras, "Fast congruence closure and extensions", 2007). After a solve that says
+   closure in a loop (see Nieuwenhuis and Oliveras, "Fast congruence closure and extensions", 2007). After a solve that says
    satisfiable, the true equality atoms of the model are closed under congruence
    over the ground terms of the ground set. A conflict is a false equality s = t
    whose sides are in one class, or a true and a false atom P(s..) and P(t..)
@@ -717,8 +716,8 @@ static int cc_merge(int a, int b, int reason) {
   return 0;
 }
 
-/* the union-find of the pairs already explained in one explanation (as
-   Vampire's getUnsatCore): an equality that they imply is not explained again;
+/* the union-find of the pairs already explained in one explanation:
+   an equality that they imply is not explained again;
    reset by a stamp per explanation */
 static int cc_xfind(int a) {
   while (1) {

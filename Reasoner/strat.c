@@ -322,6 +322,8 @@ int wr_initial_select_active_cl(glb* g, gptr cl) {
 
 */
 
+static int wr_select_ordered_literals(glb* g, gptr cl, int len);
+
 int wr_calc_clause_resolvability(glb* g, gptr cl, int allowall, int hyperpartial) {
   void* db=g->db;
   int atomnr,i, polarity, hardness; 
@@ -342,6 +344,8 @@ int wr_calc_clause_resolvability(glb* g, gptr cl, int allowall, int hyperpartial
     (g->tmp_resolvability_vec)=wr_vec_store(g,g->tmp_resolvability_vec,1,1);
     return 1;
   }
+
+  if (!allowall && WR_USE_LITERAL_SELECTION(g)) return wr_select_ordered_literals(g,cl,atomnr);
 
   // from here clause length at least 2
   if (!allowall && (g->knuthbendixpref_strat)) {
@@ -1309,6 +1313,216 @@ static int wr_kbo_cmp(glb* g, gint a, gint b, gptr vb) {
     return 3;
   }
   return 0;
+}
+
+/* Superposition literal order. Predicate atoms are above proper equalities
+   (as in iProver). For equations use the multiset extension of KBO on the
+   two sides, repeating both sides of a disequality. */
+static int wr_sel_eq_sides(glb* g, gint atom, gint* sides) {
+  gptr rec=rotp(g,atom);
+  if (!wr_equality_atom(g,atom) || get_record_len(rec)<=g->unify_funarg2pos) return 0;
+  sides[0]=rec[RECORD_HEADER_GINTS+g->unify_funarg1pos];
+  sides[1]=rec[RECORD_HEADER_GINTS+g->unify_funarg2pos];
+  return 1;
+}
+
+static int wr_literal_greater(glb* g, gint a, int neg_a, gint b, int neg_b, gptr vb) {
+  gint x[4],y[4];
+  int eq_a=wr_sel_eq_sides(g,a,x), eq_b=wr_sel_eq_sides(g,b,y);
+  int nx=neg_a ? 4 : 2, ny=neg_b ? 4 : 2;
+  int i,j,c,used_x=0,used_y=0;
+  if (eq_a!=eq_b) return eq_b;
+  if (!eq_a) {
+    c=wr_kbo_cmp(g,a,b,vb);
+    return c==1 || (c==0 && neg_a && !neg_b);
+  }
+  x[2]=x[0]; x[3]=x[1]; y[2]=y[0]; y[3]=y[1];
+  /* Cancel equal elements with multiplicity. Each remaining element of
+     y must be strictly dominated by some remaining element of x. */
+  for(i=0;i<nx;i++) for(j=0;j<ny;j++) {
+    if (!(used_y & (1<<j)) && wr_kbo_cmp(g,x[i],y[j],vb)==0) {
+      used_x|=1<<i; used_y|=1<<j; break;
+    }
+  }
+  if (used_x==((1<<nx)-1)) return 0;
+  for(j=0;j<ny;j++) {
+    if (used_y & (1<<j)) continue;
+    for(i=0;i<nx;i++) {
+      if (!(used_x & (1<<i)) && wr_kbo_cmp(g,x[i],y[j],vb)==1) break;
+    }
+    if (i==nx) return 0;
+  }
+  return 1;
+}
+
+static int wr_literal_maximal(glb* g, gptr cl, int pos, int len, gptr vb) {
+  gint a=wg_get_rule_clause_atom(g->db,cl,pos);
+  int neg=!!wg_atom_meta_is_neg(g->db,wg_get_rule_clause_atom_meta(g->db,cl,pos));
+  int j;
+  for(j=0;j<len;j++) {
+    gint b;
+    int other_neg;
+    if (j==pos) continue;
+    b=wg_get_rule_clause_atom(g->db,cl,j);
+    if (wr_answer_lit(g,b) || wr_specialcomp_lit(g,b)) continue;
+    other_neg=!!wg_atom_meta_is_neg(g->db,wg_get_rule_clause_atom_meta(g->db,cl,j));
+    if (wr_literal_greater(g,b,other_neg,a,neg,vb)) return 0;
+  }
+  return 1;
+}
+
+/* Called under the unifier. A selected negative remains eligible under
+   substitution. Every other ordinary literal used here came from maximals. */
+int wr_instance_literal_allowed(glb* g, gptr cl, gint atom) {
+  int i,len;
+  if (!wg_rec_is_rule_clause(g->db,cl)) return 1;
+  len=wg_count_clause_atoms(g->db,cl);
+  if (len<=1 || wr_specialcomp_lit(g,atom)) return 1;
+  for(i=0;i<len;i++) if (wg_get_rule_clause_atom(g->db,cl,i)==atom) {
+    if (g->literal_selection!=WR_SEL_MAXIMAL &&
+        wg_atom_meta_is_neg(g->db,wg_get_rule_clause_atom_meta(g->db,cl,i))) return 1;
+    return wr_literal_maximal(g,cl,i,len,g->varbanks);
+  }
+  return 0;
+}
+
+static int wr_selection_size(glb* g, gint t) {
+  gptr rec;
+  int i,end,size=0;
+  if (!isdatarec(t)) return 1;
+  rec=rotp(g,t);
+  end=wr_term_unify_endpos(g,rec);
+  for(i=wr_term_unify_startpos(g);i<end;i++) size+=wr_selection_size(g,rec[i]);
+  return size;
+}
+
+static int wr_predicate_also_positive(glb* g, gptr cl, int len, gint atom) {
+  int j,head=RECORD_HEADER_GINTS+g->unify_funpos;
+  gint pred=rotp(g,atom)[head];
+  for(j=0;j<len;j++) {
+    if (!wg_atom_meta_is_neg(g->db,wg_get_rule_clause_atom_meta(g->db,cl,j)) &&
+        rotp(g,wg_get_rule_clause_atom(g->db,cl,j))[head]==pred) return 1;
+  }
+  return 0;
+}
+
+/* Constant-time bucket lengths estimate resolution partners of a negative.
+   No candidate unification or paramodulation enumeration in this estimate. */
+static long wr_resolution_candidate_count(glb* g, gint atom) {
+  vec index=rotp(g,g->hash_pos_atoms);
+#ifdef SIMPLE_ACTIVE_SEARCH_HASH
+  return wr_clterm_hashlist_len(g,index,wr_atom_funhash(g,atom));
+#else
+  gint prefix[ATOM_PREFHASH_MAXLEN+1];
+  int len=wr_atom_calc_prefhashes(g,atom,prefix),i;
+  long count=0;
+  if (len<=0) return 0;
+  for(i=0;i<ATOM_PREFHASH_MAXLEN;i++) {
+    gint hash=WR_HASH_NORM(WR_HASH_ADD(i,prefix[i<len ? i : len-1]),NROF_CLTERM_HASHVEC_ELS);
+    count+=wr_clterm_hashlist_len(g,index,hash);
+  }
+  return count;
+#endif
+}
+
+typedef struct { int priority; long weight; } wr_literal_quality;
+
+static int wr_quality_better(wr_literal_quality a, wr_literal_quality b) {
+  return a.priority>b.priority || (a.priority==b.priority && a.weight>b.weight);
+}
+
+static wr_literal_quality wr_selection_quality(glb* g, gptr cl, int len, gint atom, gint meta) {
+  wr_literal_quality q={0,0};
+  gint sides[2];
+  int eq,size;
+  switch(g->literal_selection) {
+  case WR_SEL_LOOKAHEAD:
+    q.weight=-wr_resolution_candidate_count(g,atom);
+    break;
+  case WR_SEL_FIRST_NEG:
+    break;
+  case WR_SEL_AVOID_POS:
+    q.priority=!wr_predicate_also_positive(g,cl,len,atom);
+    q.weight=wr_selection_size(g,atom);
+    break;
+  case WR_SEL_COMPLEX:
+  case WR_SEL_COMPLEX_HORN:
+    eq=wr_sel_eq_sides(g,atom,sides);
+    if (eq && isvar(sides[0]) && isvar(sides[1])) q.priority=2;
+    else if (wg_atom_meta_is_ground(g->db,meta)) {
+      q.priority=1; q.weight=-wr_selection_size(g,atom);
+    } else if (eq) {
+      q.weight=abs(wr_selection_size(g,sides[0])-wr_selection_size(g,sides[1]));
+    } else q.weight=wr_selection_size(g,atom)-1; /* predicate = true */
+    break;
+  default:
+    size=wr_selection_size(g,atom);
+    if (g->literal_selection==WR_SEL_BEST_NEGATIVE)
+      q.priority=wg_atom_meta_is_neg(g->db,meta) && wr_sel_eq_sides(g,atom,sides);
+    q.weight=(g->literal_selection==WR_SEL_MIN_NEG ? -size : size);
+  }
+  return q;
+}
+
+/* A unique maximal Horn head can generate useful equations immediately. */
+static int wr_unique_maximal_head(glb* g, gptr cl, int len) {
+  int i,head=-1;
+  for(i=0;i<len;i++) {
+    gint a=wg_get_rule_clause_atom(g->db,cl,i);
+    if (wr_answer_lit(g,a) || wr_specialcomp_lit(g,a)) continue;
+    if (!wg_atom_meta_is_neg(g->db,wg_get_rule_clause_atom_meta(g->db,cl,i))) {
+      if (head>=0) return 0;
+      head=i;
+    }
+  }
+  if (head<0) return 0;
+  for(i=0;i<len;i++) {
+    gint a=wg_get_rule_clause_atom(g->db,cl,i);
+    if (i==head || wr_answer_lit(g,a) || wr_specialcomp_lit(g,a)) continue;
+    if (!wr_literal_greater(g,wg_get_rule_clause_atom(g->db,cl,head),0,a,1,NULL)) return 0;
+  }
+  return 1;
+}
+
+static int wr_select_ordered_literals(glb* g, gptr cl, int len) {
+  int i,neg=-1,has_worst=0,use_neg=0;
+  gint atom,meta;
+  wr_literal_quality best={0,0},worst={0,0},q;
+  gptr mask=wr_vec_store(g,g->tmp_resolvability_vec,len,0);
+  if (!mask) return 0;
+  g->tmp_resolvability_vec=mask;
+  if (g->literal_selection!=WR_SEL_MAXIMAL &&
+      !(g->literal_selection==WR_SEL_COMPLEX_HORN && wr_unique_maximal_head(g,cl,len))) {
+    for(i=0;i<len;i++) {
+      atom=wg_get_rule_clause_atom(g->db,cl,i);
+      meta=wg_get_rule_clause_atom_meta(g->db,cl,i);
+      if (!wg_atom_meta_is_neg(g->db,meta) || wr_answer_lit(g,atom) || wr_specialcomp_lit(g,atom)) continue;
+      q=wr_selection_quality(g,cl,len,atom,meta);
+      if (neg<0 || wr_quality_better(q,best)) { neg=i; best=q; }
+      if (g->literal_selection==WR_SEL_FIRST_NEG) break;
+    }
+  }
+  use_neg=(neg>=0 && g->literal_selection!=WR_SEL_BEST_NEGATIVE);
+  for(i=0;i<len;i++) {
+    atom=wg_get_rule_clause_atom(g->db,cl,i);
+    if (wr_answer_lit(g,atom)) mask[i+1]=0;
+    else if (wr_specialcomp_lit(g,atom)) mask[i+1]=1;
+    else if (use_neg) mask[i+1]=(i==neg);
+    else {
+      mask[i+1]=wr_literal_maximal(g,cl,i,len,NULL);
+      if (neg>=0 && mask[i+1]) {
+        meta=wg_get_rule_clause_atom_meta(g->db,cl,i);
+        q=wr_selection_quality(g,cl,len,atom,meta);
+        if (!has_worst || wr_quality_better(worst,q)) worst=q;
+        has_worst=1;
+      }
+    }
+  }
+  /* Prefer the best negative when its quality equals that of the worst maximal literal. */
+  if (neg>=0 && !use_neg && has_worst && !wr_quality_better(worst,best)) {
+    for(i=0;i<len;i++) mask[i+1]=(i==neg || wr_specialcomp_lit(g,wg_get_rule_clause_atom(g->db,cl,i)));
+  }
+  return 1;
 }
 
 /* KBO with the results of wr_order_eqterms: 1 a greater, 2 b greater, 3 neither (also equal) */

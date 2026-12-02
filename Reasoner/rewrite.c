@@ -499,7 +499,7 @@ static void dmi_check(glb* g, gint x, vec hashvec, gint hash) {
   rewriting keeps the unifier, pushes its bindings above it (rw_base), and
   clears only that top slice.
 
-  The completeness condition (Vampire's encompassment, design section 2):
+  The encompassment condition for completeness (design section 2):
   in a positive unit equation the top of a side is not rewritten by a
   demodulator that matches it by a renaming; the subterms of a side are
   rewritten freely.

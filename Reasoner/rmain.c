@@ -631,6 +631,11 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     else if ((g->print_level_flag)<=50) wr_set_detailed_printout(g);    
     else wr_set_detailed_plus_printout(g);
 
+    if (iter==0 && g->literal_selection && g->print_flag && g->print_level_flag>=15) {
+      wr_printf("%% literal_selection input: clauses %ld horn %ld unit %ld ground %ld\n",
+        (long)analyze_g->in_clause_count,(long)analyze_g->in_horn_clause_count,
+        (long)analyze_g->in_unit_clause_count,(long)analyze_g->in_ground_clause_count);
+    }
     if ((g->print_flag) && (g->print_runs)) {      
       if (guidetext!=NULL) {   
         if (maxforks) {
@@ -1625,7 +1630,8 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
           cell=cellptr->cdr;   
           continue;
         };
-        wr_sort_cl(g,given_cl);      
+        wr_sort_cl(g,given_cl);
+        if (WR_USE_LITERAL_SELECTION(g)) wr_calc_clause_resolvability(g,given_cl,0,0);
         if ((g->sin_clause_count) > SUBSFLAG_CLAUSE_COUNT_LIMIT) subsflag=0;
         else subsflag=1;
         given_cl_as_active=wr_add_given_cl_active_list

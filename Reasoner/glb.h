@@ -924,7 +924,18 @@ typedef struct glb {
   long stat_sci_unify_cands;   // ... candidates of the filter
   long stat_sci_unify_tests;   // ... candidates tested with wr_unify_term
   long stat_sci_unify_ok;      // ... tests that passed
+  int literal_selection;
 } glb;
+
+enum wr_literal_selection {
+  WR_SEL_DEFAULT, WR_SEL_MAXIMAL, WR_SEL_FIRST_NEG, WR_SEL_MIN_NEG, WR_SEL_MAX_NEG,
+  WR_SEL_COMPLEX, WR_SEL_AVOID_POS, WR_SEL_BEST_NEGATIVE, WR_SEL_LOOKAHEAD, WR_SEL_COMPLEX_HORN
+};
+
+/* Hyperresolution and model-guided instantiation own their selection masks.
+   A prebuilt KB has already indexed its active literals with another guide. */
+#define WR_USE_LITERAL_SELECTION(g) ((g)->literal_selection && !(g)->hyperres_strat && \
+  !(g)->instgen_strat && !(g)->inkb && !(g)->kb_g)
 
 
 

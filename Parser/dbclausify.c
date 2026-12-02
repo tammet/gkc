@@ -86,7 +86,7 @@ static void* show_clausify_warning(glb* g, char* format, ...);
 
    cnf_naming N (0: off, the clausification as before): before the negation
    is pushed in, a bottom-up pass estimates for each subformula F the number
-   of clauses of F and of its negation (the rules of Vampire's Naming: a
+   of clauses of F and of its negation (a
    conjunction adds the clauses of its parts, a disjunction multiplies them,
    an equivalence A <=> B gives nA*pB + pA*nB, each capped at
    CNF_COUNT_CAP). When a count that the context multiplies reaches N + 1,

@@ -364,6 +364,19 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
         wr_errprint("unknown value of sos_ordering in the strategy: use full or none");
         return -1;
       }
+    } else if (!strcmp(key,"literal_selection")) {
+      static const char* const modes[]={"default","superposition","first_negative",
+        "smallest_negative","largest_negative","complex","avoid_positive_predicate",
+        "best_negative","lookahead","complex_horn"};
+      int mode;
+      for(mode=WR_SEL_DEFAULT; mode<=WR_SEL_COMPLEX_HORN; mode++) {
+        if (json_isstring(elem) && !strcmp(json_valuestring(elem),modes[mode])) break;
+      }
+      if (mode>WR_SEL_COMPLEX_HORN) {
+        wr_errprint("unknown literal_selection strategy");
+        return -1;
+      }
+      g->literal_selection=mode;
     } else if (!strcmp(key,"term_ordering")) {
       // the term ordering of the equations (wr_order_eqterms): "kbo" (the
       // default, also when the key is absent) or "weight_lex" (the ordering
