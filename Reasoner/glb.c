@@ -221,6 +221,9 @@ int wr_glb_init_simple(glb* g) {
 
   (g->reverse_clauselist_strat)=0;
   (g->conj_sym_weight)=20; // the default: a query symbol weighs 5 in place of 10 (Reasoner/conjweight.c)
+  (g->eqp_unfold)=0;
+  (g->eqp_flatten)=0;
+  (g->goal_term_weight)=0;
   (g->queryfocus_strat)=0;
   (g->queryfocusneg_strat)=0;  
 

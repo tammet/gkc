@@ -372,6 +372,9 @@ typedef struct glb {
   
   int reverse_clauselist_strat; // initially reverse clause list, do not sort (only for non-query)
   int conj_sym_weight; // >10: a query symbol weighs 100/conj_sym_weight in place of 10 (Reasoner/conjweight.c)
+  int eqp_unfold; // the run key eq_unfold: 0 off, 1 or 2 the clause list unfolded before the forks (Reasoner/eqpreproc.c)
+  int eqp_flatten; // the run key flatten_goal: 0 off, 1 the goal definitions added, 2 also the goal clauses folded (Reasoner/eqpreproc.c)
+  int goal_term_weight; // the run key goal_term_weight: 0 off, 1 or 2 a ground subterm of a goal clause weighs as one goal symbol (Reasoner/conjweight.c)
   int queryfocus_strat;
   int queryfocusneg_strat;
   int hyperres_strat;

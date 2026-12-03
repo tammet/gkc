@@ -1,6 +1,5 @@
-% flatten_goal 3: the goal f(g(X),h(X,X)) != k(X) has variables. g(X) and
-% k(X) are flat (2 nodes, 1 variable) and stay; h(X,X) and f(g(X),$gf0(X))
-% become $gf0(X) and $gf1(X). Mode 1 changes nothing. Six axioms. Unsatisfiable.
+% flatten_goal takes only ground subterms: the goal f(g(X),h(X,X)) != k(X) has
+% none, so nothing is made. Unsatisfiable.
 cnf(a1, axiom, f(g(U),V) = k(U)).
 cnf(a2, axiom, p(a)).
 cnf(a3, axiom, q(b)).

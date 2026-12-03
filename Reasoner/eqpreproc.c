@@ -22,10 +22,13 @@
 */
 
  /** @file eqpreproc.c
- *  Two preprocessing keys of the input clauses with equality, read before the
- *  input is parsed (like cnf_eq_res_del) and run after cnf_eq_res_del,
- *  cnf_pure and cnf_pred_elim, before the analysis of the clauses. Both do
- *  nothing with an attached kb, without equality, or with arithmetic.
+ *  The run keys eq_unfold and flatten_goal on the input clauses with equality.
+ *  Before the forks, wr_eqp_prepare makes once, for each pair (eq_unfold,
+ *  flatten_goal) of the runs, a clause list of its own: a copy of the list of
+ *  cells, unfolded, then flattened. The clause list of the database stays; a
+ *  run takes the list of its pair (wr_eqp_run_list). -clausify applies the
+ *  keys of the top level to the clause list (wr_eqp_preprocess). Nothing is
+ *  made with an attached kb, without equality, or with arithmetic.
  *
  *  eq_unfold 1 (E's unfolding of equational definitions): a positive unit
  *  equation f(X1,...,Xn) = r of an axiom or an assumption, with distinct
@@ -42,18 +45,19 @@
  *  and the definition, and keeps its role; a rewritten clause with a
  *  literal t = t is removed. The passes repeat (at most EQP_MAXPASSES)
  *  while a definition applies. Not for more than EQP_MAXCLAUSES clauses.
+ *  eq_unfold 2: also no curried definition (n at least 2, the right side
+ *  h(...) with the binary h at the top of an argument), the growth at most
+ *  EQP_MAXDELTA2 and EQP_MAXGROWTH2, at most EQP_MAXREWR2 clauses rewritten
+ *  by one definition and EQP_MAXTOTAL2 in all.
  *
- *  flatten_goal (Twee's --flatten-goal): in a goal clause (a negated
- *  conjecture, no answer literal) each compound subterm t is replaced,
- *  bottom-up, by a new constant $gfK, and the unit equation t = $gfK is
- *  added as an axiom with the history of an introduced definition. Equal
- *  subterms share one constant. 1: only ground subterms, and not for a
- *  problem of at most 5 clauses; 2: as 1 for every problem; 3: also a
- *  subterm with the variables V1..Vr (in the order of their first
- *  occurrence), as $gfK(V1,...,Vr), when it has more than r+1 nodes, and
- *  not for a problem of at most 5 clauses. At most EQP_MAXDEFS definitions.
- *  The folded goal clause has the history of a simplification from the
- *  goal clause and the definitions it uses, and keeps its role.
+ *  flatten_goal 1 or 2: in a goal clause (a negated conjecture, no answer
+ *  literal) each ground compound subterm t gets, bottom-up, a new constant
+ *  $gfK and the unit equation t = $gfK, an axiom with the history of an
+ *  introduced definition. Equal subterms share one constant; at most
+ *  EQP_MAXDEFS definitions. 1: the goal clauses stay (E's goal definitions);
+ *  2: they are also replaced by the folded ones (Twee's flattened goal), each
+ *  with the history of a simplification from the goal clause and the
+ *  definitions it uses, keeping its role.
  */
 
 #include "rincludes.h"
@@ -69,7 +73,10 @@ int wr_flatten_goal=0;
 #define EQP_MAXPASSES 16
 #define EQP_MAXV 2000         // the variable numbers of a definition
 #define EQP_MAXDEFS 2000      // flatten_goal: the definitions of a problem
-#define EQP_SMALLGOAL 5       // flatten_goal 1 and 3: not for at most this many clauses
+#define EQP_MAXDELTA2 10      // eq_unfold 2: the growth of a definition
+#define EQP_MAXGROWTH2 40     // eq_unfold 2: occurrences * delta
+#define EQP_MAXREWR2 50       // eq_unfold 2: the clauses that one definition rewrites
+#define EQP_MAXTOTAL2 500     // eq_unfold 2: the clauses rewritten in all
 
 /* ---- clauses and terms ---- */
 
@@ -412,9 +419,26 @@ static long eqp_delta(eqp_def* d) {
   return s-(d->n+1);
 }
 
+/* eq_unfold 2, rule A: r is h(...) with h binary and an argument h(...) (a
+   nested application spine, as happ(happ(c,X0),X1) of curried input) */
+static int eqp_spine(glb* g, gint r) {
+  gptr rp, ap; int i; gint h, a;
+  if (!isdatarec(r)) return 0;
+  rp=decode_record(g->db,r);
+  if (eqp_nsub(g,rp)!=3) return 0;
+  h=eqp_sub(g,rp,0);
+  for(i=1;i<3;i++) {
+    a=eqp_sub(g,rp,i);
+    if (!isdatarec(a)) continue;
+    ap=decode_record(g->db,a);
+    if (eqp_sub(g,ap,0)==h) return 1;
+  }
+  return 0;
+}
+
 /* 1 when the positive unit equation l = r is a definition of the symbol of
-   l (the conditions of eq_unfold); fills d */
-static int eqp_is_def(glb* g, eqp_symtab* t, gint l, gint r, eqp_def* d) {
+   l (the conditions of eq_unfold; mode 2 also rule A and the growth of rule B); fills d */
+static int eqp_is_def(glb* g, eqp_symtab* t, gint l, gint r, eqp_def* d, int mode) {
   gptr lp; int i, j, n, x; eqp_symrow* row;
   if (isvar(l)) return 0;
   if (!isdatarec(l)) {
@@ -440,11 +464,12 @@ static int eqp_is_def(glb* g, eqp_symtab* t, gint l, gint r, eqp_def* d) {
   eqp_rcount(g,d,r);
   row=eqp_row(t,d->f,0);
   if (!row || row->bad || row->arity!=d->n) return 0;
-  if (eqp_delta(d)>EQP_MAXDELTA) return 0;
+  if (eqp_delta(d)>(mode==2 ? EQP_MAXDELTA2 : EQP_MAXDELTA)) return 0;
+  if (mode==2 && d->n>=2 && eqp_spine(g,r)) return 0;
   return 1;
 }
 
-int wr_cnf_eq_unfold(glb* g, void* db, gint eqsymb, wr_eqp_stats* st) {
+int wr_cnf_eq_unfold(glb* g, void* db, gint eqsymb, int mode, wr_eqp_stats* st) {
   gptr *cls=NULL, *newcls=NULL, cl;
   char* modified=NULL;
   long ncl, i, j, pass, size;
@@ -493,7 +518,7 @@ int wr_cnf_eq_unfold(glb* g, void* db, gint eqsymb, wr_eqp_stats* st) {
       ap=decode_record(db,atom);
       a=eqp_sub(g,ap,1); b=eqp_sub(g,ap,2);
       for(o=0;o<2 && !found;o++) {
-        if (eqp_is_def(g,&tab,(o ? b : a),(o ? a : b),d) && !eqp_row(&touched,d->f,0)) found=1;
+        if (eqp_is_def(g,&tab,(o ? b : a),(o ? a : b),d,mode) && !eqp_row(&touched,d->f,0)) found=1;
       }
       if (!found) continue;
       occ=eqp_row(&tab,d->f,0)->occ-1; // without the left side of the definition
@@ -505,10 +530,10 @@ int wr_cnf_eq_unfold(glb* g, void* db, gint eqsymb, wr_eqp_stats* st) {
         st->unused++; applied++;
         continue;
       }
-      if (occ*(delta>0 ? delta : 0)>EQP_MAXGROWTH) continue;
+      if (occ*(delta>0 ? delta : 0)>(mode==2 ? EQP_MAXGROWTH2 : EQP_MAXGROWTH)) continue;
       // the sizes after unfolding: every clause or none
       {
-        int ok=1, m, l;
+        int ok=1, m, l; long nrw=0;
         for(j=0;j<ncl && ok;j++) {
           long s=0;
           if (j==i || !cls[j]) { newcls[j]=NULL; continue; }
@@ -519,7 +544,9 @@ int wr_cnf_eq_unfold(glb* g, void* db, gint eqsymb, wr_eqp_stats* st) {
           for(l=0;l<m && s<=EQP_MAXSIZE;l++) s+=eqp_usize(g,d,eqp_atom(db,cls[j],l));
           if (s>EQP_MAXSIZE || m>=MAX_CLAUSE_LEN) ok=0;
           newcls[j]=cls[j]; // to be rewritten
+          nrw++;
         }
+        if (ok && mode==2 && (nrw>EQP_MAXREWR2 || st->rewritten+nrw>EQP_MAXTOTAL2)) ok=0; // rules B and C
         if (!ok) continue;
       }
       // the rewritten clauses
@@ -581,9 +608,8 @@ int wr_cnf_eq_unfold(glb* g, void* db, gint eqsymb, wr_eqp_stats* st) {
 /* ---- flatten_goal ---- */
 
 typedef struct {
-  gint key[EQP_MAXDEFS];   // the subterm with its variables numbered 0.. in the order of first occurrence
-  gint sym[EQP_MAXDEFS];   // its constant or function symbol $gfK
-  int nv[EQP_MAXDEFS];     // its number of variables
+  gint key[EQP_MAXDEFS];   // the ground subterm
+  gint sym[EQP_MAXDEFS];   // its constant $gfK
   gptr def[EQP_MAXDEFS];   // the definition clause
   int n;
   long next;               // the number of the next $gfK
@@ -594,52 +620,6 @@ typedef struct {
   int nused;
 } eqp_flat;
 
-/* the variables of t in the order of first occurrence (at most 64) */
-static int eqp_vars(glb* g, gint t, int* vs, int* nv) {
-  gptr tp; int i, n, x;
-  if (isvar(t)) {
-    x=decode_var(t);
-    for(i=0;i<*nv;i++) if (vs[i]==x) return 1;
-    if (*nv>=64) return 0;
-    vs[(*nv)++]=x;
-    return 1;
-  }
-  if (!isdatarec(t)) return 1;
-  tp=decode_record(g->db,t); n=eqp_nsub(g,tp);
-  for(i=1;i<n;i++) if (!eqp_vars(g,eqp_sub(g,tp,i),vs,nv)) return 0;
-  return 1;
-}
-
-/* t with the variables vs[i] as variable i, as new records */
-static gint eqp_renum(glb* g, gint t, int* vs, int nv) {
-  gptr tp, rp; int i, n; gint v;
-  if (isvar(t)) {
-    for(i=0;i<nv;i++) if (vs[i]==decode_var(t)) return encode_var(i);
-    return WG_ILLEGAL;
-  }
-  if (!isdatarec(t)) return t;
-  tp=decode_record(g->db,t); n=eqp_nsub(g,tp);
-  rp=eqp_newrec(g,tp,n,0);
-  if (!rp) return WG_ILLEGAL;
-  eqp_setsub(g,rp,0,eqp_sub(g,tp,0),0);
-  for(i=1;i<n;i++) {
-    v=eqp_renum(g,eqp_sub(g,tp,i),vs,nv);
-    if (v==WG_ILLEGAL) return WG_ILLEGAL;
-    eqp_setsub(g,rp,i,v,0);
-  }
-  return encode_record(g->db,rp);
-}
-
-/* the term $gfK or $gfK(V1,...,Vr) with the variables vs */
-static gint eqp_gfterm(glb* g, gint sym, int* vs, int nv, int renumbered) {
-  gptr rp; int i;
-  if (!nv) return sym;
-  rp=eqp_newrec(g,NULL,nv+1,0);
-  if (!rp) return WG_ILLEGAL;
-  eqp_setsub(g,rp,0,sym,0);
-  for(i=0;i<nv;i++) eqp_setsub(g,rp,i+1,encode_var(renumbered ? i : vs[i]),0);
-  return encode_record(g->db,rp);
-}
 
 static void eqp_use(eqp_flat* fl, gptr def) {
   int i;
@@ -647,24 +627,21 @@ static void eqp_use(eqp_flat* fl, gptr def) {
   if (fl->nused<EQP_MAXDEFS) fl->used[fl->nused++]=def;
 }
 
-/* 1 when t has a subterm that flatten_goal replaces: a ground compound term,
-   or with mode 3 a compound term with r variables and more than r+1 nodes
+/* 1 when t has a subterm that flatten_goal replaces: a ground compound term
    (no record is made before this check, so a goal clause with nothing to
    fold leaves the database as it was) */
-static int eqp_flat_cand(glb* g, int mode, gint t) {
-  gptr tp; int i, n, vs[64], nv=0;
+static int eqp_flat_cand(glb* g, gint t) {
+  gptr tp; int i, n;
   if (!isdatarec(t)) return 0;
   tp=decode_record(g->db,t); n=eqp_nsub(g,tp);
   if (eqp_builtin(g,eqp_sub(g,tp,0))) return 0;
-  for(i=1;i<n;i++) if (eqp_flat_cand(g,mode,eqp_sub(g,tp,i))) return 1;
-  if (!eqp_hasvar(g,t)) return 1;
-  if (mode!=3 || !eqp_vars(g,t,vs,&nv)) return 0;
-  return eqp_size(g,t)>nv+1;
+  for(i=1;i<n;i++) if (eqp_flat_cand(g,eqp_sub(g,tp,i))) return 1;
+  return !eqp_hasvar(g,t);
 }
 
 /* t flattened bottom-up: a new term (records), WG_ILLEGAL when there is no memory */
 static gint eqp_flatten(glb* g, eqp_flat* fl, gint t, wr_eqp_stats* st) {
-  gptr tp, rp; int i, n, vs[64], nv=0, k; gint v, tflat, key, sym, gf;
+  gptr tp, rp; int i, n, k; gint v, tflat, key, sym, gf;
   if (!isdatarec(t)) return t;
   tp=decode_record(g->db,t); n=eqp_nsub(g,tp);
   if (eqp_builtin(g,eqp_sub(g,tp,0))) return eqp_copy(g,t,0);
@@ -677,19 +654,12 @@ static gint eqp_flatten(glb* g, eqp_flat* fl, gint t, wr_eqp_stats* st) {
     eqp_setsub(g,rp,i,v,0);
   }
   tflat=encode_record(g->db,rp);
-  if (eqp_hasvar(g,tflat)) {
-    if (fl->mode!=3) return tflat;
-    if (!eqp_vars(g,tflat,vs,&nv)) return tflat;
-    if (eqp_size(g,tflat)<=nv+1) return tflat; // a flat linear term f(X,Y)
-    key=eqp_renum(g,tflat,vs,nv);
-    if (key==WG_ILLEGAL) return WG_ILLEGAL;
-  } else {
-    key=tflat;
-  }
+  if (eqp_hasvar(g,tflat)) return tflat; // only ground subterms
+  key=tflat;
   for(k=0;k<fl->n;k++) {
-    if (fl->nv[k]==nv && eqp_equal(g,fl->key[k],key)) {
+    if (eqp_equal(g,fl->key[k],key)) {
       eqp_use(fl,fl->def[k]);
-      return eqp_gfterm(g,fl->sym[k],vs,nv,0);
+      return fl->sym[k];
     }
   }
   if (fl->n>=EQP_MAXDEFS) return tflat;
@@ -699,7 +669,7 @@ static gint eqp_flatten(glb* g, eqp_flat* fl, gint t, wr_eqp_stats* st) {
     snprintf(name,39,"$gf%ld",fl->next++);
     sym=wg_encode_uri(fl->db,name,NULL);
     if (!sym) return WG_ILLEGAL;
-    rhs=eqp_gfterm(g,sym,vs,nv,1);
+    rhs=sym;
     lhs=eqp_copy(g,key,0);
     if (rhs==WG_ILLEGAL || lhs==WG_ILLEGAL) return WG_ILLEGAL;
     ap=eqp_newrec(g,NULL,3,1);
@@ -713,10 +683,10 @@ static gint eqp_flatten(glb* g, eqp_flat* fl, gint t, wr_eqp_stats* st) {
     wr_set_rule_clause_atom(g,dcl,0,encode_record(g->db,ap));
     wr_set_history(g,dcl,wr_build_goaldef_history(g));
     if (!eqp_push(fl->db,dcl)) return WG_ILLEGAL;
-    fl->key[fl->n]=key; fl->sym[fl->n]=sym; fl->nv[fl->n]=nv; fl->def[fl->n]=dcl; fl->n++;
+    fl->key[fl->n]=key; fl->sym[fl->n]=sym; fl->def[fl->n]=dcl; fl->n++;
     st->gdefs++;
     eqp_use(fl,dcl);
-    gf=eqp_gfterm(g,sym,vs,nv,0);
+    gf=sym;
     return gf;
   }
 }
@@ -736,7 +706,7 @@ static long eqp_gf_next(void* db) {
   return next;
 }
 
-int wr_cnf_flatten_goal(glb* g, void* db, gint eqsymb, wr_eqp_stats* st) {
+int wr_cnf_flatten_goal(glb* g, void* db, gint eqsymb, int mode, wr_eqp_stats* st, gint** syms, int* nsyms) {
   gptr *cls, cl, nrec;
   long ncl, i;
   int m, l, changed;
@@ -744,10 +714,9 @@ int wr_cnf_flatten_goal(glb* g, void* db, gint eqsymb, wr_eqp_stats* st) {
   eqp_flat* fl;
   cls=eqp_clauses(db,&ncl);
   if (!cls) return -1;
-  if ((wr_flatten_goal==1 || wr_flatten_goal==3) && ncl<=EQP_SMALLGOAL) { sys_free(cls); return 0; }
   fl=(eqp_flat*)sys_malloc(sizeof(eqp_flat));
   if (!fl) { sys_free(cls); return -1; }
-  fl->n=0; fl->mode=wr_flatten_goal; fl->eqsymb=eqsymb; fl->db=db;
+  fl->n=0; fl->mode=mode; fl->eqsymb=eqsymb; fl->db=db;
   fl->next=eqp_gf_next(db);
   for(i=0;i<ncl;i++) {
     cl=cls[i];
@@ -761,7 +730,7 @@ int wr_cnf_flatten_goal(glb* g, void* db, gint eqsymb, wr_eqp_stats* st) {
       atom=eqp_atom(db,cl,l);
       if (!isdatarec(atom)) continue;
       ap=decode_record(db,atom); n=eqp_nsub(g,ap);
-      for(k=1;k<n;k++) if (eqp_flat_cand(g,fl->mode,eqp_sub(g,ap,k))) break;
+      for(k=1;k<n;k++) if (eqp_flat_cand(g,eqp_sub(g,ap,k))) break;
       if (k<n) break;
     }
     if (l==m) continue;
@@ -791,9 +760,10 @@ int wr_cnf_flatten_goal(glb* g, void* db, gint eqsymb, wr_eqp_stats* st) {
     }
     if (changed<0) break;
     if (!fl->nused) continue; // nothing folded: the goal clause stays
+    st->gfolded++;
+    if (mode==1) continue; // mode 1: the definitions only, the goal clause stays
     wr_set_history(g,nrec,eqp_simp_history(g,cl,fl->used,fl->nused));
     cls[i]=nrec;
-    st->gfolded++;
   }
   // the folded goal clauses in place of the old ones (the definitions are at the head of the list)
   {
@@ -806,11 +776,19 @@ int wr_cnf_flatten_goal(glb* g, void* db, gint eqsymb, wr_eqp_stats* st) {
       k++;
     }
   }
+  if (syms && nsyms) {
+    // the new symbols $gfK (for the query symbols of conj_sym_weight)
+    *nsyms=0; *syms=NULL;
+    if (fl->n) {
+      *syms=(gint*)sys_malloc(sizeof(gint)*fl->n);
+      if (*syms) { for(i=0;i<fl->n;i++) (*syms)[i]=fl->sym[i]; *nsyms=fl->n; }
+    }
+  }
   sys_free(fl); sys_free(cls);
   return st->gfolded;
 }
 
-/* ---- both keys, before the analysis of the clauses ---- */
+/* ---- -clausify: the keys of the top level, on the clause list ---- */
 
 void wr_eqp_preprocess(glb* g, void* db, int print) {
   gint eqsymb;
@@ -819,12 +797,133 @@ void wr_eqp_preprocess(glb* g, void* db, int print) {
   eqsymb=wr_cnf_has_equality(g,db);
   if (!eqsymb || wr_cnf_has_arith(g,db)) return;
   if (wr_eq_unfold) {
-    wr_cnf_eq_unfold(g,db,eqsymb,&st);
+    wr_cnf_eq_unfold(g,db,eqsymb,wr_eq_unfold,&st);
     if (print) printf("%% eq_unfold: %d defs (%d unused), %d clauses rewritten, %d tautologies removed\n",
                       st.defs+st.unused,st.unused,st.rewritten,st.tautologies);
   }
   if (wr_flatten_goal) {
-    wr_cnf_flatten_goal(g,db,eqsymb,&st);
-    if (print) printf("%% flatten_goal: %d defs, %d goal clauses folded\n",st.gdefs,st.gfolded);
+    wr_cnf_flatten_goal(g,db,eqsymb,wr_flatten_goal,&st,NULL,NULL);
+    if (print) printf("%% flatten_goal: %d defs, %d goal clauses %s\n",st.gdefs,st.gfolded,
+                      (wr_flatten_goal==1 ? "with definitions (kept)" : "folded"));
   }
+}
+
+/* ---- the search: a clause list per pair (eq_unfold, flatten_goal) of the runs ----
+
+   Before the forks, wr_eqp_prepare reads the runs of the strategy (the key of
+   a run, else of the top level, else 0; -addkeys is already in the guide).
+   For each pair other than (0,0) it makes, once, a list of cells of its own:
+   a copy of the clause list, then unfolded and flattened as -clausify does.
+   The clause list of the database stays as it was; the records of the
+   clauses are never changed. A run takes the list of its pair
+   (wr_eqp_run_list) and the query symbols of that list (wr_eqp_variant).
+   Nothing is made with an attached kb, without equality or with arithmetic:
+   then every run takes the clause list. */
+
+#define EQP_MAXVAR 9
+typedef struct { int u, f; gint list; gint* syms; int nsyms; wr_eqp_stats st; } eqp_variant;
+static eqp_variant eqp_vars_tab[EQP_MAXVAR];
+static int eqp_nvar=0;
+
+void wr_eqp_reset(void) {
+  int i;
+  for(i=0;i<eqp_nvar;i++) if (eqp_vars_tab[i].syms) sys_free(eqp_vars_tab[i].syms);
+  eqp_nvar=0;
+}
+
+static int eqp_keyval(cJSON* obj, char* key, int dflt) {
+  cJSON* it=cJSON_GetObjectItem(obj,key);
+  if (it && cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=2) return it->valueint;
+  return dflt;
+}
+
+static void eqp_add_pair(int u, int f, int* pairs, int* np) {
+  int i;
+  if (!u && !f) return;
+  for(i=0;i<*np;i++) if (pairs[2*i]==u && pairs[2*i+1]==f) return;
+  if (*np<EQP_MAXVAR) { pairs[2*(*np)]=u; pairs[2*(*np)+1]=f; (*np)++; }
+}
+
+static void eqp_run_pairs(cJSON* run, int tu, int tf, int* pairs, int* np) {
+  cJSON* s;
+  if (cJSON_IsObject(run)) eqp_add_pair(eqp_keyval(run,"eq_unfold",tu),eqp_keyval(run,"flatten_goal",tf),pairs,np);
+  else if (cJSON_IsArray(run)) for(s=run->child; s; s=s->next) eqp_run_pairs(s,tu,tf,pairs,np);
+}
+
+int wr_eqp_prepare(glb* g, void* db, cJSON* guide, int print) {
+  int pairs[2*EQP_MAXVAR], np=0, k, tu, tf;
+  cJSON *runs, *r;
+  gint eqsymb, head, cell, nc, last;
+  gcell *cp, *lp;
+  long count;
+  wr_eqp_reset();
+  if (!guide || !cJSON_IsObject(guide)) return 0;
+  tu=eqp_keyval(guide,"eq_unfold",0); tf=eqp_keyval(guide,"flatten_goal",0);
+  runs=cJSON_GetObjectItem(guide,"runs");
+  if (runs && cJSON_IsArray(runs)) { for(r=runs->child; r; r=r->next) eqp_run_pairs(r,tu,tf,pairs,&np); }
+  else eqp_add_pair(tu,tf,pairs,&np);
+  if (!np) return 0;
+  eqsymb=wr_cnf_has_equality(g,db);
+  if (!eqsymb || wr_cnf_has_arith(g,db)) return 0;
+  head=(dbmemsegh(db)->clauselist); count=(dbmemsegh(db)->cl_count);
+  for(k=0;k<np;k++) {
+    eqp_variant* v=&eqp_vars_tab[eqp_nvar];
+    memset(v,0,sizeof(eqp_variant));
+    v->u=pairs[2*k]; v->f=pairs[2*k+1];
+    // a copy of the list of cells, in the same order
+    last=0; (dbmemsegh(db)->clauselist)=0;
+    for(cell=head; cell; cell=cp->cdr) {
+      cp=(gcell*)offsettoptr(db,cell);
+      if (!(cp->car)) continue;
+      nc=alloc_listcell(db);
+      if (!nc) break;
+      lp=(gcell*)offsettoptr(db,nc); lp->car=cp->car; lp->cdr=0;
+      if (last) ((gcell*)offsettoptr(db,last))->cdr=nc;
+      else (dbmemsegh(db)->clauselist)=nc;
+      last=nc;
+    }
+    if (cell) break; // no memory: no more lists
+    if (v->u) wr_cnf_eq_unfold(g,db,eqsymb,v->u,&(v->st));
+    if (v->f) wr_cnf_flatten_goal(g,db,eqsymb,v->f,&(v->st),&(v->syms),&(v->nsyms));
+    v->list=(dbmemsegh(db)->clauselist);
+    eqp_nvar++;
+    if (print) printf("%% eq_unfold %d flatten_goal %d: eq_unfold %d defs (%d unused), %d clauses rewritten, "
+                      "%d tautologies removed; flatten_goal %d defs, %d goal clauses\n",v->u,v->f,
+                      v->st.defs+v->st.unused,v->st.unused,v->st.rewritten,v->st.tautologies,v->st.gdefs,v->st.gfolded);
+  }
+  (dbmemsegh(db)->clauselist)=head; (dbmemsegh(db)->cl_count)=count;
+  return eqp_nvar;
+}
+
+/* the index of the list of the run g (1..), 0 for the clause list of the database */
+int wr_eqp_variant(glb* g) {
+  int i;
+  if (!(g->eqp_unfold) && !(g->eqp_flatten)) return 0;
+  for(i=0;i<eqp_nvar;i++) if (eqp_vars_tab[i].u==(g->eqp_unfold) && eqp_vars_tab[i].f==(g->eqp_flatten)) return i+1;
+  return 0;
+}
+
+gint wr_eqp_run_list(glb* g, void* db) {
+  int k=wr_eqp_variant(g);
+  return k ? eqp_vars_tab[k-1].list : (dbmemsegh(db)->clauselist);
+}
+
+/* the list and the new symbols of list k (1..) */
+gint wr_eqp_variant_list(int k) { return (k>0 && k<=eqp_nvar) ? eqp_vars_tab[k-1].list : 0; }
+gint* wr_eqp_variant_syms(int k, int* n) {
+  if (k<1 || k>eqp_nvar) { *n=0; return NULL; }
+  *n=eqp_vars_tab[k-1].nsyms;
+  return eqp_vars_tab[k-1].syms;
+}
+
+/* 1 when cl is a definition t = $gfK of flatten_goal */
+int wr_cl_is_goaldef(glb* g, gptr cl) {
+  gint h=wr_get_history(g,cl), head;
+  gptr hp;
+  if (!h || !isdatarec(h)) return 0;
+  hp=rotp(g,h);
+  if (wg_get_record_len(g->db,hp)<=HISTORY_DERIVATION_TAG_POS) return 0;
+  head=wr_get_history_record_field(g,hp,HISTORY_DERIVATION_TAG_POS);
+  if (!head || wg_get_encoded_type(g->db,head)!=WG_INTTYPE) return 0;
+  return wr_get_history_tag(g,wg_decode_int(g->db,head))==WR_HISTORY_TAG_GOALDEF;
 }

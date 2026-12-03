@@ -31,9 +31,10 @@
 #define DEFINED_EQPREPROC_H
 
 #include "glb.h"
+#include "../cjson/cjson.h"
 
-extern int wr_eq_unfold;    // the key eq_unfold: 0 off, 1 on (read before the input is parsed)
-extern int wr_flatten_goal; // the key flatten_goal: 0 off, 1 ground (more than 5 clauses), 2 ground, 3 also with variables (more than 5 clauses)
+extern int wr_eq_unfold;    // -clausify: the key eq_unfold of the top level (0, 1, 2), read before the input is parsed
+extern int wr_flatten_goal; // -clausify: the key flatten_goal of the top level (0, 1, 2), read before the input is parsed
 
 typedef struct {
   int defs;        // eq_unfold: definitions unfolded
@@ -44,8 +45,15 @@ typedef struct {
   int gfolded;     // flatten_goal: goal clauses folded
 } wr_eqp_stats;
 
-int wr_cnf_eq_unfold(glb* g, void* db, gint eqsymb, wr_eqp_stats* st);
-int wr_cnf_flatten_goal(glb* g, void* db, gint eqsymb, wr_eqp_stats* st);
+int wr_cnf_eq_unfold(glb* g, void* db, gint eqsymb, int mode, wr_eqp_stats* st);
+int wr_cnf_flatten_goal(glb* g, void* db, gint eqsymb, int mode, wr_eqp_stats* st, gint** syms, int* nsyms);
 void wr_eqp_preprocess(glb* g, void* db, int print);
+void wr_eqp_reset(void);
+int wr_eqp_prepare(glb* g, void* db, cJSON* guide, int print);
+int wr_eqp_variant(glb* g);
+gint wr_eqp_run_list(glb* g, void* db);
+gint wr_eqp_variant_list(int k);
+gint* wr_eqp_variant_syms(int k, int* n);
+int wr_cl_is_goaldef(glb* g, gptr cl);
 
 #endif

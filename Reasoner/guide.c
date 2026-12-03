@@ -313,9 +313,19 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       // atom, or a variant with unit_variant_hash): the same search as the tables
       (g->unit_match_equal)=(json_valueint(elem) ? 1 : 0);
     } else if (!strcmp(key,"cnf_naming") || !strcmp(key,"cnf_pure") || !strcmp(key,"cnf_pred_elim") ||
-               !strcmp(key,"cnf_eq_res_del") || !strcmp(key,"cnf_neg_eqv") || !strcmp(key,"cnf_def_onedir") ||
-               !strcmp(key,"eq_unfold") || !strcmp(key,"flatten_goal")) {
+               !strcmp(key,"cnf_eq_res_del") || !strcmp(key,"cnf_neg_eqv") || !strcmp(key,"cnf_def_onedir")) {
       // read before the input is parsed (wr_set_clausify_keys); no effect here
+    } else if (!strcmp(key,"eq_unfold") || !strcmp(key,"flatten_goal") || !strcmp(key,"goal_term_weight")) {
+      // run keys (Reasoner/eqpreproc.c, Reasoner/conjweight.c): 0, 1 or 2. eq_unfold
+      // and flatten_goal choose a clause list made before the forks; with -clausify
+      // the first two are read before the input is parsed
+      if (!json_isnumber(elem) || json_valueint(elem)<0 || json_valueint(elem)>2) {
+        wr_errprint2("the value must be 0, 1 or 2 for the key ",key);
+        return -1;
+      }
+      if (!strcmp(key,"eq_unfold")) (g->eqp_unfold)=json_valueint(elem);
+      else if (!strcmp(key,"flatten_goal")) (g->eqp_flatten)=json_valueint(elem);
+      else (g->goal_term_weight)=json_valueint(elem);
     } else if (!strcmp(key,"kbo_scheme")) {
       // a short form of kbo_weights and kbo_precedence (only with term_ordering
       // kbo): "equal" (equal, fields_gint; the default), "invfreq" (invfreqrank,
@@ -829,13 +839,13 @@ int wr_set_clausify_keys(char* text) {
     }
     it=cJSON_GetObjectItem(obj,"eq_unfold");
     if (it) {
-      if (cJSON_IsNumber(it) && (it->valueint==0 || it->valueint==1)) wr_eq_unfold=it->valueint;
-      else { wr_errprint("the value of eq_unfold must be 0 or 1"); res=-1; }
+      if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=2) wr_eq_unfold=it->valueint;
+      else { wr_errprint("the value of eq_unfold must be 0, 1 or 2"); res=-1; }
     }
     it=cJSON_GetObjectItem(obj,"flatten_goal");
     if (it) {
-      if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=3) wr_flatten_goal=it->valueint;
-      else { wr_errprint("the value of flatten_goal must be 0, 1, 2 or 3"); res=-1; }
+      if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=2) wr_flatten_goal=it->valueint;
+      else { wr_errprint("the value of flatten_goal must be 0, 1 or 2"); res=-1; }
     }
   }
   cJSON_Delete(obj);

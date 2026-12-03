@@ -175,6 +175,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
   int forkpids[64];
 
   wr_conj_sym_reset(); // the tables of conj_sym_weight are made again for this problem
+  wr_eqp_reset(); // and the clause lists of eq_unfold and flatten_goal
   //printf("\n guidestr %s\n",guidestr);
   if (!stratfile && (!guidestr || !strncmp(guidestr,"LTBSPECIAL",10))) {
     //guide=wr_parse_guide_file(argc,argv,&guidebuf);  
@@ -272,10 +273,6 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     int nelim=(((!eqsymb || wr_cnf_pred_elim==2) && !wr_cnf_has_arith(analyze_g,db)) ? wr_cnf_pred_eliminate(analyze_g,db,eqsymb) : 0);
     if ((dbmemsegh(db)->printlevel)>15) printf("%% cnf_pred_elim: eliminated %d predicates\n",nelim);
   }
-  if ((wr_eq_unfold || wr_flatten_goal) && db==child_db && kb_g==NULL) {
-    // the keys eq_unfold and flatten_goal (Reasoner/eqpreproc.c), before the analysis
-    wr_eqp_preprocess(analyze_g,db,(dbmemsegh(db)->printlevel)>15);
-  }
   tmp=wr_analyze_clause_list(analyze_g,db,child_db);
   if (wr_cnf_eq_axioms && db==child_db && kb_g==NULL) {
     // the key cnf_eq_axioms: the names of the equality axioms that the runs with
@@ -327,6 +324,11 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     }
   }
   if (wr_apply_addkeys(guide)) return -1; // the test option -addkeys
+  if (db==child_db && kb_g==NULL) {
+    // the run keys eq_unfold and flatten_goal (Reasoner/eqpreproc.c): a clause
+    // list for each pair of the runs, once, before the forks
+    wr_eqp_prepare(analyze_g,db,guide,(dbmemsegh(db)->printlevel)>15);
+  }
   
   int pid=1,stat;
   forkscreated=0;
@@ -1434,6 +1436,10 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
     wr_conj_sym_ready(g,child_db);
     wr_conj_sym_prepare_weights(g);
   }
+  if (g->goal_term_weight) {
+    // the run key goal_term_weight: the table of goal terms (once per process)
+    wr_gd_ready(g,child_db);
+  }
 
   // Reverse the order
 #ifdef SINEORDER  
@@ -1443,7 +1449,7 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
   if (!(g->queryfocus_strat) || ((g->sin_clause_count) < 100000)) {
     //printf("\nstarting to build a clause vector:\n");
     vecflag=1;
-    cell2=(dbmemsegh(child_db)->clauselist);
+    cell2=wr_eqp_run_list(g,child_db); // the clause list, or the one of eq_unfold and flatten_goal of this run
     lastcell=0;
     n=0;
     while(cell2) {
@@ -1487,8 +1493,10 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
           else if (wr_cl_is_assumption(g, rec)) weight=weight*100;
           else weight=weight*10000;                   
           */
+          // a definition t = $gfK of flatten_goal as an assumption, so that it comes
+          // early as a demodulator (its role stays axiom)
           if (wr_cl_is_goal(g, rec)) weight=weight*1;
-          else if (wr_cl_is_assumption(g, rec)) weight=weight*100;
+          else if (wr_cl_is_assumption(g, rec) || ((g->eqp_flatten) && wr_cl_is_goaldef(g,rec))) weight=weight*100;
           //else if (wr_cl_is_extaxiom(g, rec)) weight=weight*20000;
           else weight=weight*10000;     
 
@@ -1507,7 +1515,7 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
              
           if ((g->sin_goal_count)*10 < (g->sin_clause_count)) {
             if (wr_cl_is_goal(g, rec)) weight=weight*1;
-            else if (wr_cl_is_assumption(g, rec)) weight=weight*1;
+            else if (wr_cl_is_assumption(g, rec) || ((g->eqp_flatten) && wr_cl_is_goaldef(g,rec))) weight=weight*1;
             //else if (wr_cl_is_extaxiom(g, rec)) weight=weight*4;
             else weight=weight*2;
           }
@@ -1543,7 +1551,7 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
       wr_qsort_metaclvec(g,(g->tmp_sort_vec),0,n-1);
     }      
   } else {
-    lastcell=(dbmemsegh(child_db)->clauselist);
+    lastcell=wr_eqp_run_list(g,child_db);
   }  
   
   if (!vecflag) cell=lastcell;
@@ -2555,6 +2563,9 @@ void wr_show_stats(glb* g, int show_local_complex) {
   if (g->conj_sym_weight) {
     wr_printf("stat_conj_symbols:            %13ld\n",wr_conj_sym_count());
     wr_printf("stat_conj_input_symbols:      %13ld\n",wr_conj_sym_inputsyms());
+  }
+  if (g->goal_term_weight) {
+    wr_printf("stat_goal_terms:              %13ld\n",wr_gd_count());
   }
   if ((g->literal_selection)==WR_SEL_FEWEST) {
     wr_printf("stat_sel_fi_choices:          %13ld\n",g->stat_sel_fi_choices);

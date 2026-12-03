@@ -481,16 +481,19 @@ read no strategy, and they keep `cnf_naming` and `cnf_eq_res_del` at 0.
   `reflexivity` step from the clause before it, with the role of the input
   clause.
 
-### The equality preprocessing keys: `eq_unfold`, `flatten_goal`
+### The goal and equality run keys: `eq_unfold`, `flatten_goal`, `goal_term_weight`
 
-Read like the keys of the clausification (before the input is parsed, from
-the top level of `-strategytext`, `-strategy` and `-addkeys`); in the
-sections of a run they have no effect. Both are off when absent (0). They run
-after `cnf_eq_res_del`, `cnf_pure` and `cnf_pred_elim` and before the analysis
-of the clauses, so the automatic schedule and `conj_sym_weight` see their
-result; `eq_unfold` runs first. Neither runs with an attached KB, without an
-equality atom, or with arithmetic (`Reasoner/eqpreproc.c`). With `-print 16`
-and `-clausify` (not with `-json`) a line gives the counts.
+Run keys, off when absent (0): a key of a run, else of the top level, else 0
+(`-addkeys` puts a key into every run). With an attached KB, without an
+equality atom, or with arithmetic (`wr_cnf_has_arith`), `eq_unfold` and
+`flatten_goal` do nothing. Before the forks, gkc makes once, for each pair
+(`eq_unfold`, `flatten_goal`) of the runs, a clause list of its own (a copy of
+the clause list, unfolded, then flattened); a run takes the list of its pair,
+the other runs the clause list of the database, which stays as it was
+(`Reasoner/eqpreproc.c`). The analysis of the clauses and the automatic
+schedule see the clause list of the database. With `-print 16` a line gives
+the counts of each pair. With `-clausify` the keys of the top level change the
+printed clauses (not with `-json`, a line gives the counts).
 
 * `eq_unfold` 1: a positive unit equation `f(X1,...,Xn) = r` of an axiom or an
   assumption is a definition of `f` when the `Xi` are distinct variables,
@@ -505,16 +508,29 @@ and `-clausify` (not with `-json`) a line gives the counts.
   prints in a proof as a `simplify` step from the clause and the definition
   and keeps its role; one with a literal `t = t` is removed. The passes repeat
   (at most 16) while a definition applies; not for more than 20000 clauses.
-* `flatten_goal` 1, 2 or 3: in a goal clause (a negated conjecture without an
-  answer literal) each compound subterm `t` is replaced, bottom-up, by a new
-  constant `$gfK`, and the axiom `t = $gfK` is added. Equal subterms share one
-  constant. 1: ground subterms, not for a problem of at most 5 clauses; 2: as
-  1 for every problem; 3: also a subterm with the variables `V1..Vr` (in the
-  order of their first occurrence), as `$gfK(V1,...,Vr)`, when it has more than
-  r+1 nodes, not for a problem of at most 5 clauses. At most 2000 definitions.
-  A definition prints in a proof as `cnf(N, definition, (t = $gfK),
-  introduced(definition,[new_symbols(definition,[$gfK])]))`, the folded goal
-  clause as a `simplify` step from the goal clause and its definitions.
+* `eq_unfold` 2: as 1, and: no definition with n at least 2 whose right side
+  is `h(...)` with the binary `h` also at the top of an argument (a curried
+  application spine, rule A); growth at most 10, occurrences times growth at
+  most 40, at most 50 clauses rewritten by one definition (rule B); at most
+  500 clauses rewritten in all (rule C).
+* `flatten_goal` 1 or 2: each ground compound subterm `t` of a goal clause (a
+  negated conjecture without an answer literal) gets a new constant `$gfK`
+  and the axiom `t = $gfK`, bottom-up; equal subterms share one constant; at
+  most 2000 definitions. 1 (E's goal definitions): the goal clauses stay.
+  2 (Twee's flattened goal): the goal clauses are also folded, each a
+  `simplify` step from the goal clause and its definitions. A definition
+  prints in a proof as `cnf(N, definition, (t = $gfK),
+  introduced(definition,[new_symbols(definition,[$gfK])]))`. With
+  `query_preference` its initial weight is that of an assumption (its role
+  stays axiom). With `conj_sym_weight`, the query symbols of such a run are
+  those of the clause list, those of the goal and assumption clauses of its
+  list, and the new `$gfK`.
+* `goal_term_weight` 1 or 2 (Schulz's GDWeight, E 3.5.11): a ground compound
+  subterm of a goal clause of the clause list of the database is a goal term
+  (at most 2000). In the term weight, a goal term weighs as one goal symbol
+  (`100/conj_sym_weight` with `conj_sym_weight` on, else 10); with 2, that plus
+  a quarter of its weight. No clause is changed; the size and the depth of a
+  term stay. The statistics print `stat_goal_terms`.
 
 ### The test option `-addkeys`
 
