@@ -813,7 +813,7 @@ and the runs of the even iterations (1 s, 25 s) and of the `ground_block` block
 text, where an empty line ends an iteration. Do not give `conj_sym_weight` in
 the same `-addkeys`: it would be added to every run. With `-print 13` the count
 of runs with and without the key per iteration is printed
-(`% conj_sym_weight_alt: iteration 1: N runs with conj_sym_weight W`).
+(`% conj_sym_weight_alt: iteration 1 with conj_sym_weight W: N runs`).
 
 ## Equality and Rewriting
 

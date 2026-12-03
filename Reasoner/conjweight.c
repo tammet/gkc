@@ -205,8 +205,8 @@ int wr_conj_sym_alt_tag(cJSON* guide, char* guidebuf, int w, int printlevel) {
   free(its);
   if (printlevel>12) {
     for(i=1;i<16;i++) {
-      if (counts[1][i]) printf("%% conj_sym_weight_alt: iteration %d: %d runs with conj_sym_weight %d\n",i,counts[1][i],w);
-      if (counts[0][i]) printf("%% conj_sym_weight_alt: iteration %d: %d runs without conj_sym_weight\n",i,counts[0][i]);
+      if (counts[1][i]) printf("%% conj_sym_weight_alt: iteration %d with conj_sym_weight %d: %d runs\n",i,w,counts[1][i]);
+      if (counts[0][i]) printf("%% conj_sym_weight_alt: iteration %d without conj_sym_weight: %d runs\n",i,counts[0][i]);
     }
   }
   return tagged;
