@@ -243,7 +243,8 @@ typedef struct { gint sym; int arity; long occ; int bad; } eqp_symrow;
 typedef struct { eqp_symrow* rows; long size; } eqp_symtab;
 
 static eqp_symrow* eqp_row(eqp_symtab* t, gint s, int add) {
-  long i=(long)(((unsigned long)s*0x9E3779B97F4A7C15UL)>>20)&(t->size-1);
+  // a 64-bit multiplicative hash also where unsigned long has 32 bits (the wasm build)
+  long i=(long)((((unsigned long long)s)*0x9E3779B97F4A7C15ULL)>>40)&(t->size-1);
   while(t->rows[i].sym) {
     if (t->rows[i].sym==s) return &(t->rows[i]);
     i=(i+1)&(t->size-1);
