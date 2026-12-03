@@ -99,10 +99,10 @@ static void* show_clausify_warning(glb* g, char* format, ...);
    distribution phase. The key is read before the input is parsed
    (wr_set_clausify_keys). */
 
-int wr_cnf_naming=0; // the key cnf_naming, set before the import
+int wr_cnf_naming=24; // the key cnf_naming, set before the import; 24 the default, 0 off
 int wr_cnf_pure=0;   // the key cnf_pure (Reasoner/analyze.c), set before the import
 int wr_cnf_pred_elim=0; // the key cnf_pred_elim (Reasoner/analyze.c), set before the import
-int wr_cnf_eq_res_del=0; // the switch cnf_eq_res_del (Reasoner/analyze.c), set before the import
+int wr_cnf_eq_res_del=1; // the switch cnf_eq_res_del (Reasoner/analyze.c), set before the import; 1 the default, 0 off
 int wr_cnf_neg_eqv=0; // the switch cnf_neg_eqv: 1 a negated equivalence as (A | B) & (~A | ~B)
 int wr_cnf_def_onedir=0; // the switch cnf_def_onedir: 1 the old definitions in one direction, ~def | part
 

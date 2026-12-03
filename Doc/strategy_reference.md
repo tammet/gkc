@@ -439,10 +439,12 @@ strategy.
 The input is clausified before the search, once. These four keys are read
 before the input is parsed: from the top level of `-strategytext`, of a
 strategy file (`-strategy`), and of `-addkeys`. In the sections of a run they
-have no effect. All are off when absent. Another value is an error of the
-strategy.
+have no effect. When absent, `cnf_naming` is 24 and `cnf_eq_res_del` is 1, and
+the other two are off; an explicit 0 turns either default off. Another value is
+an error of the strategy. The kb commands (`-readkb`, `-readwritekb`, `-usekb`)
+read no strategy, and they keep `cnf_naming` and `cnf_eq_res_del` at 0.
 
-* `cnf_naming` N (a number; 0 off): the definitional clausification. Before
+* `cnf_naming` N (a number; default 24; 0 off): the definitional clausification. Before
   the negation is pushed in, gkc estimates the number of clauses of each
   subformula and of its negation (a conjunction adds them, a disjunction
   multiplies them, an equivalence `A <=> B` gives `nA*pB + pA*nB`). When a
@@ -470,7 +472,7 @@ strategy.
   `cnf_pure` hold too. `2`: also for a problem with equality: a resolvent then
   gets the disequalities `si != ti` of the arguments that are not bound.
   A resolvent prints in a proof as a resolution step from its two parents.
-* `cnf_eq_res_del` 1: equality resolution with deletion. In an
+* `cnf_eq_res_del` 1 (the default; 0 off): equality resolution with deletion. In an
   input clause the first literal `X != t` with the variable `X` not in `t` is
   removed and `t` is put for `X` in the other literals; this repeats until no
   such literal is left. It runs after the clausification, before `cnf_pure`
@@ -787,9 +789,10 @@ These keys influence clause and literal weight calculations.
 Automatic strategies often override these values aggressively, especially for
 large problems.
 
-### `conj_sym_weight` (experimental)
+### `conj_sym_weight`
 
-Default `0` (off). With a value W above 10, a predicate, function or constant
+Default `20`; `0` turns it off, and so does a value from 1 to 10. It is off
+with an attached kb (`-usekb`). With a value W above 10, a predicate, function or constant
 symbol that occurs in a goal or assumption clause (the answer predicate and
 equality left out) weighs `100/W` in `wr_calc_term_weight` in place of 10. With
 W=20 such a symbol weighs 5 and every other symbol 10; with 30 it weighs 3; a
@@ -801,19 +804,6 @@ query symbols is made once per process from the input clauses; the weights of a
 run are a table by symbol (`Reasoner/conjweight.c`). The statistics print
 `stat_conj_symbols` (the query symbols) and `stat_conj_input_symbols` (the
 symbols of the input clauses, equality and the answer predicate left out).
-
-### `conj_sym_weight_alt` (experimental, a schedule key)
-
-Default `0` (off). Read from `-addkeys` before the automatic schedule is made,
-like `ground_block`; in a run it does nothing. With a value W above 10 (at most
-100) the runs of the odd iterations of the automatic schedule (1, 3, 5: 0.1 s,
-5 s, 125 s per run; on a very large input 5 s, 250 s) get `conj_sym_weight` W,
-and the runs of the even iterations (1 s, 25 s) and of the `ground_block` block
-(in iteration 2) get none. The iteration of a run is read from the schedule
-text, where an empty line ends an iteration. Do not give `conj_sym_weight` in
-the same `-addkeys`: it would be added to every run. With `-print 13` the count
-of runs with and without the key per iteration is printed
-(`% conj_sym_weight_alt: iteration 1 with conj_sym_weight W: N runs`).
 
 ## Equality and Rewriting
 

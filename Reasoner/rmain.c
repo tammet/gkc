@@ -302,21 +302,9 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
           cJSON_Delete(ak);
         }
       }
-      { // the key conj_sym_weight_alt of -addkeys: conj_sym_weight W in the runs
-        // of the odd iterations of the automatic schedule (Reasoner/conjweight.c)
-        cJSON *ak=(wr_addkeys_text ? cJSON_Parse(wr_addkeys_text) : NULL), *ca;
-        wr_conj_sym_weight_alt=0;
-        if (ak) {
-          ca=cJSON_GetObjectItem(ak,"conj_sym_weight_alt");
-          if (ca && cJSON_IsNumber(ca) && ca->valueint>10) wr_conj_sym_weight_alt=(ca->valueint>100 ? 100 : ca->valueint);
-          cJSON_Delete(ak);
-        }
-      }
       guidebuf=make_auto_guide(analyze_g,kb_g,0);     
       guide=wr_parse_guide_str(guidebuf);       
       if (guide==NULL) {  return -1; } 
-      if (wr_conj_sym_weight_alt>10)
-        wr_conj_sym_alt_tag(guide,guidebuf,wr_conj_sym_weight_alt,dbmemsegh(db)->printlevel);
       //if (guidebuf!=NULL) wr_free(g,(void*)guidebuf);
       if (guidebuf!=NULL) { sys_free(guidebuf); guidebuf=NULL; }
       { // the key ground_block: when the block has a check run, the input
@@ -581,6 +569,9 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     if (iter==0) (g->allruns_start_clock)=clock();    
     guidetext=NULL;
     guideres=wr_parse_guide_section(g,guide,iter,&guidetext,-1); 
+    // conj_sym_weight (default 20) is off with an attached kb (-usekb): its table
+    // of query symbols reads the URIs of one database only (Reasoner/conjweight.c)
+    if (kb_g) (g->conj_sym_weight)=0;
     { extern int wr_ground_block;
       if (wr_ground_block==2 && !givenguide && guideres>=0 && !guidetext) {
         // the key ground_block 2 (the block alone, a test form): past the runs of
@@ -877,6 +868,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
           //out=cJSON_PrintUnformatted(guide);         
 
           seqguideres=wr_parse_guide_section(g,guide,iter,&guidetext1,seqnr); 
+          if (kb_g) (g->conj_sym_weight)=0; // off with an attached kb, as above
           wr_arithinst_configure(g);
           wr_arithinst_reset_run(g);
           if (seqguideres<0) break;

@@ -166,7 +166,7 @@ num_arith_int_above	Test/numbers/arith_int_above_range.txt	noproof	10
 num_arith_int_in	Test/numbers/arith_int_in_range.txt	proof	10
 # Test/demod/, rewriting with unorientable equations (strategy key demod_unoriented)
 demod_unoriented_comm	Test/demod/u1_commutative.p -strategytext '{"strategy":["unit"],"query_preference":0,"demod_unoriented":1}'	output:result: proof found;;stat_dmu_filed:                           2	10
-demod_unoriented_sym	Test/demod/u2_symmetric_three.p -strategytext '{"strategy":["unit"],"query_preference":0,"demod_unoriented":1}'	output:result: proof found;;stat_dmu_rewrites:                        6	10
+demod_unoriented_sym	Test/demod/u2_symmetric_three.p -strategytext '{"conj_sym_weight":0,"strategy":["unit"],"query_preference":0,"demod_unoriented":1}'	output:result: proof found;;stat_dmu_rewrites:                        6	10
 # Test/demod/, the repair after the rewriting of a derived clause
 demod_repair_merge	Test/demod/d1_merge.p -strategytext '{"strategy":["unit"],"query_preference":0}'	output:result: proof not found.;;stat_demod_lits_merged:                   1	10
 demod_repair_tautology	Test/demod/d2_tautology.p -strategytext '{"strategy":["unit"],"query_preference":0}'	output:result: proof not found.;;stat_demod_tautologies:                   1	10
@@ -221,14 +221,15 @@ ord_s1_pos_lit_neg_pref	-strategytext '{"strategy":["negative_pref"],"query_pref
 ord_s4_under_fun_neg_pref	-strategytext '{"strategy":["negative_pref"],"query_preference":0}' Test/ordering/s4_under_fun.p	noproof	10
 ord_v2_xa_unit	-strategytext '{"strategy":["unit"],"query_preference":0}' Test/ordering/v2_xa.p	proof	10
 ord_v6_xfy_unit	-strategytext '{"strategy":["unit"],"query_preference":0}' Test/ordering/v6_xfy.p	proof	10
-# the clausification: the count line of the unit formulas of Test/cnf/, with cnf_naming absent and 8
-cnf_f1_nested_eqv_count	-tptp -clausify Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 47 literals 127 definitions 10	10
+# the clausification: the count line of the unit formulas of Test/cnf/, with cnf_naming 0 and 8
+cnf_f1_nested_eqv_count	-tptp -clausify -strategytext '{"cnf_naming":0}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 47 literals 127 definitions 10	10
+cnf_f1_nested_eqv_count_default	-tptp -clausify Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
 cnf_f1_nested_eqv_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
 cnf_f1_nested_eqv_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f1_nested_eqv_unsat.p	proof	10
-cnf_f2_xor_count	-tptp -clausify Test/cnf/f2_xor_unsat.p	output:% clausified: clauses 12 literals 24 definitions 0	10
+cnf_f2_xor_count	-tptp -clausify -strategytext '{"cnf_naming":0}' Test/cnf/f2_xor_unsat.p	output:% clausified: clauses 12 literals 24 definitions 0	10
 cnf_f2_xor_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f2_xor_unsat.p	output:% clausified: clauses 6 literals 12 definitions 0	10
 cnf_f2_xor_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f2_xor_unsat.p	proof	10
-cnf_f3_alternation_count	-tptp -clausify Test/cnf/f3_alternation_unsat.p	output:% clausified: clauses 75 literals 222 definitions 14	10
+cnf_f3_alternation_count	-tptp -clausify -strategytext '{"cnf_naming":0}' Test/cnf/f3_alternation_unsat.p	output:% clausified: clauses 75 literals 222 definitions 14	10
 cnf_f3_alternation_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f3_alternation_unsat.p	output:% clausified: clauses 14 literals 40 definitions 1	10
 cnf_f3_alternation_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f3_alternation_unsat.p	proof	10
 cnf_f4_shared_count	-tptp -clausify Test/cnf/f4_shared_unsat.p	output:% clausified: clauses 11 literals 27 definitions 0	10
@@ -248,8 +249,9 @@ cnf_f4_shared_count_naming2	-tptp -clausify -strategytext '{"cnf_naming":2}' Tes
 cnf_f5_one_polarity_count_naming2	-tptp -clausify -strategytext '{"cnf_naming":2}' Test/cnf/f5_one_polarity_unsat.p	output:% clausified: clauses 10 literals 20 definitions 2	10
 cnf_f6_quant_inside_count_naming2	-tptp -clausify -strategytext '{"cnf_naming":2}' Test/cnf/f6_quant_inside_unsat.p	output:% clausified: clauses 7 literals 13 definitions 1	10
 # the switch cnf_eq_res_del: equality resolution with deletion on the input clauses (f8, f9)
-cnf_f8_eq_res_del_count	-tptp -clausify Test/cnf/f8_eq_res_del_unsat.p	output:% clausified: clauses 6 literals 13 definitions 0	10
+cnf_f8_eq_res_del_count	-tptp -clausify -strategytext '{"cnf_eq_res_del":0}' Test/cnf/f8_eq_res_del_unsat.p	output:% clausified: clauses 6 literals 13 definitions 0	10
 cnf_f8_eq_res_del_count_on	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:% clausified: clauses 6 literals 10 definitions 0	10
+cnf_f8_eq_res_del_count_default	-tptp -clausify Test/cnf/f8_eq_res_del_unsat.p	output:% cnf_eq_res_del: 2 clauses, 3 literals removed;;% clausified: clauses 6 literals 10 definitions 0	10
 cnf_f8_eq_res_del_removed	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:% cnf_eq_res_del: 2 clauses, 3 literals removed	10
 cnf_f8_eq_res_del_x_in_t_stays	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:(r(X0) | X0 != f(X0))	10
 cnf_f8_eq_res_del_ground_stays	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:($pr(s) | a != b)	10
@@ -264,20 +266,21 @@ cnf_f10_deep_and_chain_count_naming24	-tptp -clausify -strategytext '{"cnf_namin
 cnf_f10_deep_and_chain_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f10_deep_and_chain_unsat.p	proof	30
 cnf_f11_deep_nesting_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f11_deep_nesting_unsat.p	output:% clausified: clauses 458 literals 2902 definitions 56	10
 cnf_f11_deep_nesting_count_naming24	-tptp -clausify -strategytext '{"cnf_naming":24,"cnf_eq_res_del":1}' Test/cnf/f11_deep_nesting_unsat.p	output:% clausified: clauses 419 literals 5955 definitions 17	10
+cnf_f11_deep_nesting_count_default	-tptp -clausify Test/cnf/f11_deep_nesting_unsat.p	output:% clausified: clauses 419 literals 5955 definitions 17	10
 cnf_f11_deep_nesting_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f11_deep_nesting_unsat.p	proof	10
 # the switches cnf_neg_eqv (a negated equivalence as (A | B) & (~A | ~B)) and cnf_def_onedir (the old definitions as ~def | part only)
 cnf_f1_nested_eqv_count_neg_eqv	-tptp -clausify -strategytext '{"cnf_neg_eqv":1}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
 cnf_f2_xor_count_neg_eqv	-tptp -clausify -strategytext '{"cnf_neg_eqv":1}' Test/cnf/f2_xor_unsat.p	output:% clausified: clauses 6 literals 12 definitions 0	10
-cnf_f3_alternation_count_def_onedir	-tptp -clausify -strategytext '{"cnf_def_onedir":1}' Test/cnf/f3_alternation_unsat.p	output:% clausified: clauses 15 literals 42 definitions 2	10
-cnf_f1_nested_eqv_count_def_onedir	-tptp -clausify -strategytext '{"cnf_def_onedir":1}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 19 literals 53 definitions 2	10
+cnf_f3_alternation_count_def_onedir	-tptp -clausify -strategytext '{"cnf_naming":0,"cnf_def_onedir":1}' Test/cnf/f3_alternation_unsat.p	output:% clausified: clauses 15 literals 42 definitions 2	10
+cnf_f1_nested_eqv_count_def_onedir	-tptp -clausify -strategytext '{"cnf_naming":0,"cnf_def_onedir":1}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 19 literals 53 definitions 2	10
 cnf_f1_nested_eqv_proof_both	-addkeys '{"cnf_neg_eqv":1,"cnf_def_onedir":1}' Test/cnf/f1_nested_eqv_unsat.p	proof	10
 cnf_f2_xor_proof_both	-addkeys '{"cnf_neg_eqv":1,"cnf_def_onedir":1}' Test/cnf/f2_xor_unsat.p	proof	10
 cnf_f3_alternation_proof_both	-addkeys '{"cnf_neg_eqv":1,"cnf_def_onedir":1}' Test/cnf/f3_alternation_unsat.p	proof	10
-cnf_f3_alternation_tptp_def_onedir	-tptp -addkeys '{"cnf_def_onedir":1}' Test/cnf/f3_alternation_unsat.p	output:introduced(definition,	10
+cnf_f3_alternation_tptp_def_onedir	-tptp -addkeys '{"cnf_naming":0,"cnf_def_onedir":1}' Test/cnf/f3_alternation_unsat.p	output:introduced(definition,	10
 cnf_f1_nested_eqv_proof_naming8_neg_eqv	-addkeys '{"cnf_naming":8,"cnf_neg_eqv":1}' Test/cnf/f1_nested_eqv_unsat.p	proof	10
 # the ground step with PicoSAT (the key ground_sat; Test/sat)
-sat_g1_refutation	-tptp -seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g1_instances_unsat.p	output:inference(cdclpropres,[],[	10
-sat_g1_instance	-tptp -seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g1_instances_unsat.p	output:(q(c) | p(c)),;;inference(instantiation,[ground_with(c)],[	10
+sat_g1_refutation	-tptp -seconds 3 -addkeys '{"conj_sym_weight":0,"ground_sat":20}' Test/sat/g1_instances_unsat.p	output:inference(cdclpropres,[],[	10
+sat_g1_instance	-tptp -seconds 3 -addkeys '{"conj_sym_weight":0,"ground_sat":20}' Test/sat/g1_instances_unsat.p	output:(q(c) | p(c)),;;inference(instantiation,[ground_with(c)],[	10
 sat_g1_proof	-seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g1_instances_unsat.p	proof	10
 sat_g2_eq_order_proof	-seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g2_eq_order_unsat.p	proof	10
 sat_g3_refl_proof	-seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g3_refl_unsat.p	proof	10
@@ -433,8 +436,8 @@ match_m15_unground_off	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"
 match_m15_unground_nosk2	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"ground_cc_check":1,"ground_sat_input_ms":2000,"ground_sat_input_only":1,"ground_match":5,"max_given":1,"strategy":["negative_pref"],"max_dseconds":1,"ground_seed_ground_only":1,"ground_trig_noskolem":2}' Test/match/m15_unground_trigger_unsat.p	output:stat_ground_sat_input_proofs: 1;;stat_ground_cc_check_diff: 0	10
 match_m15_unground_multi	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"ground_cc_check":1,"ground_sat_input_ms":2000,"ground_sat_input_only":1,"ground_match":5,"max_given":1,"strategy":["negative_pref"],"max_dseconds":1,"ground_seed_ground_only":1,"ground_trig_multi":1}' Test/match/m15_unground_trigger_unsat.p	output:stat_ground_sat_input_proofs: 1;;stat_ground_cc_check_diff: 0	10
 # ground_eq_res: the check reads the clause after equality resolution with deletion, the search keeps its clause
-match_m16_ground_eq_res_off	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"ground_cc_check":1,"ground_sat_input_ms":2000,"ground_sat_input_only":1,"ground_match":5,"max_given":1,"strategy":["negative_pref"],"max_dseconds":1,"ground_seed_ground_only":1}' Test/match/m16_ground_eq_res_unsat.p	output:result: proof not found.	10
-match_m16_ground_eq_res_on	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"ground_cc_check":1,"ground_sat_input_ms":2000,"ground_sat_input_only":1,"ground_match":5,"max_given":1,"strategy":["negative_pref"],"max_dseconds":1,"ground_seed_ground_only":1,"ground_eq_res":1}' Test/match/m16_ground_eq_res_unsat.p	output:stat_ground_sat_input_proofs: 1;;stat_ground_cc_check_diff: 0;;stat_ground_eq_res_lits: 1	10
+match_m16_ground_eq_res_off	-print 15 -strategytext '{"cnf_eq_res_del":0,"ground_sat":20,"ground_cc":1,"ground_cc_check":1,"ground_sat_input_ms":2000,"ground_sat_input_only":1,"ground_match":5,"max_given":1,"strategy":["negative_pref"],"max_dseconds":1,"ground_seed_ground_only":1}' Test/match/m16_ground_eq_res_unsat.p	output:result: proof not found.	10
+match_m16_ground_eq_res_on	-print 15 -strategytext '{"cnf_eq_res_del":0,"ground_sat":20,"ground_cc":1,"ground_cc_check":1,"ground_sat_input_ms":2000,"ground_sat_input_only":1,"ground_match":5,"max_given":1,"strategy":["negative_pref"],"max_dseconds":1,"ground_seed_ground_only":1,"ground_eq_res":1}' Test/match/m16_ground_eq_res_unsat.p	output:stat_ground_sat_input_proofs: 1;;stat_ground_cc_check_diff: 0;;stat_ground_eq_res_lits: 1	10
 # ground_trig_free: a variable in no trigger term (only in equations) takes the constants of the list
 match_m17_free_off	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"ground_cc_check":1,"ground_sat_input_ms":2000,"ground_sat_input_only":1,"ground_match":5,"ground_const_order":"freq_question_assumption_rest","ground_trig_noskolem":1,"ground_trig_order":1,"ground_seed_ground_only":1,"max_given":1,"strategy":["negative_pref"],"max_dseconds":1}' Test/match/m17_free_variable_unsat.p	output:result: proof not found.	10
 match_m17_free_on	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"ground_cc_check":1,"ground_sat_input_ms":2000,"ground_sat_input_only":1,"ground_match":5,"ground_const_order":"freq_question_assumption_rest","ground_trig_noskolem":1,"ground_trig_order":1,"ground_seed_ground_only":1,"max_given":1,"strategy":["negative_pref"],"max_dseconds":1,"ground_trig_free":1}' Test/match/m17_free_variable_unsat.p	output:stat_ground_sat_input_proofs: 1;;stat_ground_cc_check_diff: 0	10
@@ -493,7 +496,7 @@ reach_r1_chain_proof	-tptp -print 15 -strategytext '{"ground_sat":20,"ground_cc_
 # double_cut_exact and double_cut_pick_match: the double cut on current literals, of resolvents, and by matching binaries
 dcut_d1_rewrite_pick	-tptp -print 15 -strategytext '{"max_given":50,"pick_full_simplify":0,"unit_cut_match":0,"unit_tree_units":1,"tree_compress":0,"strategy":["negative_pref"],"double_cut_exact":1}' Test/doublecut/d1_rewrite_pick_unsat.p	output:stat_dc_pick_exact: 1;;SZS status Unsatisfiable	10
 dcut_d1_proof	-tptp -print 15 -strategytext '{"max_given":50,"strategy":["negative_pref"],"double_cut_exact":1}' Test/doublecut/d1_rewrite_pick_unsat.p	proof	10
-dcut_d2_derived	-tptp -print 15 -strategytext '{"max_given":50,"pick_full_simplify":0,"unit_cut_match":0,"unit_tree_units":1,"tree_compress":0,"strategy":["negative_pref"],"double_cut_exact":2}' Test/doublecut/d2_derived_unsat.p	output:stat_dc_derived: 4;;SZS status Unsatisfiable	10
+dcut_d2_derived	-tptp -print 15 -strategytext '{"conj_sym_weight":0,"max_given":50,"pick_full_simplify":0,"unit_cut_match":0,"unit_tree_units":1,"tree_compress":0,"strategy":["negative_pref"],"double_cut_exact":2}' Test/doublecut/d2_derived_unsat.p	output:stat_dc_derived: 4;;SZS status Unsatisfiable	10
 dcut_d3_variant	-tptp -print 15 -strategytext '{"max_given":50,"strategy":["negative_pref"],"double_cut_exact":1,"double_cut_pick_match":1}' Test/doublecut/d3_variant_unsat.p	output:stat_dc_pick_variant: 1;;SZS status Unsatisfiable	10
 dcut_d4_instance	-tptp -print 15 -strategytext '{"max_given":50,"strategy":["negative_pref"],"double_cut_exact":1,"double_cut_pick_match":2}' Test/doublecut/d4_instance_unsat.p	output:stat_dc_pick_instance: 1;;SZS status Unsatisfiable	10
 dcut_d4_proof	-tptp -print 15 -strategytext '{"max_given":50,"strategy":["negative_pref"],"double_cut_exact":1,"double_cut_pick_match":2}' Test/doublecut/d4_instance_unsat.p	proof	10
@@ -513,12 +516,12 @@ dcut_n5_ground_instance_sat_m2	-print 15 -strategytext '{"max_given":20,"strateg
 dcut_n6_collapsed_sat_m2	-print 15 -strategytext '{"max_given":20,"strategy":["negative_pref"],"pick_full_simplify":1,"double_cut_exact":3,"double_cut_pick_match":2}' Test/doublecut/n6_collapsed_sat.p	output:stat_dc_pick_instance: 2;;result: proof not found.	10
 order_literal_superposition	-print 51 -strategytext '{"max_given":9,"literal_selection":"superposition"}' Test/ordering/literal_selection.p	output:selected nr 0 for res: p(g(X1));;selected nr 1 for res: p(f(Y1));;selected nr 0 for res: hpred(h(h(X1)));;selected nr 0 for res: =(h(f(X1)),a)	10
 order_literal_first_negative	-print 51 -strategytext '{"max_given":9,"literal_selection":"first_negative"}' Test/ordering/literal_selection.p	output:selected nr 1 for res: hpred(X1)	10
-order_literal_complex	-print 51 -strategytext '{"max_given":9,"literal_selection":"complex"}' Test/ordering/literal_selection.p	output:selected nr 1 for res: =(X1,Y1);;selected nr 1 for res: hpred(X1)	10
-order_literal_complex_horn	-print 51 -strategytext '{"max_given":9,"literal_selection":"complex_horn"}' Test/ordering/literal_selection.p	output:selected nr 1 for res: =(X1,Y1);;selected nr 0 for res: hpred(h(h(X1)))	10
+order_literal_complex	-print 51 -strategytext '{"cnf_eq_res_del":0,"max_given":9,"literal_selection":"complex"}' Test/ordering/literal_selection.p	output:selected nr 1 for res: =(X1,Y1);;selected nr 1 for res: hpred(X1)	10
+order_literal_complex_horn	-print 51 -strategytext '{"cnf_eq_res_del":0,"max_given":9,"literal_selection":"complex_horn"}' Test/ordering/literal_selection.p	output:selected nr 1 for res: =(X1,Y1);;selected nr 0 for res: hpred(h(h(X1)))	10
 order_literal_smallest_negative	-print 51 -strategytext '{"max_given":9,"literal_selection":"smallest_negative"}' Test/ordering/literal_selection.p	output:selected nr 0 for res: s(a)	10
 order_literal_largest_negative	-print 51 -strategytext '{"max_given":9,"literal_selection":"largest_negative"}' Test/ordering/literal_selection.p	output:selected nr 2 for res: r(f(f(X1)))	10
-order_literal_avoid_positive_predicate	-print 51 -strategytext '{"max_given":9,"literal_selection":"avoid_positive_predicate"}' Test/ordering/literal_selection.p	output:selected nr 0 for res: s(a);;selected nr 1 for res: =(X1,Y1)	10
-order_literal_best_negative	-print 51 -strategytext '{"max_given":9,"literal_selection":"best_negative"}' Test/ordering/literal_selection.p	output:selected nr 1 for res: =(X1,Y1);;selected nr 0 for res: hpred(h(h(X1)))	10
+order_literal_avoid_positive_predicate	-print 51 -strategytext '{"cnf_eq_res_del":0,"max_given":9,"literal_selection":"avoid_positive_predicate"}' Test/ordering/literal_selection.p	output:selected nr 0 for res: s(a);;selected nr 1 for res: =(X1,Y1)	10
+order_literal_best_negative	-print 51 -strategytext '{"cnf_eq_res_del":0,"max_given":9,"literal_selection":"best_negative"}' Test/ordering/literal_selection.p	output:selected nr 1 for res: =(X1,Y1);;selected nr 0 for res: hpred(h(h(X1)))	10
 order_literal_lookahead	-print 51 -strategytext '{"max_given":9,"literal_selection":"lookahead"}' Test/ordering/literal_selection.p	output:selected nr 0 for res: s(a)	10
 order_literal_instance_superposition	-print 51 -strategytext '{"max_given":9,"literal_selection":"superposition"}' Test/ordering/literal_selection_instance.p	output:selected nr 1 for res: p(Y1);;!pre-cut derived by mp: p(f(	10
 order_literal_instance_default	-print 51 -strategytext '{"max_given":9,"literal_selection":"default"}' Test/ordering/literal_selection_instance.p	output:selected nr 1 for res: p(Y1);;pre-cut derived by mp: p(f(	10
@@ -534,7 +537,7 @@ order_literal_avoid_positive_head	-tptp -print 51 -strategytext '{"max_given":30
 order_literal_unique_max_vs_avoid	-tptp -print 51 -strategytext '{"max_given":30,"strategy":["negative_pref"],"literal_selection":"unique_max_or_complex"}' Test/ordering/litsel_max_vs_avoid.p	output:selected nr 0 for res: p(f(f(X1)));;!selected nr 2 for res: r(X1);;SZS status Unsatisfiable	10
 order_literal_avoid_positive_vs_max	-tptp -print 51 -strategytext '{"max_given":30,"strategy":["negative_pref"],"literal_selection":"avoid_positive_predicate"}' Test/ordering/litsel_max_vs_avoid.p	output:selected nr 2 for res: r(X1);;SZS status Unsatisfiable	10
 order_literal_fewest_res	-print 51 -strategytext '{"max_given":12,"strategy":["negative_pref"],"literal_selection":"fewest_inferences"}' Test/ordering/litsel_fewest_res.p	output:fewest count nr 0: 2;;fewest count nr 1: 1;;fewest count nr 2: 1;;selected nr 2 for res: t(Z1)	10
-order_literal_fewest_eq	-print 51 -strategytext '{"max_given":3,"strategy":["negative_pref"],"rewrite":0,"literal_selection":"fewest_inferences"}' Test/ordering/litsel_fewest_eq.p	output:fewest count nr 0: 2;;fewest count nr 1: 1;;fewest count nr 2: 2 (stopped);;selected nr 1 for res: =(g(X1),d)	10
+order_literal_fewest_eq	-print 51 -strategytext '{"cnf_eq_res_del":0,"max_given":3,"strategy":["negative_pref"],"rewrite":0,"literal_selection":"fewest_inferences"}' Test/ordering/litsel_fewest_eq.p	output:fewest count nr 0: 2;;fewest count nr 1: 1;;fewest count nr 2: 2 (stopped);;selected nr 1 for res: =(g(X1),d)	10
 order_literal_fewest_proof	-tptp -strategytext '{"max_given":30,"strategy":["negative_pref"],"literal_selection":"fewest_inferences"}' Test/ordering/litsel_max_vs_avoid.p	proof	10
 order_literal_single_best_satisfiable	-strategytext '{"max_given":30,"strategy":["negative_pref"],"literal_selection":"single_best"}' Test/ordering/litsel_satisfiable.p	noproof	10
 order_literal_unique_max_satisfiable	-strategytext '{"max_given":30,"strategy":["negative_pref"],"literal_selection":"unique_max_or_complex"}' Test/ordering/litsel_satisfiable.p	noproof	10
@@ -545,8 +548,7 @@ order_literal_fewest_auto	-tptp -parallel 0 -seconds 3 -addkeys '{"literal_selec
 order_auto_feq_slices	-tptp -parallel 0 -print 13 Test/block/b1_feq.p	output:"max_dseconds":1,"literal_selection":"best_negative";;"max_dseconds":10,"literal_selection":"complex_horn";;"max_dseconds":50,"literal_selection":"best_negative","strategy":["negative_pref"],"query_preference":1};;!"literal_selection":"first_negative"	10
 order_auto_fne_slices	-tptp -parallel 0 -print 13 Test/block/b4_nofun.p	output:"max_dseconds":1,"literal_selection":"first_negative","strategy":["unit"],"query_preference":0,"var_weight":1,"repeat_var_weight":1,"depth_penalty":100};;"max_dseconds":10,"literal_selection":"first_negative","strategy":["unit"],"query_preference":0,"var_weight":1,"repeat_var_weight":1,"depth_penalty":100};;!"max_dseconds":50,"literal_selection"	10
 order_auto_ueq_slices	-tptp -parallel 0 -print 13 Test/block/b3_ueq.p	output:SZS status Unsatisfiable;;!"literal_selection"	10
-# conj_sym_weight and the schedule key conj_sym_weight_alt; without them nothing is printed.
+# conj_sym_weight: 20 explicit, 20 by default, 0 off; with 0 nothing is printed.
 order_conj_weight_on	-tptp -print 51 -strategytext '{"max_given":30,"strategy":["negative_pref"],"query_preference":0,"conj_sym_weight":20}' Test/ordering/conj_weight.p	output:*** given 2: q(f(f(f(X1)))) | -r(X1).;;stat_conj_symbols:                        3;;stat_conj_input_symbols:                  6;;SZS status Theorem	10
-order_conj_weight_off	-tptp -print 51 -strategytext '{"max_given":30,"strategy":["negative_pref"],"query_preference":0}' Test/ordering/conj_weight.p	output:*** given 2: s(g(g(X1))) | -r(X1).;;!stat_conj;;SZS status Theorem	10
-order_conj_alt_iterations	-tptp -parallel 0 -print 13 -addkeys '{"conj_sym_weight_alt":20}' Test/block/b4_nofun.p	output:% conj_sym_weight_alt: iteration 1 with conj_sym_weight 20: ;;% conj_sym_weight_alt: iteration 2 without conj_sym_weight: ;;% conj_sym_weight_alt: iteration 3 with conj_sym_weight 20: ;;"conj_sym_weight":20,"conj_sym_weight_alt":20}	10
-order_conj_alt_off	-tptp -parallel 0 -print 13 Test/block/b4_nofun.p	output:SZS status Unsatisfiable;;!conj_sym_weight	10
+order_conj_weight_default	-tptp -print 51 -strategytext '{"max_given":30,"strategy":["negative_pref"],"query_preference":0}' Test/ordering/conj_weight.p	output:*** given 2: q(f(f(f(X1)))) | -r(X1).;;stat_conj_symbols:                        3;;SZS status Theorem	10
+order_conj_weight_off	-tptp -print 51 -strategytext '{"conj_sym_weight":0,"max_given":30,"strategy":["negative_pref"],"query_preference":0}' Test/ordering/conj_weight.p	output:*** given 2: s(g(g(X1))) | -r(X1).;;!stat_conj;;SZS status Theorem	10

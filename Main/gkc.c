@@ -450,6 +450,11 @@ int gkc_main(int argc, char **argv) {
 
   if(!(strncmp(cmdstr,"-readkb",15))) {
     wg_int err;
+    { // the kb commands read no strategy, so their clausification stays as before the
+      // defaults cnf_naming 24 and cnf_eq_res_del 1 (Parser/dbclausify.c)
+      extern int wr_cnf_naming, wr_cnf_eq_res_del;
+      wr_cnf_naming=0; wr_cnf_eq_res_del=0;
+    }
 
 #ifdef __EMSCRIPTEN__
     err_printf(json,"-readkb unavailable under wasm");
@@ -535,6 +540,11 @@ int gkc_main(int argc, char **argv) {
 
   if(!(strncmp(cmdstr,"-usekb",15))) {
     wg_int err;
+    { // the kb commands read no strategy, so their clausification stays as before the
+      // defaults cnf_naming 24 and cnf_eq_res_del 1 (Parser/dbclausify.c)
+      extern int wr_cnf_naming, wr_cnf_eq_res_del;
+      wr_cnf_naming=0; wr_cnf_eq_res_del=0;
+    }
     /*
     if (cmdfileslen<2) {
       err_printf(json,"-usekb needs a file as an argument");
@@ -806,6 +816,11 @@ int gkc_main(int argc, char **argv) {
 
   if(!(strncmp(cmdstr,"-readwritekb",15))) {
     wg_int err;
+    { // the kb commands read no strategy, so their clausification stays as before the
+      // defaults cnf_naming 24 and cnf_eq_res_del 1 (Parser/dbclausify.c)
+      extern int wr_cnf_naming, wr_cnf_eq_res_del;
+      wr_cnf_naming=0; wr_cnf_eq_res_del=0;
+    }
     int flags = 0;
 
     if (cmdfileslen<3) {

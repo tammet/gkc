@@ -22,29 +22,21 @@
 */
 
  /** @file conjweight.c
- *  The key conj_sym_weight and the schedule key conj_sym_weight_alt.
+ *  The key conj_sym_weight.
  *
- *  conj_sym_weight W (W>10, at most 100): a predicate, function or constant
- *  symbol of a goal or assumption clause (the answer predicate and equality left
- *  out) weighs 100/W in wr_calc_term_weight and wr_calc_term_weight_novars in
- *  place of 10; every other weight stays. With W=20 the query symbols weigh 5 and
- *  all other symbols 10. Clause weights only go down, so the weight limits keep
- *  their meaning. It applies to input and derived clauses. The table of query
- *  symbols is made once per process from the input clauses; the weights of a run
- *  are a byte table by URI id, made again when W differs from the last run.
- *
- *  conj_sym_weight_alt W (in -addkeys): the runs of the odd iterations of the
- *  automatic schedule (1, 3, 5: 0.1 s, 5 s, 125 s per run; 5 s, 250 s, ... on a
- *  very large input) get conj_sym_weight W, the runs of the even iterations (1 s,
- *  25 s) and of the ground block (in iteration 2) none. The iteration of a run is
- *  read from the schedule text: make_auto_guide writes one run per line and an
- *  empty line between two iterations.
+ *  conj_sym_weight W (W>10, at most 100; 20 the default, 0 off): a predicate,
+ *  function or constant symbol of a goal or assumption clause (the answer
+ *  predicate and equality left out) weighs 100/W in wr_calc_term_weight and
+ *  wr_calc_term_weight_novars in place of 10; every other weight stays. With
+ *  W=20 the query symbols weigh 5 and all other symbols 10. Clause weights only
+ *  go down, so the weight limits keep their meaning. It applies to input and
+ *  derived clauses. The table of query symbols is made once per process from
+ *  the input clauses; the weights of a run are a byte table by URI id, made
+ *  again when W differs from the last run.
  */
 
 #include "rincludes.h"
 #include "conjweight.h"
-
-int wr_conj_sym_weight_alt=0;
 
 static unsigned char* conj_tab=NULL;  // 1: a query symbol, by URI id
 static unsigned char* conj_w=NULL;    // the weight of a query symbol in this run, 0 for other symbols
@@ -156,58 +148,3 @@ int wr_conj_sym_weight(glb* g, gint x) {
 
 long wr_conj_sym_count(void) { return conj_marked; }
 long wr_conj_sym_inputsyms(void) { return conj_inputsyms; }
-
-/* conj_sym_weight_alt: the runs of the odd iterations of the automatic schedule
-   get conj_sym_weight w. guidebuf is the text of make_auto_guide, guide its parse.
-   Returns the number of runs tagged, -1 when the runs of the text and of the parse
-   do not agree (nothing is tagged then). */
-int wr_conj_sym_alt_tag(cJSON* guide, char* guidebuf, int w, int printlevel) {
-  cJSON *runs, *run;
-  char *p, *line;
-  int it=1, k=0, n, tagged=0, i, counts[2][16];
-  int* its;
-  if (!guide || !guidebuf || w<=10) return 0;
-  runs=cJSON_GetObjectItem(guide,"runs");
-  if (!runs || !cJSON_IsArray(runs)) return 0;
-  n=cJSON_GetArraySize(runs);
-  p=strstr(guidebuf,"\"runs\":[");
-  if (!p || n<=0) return -1;
-  its=malloc(n*sizeof(int));
-  if (!its) return -1;
-  p=strchr(p,'\n');
-  // each line: an empty line ends an iteration, a line that starts with { is a run
-  while (p && *p) {
-    line=p+1;
-    p=strchr(line,'\n');
-    while (*line==' ' || *line=='\t') line++;
-    if (*line=='\n' || *line=='\0') { if (p) it++; continue; }
-    if (*line=='{') {
-      if (k>=n) { k=n+1; break; }
-      its[k++]=it;
-    }
-  }
-  if (k!=n) {
-    printf("%% conj_sym_weight_alt: %d runs in the schedule text, %d in its parse: no run tagged\n",k,n);
-    free(its);
-    return -1;
-  }
-  for(i=0;i<16;i++) { counts[0][i]=0; counts[1][i]=0; }
-  for(i=0;i<n;i++) {
-    run=cJSON_GetArrayItem(runs,i);
-    if (!run || !cJSON_IsObject(run)) continue;
-    if (its[i]%2==1) {
-      if (cJSON_GetObjectItem(run,"conj_sym_weight")) cJSON_DeleteItemFromObject(run,"conj_sym_weight");
-      cJSON_AddNumberToObject(run,"conj_sym_weight",w);
-      tagged++;
-      if (its[i]<16) counts[1][its[i]]++;
-    } else if (its[i]<16) counts[0][its[i]]++;
-  }
-  free(its);
-  if (printlevel>12) {
-    for(i=1;i<16;i++) {
-      if (counts[1][i]) printf("%% conj_sym_weight_alt: iteration %d with conj_sym_weight %d: %d runs\n",i,w,counts[1][i]);
-      if (counts[0][i]) printf("%% conj_sym_weight_alt: iteration %d without conj_sym_weight: %d runs\n",i,counts[0][i]);
-    }
-  }
-  return tagged;
-}
