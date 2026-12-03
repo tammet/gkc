@@ -146,5 +146,14 @@ int wr_conj_sym_weight(glb* g, gint x) {
   return (id>=0 && id<conj_n) ? conj_w[id] : 0;
 }
 
+/* the tables and counts back to their start, at the start of each problem
+   (wg_run_reasoner): a wasm instance runs several problems in one process */
+void wr_conj_sym_reset(void) {
+  free(conj_tab); free(conj_w);
+  conj_tab=NULL; conj_w=NULL;
+  conj_n=0; conj_marked=0; conj_inputsyms=0;
+  conj_done=0; conj_last_w=-1;
+}
+
 long wr_conj_sym_count(void) { return conj_marked; }
 long wr_conj_sym_inputsyms(void) { return conj_inputsyms; }

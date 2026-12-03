@@ -173,6 +173,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
   float total_seconds,total_dseconds;
   int forkpids[64];
 
+  wr_conj_sym_reset(); // the tables of conj_sym_weight are made again for this problem
   //printf("\n guidestr %s\n",guidestr);
   if (!stratfile && (!guidestr || !strncmp(guidestr,"LTBSPECIAL",10))) {
     //guide=wr_parse_guide_file(argc,argv,&guidebuf);  
@@ -1259,13 +1260,19 @@ int wg_run_converter(void *db, char* inputname, char* stratfile, int informat,
 #endif                
     if (wr_cnf_eq_res_del) {
       int nlits=0, ncl=wr_cnf_eq_res_delete(g,db,&nlits);
-      printf("%% cnf_eq_res_del: %d clauses, %d literals removed\n",ncl,nlits);
+      // not with -json: the output is one JSON list
+      if (!(g->print_json)) printf("%% cnf_eq_res_del: %d clauses, %d literals removed\n",ncl,nlits);
     }
-    if (wr_cnf_pure) printf("%% cnf_pure: removed %d clauses\n",wr_cnf_pure_eliminate(g,db));
+    if (wr_cnf_pure) {
+      int npure=wr_cnf_pure_eliminate(g,db);
+      if (!(g->print_json)) printf("%% cnf_pure: removed %d clauses\n",npure);
+    }
     if (wr_cnf_pred_elim) {
       gint eqsymb=wr_cnf_has_equality(g,db);
-      if ((!eqsymb || wr_cnf_pred_elim==2) && !wr_cnf_has_arith(g,db))
-        printf("%% cnf_pred_elim: eliminated %d predicates\n",wr_cnf_pred_eliminate(g,db,eqsymb));
+      if ((!eqsymb || wr_cnf_pred_elim==2) && !wr_cnf_has_arith(g,db)) {
+        int nelim=wr_cnf_pred_eliminate(g,db,eqsymb);
+        if (!(g->print_json)) printf("%% cnf_pred_elim: eliminated %d predicates\n",nelim);
+      }
     }
     clause_count=wr_print_all_clauses(g,db);      
   }    
@@ -1902,6 +1909,27 @@ static int wr_apply_addkeys(cJSON* guide) {
   return 0;
 }
 
+/* the name of a clause for the clausify print: a clause changed by
+   cnf_eq_res_del has a history of reflexivity steps without a name; its name
+   is the name of the input clause at the start of these steps (0: none) */
+static gint wr_print_clause_name(glb* g, void* db, gint history) {
+  gptr hptr;
+  gint name, head, parent;
+  int steps;
+  for(steps=0; steps<1000 && history && isdatarec(history); steps++) {
+    hptr=otp(db,history);
+    name=wr_get_history_record_field(g,hptr,HISTORY_NAME_POS);
+    if (name) return name;
+    if (wg_get_record_len(db,hptr)<=HISTORY_PARENT1_POS) return 0;
+    head=wr_get_history_record_field(g,hptr,HISTORY_DERIVATION_TAG_POS);
+    if (!head || wr_get_history_tag(g,wg_decode_int(db,head))!=WR_HISTORY_TAG_EQUALITY_REFLEXIVE) return 0;
+    parent=wr_get_history_record_field(g,hptr,HISTORY_PARENT1_POS);
+    if (!parent || !isdatarec(parent)) return 0;
+    history=wr_get_history(g,otp(db,parent));
+  }
+  return 0;
+}
+
 int wr_print_all_clauses(glb* g, void* child_db) {
   void* db=child_db;
   void *rec=NULL; 
@@ -1962,6 +1990,7 @@ int wr_print_all_clauses(glb* g, void* child_db) {
     //len=wg_get_record_len(db,otp(db,history));
     historyptr=otp(db,history);    
     name = wr_get_history_record_field(g,historyptr,HISTORY_NAME_POS);
+    if (!name && wr_cnf_eq_res_del) name=wr_print_clause_name(g,db,history);
     priority = wr_get_history_record_field(db,historyptr,HISTORY_PRIORITY_POS);
     decprior=wr_decode_priority(g,priority);
      

@@ -217,24 +217,31 @@ static int cnf_canon(glb* g, void* frm, char* buf, int* pos, char** vnames, int*
   op=wg_first(db,frm);
   *pos+=sprintf(buf+*pos," (");
   if (wg_isatom(db,op) && (wg_islogall(db,op) || wg_islogexists(db,op))) {
-    // the bound variables are numbered here; they are bound inside
+    // the bound variables are numbered here; they are bound inside. Their list
+    // is on the heap: the recursion is as deep as the nesting of the formula, and
+    // 8 kB in each frame would fill the 5 MB stack of the wasm build
     void* vars=wg_first(db,wg_rest(db,frm));
-    char* nbound[VARCOLLECT_SIZE];
-    int nnb=nb;
+    char** nbound=(char**)malloc(sizeof(char*)*VARCOLLECT_SIZE);
+    int nnb=nb, ok=1;
+    if (!nbound) return 0;
     for(i=0;i<nb && i<VARCOLLECT_SIZE;i++) nbound[i]=bound[i];
     *pos+=sprintf(buf+*pos," L%s",(wg_islogall(db,op) ? "all" : "ex"));
     *pos+=sprintf(buf+*pos," (");
     for(part=vars; part; part=wg_rest(db,part)) {
       void* v=wg_first(db,part);
-      if (!cnf_isvar(g,v) || nnb>=VARCOLLECT_SIZE) return 0;
+      if (!cnf_isvar(g,v) || nnb>=VARCOLLECT_SIZE) { ok=0; break; }
       s=wg_atomstr1(db,v);
       nbound[nnb++]=s;
       for(k=0;k<*nv;k++) if (!strcmp(vnames[k],s)) break;
-      if (k==*nv) { if (*nv>=maxv) return 0; vnames[(*nv)++]=s; }
+      if (k==*nv) { if (*nv>=maxv) { ok=0; break; } vnames[(*nv)++]=s; }
       *pos+=sprintf(buf+*pos," V%d",k);
     }
-    *pos+=sprintf(buf+*pos," )");
-    if (!cnf_canon(g,wg_first(db,wg_rest(db,wg_rest(db,frm))),buf,pos,vnames,nv,maxv,fvars,nf,nbound,nnb)) return 0;
+    if (ok) {
+      *pos+=sprintf(buf+*pos," )");
+      ok=cnf_canon(g,wg_first(db,wg_rest(db,wg_rest(db,frm))),buf,pos,vnames,nv,maxv,fvars,nf,nbound,nnb);
+    }
+    free(nbound);
+    if (!ok) return 0;
   } else {
     for(part=frm; part; part=wg_rest(db,part)) {
       if (!cnf_canon(g,wg_first(db,part),buf,pos,vnames,nv,maxv,fvars,nf,bound,nb)) return 0;

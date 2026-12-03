@@ -31,6 +31,7 @@
 #include "glb.h"
 
 int wr_conj_sym_ready(glb* g, void* db);
+void wr_conj_sym_reset(void);
 void wr_conj_sym_prepare_weights(glb* g);
 int wr_conj_sym_weight(glb* g, gint x);
 long wr_conj_sym_count(void);
