@@ -29,6 +29,26 @@ of the top level change the printed clauses; in the search they are run keys.
   take the SInE values of their sources (the definitions 1), so they are
   not dropped.
 
+The key `eqpre_auto` 1 (read before the input is parsed, from the top level
+of a strategy text or of -addkeys) puts the run keys into the automatic
+schedule (`make_auto_guide` in `Reasoner/analyze.c`, `make_guide` in
+`Reasoner/makeguide.c`); the `eqpre_auto_*` cases read the printed schedule:
+
+* g2_small.p (unit equality, 3 clauses, up to 5): eq_unfold 2 on every run,
+  4 runs with flatten_goal 2 after the first nine runs of each iteration.
+* g1_flatten.p (unit equality, 7 clauses, from 6 to 15): eq_unfold 2 and
+  flatten_goal 2 on every run, 4 runs without flatten_goal after the first
+  nine runs of an iteration, the last one also without eq_unfold.
+* u5_ueq_large.p (unit equality, 18 clauses, from 16 on): eq_unfold 2 on
+  every run, 6 runs with flatten_goal 2 after the first nine runs of an
+  iteration (the last two only in the first three iterations).
+* u4_ueq_noflat.p (unit equality without a ground compound goal term):
+  eq_unfold 2 on every run, no flatten_goal.
+* f1_feq_small.p (equality, not unit equality, 4 clauses, under 50):
+  flatten_goal 1 on every run except the ground block.
+* f2_feq_large.p (54 clauses) and g3_vars.p (no ground compound goal term):
+  the schedule is unchanged.
+
 Each clause list of a strategy numbers its own `$gfK` (the numbers go on from
 list to list), so a proof of a run in a strategy of several lists can name
 other `$gfK` constants than the same run alone.

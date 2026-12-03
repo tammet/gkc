@@ -65,6 +65,11 @@
 
 int wr_eq_unfold=0;
 int wr_flatten_goal=0;
+/* the key eqpre_auto (read before the input is parsed, from the top level of a
+   strategy text or of -addkeys): 1 puts eq_unfold and flatten_goal into the
+   automatic schedule (make_auto_guide, Reasoner/analyze.c); 0 (the default)
+   leaves the schedule as it was */
+int wr_eqpre_auto=0;
 
 #define EQP_MAXDELTA 20       // the growth of a definition: size(r) - (n+1) (E's eqdef_incrlimit)
 #define EQP_MAXGROWTH 200     // occurrences * delta of a definition
@@ -704,6 +709,33 @@ static long eqp_gf_next(void* db) {
     }
   }
   return next;
+}
+
+/* 1 when flatten_goal has something to fold in the clause list of the
+   database: a goal clause without an answer literal with a ground compound
+   subterm in an argument of an atom (the check of wr_cnf_flatten_goal). No
+   allocation. */
+int wr_eqp_has_flat_cand(glb* g, void* db) {
+  gint cell, atom;
+  gcell* cellptr;
+  gptr cl, ap;
+  int m, l, k, n;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    cl=offsettoptr(db,cellptr->car);
+    if (!wr_cl_is_goal(g,cl)) continue;
+    m=eqp_nlits(db,cl);
+    for(l=0;l<m;l++) if (wr_answer_lit(g,eqp_atom(db,cl,l))) break;
+    if (l<m) continue;
+    for(l=0;l<m;l++) {
+      atom=eqp_atom(db,cl,l);
+      if (!isdatarec(atom)) continue;
+      ap=decode_record(db,atom); n=eqp_nsub(g,ap);
+      for(k=1;k<n;k++) if (eqp_flat_cand(g,eqp_sub(g,ap,k))) return 1;
+    }
+  }
+  return 0;
 }
 
 int wr_cnf_flatten_goal(glb* g, void* db, gint eqsymb, int mode, wr_eqp_stats* st, gint** syms, int* nsyms) {

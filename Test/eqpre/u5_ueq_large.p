@@ -1,0 +1,19 @@
+% Test/eqpre: the key eqpre_auto, unit equality with 18 clauses (from 16 on) and a ground goal term
+cnf(a1, axiom, mult(e,X) = X).
+cnf(a2, axiom, mult(inv(X),X) = e).
+cnf(a3, axiom, mult(mult(X,Y),Z) = mult(X,mult(Y,Z))).
+cnf(p1, axiom, p1(X) = q1(X)).
+cnf(p2, axiom, p2(X) = q2(X)).
+cnf(p3, axiom, p3(X) = q3(X)).
+cnf(p4, axiom, p4(X) = q4(X)).
+cnf(p5, axiom, p5(X) = q5(X)).
+cnf(p6, axiom, p6(X) = q6(X)).
+cnf(p7, axiom, p7(X) = q7(X)).
+cnf(p8, axiom, p8(X) = q8(X)).
+cnf(p9, axiom, p9(X) = q9(X)).
+cnf(p10, axiom, p10(X) = q10(X)).
+cnf(p11, axiom, p11(X) = q11(X)).
+cnf(p12, axiom, p12(X) = q12(X)).
+cnf(p13, axiom, p13(X) = q13(X)).
+cnf(p14, axiom, p14(X) = q14(X)).
+cnf(goal, negated_conjecture, mult(inv(a),mult(a,b)) != b).

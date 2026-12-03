@@ -1377,7 +1377,8 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
   //(dbmemsegh(db)->printlevel)=12;
 
   /* At most 29 additional literal-selection entries across all time slices. */
-  buf=(char*)wr_malloc(g,(wr_ground_block ? 60000 : 50000)+8192);
+  /* 16384 more for the keys and runs of eqpre_auto */
+  buf=(char*)wr_malloc(g,(wr_ground_block ? 60000 : 50000)+8192+16384);
   //buf=(char*)wr_malloc(g,5000000);
 
   gint min_strat_timeloop_nr=0, max_strat_timeloop_nr=1000;
@@ -1444,6 +1445,25 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
     ueq=0;    
 
   int ordinary_fo=!ueq && !kb_g && guideparam!=1;
+  /* the key eqpre_auto (Reasoner/eqpreproc.c): eq_unfold and flatten_goal as
+     run keys, only with equality, without arithmetic, without a kb, not in the
+     LTB mode. Unit equality: eq_unfold 2 on every run; when a goal clause has
+     a ground compound subterm also flatten_goal 2 by the input clause count
+     (make_guide). Other problems with equality and under 50 input clauses:
+     flatten_goal 1 on every run of the iteration when a goal clause has a
+     ground compound subterm. Nothing for 50 clauses and more. */
+  int eqpre=0, eqpre_feq=0;
+  if (wr_eqpre_auto && eq && !kb_g && guideparam!=1 && !wr_cnf_has_arith(g,db)) {
+    int has_flat=wr_eqp_has_flat_cand(g,db);
+    if (ueq) {
+      if (!has_flat) eqpre=EQPRE_UEQ_UNFOLD;
+      else if (probsize<=5) eqpre=EQPRE_UEQ_SMALL;
+      else if (probsize<=15) eqpre=EQPRE_UEQ_MEDIUM;
+      else eqpre=EQPRE_UEQ_LARGE;
+    } else if (probsize<50 && has_flat) {
+      eqpre_feq=1;
+    }
+  }
   for(i=0;i<iterations;i++) { 
     if (i<min_strat_timeloop_nr) goto BLOCKEND;
     if (i>max_strat_timeloop_nr) break;
@@ -1457,11 +1477,13 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
         pos=append_short_selection_runs(buf,pos,1,eq);
         pos=append_short_selection_runs(buf,pos,10,eq);
       }
-      pos=make_guide(buf,pos,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok);
+      int itstart=pos;
+      pos=make_guide(buf,pos,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok,eqpre);
       if (!ueq && !kb_g) {
         pos=make_selection_block(buf,pos,dsecs,probsize,eq);
         if (ordinary_fo) pos=append_short_selection_runs(buf,pos,dsecs,eq);
       }
+      if (eqpre_feq) pos=make_guide_add_keys(buf,itstart,pos,", \"flatten_goal\": 1");
     }
     // the key ground_block: the block of propositional methods after the runs of
     // the second iteration (1 s per run)

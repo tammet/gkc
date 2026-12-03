@@ -309,6 +309,17 @@ eqpre_g1_flatten_json	-clausify -json -strategytext '{"flatten_goal":1}' Test/eq
 eqpre_eq_unfold_bad	Test/eqpre/u1_unfold.p -strategytext '{"eq_unfold":3}'	error:the value of eq_unfold must be 0, 1 or 2	10
 eqpre_flatten_goal_bad	Test/eqpre/u1_unfold.p -strategytext '{"flatten_goal":3}'	error:the value of flatten_goal must be 0, 1 or 2	10
 eqpre_goal_term_weight_bad	Test/eqpre/u1_unfold.p -strategytext '{"goal_term_weight":3}'	error:the value must be 0, 1 or 2 for the key	10
+eqpre_auto_ueq_small	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/g2_small.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2},;;{"max_dseconds": 1, "strategy":["unit"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":100, "eq_unfold": 2, "flatten_goal": 2},;;SZS status Unsatisfiable	10
+eqpre_auto_ueq_medium	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/g1_flatten.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2, "flatten_goal": 2},;;{"max_dseconds": 1, "strategy":["unit"], "query_preference": 0, "var_weight": 1, "weight_select_ratio":20, "repeat_var_weight":1, "depth_penalty":100},;;SZS status Unsatisfiable	10
+eqpre_auto_ueq_large	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/u5_ueq_large.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2},;;{"max_dseconds": 1, "strategy":["unit","prohibit_unordered_para"], "query_preference": 1, "eq_unfold": 2, "flatten_goal": 2},;;SZS status Unsatisfiable	10
+eqpre_auto_ueq_noflat	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/u4_ueq_noflat.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2},;;!"flatten_goal";;SZS status Unsatisfiable	10
+eqpre_auto_feq_small	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/f1_feq_small.p	output:"query_preference":0, "flatten_goal": 1},;;!"eq_unfold";;SZS status Unsatisfiable	10
+eqpre_auto_feq_large	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/f2_feq_large.p	output:!"flatten_goal";;!"eq_unfold";;SZS status Unsatisfiable	10
+eqpre_auto_feq_noflat	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/g3_vars.p	output:!"flatten_goal";;!"eq_unfold";;SZS status Unsatisfiable	10
+eqpre_auto_off	-tptp -print 13 -seconds 5 Test/eqpre/g2_small.p	output:!"flatten_goal";;!"eq_unfold";;SZS status Unsatisfiable	10
+eqpre_auto_ueq_proof	-addkeys '{"eqpre_auto":1}' Test/eqpre/u5_ueq_large.p	proof	10
+eqpre_auto_feq_proof	-addkeys '{"eqpre_auto":1}' Test/eqpre/f1_feq_small.p	proof	10
+eqpre_auto_bad	Test/eqpre/u1_unfold.p -addkeys '{"eqpre_auto":2}'	error:the value of eqpre_auto must be 0 or 1	10
 # the ground step with PicoSAT (the key ground_sat; Test/sat)
 sat_g1_refutation	-tptp -seconds 3 -addkeys '{"conj_sym_weight":0,"ground_sat":20}' Test/sat/g1_instances_unsat.p	output:inference(cdclpropres,[],[	10
 sat_g1_instance	-tptp -seconds 3 -addkeys '{"conj_sym_weight":0,"ground_sat":20}' Test/sat/g1_instances_unsat.p	output:(q(c) | p(c)),;;inference(instantiation,[ground_with(c)],[	10

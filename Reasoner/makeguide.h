@@ -35,6 +35,16 @@
 
 /* ==== Protos ==== */
 
-int make_guide(char* buf, int pos, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok);
+/* eqpre (the key eqpre_auto, made by make_auto_guide in Reasoner/analyze.c),
+   only for unit equality in the native build: 0 the schedule as before;
+   1 eq_unfold 2 on every run; 2, 3, 4 also flatten_goal by the input clause
+   count: 2 up to 5 clauses, 3 from 6 to 15, 4 from 16 on */
+#define EQPRE_UEQ_UNFOLD 1
+#define EQPRE_UEQ_SMALL 2
+#define EQPRE_UEQ_MEDIUM 3
+#define EQPRE_UEQ_LARGE 4
+
+int make_guide(char* buf, int pos, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre);
+int make_guide_add_keys(char* buf, int start, int pos, const char* keys);
 
 #endif

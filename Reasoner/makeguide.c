@@ -27,9 +27,53 @@
 extern "C" {
 #endif
   
+#include <string.h>
 #include "makeguide.h" 
 
-int make_guide(char* buf, int pos, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok) {
+/* the text keys (starting with a comma) put at the end of every run of
+   buf[start..pos): before each '}' (a run of these schedules has no inner
+   object); the new end of the text */
+int make_guide_add_keys(char* buf, int start, int pos, const char* keys) {
+  int i, j, n=0, klen=strlen(keys);
+  for(i=start;i<pos;i++) if (buf[i]=='}') n++;
+  if (!n) return pos;
+  buf[pos+n*klen]=0;
+  for(i=pos-1, j=pos+n*klen-1; i>=start; i--) {
+    buf[j--]=buf[i];
+    if (buf[i]=='}') { j-=klen; memcpy(buf+j+1,keys,klen); }
+  }
+  return pos+n*klen;
+}
+
+/* the key eqpre_auto, unit equality: the runs after the first nine runs of an
+   iteration. 2 (up to 5 input clauses) and 4 (from 16 on): runs with
+   flatten_goal 2 beside the unflattened schedule; 3 (from 6 to 15): runs
+   without flatten_goal beside the flattened schedule, the last one also
+   without eq_unfold */
+static int make_guide_eqpre_ueq(char* buf, int pos, int iteration, int dsecs, int eqpre) {
+  const char* uf="\"eq_unfold\": 2, \"flatten_goal\": 2";
+  if (eqpre==EQPRE_UEQ_SMALL) {
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1, %s},\n",dsecs,uf);
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, %s},\n",dsecs,uf);
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, \"var_weight\": 1, \"weight_select_ratio\":100, \"repeat_var_weight\":1, %s},\n",dsecs,uf);
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, \"weight_select_ratio\":20, \"depth_penalty\":100, %s},\n",dsecs,uf);
+  } else if (eqpre==EQPRE_UEQ_MEDIUM) {
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1, \"eq_unfold\": 2},\n",dsecs);
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, \"weight_select_ratio\":20, \"depth_penalty\":100, \"eq_unfold\": 2},\n",dsecs);
+    if (iteration<4) pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\",\"prohibit_deep_para\"], \"query_preference\": 0, \"weight_select_ratio\":20, \"depth_penalty\":100, \"eq_unfold\": 2},\n",dsecs);
+    if (iteration<4) pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, \"var_weight\": 1, \"weight_select_ratio\":20, \"repeat_var_weight\":1, \"depth_penalty\":100},\n",dsecs);
+  } else if (eqpre==EQPRE_UEQ_LARGE) {
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1, %s},\n",dsecs,uf);
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, \"var_weight\": 1, \"weight_select_ratio\":100, \"repeat_var_weight\":1, %s},\n",dsecs,uf);
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, \"weight_select_ratio\":20, \"depth_penalty\":100, %s},\n",dsecs,uf);
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1, \"weight_select_ratio\":20, \"depth_penalty\":50, %s},\n",dsecs,uf);
+    if (iteration<4) pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\",\"prohibit_unordered_para\"], \"query_preference\": 1, %s},\n",dsecs,uf);
+    if (iteration<4) pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\",\"prohibit_unordered_para\"], \"query_preference\": 0, \"weight_select_ratio\":20, \"depth_penalty\":100, %s},\n",dsecs,uf);
+  }
+  return pos;
+}
+
+int make_guide(char* buf, int pos, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre) {
 
 
 if (ueq) {
@@ -93,6 +137,9 @@ if (ueq) {
     pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1, \"sine\":1, \"depth_penalty\":50},\n",dsecs);
   }
 #else
+  { // the key eqpre_auto: the keys of every run of the schedule (from seg on)
+  int seg=pos;
+  const char* ekeys=(eqpre==EQPRE_UEQ_MEDIUM ? ", \"eq_unfold\": 2, \"flatten_goal\": 2" : ", \"eq_unfold\": 2");
   pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1},\n",dsecs);
   pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0},\n",dsecs);
   pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, \"var_weight\": 1, \"weight_select_ratio\":100, \"repeat_var_weight\":1},\n",dsecs);
@@ -102,6 +149,11 @@ if (ueq) {
   pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, \"weight_select_ratio\":20},\n",dsecs);
   pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1, \"weight_select_ratio\":20,\"depth_penalty\":50},\n",dsecs);
   pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, \"weight_select_ratio\":20, \"depth_penalty\":50},\n",dsecs);
+  if (eqpre) {
+    pos=make_guide_add_keys(buf,seg,pos,ekeys);
+    pos=make_guide_eqpre_ueq(buf,pos,iteration,dsecs,eqpre);
+    seg=pos;
+  }
 
   if (iteration<4) pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\",\"prohibit_unordered_para\"], \"query_preference\": 1},\n",dsecs);
   if (iteration<4) pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\",\"prohibit_unordered_para\"], \"query_preference\": 0},\n",dsecs);
@@ -182,6 +234,8 @@ if (ueq) {
   pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1, \"sine\":1, \"depth_penalty\":50},\n",dsecs);
   pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1, \"sine\":1, \"var_weight\": 1, \"weight_select_ratio\":100, \"repeat_var_weight\":1},\n",dsecs);
   pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"var_weight\":70,\"repeat_var_weight\":70,\"query_preference\":1, \"sine\":1},\n",dsecs);
+  }
+  if (eqpre) pos=make_guide_add_keys(buf,seg,pos,ekeys);
   }
 #endif
 }
