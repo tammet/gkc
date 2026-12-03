@@ -481,6 +481,41 @@ read no strategy, and they keep `cnf_naming` and `cnf_eq_res_del` at 0.
   `reflexivity` step from the clause before it, with the role of the input
   clause.
 
+### The equality preprocessing keys: `eq_unfold`, `flatten_goal`
+
+Read like the keys of the clausification (before the input is parsed, from
+the top level of `-strategytext`, `-strategy` and `-addkeys`); in the
+sections of a run they have no effect. Both are off when absent (0). They run
+after `cnf_eq_res_del`, `cnf_pure` and `cnf_pred_elim` and before the analysis
+of the clauses, so the automatic schedule and `conj_sym_weight` see their
+result; `eq_unfold` runs first. Neither runs with an attached KB, without an
+equality atom, or with arithmetic (`Reasoner/eqpreproc.c`). With `-print 16`
+and `-clausify` (not with `-json`) a line gives the counts.
+
+* `eq_unfold` 1: a positive unit equation `f(X1,...,Xn) = r` of an axiom or an
+  assumption is a definition of `f` when the `Xi` are distinct variables,
+  every variable of `r` is one of them, `f` does not occur in `r`, `f` has the
+  arity n and is no predicate everywhere, and `r` has at most 20 nodes more
+  than `f(X1,...,Xn)`. An equation `c = d` of two constants is a definition of
+  `c`. A definition whose symbol occurs in no other clause is removed.
+  Otherwise every occurrence of `f` in the other clauses is replaced
+  (bottom-up) by `r` with the arguments put for the `Xi`, and the definition
+  is removed; only when every occurrence can be replaced (occurrences times
+  growth at most 200, each clause at most 2000 nodes). A rewritten clause
+  prints in a proof as a `simplify` step from the clause and the definition
+  and keeps its role; one with a literal `t = t` is removed. The passes repeat
+  (at most 16) while a definition applies; not for more than 20000 clauses.
+* `flatten_goal` 1, 2 or 3: in a goal clause (a negated conjecture without an
+  answer literal) each compound subterm `t` is replaced, bottom-up, by a new
+  constant `$gfK`, and the axiom `t = $gfK` is added. Equal subterms share one
+  constant. 1: ground subterms, not for a problem of at most 5 clauses; 2: as
+  1 for every problem; 3: also a subterm with the variables `V1..Vr` (in the
+  order of their first occurrence), as `$gfK(V1,...,Vr)`, when it has more than
+  r+1 nodes, not for a problem of at most 5 clauses. At most 2000 definitions.
+  A definition prints in a proof as `cnf(N, definition, (t = $gfK),
+  introduced(definition,[new_symbols(definition,[$gfK])]))`, the folded goal
+  clause as a `simplify` step from the goal clause and its definitions.
+
 ### The test option `-addkeys`
 
 `gkc -addkeys '{"key":value,...}' ...`: the keys are put into the top level

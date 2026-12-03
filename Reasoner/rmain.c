@@ -63,6 +63,7 @@
 #include "rincludes.h"  
 #include "groundsat.h"
 #include "conjweight.h"
+#include "eqpreproc.h"
 
 static int wr_ground_sat_input_checked=0; // the key ground_sat: the input clauses were checked in this process
 
@@ -270,6 +271,10 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     gint eqsymb=wr_cnf_has_equality(analyze_g,db);
     int nelim=(((!eqsymb || wr_cnf_pred_elim==2) && !wr_cnf_has_arith(analyze_g,db)) ? wr_cnf_pred_eliminate(analyze_g,db,eqsymb) : 0);
     if ((dbmemsegh(db)->printlevel)>15) printf("%% cnf_pred_elim: eliminated %d predicates\n",nelim);
+  }
+  if ((wr_eq_unfold || wr_flatten_goal) && db==child_db && kb_g==NULL) {
+    // the keys eq_unfold and flatten_goal (Reasoner/eqpreproc.c), before the analysis
+    wr_eqp_preprocess(analyze_g,db,(dbmemsegh(db)->printlevel)>15);
   }
   tmp=wr_analyze_clause_list(analyze_g,db,child_db);
   if (wr_cnf_eq_axioms && db==child_db && kb_g==NULL) {
@@ -1274,6 +1279,7 @@ int wg_run_converter(void *db, char* inputname, char* stratfile, int informat,
         if (!(g->print_json)) printf("%% cnf_pred_elim: eliminated %d predicates\n",nelim);
       }
     }
+    wr_eqp_preprocess(g,db,!(g->print_json));
     clause_count=wr_print_all_clauses(g,db);      
   }    
   if (clause_count>0) wr_print_clausify_counts(db!=child_db ? child_db : db);
@@ -1910,8 +1916,9 @@ static int wr_apply_addkeys(cJSON* guide) {
 }
 
 /* the name of a clause for the clausify print: a clause changed by
-   cnf_eq_res_del has a history of reflexivity steps without a name; its name
-   is the name of the input clause at the start of these steps (0: none) */
+   cnf_eq_res_del, eq_unfold or flatten_goal has a history of reflexivity or
+   simplification steps without a name; its name is the name of the input
+   clause at the start of these steps (the first parent of each; 0: none) */
 static gint wr_print_clause_name(glb* g, void* db, gint history) {
   gptr hptr;
   gint name, head, parent;
@@ -1922,7 +1929,9 @@ static gint wr_print_clause_name(glb* g, void* db, gint history) {
     if (name) return name;
     if (wg_get_record_len(db,hptr)<=HISTORY_PARENT1_POS) return 0;
     head=wr_get_history_record_field(g,hptr,HISTORY_DERIVATION_TAG_POS);
-    if (!head || wr_get_history_tag(g,wg_decode_int(db,head))!=WR_HISTORY_TAG_EQUALITY_REFLEXIVE) return 0;
+    if (!head) return 0;
+    if (wr_get_history_tag(g,wg_decode_int(db,head))!=WR_HISTORY_TAG_EQUALITY_REFLEXIVE &&
+        wr_get_history_tag(g,wg_decode_int(db,head))!=WR_HISTORY_TAG_SIMPLIFY) return 0;
     parent=wr_get_history_record_field(g,hptr,HISTORY_PARENT1_POS);
     if (!parent || !isdatarec(parent)) return 0;
     history=wr_get_history(g,otp(db,parent));
@@ -1990,7 +1999,7 @@ int wr_print_all_clauses(glb* g, void* child_db) {
     //len=wg_get_record_len(db,otp(db,history));
     historyptr=otp(db,history);    
     name = wr_get_history_record_field(g,historyptr,HISTORY_NAME_POS);
-    if (!name && wr_cnf_eq_res_del) name=wr_print_clause_name(g,db,history);
+    if (!name && (wr_cnf_eq_res_del || wr_eq_unfold || wr_flatten_goal)) name=wr_print_clause_name(g,db,history);
     priority = wr_get_history_record_field(db,historyptr,HISTORY_PRIORITY_POS);
     decprior=wr_decode_priority(g,priority);
      

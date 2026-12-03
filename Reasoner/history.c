@@ -541,6 +541,21 @@ gint wr_build_groundcc_history(glb* g) {
   return wg_encode_record(db,rec);
 }
 
+/* the key flatten_goal: a definition t = $gfK has no parents (an introduced
+   definition of a new symbol); its role is axiom */
+gint wr_build_goaldef_history(glb* g) {
+  void* db=g->db;
+  gptr rec;
+  if (!(g->store_history)) return wg_encode_int(g->db,1);
+  rec=wr_create_raw_history_record(g,HISTORY_PREFIX_LEN+3,g->build_buffer);
+  if (rec==NULL) return wg_encode_null(db,NULL);
+  wr_set_history_clid(g,rec);
+  wr_set_history_record_field(g,rec,HISTORY_DERIVATION_TAG_POS,wg_encode_int(db,WR_HISTORY_TAG_GOALDEF<<WR_HISTORY_TAG_SHIFT));
+  wr_set_history_record_field(g,rec,HISTORY_PRIORITY_POS,wr_encode_priority(g,WR_HISTORY_AXIOM_ROLENR));
+  wr_set_history_record_derived_order(g,rec);
+  return wg_encode_record(db,rec);
+}
+
 gint wr_build_para_history(glb* g, gptr cl1, gptr cl2, int pos1, int pos2, gptr cut_clvec,
                           gint path, int leftflag, int fromflag) {  
   void* db=g->db;
@@ -1418,6 +1433,9 @@ char* wr_print_one_history
     wr_print_clause(g,cl);
   } else if (tag==WR_HISTORY_TAG_GROUNDCC) {
     wr_printf("\n %s:%s [congruence] ",clns,orderbuf);
+    wr_print_clause(g,cl);
+  } else if (tag==WR_HISTORY_TAG_GOALDEF) {
+    wr_printf("\n %s:%s [goaldef] ",clns,orderbuf);
     wr_print_clause(g,cl);
   }
   return clns;
@@ -2605,6 +2623,42 @@ int wr_strprint_one_history
       return bpos;
     }
 
+    if (tag==WR_HISTORY_TAG_GOALDEF) {
+      // the key flatten_goal: the definition t = $gfK, an introduced definition
+      // of the new symbol $gfK (the right side)
+      gint datom=(wg_rec_is_rule_clause(db,cl) ? wg_get_rule_clause_atom(db,cl,0) : encode_record(db,cl));
+      gint rhs=((gptr)rotp(g,datom))[RECORD_HEADER_GINTS+(g->unify_funarg2pos)];
+      gint dsym=(isdatarec(rhs) ? ((gptr)rotp(g,rhs))[RECORD_HEADER_GINTS+(g->unify_funpos)] : rhs);
+      char* sname=wg_decode_uri(db,dsym);
+      int firstnum=-1, curnum=atoi(clns);
+      { // the search may hold a copy of the definition clause (the same
+        // history): a later copy cites the first one, so the symbol is
+        // introduced once
+        void *part, *el; gint cl2; int n2;
+        for(part=*assoc; wg_ispair(db,part); part=wg_rest(db,part)) {
+          el=wg_first(db,part);
+          cl2=(gint)(wg_first(db,el));
+          if (rotp(g,cl2)==cl || wr_get_history(g,rotp(g,cl2))!=history) continue;
+          n2=(int)(gint)(wg_nth(db,el,2));
+          if (n2<curnum && (firstnum<0 || n2<firstnum)) firstnum=n2;
+        }
+      }
+      if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
+      if (firstnum>=0) {
+        bpos=wr_hprintf(g,buf,blen,bpos,"\ncnf('%s', plain, ",clns);
+        bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
+        if (bpos<0) return bpos;
+        if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
+        bpos=wr_hprintf(g,buf,blen,bpos,",\n  inference(simplify,[],['%d'])).",firstnum);
+        return bpos;
+      }
+      bpos=wr_hprintf(g,buf,blen,bpos,"\ncnf('%s', definition, ",clns);
+      bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
+      if (bpos<0) return bpos;
+      if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
+      bpos=wr_hprintf(g,buf,blen,bpos,",\n  introduced(definition,[new_symbols(definition,[%s])])).",(sname ? sname : "$gf"));
+      return bpos;
+    }
     if (tag==WR_HISTORY_TAG_GROUNDCC) {
       // the key ground_cc: a conflict clause, valid in logic with equality
       if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
@@ -3093,6 +3147,13 @@ int wr_strprint_one_history
     if (!wr_str_guarantee_space(g,buf,blen,bpos+200)) return -1;
     if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"congruence\"], ",clns,orderbuf);
     else bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [congruence] ",clns,orderbuf);
+    bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
+    if (bpos<0) return bpos;
+  } else if (tag==WR_HISTORY_TAG_GOALDEF) {
+    // the key flatten_goal: the definition t = $gfK of a new symbol
+    if (!wr_str_guarantee_space(g,buf,blen,bpos+200)) return -1;
+    if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"goaldef\"], ",clns,orderbuf);
+    else bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [goaldef] ",clns,orderbuf);
     bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
     if (bpos<0) return bpos;
   }

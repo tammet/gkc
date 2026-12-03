@@ -278,6 +278,25 @@ cnf_f2_xor_proof_both	-addkeys '{"cnf_neg_eqv":1,"cnf_def_onedir":1}' Test/cnf/f
 cnf_f3_alternation_proof_both	-addkeys '{"cnf_neg_eqv":1,"cnf_def_onedir":1}' Test/cnf/f3_alternation_unsat.p	proof	10
 cnf_f3_alternation_tptp_def_onedir	-tptp -addkeys '{"cnf_naming":0,"cnf_def_onedir":1}' Test/cnf/f3_alternation_unsat.p	output:introduced(definition,	10
 cnf_f1_nested_eqv_proof_naming8_neg_eqv	-addkeys '{"cnf_naming":8,"cnf_neg_eqv":1}' Test/cnf/f1_nested_eqv_unsat.p	proof	10
+# eq_unfold and flatten_goal (Reasoner/eqpreproc.c; Test/eqpre/)
+eqpre_u1_unfold_count	-tptp -clausify -strategytext '{"eq_unfold":1}' Test/eqpre/u1_unfold.p	output:% eq_unfold: 2 defs (1 unused), 1 clauses rewritten, 0 tautologies removed;;cnf(goal,negated_conjecture,(f(g(c),a) != b)).;;cnf(rec_h,axiom,	10
+eqpre_u1_unfold_proof	-tptp -addkeys '{"eq_unfold":1}' Test/eqpre/u1_unfold.p	output:inference(simplify,[],['2','3']);;SZS status Unsatisfiable	10
+eqpre_u1_unfold_proof_check	-addkeys '{"eq_unfold":1}' Test/eqpre/u1_unfold.p	proof	10
+eqpre_u2_alias_cap_count	-tptp -clausify -strategytext '{"eq_unfold":1}' Test/eqpre/u2_alias_cap.p	output:% eq_unfold: 1 defs (0 unused), 3 clauses rewritten, 1 tautologies removed;;cnf(big,axiom,	10
+eqpre_u2_alias_cap_proof	-addkeys '{"eq_unfold":1}' Test/eqpre/u2_alias_cap.p	proof	10
+eqpre_u1_unfold_off	-tptp -clausify Test/eqpre/u1_unfold.p	output:cnf(def_e,axiom,;;!eq_unfold	10
+eqpre_g1_flatten_mode1	-tptp -clausify -strategytext '{"flatten_goal":1}' Test/eqpre/g1_flatten.p	output:% flatten_goal: 3 defs, 1 goal clauses folded;;cnf(goal,negated_conjecture,($gf1 != $gf2)).	10
+eqpre_g1_flatten_definition	-tptp -addkeys '{"flatten_goal":1}' Test/eqpre/g1_flatten.p	output:introduced(definition,[new_symbols(definition,[$gf0])]);;SZS status Unsatisfiable	10
+eqpre_g1_flatten_proof	-addkeys '{"flatten_goal":1}' Test/eqpre/g1_flatten.p	proof	10
+eqpre_g2_small_mode1	-tptp -clausify -strategytext '{"flatten_goal":1}' Test/eqpre/g2_small.p	output:% flatten_goal: 0 defs, 0 goal clauses folded	10
+eqpre_g2_small_mode2	-tptp -clausify -strategytext '{"flatten_goal":2}' Test/eqpre/g2_small.p	output:% flatten_goal: 3 defs, 1 goal clauses folded;;cnf(goal,negated_conjecture,($gf2 != e)).	10
+eqpre_g2_small_mode2_ueq	-tptp -parallel 0 -print 13 -seconds 5 -addkeys '{"flatten_goal":2}' Test/eqpre/g2_small.p	output:SZS status Unsatisfiable;;!"literal_selection"	10
+eqpre_g3_vars_mode1	-tptp -clausify -strategytext '{"flatten_goal":1}' Test/eqpre/g3_vars.p	output:% flatten_goal: 0 defs, 0 goal clauses folded	10
+eqpre_g3_vars_mode3	-tptp -clausify -strategytext '{"flatten_goal":3}' Test/eqpre/g3_vars.p	output:% flatten_goal: 2 defs, 1 goal clauses folded;;cnf(goal,negated_conjecture,($gf1(X0) != k(X0))).	10
+eqpre_g3_vars_mode3_proof	-addkeys '{"flatten_goal":3}' Test/eqpre/g3_vars.p	proof	10
+eqpre_g1_flatten_json	-clausify -json -strategytext '{"flatten_goal":1}' Test/eqpre/g1_flatten.p	output:{"@name":"goal","@role":"negated_conjecture";;!% flatten_goal	10
+eqpre_eq_unfold_bad	Test/eqpre/u1_unfold.p -strategytext '{"eq_unfold":2}'	error:the value of eq_unfold must be 0 or 1	10
+eqpre_flatten_goal_bad	Test/eqpre/u1_unfold.p -strategytext '{"flatten_goal":4}'	error:the value of flatten_goal must be 0, 1, 2 or 3	10
 # the ground step with PicoSAT (the key ground_sat; Test/sat)
 sat_g1_refutation	-tptp -seconds 3 -addkeys '{"conj_sym_weight":0,"ground_sat":20}' Test/sat/g1_instances_unsat.p	output:inference(cdclpropres,[],[	10
 sat_g1_instance	-tptp -seconds 3 -addkeys '{"conj_sym_weight":0,"ground_sat":20}' Test/sat/g1_instances_unsat.p	output:(q(c) | p(c)),;;inference(instantiation,[ground_with(c)],[	10

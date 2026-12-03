@@ -34,6 +34,7 @@ extern "C" {
 
 #include "rincludes.h"   
 #include "makeguide.h" 
+#include "eqpreproc.h"
 
 /* ====== Private defs =========== */
 
@@ -168,7 +169,13 @@ int wr_analyze_clause(glb* g, gptr cl, int haveextdb) {
     historyptr=otp(db,history);
     hlen=wg_get_record_len(db,historyptr);
       
-    if (hlen==HISTORY_PREFIX_LEN) {
+    // an input clause; with eq_unfold or flatten_goal also a clause that they
+    // rewrote (a simplification step that keeps the role of the input clause;
+    // no other step before the analysis makes a simplification)
+    if (hlen==HISTORY_PREFIX_LEN ||
+        ((wr_eq_unfold || wr_flatten_goal) && hlen>HISTORY_DERIVATION_TAG_POS &&
+         wg_get_encoded_type(db,wr_get_history_record_field(db,historyptr,HISTORY_DERIVATION_TAG_POS))==WG_INTTYPE &&
+         wr_get_history_tag(g,wg_decode_int(db,wr_get_history_record_field(db,historyptr,HISTORY_DERIVATION_TAG_POS)))==WR_HISTORY_TAG_SIMPLIFY)) {
       // input clause
 #ifdef DEBUG
       name = wr_get_history_record_field(db,historyptr,HISTORY_NAME_POS);

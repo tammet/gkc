@@ -313,7 +313,8 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       // atom, or a variant with unit_variant_hash): the same search as the tables
       (g->unit_match_equal)=(json_valueint(elem) ? 1 : 0);
     } else if (!strcmp(key,"cnf_naming") || !strcmp(key,"cnf_pure") || !strcmp(key,"cnf_pred_elim") ||
-               !strcmp(key,"cnf_eq_res_del") || !strcmp(key,"cnf_neg_eqv") || !strcmp(key,"cnf_def_onedir")) {
+               !strcmp(key,"cnf_eq_res_del") || !strcmp(key,"cnf_neg_eqv") || !strcmp(key,"cnf_def_onedir") ||
+               !strcmp(key,"eq_unfold") || !strcmp(key,"flatten_goal")) {
       // read before the input is parsed (wr_set_clausify_keys); no effect here
     } else if (!strcmp(key,"kbo_scheme")) {
       // a short form of kbo_weights and kbo_precedence (only with term_ordering
@@ -786,6 +787,7 @@ int wr_set_clausify_keys(char* text) {
   cJSON *obj, *it;
   int res=0;
   extern int wr_cnf_naming, wr_cnf_pure, wr_cnf_pred_elim, wr_cnf_eq_res_del, wr_cnf_neg_eqv, wr_cnf_def_onedir, wr_cnf_eq_axioms;
+  extern int wr_eq_unfold, wr_flatten_goal;
   if (!text) return 0;
   obj=cJSON_Parse(text);
   if (!obj) return 0; // not json here: the strategy parser reports it
@@ -824,6 +826,16 @@ int wr_set_clausify_keys(char* text) {
     if (it) {
       if (cJSON_IsNumber(it) && (it->valueint==0 || it->valueint==1)) wr_cnf_def_onedir=it->valueint;
       else { wr_errprint("the value of cnf_def_onedir must be 0 or 1"); res=-1; }
+    }
+    it=cJSON_GetObjectItem(obj,"eq_unfold");
+    if (it) {
+      if (cJSON_IsNumber(it) && (it->valueint==0 || it->valueint==1)) wr_eq_unfold=it->valueint;
+      else { wr_errprint("the value of eq_unfold must be 0 or 1"); res=-1; }
+    }
+    it=cJSON_GetObjectItem(obj,"flatten_goal");
+    if (it) {
+      if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=3) wr_flatten_goal=it->valueint;
+      else { wr_errprint("the value of flatten_goal must be 0, 1, 2 or 3"); res=-1; }
     }
   }
   cJSON_Delete(obj);
