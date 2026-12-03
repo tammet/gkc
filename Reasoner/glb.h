@@ -371,6 +371,7 @@ typedef struct glb {
   int cl_keep_lengthlimit;
   
   int reverse_clauselist_strat; // initially reverse clause list, do not sort (only for non-query)
+  int conj_sym_weight; // >10: a query symbol weighs 100/conj_sym_weight in place of 10 (Reasoner/conjweight.c)
   int queryfocus_strat;
   int queryfocusneg_strat;
   int hyperres_strat;

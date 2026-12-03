@@ -787,6 +787,34 @@ These keys influence clause and literal weight calculations.
 Automatic strategies often override these values aggressively, especially for
 large problems.
 
+### `conj_sym_weight` (experimental)
+
+Default `0` (off). With a value W above 10, a predicate, function or constant
+symbol that occurs in a goal or assumption clause (the answer predicate and
+equality left out) weighs `100/W` in `wr_calc_term_weight` in place of 10. With
+W=20 such a symbol weighs 5 and every other symbol 10; with 30 it weighs 3; a
+value above 100 counts as 100 (weight 1). Variables, equality and the answer
+literals keep their weights. Since clause weights only go down, the weight
+limits keep their meaning. The weight applies to input and derived clauses, so
+it moves clauses across the weight classes of the priority queue. The table of
+query symbols is made once per process from the input clauses; the weights of a
+run are a table by symbol (`Reasoner/conjweight.c`). The statistics print
+`stat_conj_symbols` (the query symbols) and `stat_conj_input_symbols` (the
+symbols of the input clauses, equality and the answer predicate left out).
+
+### `conj_sym_weight_alt` (experimental, a schedule key)
+
+Default `0` (off). Read from `-addkeys` before the automatic schedule is made,
+like `ground_block`; in a run it does nothing. With a value W above 10 (at most
+100) the runs of the odd iterations of the automatic schedule (1, 3, 5: 0.1 s,
+5 s, 125 s per run; on a very large input 5 s, 250 s) get `conj_sym_weight` W,
+and the runs of the even iterations (1 s, 25 s) and of the `ground_block` block
+(in iteration 2) get none. The iteration of a run is read from the schedule
+text, where an empty line ends an iteration. Do not give `conj_sym_weight` in
+the same `-addkeys`: it would be added to every run. With `-print 13` the count
+of runs with and without the key per iteration is printed
+(`% conj_sym_weight_alt: iteration 1: N runs with conj_sym_weight W`).
+
 ## Equality and Rewriting
 
 ### `equality`

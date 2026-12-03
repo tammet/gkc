@@ -62,6 +62,7 @@
 
 #include "rincludes.h"  
 #include "groundsat.h"
+#include "conjweight.h"
 
 static int wr_ground_sat_input_checked=0; // the key ground_sat: the input clauses were checked in this process
 
@@ -301,9 +302,21 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
           cJSON_Delete(ak);
         }
       }
+      { // the key conj_sym_weight_alt of -addkeys: conj_sym_weight W in the runs
+        // of the odd iterations of the automatic schedule (Reasoner/conjweight.c)
+        cJSON *ak=(wr_addkeys_text ? cJSON_Parse(wr_addkeys_text) : NULL), *ca;
+        wr_conj_sym_weight_alt=0;
+        if (ak) {
+          ca=cJSON_GetObjectItem(ak,"conj_sym_weight_alt");
+          if (ca && cJSON_IsNumber(ca) && ca->valueint>10) wr_conj_sym_weight_alt=(ca->valueint>100 ? 100 : ca->valueint);
+          cJSON_Delete(ak);
+        }
+      }
       guidebuf=make_auto_guide(analyze_g,kb_g,0);     
       guide=wr_parse_guide_str(guidebuf);       
       if (guide==NULL) {  return -1; } 
+      if (wr_conj_sym_weight_alt>10)
+        wr_conj_sym_alt_tag(guide,guidebuf,wr_conj_sym_weight_alt,dbmemsegh(db)->printlevel);
       //if (guidebuf!=NULL) wr_free(g,(void*)guidebuf);
       if (guidebuf!=NULL) { sys_free(guidebuf); guidebuf=NULL; }
       { // the key ground_block: when the block has a check run, the input
@@ -1410,6 +1423,13 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
     (g->sine_strat_used)=0;
   }  
 
+  if (g->conj_sym_weight) {
+    // the key conj_sym_weight: the table of query symbols (once per process) and
+    // the weights of this run
+    wr_conj_sym_ready(g,child_db);
+    wr_conj_sym_prepare_weights(g);
+  }
+
   // Reverse the order
 #ifdef SINEORDER  
   int sine_k;  
@@ -2501,6 +2521,10 @@ void wr_show_stats(glb* g, int show_local_complex) {
   }
   if (g->literal_selection) {
     wr_printf("stat_sel_choices:             %13ld\n",g->stat_sel_choices);
+  }
+  if (g->conj_sym_weight) {
+    wr_printf("stat_conj_symbols:            %13ld\n",wr_conj_sym_count());
+    wr_printf("stat_conj_input_symbols:      %13ld\n",wr_conj_sym_inputsyms());
   }
   if ((g->literal_selection)==WR_SEL_FEWEST) {
     wr_printf("stat_sel_fi_choices:          %13ld\n",g->stat_sel_fi_choices);

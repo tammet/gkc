@@ -566,6 +566,12 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       (g->ground_check_run)=(json_valueint(elem) ? 1 : 0);
     } else if (!strcmp(key,"ground_block")) {
       // read by the schedule builder (before the runs); nothing in a run
+    } else if (!strcmp(key,"conj_sym_weight")) {
+      // >10: a symbol of the goal and assumption clauses weighs 100/conj_sym_weight
+      // in place of 10 (Reasoner/conjweight.c); 0: off (the default)
+      (g->conj_sym_weight)=(json_valueint(elem)>10 ? (json_valueint(elem)>100 ? 100 : json_valueint(elem)) : 0);
+    } else if (!strcmp(key,"conj_sym_weight_alt")) {
+      // read from -addkeys before the schedule is made (Reasoner/conjweight.c); nothing in a run
     } else if (!strcmp(key,"ground_eq_res")) {
       (g->ground_eq_res)=(json_valueint(elem) ? 1 : 0);
     } else if (!strcmp(key,"ground_seed_ground_only")) {

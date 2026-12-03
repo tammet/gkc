@@ -33,6 +33,7 @@ extern "C" {
 #endif
 
 #include "rincludes.h"  
+#include "conjweight.h"
  
 
 /* ====== Private defs =========== */
@@ -278,6 +279,12 @@ int wr_calc_term_weight(glb* g, gint x, int depth, int* size, int* maxdepth, int
     // now we have a simple value  
     (*size)++;
     if (!isvar(x)) {
+      // conj_sym_weight: a query symbol weighs its weight of this run
+      // (Reasoner/conjweight.c), also a $df name
+      if (g->conj_sym_weight) {
+        int cw=wr_conj_sym_weight(g,x);
+        if (cw) return cw;
+      }
 #ifdef PENALIZE_DEFS
       //db=g->db;
       //if (wg_get_encoded_type(db,x)==WG_URITYPE) {   
@@ -363,6 +370,12 @@ int wr_calc_term_weight_novars(glb* g, gint x, int depth, int* size, int* maxdep
     // now we have a simple value  
     (*size)++;
     if (!isvar(x)) {
+      // conj_sym_weight: a query symbol weighs its weight of this run
+      // (Reasoner/conjweight.c), also a $df name
+      if (g->conj_sym_weight) {
+        int cw=wr_conj_sym_weight(g,x);
+        if (cw) return cw;
+      }
 #ifdef PENALIZE_DEFS
       //db=g->db;
       //if (wg_get_encoded_type(db,x)==WG_URITYPE) {   

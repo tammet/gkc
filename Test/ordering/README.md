@@ -68,3 +68,10 @@ need a step between two clauses that are not in the set of support.
   positively, against a negative that avoids it. litsel_satisfiable: a
   satisfiable control. litsel_fewest_res and litsel_fewest_eq: fixed active
   sets with the counts of `fewest_inferences` written in the files.
+
+* conj_weight.p: the key `conj_sym_weight` changes the given order (regress cases
+  `order_conj_weight_on`, `order_conj_weight_off`): without it -r(X) | s(g(g(X)))
+  is given before -r(X) | q(f(f(f(X)))), with it the clause of the query symbols
+  q and f comes first. The cases `order_conj_alt_*` check the schedule key
+  `conj_sym_weight_alt`: the runs of iterations 1, 3 and 5 get conj_sym_weight 20,
+  those of 2 and 4 none.

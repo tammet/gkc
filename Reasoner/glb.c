@@ -220,6 +220,7 @@ int wr_glb_init_simple(glb* g) {
   (g->use_negweightdoublepref)=0;
 
   (g->reverse_clauselist_strat)=0;
+  (g->conj_sym_weight)=0;
   (g->queryfocus_strat)=0;
   (g->queryfocusneg_strat)=0;  
 
