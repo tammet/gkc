@@ -14,6 +14,13 @@ variant (`_sat`, the conjecture does not follow), built on the same axioms:
 * f8: equality resolution with deletion (the switch `cnf_eq_res_del`): one and two
   literals `X != t` removed, `X != f(X)` and the ground `a != b` kept;
 * f9: a clause `X != c` of one literal, which stays for the search.
+* f10: a disjunction of 1,500 conjunctions; with `cnf_naming` 8 about 1,500
+  definitions, so the clauses form an & chain of that depth (`cnf_clean`);
+* f11: `|` and `&` nested 400 levels deep (`cnf_name`). The files f10 and f11 are
+  generated (their comments give the shape); before the repair of commit
+  "cnf_naming: no large arrays in the frames of the recursion" gkc crashed on both
+  with `cnf_naming` and an 8 MB stack. Their counts are those of that parent run
+  with an unlimited stack.
 
 The switches `cnf_neg_eqv` and `cnf_def_onedir` change the clausification without
 new definitions: f1 and f2 test the negated equivalence in conjunctive form, f1 and

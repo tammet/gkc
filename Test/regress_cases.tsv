@@ -258,6 +258,13 @@ cnf_f8_eq_res_del_proof_on	-addkeys '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_de
 cnf_f8_eq_res_del_proof_on_naming8	-addkeys '{"cnf_eq_res_del":1,"cnf_naming":8}' Test/cnf/f8_eq_res_del_unsat.p	proof	10
 cnf_f9_eq_res_del_empty_removed	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f9_eq_res_del_empty_unsat.p	output:% cnf_eq_res_del: 0 clauses, 0 literals removed	10
 cnf_f9_eq_res_del_empty_proof_on	-addkeys '{"cnf_eq_res_del":1}' Test/cnf/f9_eq_res_del_empty_unsat.p	proof	10
+# the stack: deep & chains and deep nesting under cnf_naming (cnf_clean, cnf_name); the parent crashed on both with an 8 MB stack
+cnf_f10_deep_and_chain_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f10_deep_and_chain_unsat.p	output:% clausified: clauses 3005 literals 17993 definitions 1495	20
+cnf_f10_deep_and_chain_count_naming24	-tptp -clausify -strategytext '{"cnf_naming":24,"cnf_eq_res_del":1}' Test/cnf/f10_deep_and_chain_unsat.p	output:% clausified: clauses 3017 literals 30001 definitions 1493	20
+cnf_f10_deep_and_chain_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f10_deep_and_chain_unsat.p	proof	30
+cnf_f11_deep_nesting_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f11_deep_nesting_unsat.p	output:% clausified: clauses 458 literals 2902 definitions 56	10
+cnf_f11_deep_nesting_count_naming24	-tptp -clausify -strategytext '{"cnf_naming":24,"cnf_eq_res_del":1}' Test/cnf/f11_deep_nesting_unsat.p	output:% clausified: clauses 419 literals 5955 definitions 17	10
+cnf_f11_deep_nesting_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f11_deep_nesting_unsat.p	proof	10
 # the switches cnf_neg_eqv (a negated equivalence as (A | B) & (~A | ~B)) and cnf_def_onedir (the old definitions as ~def | part only)
 cnf_f1_nested_eqv_count_neg_eqv	-tptp -clausify -strategytext '{"cnf_neg_eqv":1}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
 cnf_f2_xor_count_neg_eqv	-tptp -clausify -strategytext '{"cnf_neg_eqv":1}' Test/cnf/f2_xor_unsat.p	output:% clausified: clauses 6 literals 12 definitions 0	10

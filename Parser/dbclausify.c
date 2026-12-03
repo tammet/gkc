@@ -250,9 +250,11 @@ static int cnf_canon(glb* g, void* frm, char* buf, int* pos, char** vnames, int*
 
 static void* cnf_define(glb* g, void* mpool, void* frm, int pol, void** defs) {
   void* db=g->db;
-  char buf[CNF_CANON_MAX];
-  char* vnames[VARCOLLECT_SIZE];
-  void* fvars[VARCOLLECT_SIZE];
+  // static: cnf_define does not call itself, and a compiler that inlines it into
+  // the recursion of cnf_name would otherwise put 20 kB into each frame of it
+  static char buf[CNF_CANON_MAX];
+  static char* vnames[VARCOLLECT_SIZE];
+  static void* fvars[VARCOLLECT_SIZE];
   int pos=0, nv=0, nf=0, i, need, have=0, ok;
   void *name=NULL, *atom, *args, *vlist, *dfrm;
   char nbuf[40];
@@ -319,6 +321,96 @@ static void* cnf_define(glb* g, void* mpool, void* frm, int pol, void** defs) {
   return atom;
 }
 
+/* the arrays of one chain node of cnf_name, on the heap: the recursion of cnf_name
+   is as deep as the nesting of & and | in the formula, more than a hundred levels
+   on some problems, and 32 kB in each frame would overflow the stack */
+typedef struct {
+  void* ops[CNF_MAXOPS];
+  long ps[CNF_MAXOPS];
+  long ns[CNF_MAXOPS];
+  void* stack[CNF_MAXOPS];
+} cnf_chain_work;
+
+static void* cnf_name(glb* g, void* mpool, void* frm, int pol, int top, long* p, long* n, void** defs);
+
+/* cnf_name on a chain of &, or of | and =>, with the arrays in *w */
+static void* cnf_name_chain(glb* g, void* mpool, void* frm, void* op, int pol, int top, long* p, long* n,
+                            void** defs, cnf_chain_work* w) {
+  void* db=g->db;
+  void *a, *b, *res;
+  // a chain of the same connective is one node: its operands, with an
+  // implication A => B as the disjunction of ~A and B
+  void** ops=w->ops;
+  long *ps=w->ps, *ns=w->ns;
+  int isand=wg_islogand(db,op), nops=0, i, best, ctop, cpol;
+  void** stack=w->stack;
+  int sp=0;
+  long tp, tn, mx;
+  stack[sp++]=frm;
+  while(sp>0) {
+    void* x=stack[--sp];
+    void* xop=(wg_ispair(db,x) ? wg_first(db,x) : NULL);
+    if (x && wg_ispair(db,x) && wg_list_len(db,x)==3 && xop && wg_isatom(db,xop) &&
+        ((isand && wg_islogand(db,xop)) || (!isand && (wg_islogor(db,xop) || wg_islogimp(db,xop)))) &&
+        sp+2<CNF_MAXOPS) {
+      a=wg_first(db,wg_rest(db,x));
+      b=wg_first(db,wg_rest(db,wg_rest(db,x)));
+      if (!isand && wg_islogimp(db,xop)) {
+        a=wg_mklist2(db,mpool,wg_makelogneg(db,mpool),a);
+        if (!a) return NULL;
+      }
+      stack[sp++]=b; stack[sp++]=a;
+    } else {
+      if (nops>=CNF_MAXOPS) return frm;
+      ops[nops++]=x;
+    }
+  }
+  // the operands: the context of an operand is additive only for a
+  // conjunction at a positive top (or a disjunction at a negative top)
+  ctop=(top && ((isand && pol>0) || (!isand && pol<0)));
+  cpol=pol;
+  for(i=0;i<nops;i++) {
+    ops[i]=cnf_name(g,mpool,ops[i],cpol,ctop,&ps[i],&ns[i],defs);
+    if (!ops[i]) return NULL;
+  }
+  for(;;) {
+    tp=(isand ? 0 : 1); tn=(isand ? 1 : 0);
+    for(i=0;i<nops;i++) {
+      if (isand) { tp=cnf_add(tp,ps[i]); tn=cnf_mul(tn,ns[i]); }
+      else { tp=cnf_mul(tp,ps[i]); tn=cnf_add(tn,ns[i]); }
+    }
+    best=-1; mx=1;
+    if (pol>=0 && tp>wr_cnf_naming && !(top && isand)) {
+      for(i=0;i<nops;i++) if (ps[i]>mx) { mx=ps[i]; best=i; }
+      if (best>=0) {
+        ops[best]=cnf_define(g,mpool,ops[best],(pol>0 ? 1 : 0),defs);
+        if (!ops[best]) return NULL;
+        ps[best]=1; ns[best]=1;
+        continue;
+      }
+    }
+    if (pol<=0 && tn>wr_cnf_naming && !(top && !isand)) {
+      best=-1; mx=1;
+      for(i=0;i<nops;i++) if (ns[i]>mx) { mx=ns[i]; best=i; }
+      if (best>=0) {
+        ops[best]=cnf_define(g,mpool,ops[best],(pol<0 ? -1 : 0),defs);
+        if (!ops[best]) return NULL;
+        ps[best]=1; ns[best]=1;
+        continue;
+      }
+    }
+    break;
+  }
+  *p=tp; *n=tn;
+  // the chain again, binary from the right
+  res=ops[nops-1];
+  for(i=nops-2;i>=0;i--) {
+    res=wg_mklist3(db,mpool,(isand ? wg_makelogand(db,mpool) : wg_makelogor(db,mpool)),ops[i],res);
+    if (!res) return NULL;
+  }
+  return res;
+}
+
 /* the naming pass: frm at the polarity pol (1, -1, 0 for both); top: the
    clauses of this occurrence go into the clause set without other literals.
    Returns the rewritten formula and its counts *p (clauses of frm) and *n
@@ -368,76 +460,10 @@ static void* cnf_name(glb* g, void* mpool, void* frm, int pol, int top, long* p,
     return wg_mklist3(db,mpool,op,a,b);
   }
   if ((wg_islogand(db,op) || wg_islogor(db,op) || wg_islogimp(db,op)) && len==3) {
-    // a chain of the same connective is one node: its operands, with an
-    // implication A => B as the disjunction of ~A and B
-    void* ops[CNF_MAXOPS];
-    long ps[CNF_MAXOPS], ns[CNF_MAXOPS];
-    int isand=wg_islogand(db,op), nops=0, i, best, ctop, cpol;
-    void* stack[CNF_MAXOPS];
-    int sp=0;
-    long tp, tn, mx;
-    stack[sp++]=frm;
-    while(sp>0) {
-      void* x=stack[--sp];
-      void* xop=(wg_ispair(db,x) ? wg_first(db,x) : NULL);
-      if (x && wg_ispair(db,x) && wg_list_len(db,x)==3 && xop && wg_isatom(db,xop) &&
-          ((isand && wg_islogand(db,xop)) || (!isand && (wg_islogor(db,xop) || wg_islogimp(db,xop)))) &&
-          sp+2<CNF_MAXOPS) {
-        a=wg_first(db,wg_rest(db,x));
-        b=wg_first(db,wg_rest(db,wg_rest(db,x)));
-        if (!isand && wg_islogimp(db,xop)) {
-          a=wg_mklist2(db,mpool,wg_makelogneg(db,mpool),a);
-          if (!a) return NULL;
-        }
-        stack[sp++]=b; stack[sp++]=a;
-      } else {
-        if (nops>=CNF_MAXOPS) return frm;
-        ops[nops++]=x;
-      }
-    }
-    // the operands: the context of an operand is additive only for a
-    // conjunction at a positive top (or a disjunction at a negative top)
-    ctop=(top && ((isand && pol>0) || (!isand && pol<0)));
-    cpol=pol;
-    for(i=0;i<nops;i++) {
-      ops[i]=cnf_name(g,mpool,ops[i],cpol,ctop,&ps[i],&ns[i],defs);
-      if (!ops[i]) return NULL;
-    }
-    for(;;) {
-      tp=(isand ? 0 : 1); tn=(isand ? 1 : 0);
-      for(i=0;i<nops;i++) {
-        if (isand) { tp=cnf_add(tp,ps[i]); tn=cnf_mul(tn,ns[i]); }
-        else { tp=cnf_mul(tp,ps[i]); tn=cnf_add(tn,ns[i]); }
-      }
-      best=-1; mx=1;
-      if (pol>=0 && tp>wr_cnf_naming && !(top && isand)) {
-        for(i=0;i<nops;i++) if (ps[i]>mx) { mx=ps[i]; best=i; }
-        if (best>=0) {
-          ops[best]=cnf_define(g,mpool,ops[best],(pol>0 ? 1 : 0),defs);
-          if (!ops[best]) return NULL;
-          ps[best]=1; ns[best]=1;
-          continue;
-        }
-      }
-      if (pol<=0 && tn>wr_cnf_naming && !(top && !isand)) {
-        best=-1; mx=1;
-        for(i=0;i<nops;i++) if (ns[i]>mx) { mx=ns[i]; best=i; }
-        if (best>=0) {
-          ops[best]=cnf_define(g,mpool,ops[best],(pol<0 ? -1 : 0),defs);
-          if (!ops[best]) return NULL;
-          ps[best]=1; ns[best]=1;
-          continue;
-        }
-      }
-      break;
-    }
-    *p=tp; *n=tn;
-    // the chain again, binary from the right
-    res=ops[nops-1];
-    for(i=nops-2;i>=0;i--) {
-      res=wg_mklist3(db,mpool,(isand ? wg_makelogand(db,mpool) : wg_makelogor(db,mpool)),ops[i],res);
-      if (!res) return NULL;
-    }
+    cnf_chain_work* w=malloc(sizeof(cnf_chain_work));
+    if (!w) return NULL;
+    res=cnf_name_chain(g,mpool,frm,op,pol,top,p,n,defs,w);
+    free(w);
     return res;
   }
   return frm;
@@ -496,19 +522,45 @@ static int cnf_collect_lits(void* db, void* frm, void** lits, int* n, int max) {
    tautology is left out (*removed counts them); NULL when every clause is a
    tautology */
 
+static int cnf_is_and(void* db, void* frm) {
+  return frm && wg_ispair(db,frm) && wg_list_len(db,frm)==3 && wg_isatom(db,wg_first(db,frm)) &&
+         wg_islogand(db,wg_first(db,frm));
+}
+
+static void* cnf_clean_clause(glb* g, void* mpool, void* frm, int* removed);
+
+/* The & chain of the definitions is nested on the left (all & one, in the naming
+   of wr_clausify_formula) and has one level per definition, more than a thousand
+   on some problems: the left side is walked in a loop (an array on the heap holds
+   the & nodes of the left spine), only the right sides recurse, and the array of
+   the literals is in cnf_clean_clause, not in the frames of the recursion. The
+   result is the same as that of the recursion on both sides. */
 static void* cnf_clean(glb* g, void* mpool, void* frm, int* removed) {
   void* db=g->db;
-  void *a, *b, *lits[VARCOLLECT_SIZE], *res, *ai, *aj;
+  void *a, *b, *x, **spine;
+  long n=0, i;
+  if (!frm) return NULL;
+  if (!cnf_is_and(db,frm)) return cnf_clean_clause(g,mpool,frm,removed);
+  for(x=frm; cnf_is_and(db,x); x=wg_first(db,wg_rest(db,x))) n++;
+  spine=malloc(n*sizeof(void*));
+  if (!spine) return frm; // no memory: as it is
+  for(i=0,x=frm; i<n; i++,x=wg_first(db,wg_rest(db,x))) spine[i]=x;
+  a=cnf_clean_clause(g,mpool,x,removed); // x: the leftmost part, not an &
+  for(i=n-1; i>=0; i--) {
+    b=cnf_clean(g,mpool,wg_first(db,wg_rest(db,wg_rest(db,spine[i]))),removed);
+    if (!a) a=b;
+    else if (b) a=wg_mklist3(db,mpool,wg_first(db,spine[i]),a,b);
+  }
+  free(spine);
+  return a;
+}
+
+/* cnf_clean on a part that is not an &: one clause */
+static void* cnf_clean_clause(glb* g, void* mpool, void* frm, int* removed) {
+  void* db=g->db;
+  void *lits[VARCOLLECT_SIZE], *res, *ai, *aj;
   int n=0, i, j, k, si, sj;
   if (!frm) return NULL;
-  if (wg_ispair(db,frm) && wg_list_len(db,frm)==3 && wg_isatom(db,wg_first(db,frm)) &&
-      wg_islogand(db,wg_first(db,frm))) {
-    a=cnf_clean(g,mpool,wg_first(db,wg_rest(db,frm)),removed);
-    b=cnf_clean(g,mpool,wg_first(db,wg_rest(db,wg_rest(db,frm))),removed);
-    if (!a) return b;
-    if (!b) return a;
-    return wg_mklist3(db,mpool,wg_first(db,frm),a,b);
-  }
   if (!cnf_collect_lits(db,frm,lits,&n,VARCOLLECT_SIZE)) return frm; // too long: as it is
   for(i=0;i<n;i++) {
     si=cnf_literal(db,lits[i],&ai);
