@@ -39,6 +39,7 @@ extern "C" {
 #endif
 
 #include "rincludes.h"
+#include "eqpreproc.h" // wr_eqp_run_list: the clause list of the run
 #ifdef GKC_SEL_TIMING
 #include <time.h>
 #endif
@@ -1170,7 +1171,7 @@ int wr_kbo_scheme_init(glb* g, int haskb) {
     return 0;
   }
   arity=freq+n; rank=freq+2*n; idx=freq+3*n;
-  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+  for(cell=wr_eqp_run_list(g,db); cell; cell=cellptr->cdr) {
     cellptr=(gcell*)offsettoptr(db,cell);
     rec=offsettoptr(db,cellptr->car);
     if (wg_rec_is_rule_clause(db,rec)) {

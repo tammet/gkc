@@ -1437,8 +1437,11 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
     wr_conj_sym_prepare_weights(g);
   }
   if (g->goal_term_weight) {
-    // the run key goal_term_weight: the table of goal terms (once per process)
+    // the run key goal_term_weight: the table of goal terms (once per process).
+    // An instance of a term can weigh less than the term (a goal term), so the
+    // lower bound of queue_weight_bound is no bound: it is off in such a run
     wr_gd_ready(g,child_db);
+    (g->queue_weight_bound)=0;
   }
 
   // Reverse the order

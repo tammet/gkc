@@ -55,5 +55,6 @@ gint wr_eqp_run_list(glb* g, void* db);
 gint wr_eqp_variant_list(int k);
 gint* wr_eqp_variant_syms(int k, int* n);
 int wr_cl_is_goaldef(glb* g, gptr cl);
+void wr_eqp_sine_inherit(glb* g, void* db);
 
 #endif

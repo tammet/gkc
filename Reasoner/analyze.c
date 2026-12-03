@@ -923,6 +923,10 @@ int wr_analyze_sine(glb* g, void* db, void* child_db) {
     printf("\nclauses %d used by sine %d of these common %d\n",n,usedn,common_n);
   }  
  
+  // a run with a clause list of eq_unfold or flatten_goal (Reasoner/eqpreproc.c):
+  // its new clauses take the values of the clauses they come from
+  wr_eqp_sine_inherit(g,child_db);
+
   // final cleanup
   wr_vec_free(g,uriinfo);
   wr_vec_free(g,cl_uriinfo);

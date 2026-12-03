@@ -491,7 +491,12 @@ equality atom, or with arithmetic (`wr_cnf_has_arith`), `eq_unfold` and
 the clause list, unfolded, then flattened); a run takes the list of its pair,
 the other runs the clause list of the database, which stays as it was
 (`Reasoner/eqpreproc.c`). The analysis of the clauses and the automatic
-schedule see the clause list of the database. With `-print 16` a line gives
+schedule see the clause list of the database. SInE (`sine`, and the SInE
+order of a problem of 100 to 10000 clauses) computes its values on the clause
+list of the database; a clause of the list of a run takes the value of the
+clause it comes from, a definition `t = $gfK` the value 1 of a goal clause. The
+ground checks of `ground_block` read the copies of the clause list of the
+database. With `-print 16` a line gives
 the counts of each pair. With `-clausify` the keys of the top level change the
 printed clauses (not with `-json`, a line gives the counts).
 
@@ -530,7 +535,9 @@ printed clauses (not with `-json`, a line gives the counts).
   (at most 2000). In the term weight, a goal term weighs as one goal symbol
   (`100/conj_sym_weight` with `conj_sym_weight` on, else 10); with 2, that plus
   a quarter of its weight. No clause is changed; the size and the depth of a
-  term stay. The statistics print `stat_goal_terms`.
+  term stay. An instance of a term can weigh less than the term, so
+  `queue_weight_bound` is off in such a run. The statistics print
+  `stat_goal_terms`.
 
 ### The test option `-addkeys`
 

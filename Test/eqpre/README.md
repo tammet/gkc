@@ -24,3 +24,11 @@ of the top level change the printed clauses; in the search they are run keys.
 * g2_small.p: a unit equality problem of three clauses; both modes make the
   definitions, and the automatic mode still sees a unit equality problem.
 * g3_vars.p: a goal without a ground compound subterm: nothing is made.
+* g4_sine.p: `flatten_goal 2` in a run with `"sine":1`: the folded goal
+  clause and the definitions exist only in the clause list of the run; they
+  take the SInE values of their sources (the definitions 1), so they are
+  not dropped.
+
+Each clause list of a strategy numbers its own `$gfK` (the numbers go on from
+list to list), so a proof of a run in a strategy of several lists can name
+other `$gfK` constants than the same run alone.

@@ -736,8 +736,8 @@ int wr_cnf_flatten_goal(glb* g, void* db, gint eqsymb, int mode, wr_eqp_stats* s
     if (l==m) continue;
     // the atoms: the arguments of each are flattened
     fl->nused=0; changed=0;
-    nrec=wr_create_rule_clause(g,m);
-    if (!nrec) break;
+    nrec=NULL;
+    if (mode==2) { nrec=wr_create_rule_clause(g,m); if (!nrec) break; } // mode 1 keeps the goal clause
     for(l=0;l<m;l++) {
       gptr ap, rp; int k, n;
       atom=eqp_atom(db,cl,l);
@@ -755,8 +755,10 @@ int wr_cnf_flatten_goal(glb* g, void* db, gint eqsymb, int mode, wr_eqp_stats* s
         if (changed<0) break;
         na=encode_record(db,rp);
       }
-      wr_set_rule_clause_atom_meta(g,nrec,l,(eqp_isneg(db,cl,l) ? ATOM_META_NEG : 0));
-      wr_set_rule_clause_atom(g,nrec,l,na);
+      if (nrec) {
+        wr_set_rule_clause_atom_meta(g,nrec,l,(eqp_isneg(db,cl,l) ? ATOM_META_NEG : 0));
+        wr_set_rule_clause_atom(g,nrec,l,na);
+      }
     }
     if (changed<0) break;
     if (!fl->nused) continue; // nothing folded: the goal clause stays
@@ -866,6 +868,17 @@ int wr_eqp_prepare(glb* g, void* db, cJSON* guide, int print) {
   eqsymb=wr_cnf_has_equality(g,db);
   if (!eqsymb || wr_cnf_has_arith(g,db)) return 0;
   head=(dbmemsegh(db)->clauselist); count=(dbmemsegh(db)->cl_count);
+  { // the new clauses get clause ids above those of the clause list: the SInE
+    // values of a run (wr_analyze_sine) are stored by clause id
+    gint maxid=-1, id;
+    for(cell=head; cell; cell=cp->cdr) {
+      cp=(gcell*)offsettoptr(db,cell);
+      if (!(cp->car)) continue;
+      id=wr_get_clid(g,offsettoptr(db,cp->car));
+      if (id>maxid) maxid=id;
+    }
+    if ((g->local_clid_next)<=maxid) (g->local_clid_next)=maxid+1;
+  }
   for(k=0;k<np;k++) {
     eqp_variant* v=&eqp_vars_tab[eqp_nvar];
     memset(v,0,sizeof(eqp_variant));
@@ -926,4 +939,41 @@ int wr_cl_is_goaldef(glb* g, gptr cl) {
   head=wr_get_history_record_field(g,hp,HISTORY_DERIVATION_TAG_POS);
   if (!head || wg_get_encoded_type(g->db,head)!=WG_INTTYPE) return 0;
   return wr_get_history_tag(g,wg_decode_int(g->db,head))==WR_HISTORY_TAG_GOALDEF;
+}
+
+/* SInE (wr_analyze_sine) gives its values to the clauses of the clause list of
+   the database. In a run with a list of eq_unfold or flatten_goal, a clause of
+   the list without a value takes the value of the clause it comes from (the
+   first parent of its simplification or reflexivity steps), and a definition
+   t = $gfK the value 1 of a goal clause: the selection of SInE stays that of
+   the clause list, and no new clause is dropped for want of a value. */
+void wr_eqp_sine_inherit(glb* g, void* db) {
+  gint cell, h, head, parent;
+  gcell* cellptr;
+  gptr rec, hp, src;
+  int k, steps, tag;
+  if (!wr_eqp_variant(g) || !(g->sine_k_values)) return;
+  for(cell=wr_eqp_run_list(g,db); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    rec=offsettoptr(db,cellptr->car);
+    if (wr_get_cl_sine_k(g,rec)) continue;
+    if (wr_cl_is_goaldef(g,rec)) { wr_set_cl_sine_k(g,rec,1); continue; }
+    k=0; src=rec;
+    for(steps=0; steps<1000 && !k; steps++) {
+      h=wr_get_history(g,src);
+      if (!h || !isdatarec(h)) break;
+      hp=rotp(g,h);
+      if (wg_get_record_len(db,hp)<=HISTORY_PARENT1_POS) break;
+      head=wr_get_history_record_field(g,hp,HISTORY_DERIVATION_TAG_POS);
+      if (!head || wg_get_encoded_type(db,head)!=WG_INTTYPE) break;
+      tag=wr_get_history_tag(g,wg_decode_int(db,head));
+      if (tag!=WR_HISTORY_TAG_SIMPLIFY && tag!=WR_HISTORY_TAG_EQUALITY_REFLEXIVE) break;
+      parent=wr_get_history_record_field(g,hp,HISTORY_PARENT1_POS);
+      if (!parent || !isdatarec(parent)) break;
+      src=rotp(g,parent);
+      k=wr_get_cl_sine_k(g,src);
+    }
+    if (k) wr_set_cl_sine_k(g,rec,k);
+  }
 }
