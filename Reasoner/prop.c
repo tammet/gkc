@@ -34,7 +34,6 @@ extern "C" {
 
 #include <time.h>
 #include "rincludes.h"  
-#include "eqpreproc.h" // wr_eqp_run_list: the clause list of the run
 #include "groundsat.h"
 
 
@@ -215,7 +214,7 @@ int wr_ground_make_consts(glb* g) {
   if (!t.e || !t.slots) { if (t.e) sys_free(t.e); if (t.slots) sys_free(t.slots); return 0; }
   for(i=0;i<t.nslots;i++) t.slots[i]=-1;
   long ci=0;
-  for(cell=wr_eqp_run_list(g,db); cell; cell=cellptr->cdr,ci++) {
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr,ci++) {
     cellptr=(gcell*)offsettoptr(db,cell);
     if (!(cellptr->car)) continue;
     cl=wr_ground_input_original(g,offsettoptr(db,cellptr->car),ci); // the copy made before the forks, if any
@@ -287,7 +286,7 @@ long wr_ground_full_size(glb* g, long cap) {
   t.slots=(int*)sys_malloc(sizeof(int)*t.nslots);
   if (!t.e || !t.slots) { if (t.e) sys_free(t.e); if (t.slots) sys_free(t.slots); return -1; }
   for(i=0;i<t.nslots;i++) t.slots[i]=-1;
-  for(cell=wr_eqp_run_list(g,db); cell; cell=cellptr->cdr) {
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
     cellptr=(gcell*)offsettoptr(db,cell);
     if (!(cellptr->car)) continue;
     cl=offsettoptr(db,cellptr->car);
@@ -301,7 +300,7 @@ long wr_ground_full_size(glb* g, long cap) {
   }
   c=(t.n>0 ? t.n : 1);
   sys_free(t.e); sys_free(t.slots);
-  for(cell=wr_eqp_run_list(g,db); cell && size<=cap; cell=cellptr->cdr) {
+  for(cell=(dbmemsegh(db)->clauselist); cell && size<=cap; cell=cellptr->cdr) {
     cellptr=(gcell*)offsettoptr(db,cell);
     if (!(cellptr->car)) continue;
     cl=offsettoptr(db,cellptr->car);
@@ -492,7 +491,7 @@ static wr_gp_table* wr_ground_pos_table(glb* g) {
   if (!t->e || !t->slots) { if (t->e) sys_free(t->e); if (t->slots) sys_free(t->slots); sys_free(t); return NULL; }
   for(i=0;i<t->nslots;i++) t->slots[i]=-1;
   long ci=0;
-  for(cell=wr_eqp_run_list(g,db); cell; cell=cellptr->cdr,ci++) {
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr,ci++) {
     cellptr=(gcell*)offsettoptr(db,cell);
     if (!(cellptr->car)) continue;
     cl=wr_ground_input_original(g,offsettoptr(db,cellptr->car),ci); // the copy made before the forks, if any

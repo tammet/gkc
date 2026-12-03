@@ -33,7 +33,6 @@
 
 #include <time.h>
 #include "rincludes.h"
-#include "eqpreproc.h" // wr_eqp_run_list: the clause list of the run
 #include "satsolver.h"
 #include "groundsat.h"
 
@@ -1361,7 +1360,7 @@ static int wr_ground_exp_ground(glb* g, clock_t deadline) {
   // the input clauses; with the key ground_inst_budget in the order of the
   // kinds: the question, the assumptions, the other input clauses
   for(pass=0; pass<(budget ? 3 : 1); pass++) {
-    for(cell=wr_eqp_run_list(g,db); cell; cell=cellptr->cdr) {
+    for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
       cellptr=(gcell*)offsettoptr(db,cell);
       if (!(cellptr->car)) continue;
       if (budget && wr_ground_input_kind(g,offsettoptr(db,cellptr->car))!=pass) continue;

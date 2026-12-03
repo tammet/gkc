@@ -495,8 +495,9 @@ schedule see the clause list of the database. SInE (`sine`, and the SInE
 order of a problem of 100 to 10000 clauses) computes its values on the clause
 list of the database; a clause of the list of a run takes the value of the
 clause it comes from, a definition `t = $gfK` the value 1 of a goal clause. The
-ground checks of `ground_block` read the copies of the clause list of the
-database. With `-print 16` a line gives
+ground step (`ground_sat`, the checks of `ground_block`) reads the clause list
+of the database and its copies made before the forks, also in a run with such a
+list. The term ordering of `kbo_scheme` counts the symbols of the list of the run. With `-print 16` a line gives
 the counts of each pair. With `-clausify` the keys of the top level change the
 printed clauses (not with `-json`, a line gives the counts).
 
