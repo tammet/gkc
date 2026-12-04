@@ -2,6 +2,9 @@
 
 Small unsatisfiable problems for the input key `presat`
 (`wr_presat_clauses` in `Reasoner/analyze.c`); regress cases `presat*`.
+presat runs only from `presat_min_clauses` clauses on (default 50), so the
+cases of these small files pass `"presat_min_clauses":0`; unit_cap.p has
+more than 50 clauses.
 
 * ps_cut.p: presat 1: p(a) cuts ~p(a) of c1 and of the goal, ~s(X) cuts
   s(a), the new unit q(a) cuts ~q(a) of c2 (and the repeated t(a) goes),
@@ -21,3 +24,10 @@ Small unsatisfiable problems for the input key `presat`
 * unit_cap.p: 1500 ground units of one predicate. The removal of a unit
   that is an instance of another unit stops at its limit of 500000 checks;
   the unit cut still runs and cuts ~p(c1) of c1.
+* lost_eq1.p, lost_eq2.p, lost_eq3.p: presat 2 with unit equations whose
+  larger sides are variants (two, two on both sides, three). One equation
+  keeps the larger side, so no equation is lost and the problems are proved.
+  (A demodulator of a clause changed in the same round is not used.)
+* ueq_skip.p: unit equality only; presat does nothing, also with presat 2
+  and presat_min_clauses 0.
+* ps_cut.p with the default presat_min_clauses (50): presat does nothing.

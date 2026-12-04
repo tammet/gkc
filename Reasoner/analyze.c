@@ -2793,6 +2793,15 @@ int wr_cnf_make_eq_axioms(glb* g, void* db, gint eqsymb, gptr** out) {
    is never cut (the empty clause is left to the search). Clauses with an
    answer literal or with variable numbers from PE_MAXV on are not changed
    and are no units. Nothing with an attached kb (the caller).
+   Each step keeps the clause list equivalent: a clause that rewrites, cuts,
+   subsumes or removes another clause is in the list at that moment in the
+   form that is used. A changed clause is a new record, so a demodulator
+   saved at the start of a round is used only while its clause still has
+   that record (two unit equations l = r1 and l' = r2 with l' a variant of l
+   rewrite each other only once: one of them keeps l).
+   Nothing is done for fewer than presat_min_clauses (default 50) or more
+   than 20000 clauses, or when every clause is a unit equality or a unit
+   disequality.
    Three limits of match checks, each with its own count: the removal of a
    unit that is an instance of another unit (PS_MAXUNITCHECKS), the unit
    subsumption and the unit cut of the other clauses (PS_MAXCHECKS, also
@@ -2800,6 +2809,7 @@ int wr_cnf_make_eq_axioms(glb* g, void* db, gint eqsymb, gptr** out) {
    of presat 2 (PS_MAXDEMODCHECKS). A limit ends only its own step. */
 
 int wr_presat=0;
+int wr_presat_min_clauses=50; // the key presat_min_clauses
 
 #define PS_MAXPASSES 8
 #define PS_MAXCHECKS 2000000L   // match checks of the unit subsumption and the unit cut, over all passes
@@ -3041,7 +3051,7 @@ static int ps_passes(glb* g, ps_cl* c, long ncl) {
 
 typedef struct { gint top; gint l; gint r; gptr cl; int ci; } ps_demod;
 static ps_demod* ps_dm=NULL;
-static ps_cl* ps_dmcl=NULL; // the clauses: a demodulator of a removed clause is not used
+static ps_cl* ps_dmcl=NULL; // the clauses: a demodulator of a removed or changed clause is not used
 static int ps_ndm=0;
 static int ps_cnt[PE_MAXV];
 static int ps_cnt_tr[2*PE_MAXV+2]; // a variable can be touched twice: first by l, again when its count is back at 0
@@ -3131,7 +3141,10 @@ static gint ps_rewrite(glb* g, gint t, int self, gint* rw, int rwmax, int isatom
     int lo=0, hi=ps_ndm;
     while(lo<hi) { int mid=(lo+hi)/2; if (ps_dm[mid].top<top) lo=mid+1; else hi=mid; }
     for(s=lo; s<ps_ndm && ps_dm[s].top==top; s++) {
-      if (ps_dm[s].ci==self || (ps_dmcl && ps_dmcl[ps_dm[s].ci].del)) continue;
+      // not the clause itself; not a removed clause; not a clause changed in
+      // this round (its record is new, and the saved l = r is gone from the list)
+      if (ps_dm[s].ci==self ||
+          (ps_dmcl && (ps_dmcl[ps_dm[s].ci].del || ps_dmcl[ps_dm[s].ci].cl!=ps_dm[s].cl))) continue;
       ps_st.rchecks++;
       ps_undo();
       if (!ps_match(g,ps_dm[s].l,t)) { ps_undo(); continue; }
@@ -3242,7 +3255,16 @@ int wr_presat_clauses(glb* g, void* db, int mode, int print) {
     id=wr_get_clid(g,offsettoptr(db,cellptr->car));
     if (id>maxid) maxid=id;
   }
-  if (ncl<2 || ncl>20000) return 0;
+  if (ncl<2 || ncl<wr_presat_min_clauses || ncl>20000) return 0;
+  // nothing for unit equality: every clause a unit equality or disequality
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    gptr cl; gint a, b;
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    cl=offsettoptr(db,cellptr->car);
+    if (pe_nlits(db,cl)!=1 || !ps_eqargs(g,pe_atom(db,cl,0),&a,&b)) break;
+  }
+  if (!cell) return 0;
   // the new clauses get clause ids above those of the input clauses
   if ((g->local_clid_next)<=maxid) (g->local_clid_next)=maxid+1;
   c=sys_malloc(sizeof(ps_cl)*ncl);

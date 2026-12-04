@@ -86,6 +86,8 @@ int wr_cnf_has_arith(glb* g, void* db);
 /* the key presat (0, 1, 2; read before the input is parsed): the input
    presaturation of the clause list (Reasoner/analyze.c) */
 extern int wr_presat;
+/* the key presat_min_clauses (default 50): presat only from this many clauses on */
+extern int wr_presat_min_clauses;
 int wr_presat_clauses(glb* g, void* db, int mode, int print);
 
 #endif
