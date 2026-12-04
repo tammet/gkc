@@ -327,44 +327,64 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       if (!strcmp(key,"eq_unfold")) (g->eqp_unfold)=json_valueint(elem);
       else (g->eqp_flatten)=json_valueint(elem);
     } else if (!strcmp(key,"kbo_scheme")) {
-      // a short form of kbo_weights and kbo_precedence (only with term_ordering
-      // kbo): "equal" (equal, fields_gint; the default), "invfreq" (invfreqrank,
-      // invfreq: the main pair of E), "invfreqconstmin" (invfreqrank,
-      // invfreqconstmin); kbo_weights or kbo_precedence go before it for their part
-      if (json_isstring(elem) && json_valuestring(elem) && !strcmp(json_valuestring(elem),"equal")) {
-        (g->kbo_scheme)=KBO_SCHEME_EQUAL;
-      } else if (json_isstring(elem) && json_valuestring(elem) && !strcmp(json_valuestring(elem),"invfreq")) {
-        (g->kbo_scheme)=KBO_SCHEME_INVFREQ;
-      } else if (json_isstring(elem) && json_valuestring(elem) && !strcmp(json_valuestring(elem),"invfreqconstmin")) {
-        (g->kbo_scheme)=KBO_SCHEME_INVFREQCONSTMIN;
-      } else {
-        wr_errprint("unknown value of kbo_scheme in the strategy: use equal, invfreq or invfreqconstmin");
+      // a short form of kbo_weights and kbo_precedence: "equal" (equal,
+      // fields_gint; the default), "invfreq" (invfreqrank, invfreq: the main
+      // pair of E), "invfreqconstmin", "invfreqconjmax", "unary_first", "arity"
+      // (invfreqrank with that precedence), "precedence" (the weights
+      // precedence, the precedence invfreq); kbo_weights or kbo_precedence go
+      // before it for their part. With term_ordering lpo only its precedence is used.
+      const char* v=(json_isstring(elem) ? json_valuestring(elem) : NULL);
+      if (v && !strcmp(v,"equal")) (g->kbo_scheme)=KBO_SCHEME_EQUAL;
+      else if (v && !strcmp(v,"invfreq")) (g->kbo_scheme)=KBO_SCHEME_INVFREQ;
+      else if (v && !strcmp(v,"invfreqconstmin")) (g->kbo_scheme)=KBO_SCHEME_INVFREQCONSTMIN;
+      else if (v && !strcmp(v,"invfreqconjmax")) (g->kbo_scheme)=KBO_SCHEME_INVFREQCONJMAX;
+      else if (v && !strcmp(v,"unary_first")) (g->kbo_scheme)=KBO_SCHEME_UNARY_FIRST;
+      else if (v && !strcmp(v,"arity")) (g->kbo_scheme)=KBO_SCHEME_ARITY;
+      else if (v && !strcmp(v,"precedence")) (g->kbo_scheme)=KBO_SCHEME_PRECEDENCE;
+      else {
+        wr_errprint("unknown value of kbo_scheme in the strategy: use equal, invfreq, invfreqconstmin, invfreqconjmax, unary_first, arity or precedence");
         return -1;
       }
+      (g->kbo_scheme_set)=1;
     } else if (!strcmp(key,"kbo_weights")) {
-      // the weights of KBO (only with term_ordering kbo): "equal" (every symbol,
-      // constant and variable the same weight) or "invfreqrank" (E's scheme)
+      // the weights of KBO (only with term_ordering kbo; lpo has no weights and
+      // ignores the key): "equal" (every symbol, constant and variable the same
+      // weight), "invfreqrank" (E's scheme) or "precedence" (the place in the precedence)
       if (json_isstring(elem) && json_valuestring(elem) && !strcmp(json_valuestring(elem),"equal")) {
         (g->kbo_weights)=KBO_WEIGHTS_EQUAL; (g->kbo_weights_set)=1;
       } else if (json_isstring(elem) && json_valuestring(elem) && !strcmp(json_valuestring(elem),"invfreqrank")) {
         (g->kbo_weights)=KBO_WEIGHTS_INVFREQRANK; (g->kbo_weights_set)=1;
+      } else if (json_isstring(elem) && json_valuestring(elem) && !strcmp(json_valuestring(elem),"precedence")) {
+        (g->kbo_weights)=KBO_WEIGHTS_PRECEDENCE; (g->kbo_weights_set)=1;
       } else {
-        wr_errprint("unknown value of kbo_weights in the strategy: use equal or invfreqrank");
+        wr_errprint("unknown value of kbo_weights in the strategy: use equal, invfreqrank or precedence");
         return -1;
       }
-    } else if (!strcmp(key,"kbo_precedence")) {
-      // the precedence of KBO (only with term_ordering kbo): "fields_gint",
-      // "invfreq" or "invfreqconstmin" (E's schemes)
-      if (json_isstring(elem) && json_valuestring(elem) && !strcmp(json_valuestring(elem),"fields_gint")) {
-        (g->kbo_precedence)=KBO_PREC_FIELDS_GINT; (g->kbo_precedence_set)=1;
-      } else if (json_isstring(elem) && json_valuestring(elem) && !strcmp(json_valuestring(elem),"invfreq")) {
-        (g->kbo_precedence)=KBO_PREC_INVFREQ; (g->kbo_precedence_set)=1;
-      } else if (json_isstring(elem) && json_valuestring(elem) && !strcmp(json_valuestring(elem),"invfreqconstmin")) {
-        (g->kbo_precedence)=KBO_PREC_INVFREQCONSTMIN; (g->kbo_precedence_set)=1;
-      } else {
-        wr_errprint("unknown value of kbo_precedence in the strategy: use fields_gint, invfreq or invfreqconstmin");
+    } else if (!strcmp(key,"kbo_precedence") || !strcmp(key,"term_precedence")) {
+      // the precedence of KBO and of LPO; term_precedence is the same key:
+      // "fields_gint", "invfreq", "invfreqconstmin", "invfreqconjmax",
+      // "unary_first", "arity" or "freq". Both keys with different values are an error.
+      const char* v=(json_isstring(elem) ? json_valuestring(elem) : NULL);
+      int prec=-1;
+      if (v && !strcmp(v,"fields_gint")) prec=KBO_PREC_FIELDS_GINT;
+      else if (v && !strcmp(v,"invfreq")) prec=KBO_PREC_INVFREQ;
+      else if (v && !strcmp(v,"invfreqconstmin")) prec=KBO_PREC_INVFREQCONSTMIN;
+      else if (v && !strcmp(v,"invfreqconjmax")) prec=KBO_PREC_INVFREQCONJMAX;
+      else if (v && !strcmp(v,"unary_first")) prec=KBO_PREC_UNARY_FIRST;
+      else if (v && !strcmp(v,"arity")) prec=KBO_PREC_ARITY;
+      else if (v && !strcmp(v,"freq")) prec=KBO_PREC_FREQ;
+      if (prec<0) {
+        if (!strcmp(key,"kbo_precedence"))
+          wr_errprint("unknown value of kbo_precedence in the strategy: use fields_gint, invfreq, invfreqconstmin, invfreqconjmax, unary_first, arity or freq");
+        else
+          wr_errprint("unknown value of term_precedence in the strategy: use fields_gint, invfreq, invfreqconstmin, invfreqconjmax, unary_first, arity or freq");
         return -1;
       }
+      if ((g->kbo_precedence_set) && (g->kbo_precedence)!=prec) {
+        wr_errprint("kbo_precedence and term_precedence with different values in the strategy");
+        return -1;
+      }
+      (g->kbo_precedence)=prec; (g->kbo_precedence_set)=1;
     } else if (!strcmp(key,"sos_ordering")) {
       // the term ordering with the strategy query_focus (set of support): a
       // missing key: as until 2026-11 (only paramodulation from the given clause
@@ -393,15 +413,18 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       }
       g->literal_selection=mode;
     } else if (!strcmp(key,"term_ordering")) {
-      // the term ordering of the equations (wr_order_eqterms): "kbo" (the
-      // default, also when the key is absent) or "weight_lex" (the ordering
-      // coded until 2026-11); another value is an error of the strategy
+      // the term ordering of the equations (wr_order_eqterms) and of the
+      // literals: "kbo" (the default, also when the key is absent), "lpo" (the
+      // lexicographic path ordering) or "weight_lex" (the ordering coded until
+      // 2026-11); another value is an error of the strategy
       if (json_isstring(elem) && json_valuestring(elem) && !strcmp(json_valuestring(elem),"kbo")) {
         (g->term_ordering)=TERM_ORDER_KBO;
+      } else if (json_isstring(elem) && json_valuestring(elem) && !strcmp(json_valuestring(elem),"lpo")) {
+        (g->term_ordering)=TERM_ORDER_LPO;
       } else if (json_isstring(elem) && json_valuestring(elem) && !strcmp(json_valuestring(elem),"weight_lex")) {
         (g->term_ordering)=TERM_ORDER_WEIGHT_LEX;
       } else {
-        wr_errprint("unknown value of term_ordering in the strategy: use kbo or weight_lex");
+        wr_errprint("unknown value of term_ordering in the strategy: use kbo, lpo or weight_lex");
         return -1;
       }
     } else if (!strcmp(key,"order_selftest")) {

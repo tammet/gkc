@@ -426,12 +426,20 @@ matches, in both orders of an equality.
 
 The term ordering of the equations (`wr_order_eqterms`, Reasoner/strat.c). It
 decides which side of an equation rewrites and which sides paramodulation
-uses. `"kbo"` (the default, also when the key is absent): the Knuth-Bendix
+uses; the literal selections that look for maximal literals (for example
+`"superposition"`) compare the literals with it.
+`"kbo"` (the default, also when the key is absent): the Knuth-Bendix
 ordering. `"weight_lex"`: the ordering of gkc until 2026-11, the same weights
 and precedence, but at equal weights a lexicographic order without weights
 decides. Both give every symbol, constant and variable the weight 10; the
 precedence is the number of fields of a term, then the `gint` of the symbol
-(the larger `gint` is the smaller symbol). Another value is an error of the
+(the larger `gint` is the smaller symbol). `"lpo"`: the lexicographic path
+ordering over the precedence of `term_precedence`, with the arguments
+compared from the left (the comparison of Vampire's LPO). Without
+`term_precedence` and `kbo_scheme` its precedence is `"invfreqconstmin"`. One
+comparison stops after a recursion depth of 1000 or after 50000 steps and then
+gives "neither side greater"; for every user of the ordering that result
+allows more inferences, never fewer. Another value is an error of the
 strategy.
 
 ### The keys of the clausification: `cnf_naming`, `cnf_pure`, `cnf_pred_elim`, `cnf_eq_res_del`
@@ -606,33 +614,66 @@ of a key of the same name. The keys of the clausification are read from it
 too. It is meant for tests (a method switched on in every run of the
 automatic mode) and changes no default.
 
-### `kbo_weights` and `kbo_precedence`
+### `kbo_weights`, `kbo_precedence` and `term_precedence`
 
-The weights and the precedence of KBO; they apply only with `term_ordering`
-`"kbo"`. `kbo_weights`: `"equal"` (every symbol, constant and variable the
-same weight) or `"invfreqrank"` (E's scheme: the symbols with the most
-occurrences in the input weigh 1, each next smaller number of occurrences
-one more; a constant and a variable weigh 1). `kbo_precedence`:
-`"fields_gint"` (fewer fields is smaller, then the larger `gint` is the
-smaller symbol), `"invfreq"` (E: more occurrences is smaller, then the
-smaller arity, then the earlier first occurrence) or `"invfreqconstmin"`
-(as `invfreq`, but the constants below all other symbols). The occurrences
-are counted at the start of each run, over all literals of the input
-clauses, predicates included. A symbol that is not a URI (a number, a
-built-in symbol) weighs as a variable and is below every URI symbol. With an
-attached KB the two keys are not used: KBO with `"equal"` and
-`"fields_gint"`. Another value is an error of the strategy.
+The weights and the precedence of KBO, and the precedence of LPO.
+`kbo_weights` applies only with `term_ordering` `"kbo"`; with `"lpo"` it is
+ignored, since LPO has no weights. Its values:
+- `"equal"`: every symbol, constant and variable has the same weight.
+- `"invfreqrank"` (E's scheme): the symbols with the most occurrences in the
+  input weigh 1, each next smaller number of occurrences one more; a constant
+  and a variable weigh 1.
+- `"precedence"` (Vampire's `-kws precedence`): a symbol weighs its place in
+  the precedence, from 1 for the smallest; a variable weighs 1. A symbol that
+  does not occur in the input weighs one more than the greatest place.
+
+`kbo_precedence` and `term_precedence` are one key with two names; it applies
+with `"kbo"` and with `"lpo"`. Both names with different values are an error.
+Its values (larger is greater):
+- `"fields_gint"`: fewer fields is smaller, then the larger `gint` is the
+  smaller symbol.
+- `"invfreq"` (E): more occurrences is smaller, then the smaller arity, then
+  the earlier first occurrence.
+- `"invfreqconstmin"` (E): as `invfreq`, but the constants below all other
+  symbols.
+- `"invfreqconjmax"` (E): the symbols that occur in a clause with the role
+  goal or assumption above all others; in each part more occurrences is
+  smaller, then the smaller arity, then the earlier first occurrence. The
+  roles are those of the list of the run, after `presat` (a clause that
+  `presat` changes with a goal unit has the role goal).
+- `"unary_first"` (E): the constants smallest, the unary symbols greatest,
+  the other symbols between; in each class more occurrences is smaller, then
+  the smaller arity, then the earlier first occurrence.
+- `"arity"` (Vampire, E): a higher arity is greater; at the same arity more
+  occurrences is smaller, then the earlier first occurrence.
+- `"freq"` (E): the constants smallest; then more occurrences is greater,
+  then the smaller arity, then the earlier first occurrence.
+
+The occurrences are counted at the start of each run, over all literals of
+the clauses of the run (after `presat`, `eq_unfold` and `flatten_goal`),
+predicates included. Each symbol has one place for the whole run: a URI
+symbol that does not occur in that list is above all symbols that occur, in
+the order of its URI number; a symbol created during the search gets its
+place the same way. A symbol that is not a URI (a number, a built-in symbol)
+weighs as a variable and is below every URI symbol; between two of them
+`"fields_gint"` decides. With an attached KB the keys are not used: equal
+weights and `"fields_gint"`. Another value is an error of the strategy.
 
 ### `kbo_scheme`
 
-A short form of `kbo_weights` and `kbo_precedence`; it applies only with
-`term_ordering` `"kbo"`. `"equal"` (the default, also when the key is
-absent): `kbo_weights` `"equal"` with `kbo_precedence` `"fields_gint"`.
-`"invfreq"`: `"invfreqrank"` with `"invfreq"`, the main pair of E.
-`"invfreqconstmin"`: `"invfreqrank"` with `"invfreqconstmin"`. When the
-strategy also has `kbo_weights` or `kbo_precedence`, that key goes before
-`kbo_scheme` for its part, in any order of the keys. With an attached KB the
-key is not used, as the other two. Another value is an error of the
+A short form of `kbo_weights` and `kbo_precedence`. Its values:
+- `"equal"` (the default, also when the key is absent): `kbo_weights`
+  `"equal"` with `kbo_precedence` `"fields_gint"`.
+- `"invfreq"`: `"invfreqrank"` with `"invfreq"`, the main pair of E.
+- `"invfreqconstmin"`, `"invfreqconjmax"`, `"unary_first"`, `"arity"`:
+  `"invfreqrank"` with the precedence of the same name.
+- `"precedence"`: the weights `"precedence"` with the precedence `"invfreq"`.
+
+When the strategy also has `kbo_weights` or `kbo_precedence`
+(`term_precedence`), that key goes before `kbo_scheme` for its part, in any
+order of the keys. With `term_ordering` `"lpo"` only the precedence of the
+scheme is used (`"equal"` then gives `"fields_gint"`). With an attached KB
+the key is not used, as the other two. Another value is an error of the
 strategy.
 
 ### `sos_ordering` (experimental)
@@ -656,14 +697,18 @@ Another value is an error of the strategy. The key has no effect without
 the input clauses and stops before the search. A unit clause `ord(A,B,R)`
 states the result `R` for `A` against `B` (1: `A` greater, 2: `B` greater, 3:
 neither); `ordw` and `ordk` state a result under `weight_lex` and under KBO
-only; `ordnot3(A,B)` states a result 1 or 2. `term(T)` adds a term and
+only, and `ordl` under LPO only (under LPO `ord` is not used);
+`ordnot3(A,B)` states a result 1 or 2. `term(T)` adds a term and
 `ctx(C,H)` a context (the term `C` with the hole variable `H`). Over all
 these terms and their subterms the test checks antisymmetry, transitivity,
 the subterm property, totality on ground pairs, stability under bindings of
 one variable, the agreement of a comparison under bindings with the
 comparison of the built instances, and monotony in the contexts. Under KBO
-it also compares every pair, with and without a binding, with a second
-direct implementation of the definition. The lines `ORD_TEST ...` and
+and under LPO it also compares every pair, with and without a binding, with a
+second direct implementation of the definition. Under LPO it also checks the
+two limits of one comparison on a term of depth 3000 and on a term with 2^40
+paths (the line `ORD_LPO_CAP`). The line `ORD_KBO_SCHEME` gives the symbols
+in the order of the precedence, with their weights. The lines `ORD_TEST ...` and
 `ORD_ORDERING ...` give the counts; see Test/ordering/.
 
 ### `ti_selftest` (test only)

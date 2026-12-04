@@ -398,6 +398,7 @@ int wr_glb_init_simple(glb* g) {
   (g->kbo_scheme)=KBO_SCHEME_EQUAL; // strategy key kbo_scheme
   (g->kbo_weights_set)=0;
   (g->kbo_precedence_set)=0;
+  (g->kbo_scheme_set)=0;
   (g->kbo_symtab)=NULL;
   (g->kbo_symtab_n)=0;
   (g->kbo_unseen_weight)=0;

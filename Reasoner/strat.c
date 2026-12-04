@@ -74,6 +74,7 @@ static int wr_order_eqterms_weight_vars(glb* g, gint x, gptr vars, gptr vb);
 static int wr_order_eqterms_lex_order(glb* g, gint x, gint y, gptr vb);
 static int wr_order_eqterms_const_lex_smaller(glb* g, gint x, gint y);
 static int wr_order_eqterms_kbo(glb* g, gint a, gint b, gptr vb);
+static int wr_order_eqterms_lpo(glb* g, gint a, gint b, gptr vb);
 
 /* ====== Functions ============== */
 
@@ -935,6 +936,7 @@ int wr_order_eqterms(glb* g, gint a, gint b, gptr vb) {
 #endif
 
   if ((g->term_ordering)==TERM_ORDER_KBO) return wr_order_eqterms_kbo(g,a,b,vb);
+  if ((g->term_ordering)==TERM_ORDER_LPO) return wr_order_eqterms_lpo(g,a,b,vb);
 
   if (isvar(a) && vb!=NULL) a=VARVAL_F(a,vb);
   if (isvar(b) && vb!=NULL) b=VARVAL_F(b,vb);
@@ -1097,9 +1099,34 @@ int wr_order_eqterms(glb* g, gint a, gint b, gptr vb) {
 typedef struct { long weight; long prec; } kbo_symcell;
 
 static long* kbo_sort_freq; static long* kbo_sort_arity; static long* kbo_sort_rank; static int kbo_sort_constmin;
+static long* kbo_sort_conj; static int kbo_sort_mode; // KBO_PREC_ARITY, _UNARY_FIRST, _INVFREQCONJMAX, _FREQ; else invfreq
+
+/* the class of a symbol at the top of the order of the precedences arity,
+   unary_first, invfreqconjmax and freq (a larger class is greater) */
+static long kbo_prec_class(long i) {
+  long ar=kbo_sort_arity[i];
+  switch(kbo_sort_mode) {
+  case KBO_PREC_ARITY: return ar;
+  case KBO_PREC_UNARY_FIRST: return (ar==0 ? 0 : (ar==1 ? 2 : 1));
+  case KBO_PREC_INVFREQCONJMAX: return (kbo_sort_conj[i] ? 1 : 0);
+  case KBO_PREC_FREQ: return (ar==0 ? 0 : 1);
+  }
+  return 0;
+}
 
 static int kbo_prec_qcmp(const void* x, const void* y) {
   long i=*(const long*)x, j=*(const long*)y, a, b;
+  if (kbo_sort_mode==KBO_PREC_ARITY || kbo_sort_mode==KBO_PREC_UNARY_FIRST ||
+      kbo_sort_mode==KBO_PREC_INVFREQCONJMAX || kbo_sort_mode==KBO_PREC_FREQ) {
+    a=kbo_prec_class(i); b=kbo_prec_class(j);
+    if (a!=b) return (a<b ? -1 : 1);
+    if (kbo_sort_freq[i]!=kbo_sort_freq[j]) {
+      if (kbo_sort_mode==KBO_PREC_FREQ) return (kbo_sort_freq[i]<kbo_sort_freq[j] ? -1 : 1); // more is greater
+      return (kbo_sort_freq[i]>kbo_sort_freq[j] ? -1 : 1); // more is smaller
+    }
+    if (kbo_sort_arity[i]!=kbo_sort_arity[j]) return (kbo_sort_arity[i]<kbo_sort_arity[j] ? -1 : 1);
+    return (kbo_sort_rank[i]<kbo_sort_rank[j] ? -1 : (kbo_sort_rank[i]>kbo_sort_rank[j]));
+  }
   if (kbo_sort_constmin) {
     a=(kbo_sort_arity[i]==0); b=(kbo_sort_arity[j]==0);
     if (a!=b) return (a ? -1 : 1); // the constants first (smallest)
@@ -1113,7 +1140,7 @@ static int kbo_prec_qcmp(const void* x, const void* y) {
   return (kbo_sort_rank[i]<kbo_sort_rank[j] ? -1 : (kbo_sort_rank[i]>kbo_sort_rank[j]));
 }
 
-static void kbo_count_term(glb* g, gint t, long n, long* freq, long* arity, long* rank, long* nextrank) {
+static void kbo_count_term(glb* g, gint t, long n, long* freq, long* arity, long* rank, long* nextrank, long* conj, int inconj) {
   void* db=g->db; gptr tp; int i, start, end; gint fun; long id, k;
   if (isvar(t)) return;
   if (!isdatarec(t)) {
@@ -1121,17 +1148,19 @@ static void kbo_count_term(glb* g, gint t, long n, long* freq, long* arity, long
     id=wg_decode_uri_id(db,t);
     if (id<0 || id>=n) return;
     freq[id]++;
+    if (inconj) conj[id]=1;
     if (!rank[id]) rank[id]=(*nextrank)++;
     return;
   }
   tp=decode_record(db,t);
   start=wr_term_unify_startpos(g); end=wr_term_unify_endpos(g,tp);
-  for(i=start;i<end;i++) if (i!=RECORD_HEADER_GINTS+(g->unify_funpos)) kbo_count_term(g,tp[i],n,freq,arity,rank,nextrank);
+  for(i=start;i<end;i++) if (i!=RECORD_HEADER_GINTS+(g->unify_funpos)) kbo_count_term(g,tp[i],n,freq,arity,rank,nextrank,conj,inconj);
   fun=tp[RECORD_HEADER_GINTS+(g->unify_funpos)];
   if (isdatarec(fun) || wg_get_encoded_type(db,fun)!=WG_URITYPE) return;
   id=wg_decode_uri_id(db,fun);
   if (id<0 || id>=n) return;
   freq[id]++;
+  if (inconj) conj[id]=1;
   k=end-start-1; // the number of arguments
   if (k>arity[id]) arity[id]=k;
   if (!rank[id]) rank[id]=(*nextrank)++;
@@ -1143,26 +1172,38 @@ static void kbo_count_term(glb* g, gint t, long n, long* freq, long* arity, long
 
 int wr_kbo_scheme_init(glb* g, int haskb) {
   void* db=g->db;
-  long n, i, k, m, nextrank=1, cls, lastfreq, *freq, *arity, *rank, *idx;
-  gint cell, atom; gcell* cellptr; gptr rec; int j, len;
+  long n, i, k, m, nextrank=1, cls, lastfreq, *freq, *arity, *rank, *idx, *conj;
+  gint cell, atom; gcell* cellptr; gptr rec; int j, len, inconj;
   kbo_symcell* tab;
+  int lpo=((g->term_ordering)==TERM_ORDER_LPO);
   if (g->kbo_symtab) { wr_free(g,g->kbo_symtab); (g->kbo_symtab)=NULL; (g->kbo_symtab_n)=0; }
   // the key kbo_scheme gives the parts that kbo_weights and kbo_precedence do not set
   if (!(g->kbo_weights_set))
-    (g->kbo_weights)=((g->kbo_scheme)==KBO_SCHEME_EQUAL ? KBO_WEIGHTS_EQUAL : KBO_WEIGHTS_INVFREQRANK);
-  if (!(g->kbo_precedence_set))
-    (g->kbo_precedence)=((g->kbo_scheme)==KBO_SCHEME_INVFREQ ? KBO_PREC_INVFREQ :
-                         ((g->kbo_scheme)==KBO_SCHEME_INVFREQCONSTMIN ? KBO_PREC_INVFREQCONSTMIN : KBO_PREC_FIELDS_GINT));
-  if ((g->term_ordering)!=TERM_ORDER_KBO) return 0;
+    (g->kbo_weights)=((g->kbo_scheme)==KBO_SCHEME_EQUAL ? KBO_WEIGHTS_EQUAL :
+                      ((g->kbo_scheme)==KBO_SCHEME_PRECEDENCE ? KBO_WEIGHTS_PRECEDENCE : KBO_WEIGHTS_INVFREQRANK));
+  if (!(g->kbo_precedence_set)) {
+    switch(g->kbo_scheme) {
+    case KBO_SCHEME_INVFREQ: case KBO_SCHEME_PRECEDENCE: (g->kbo_precedence)=KBO_PREC_INVFREQ; break;
+    case KBO_SCHEME_INVFREQCONSTMIN: (g->kbo_precedence)=KBO_PREC_INVFREQCONSTMIN; break;
+    case KBO_SCHEME_INVFREQCONJMAX: (g->kbo_precedence)=KBO_PREC_INVFREQCONJMAX; break;
+    case KBO_SCHEME_UNARY_FIRST: (g->kbo_precedence)=KBO_PREC_UNARY_FIRST; break;
+    case KBO_SCHEME_ARITY: (g->kbo_precedence)=KBO_PREC_ARITY; break;
+    default: (g->kbo_precedence)=KBO_PREC_FIELDS_GINT;
+    }
+    // LPO without a precedence key and without kbo_scheme: invfreqconstmin
+    if (lpo && !(g->kbo_scheme_set)) (g->kbo_precedence)=KBO_PREC_INVFREQCONSTMIN;
+  }
+  if ((g->term_ordering)!=TERM_ORDER_KBO && !lpo) return 0;
+  if (lpo) (g->kbo_weights)=KBO_WEIGHTS_EQUAL; // LPO has no weights
   if ((g->kbo_weights)==KBO_WEIGHTS_EQUAL && (g->kbo_precedence)==KBO_PREC_FIELDS_GINT) return 0;
   if (haskb) {
-    if (g->print_flag) wr_printf("\nkbo_weights and kbo_precedence are not used with an attached KB: KBO with equal weights and the precedence fields_gint\n");
+    if (g->print_flag) wr_printf("\nkbo_weights and kbo_precedence are not used with an attached KB: equal weights and the precedence fields_gint\n");
     (g->kbo_weights)=KBO_WEIGHTS_EQUAL; (g->kbo_precedence)=KBO_PREC_FIELDS_GINT;
     return 0;
   }
   n=dbmemsegh(db)->longstr_count;
   if (n<=0) return 0;
-  freq=wr_calloc(g,4*n,sizeof(long));
+  freq=wr_calloc(g,5*n,sizeof(long));
   tab=wr_malloc(g,n*sizeof(kbo_symcell));
   if (!freq || !tab) {
     if (freq) wr_free(g,freq);
@@ -1170,29 +1211,39 @@ int wr_kbo_scheme_init(glb* g, int haskb) {
     (g->kbo_weights)=KBO_WEIGHTS_EQUAL; (g->kbo_precedence)=KBO_PREC_FIELDS_GINT;
     return 0;
   }
-  arity=freq+n; rank=freq+2*n; idx=freq+3*n;
+  arity=freq+n; rank=freq+2*n; idx=freq+3*n; conj=freq+4*n;
+  // the clause list of the run, after presat: a symbol of a clause with the
+  // role goal or assumption is a symbol of the goal (invfreqconjmax)
   for(cell=wr_eqp_run_list(g,db); cell; cell=cellptr->cdr) {
     cellptr=(gcell*)offsettoptr(db,cell);
     rec=offsettoptr(db,cellptr->car);
+    inconj=(wr_cl_is_goal(g,rec) || wr_cl_is_assumption(g,rec));
     if (wg_rec_is_rule_clause(db,rec)) {
       len=wg_count_clause_atoms(db,rec);
       for(j=0;j<len;j++) {
         atom=wg_get_rule_clause_atom(db,rec,j);
-        kbo_count_term(g,atom,n,freq,arity,rank,&nextrank);
+        kbo_count_term(g,atom,n,freq,arity,rank,&nextrank,conj,inconj);
       }
     } else {
-      kbo_count_term(g,encode_record(db,rec),n,freq,arity,rank,&nextrank);
+      kbo_count_term(g,encode_record(db,rec),n,freq,arity,rank,&nextrank,conj,inconj);
     }
   }
   // the precedence: the symbols that occur, sorted; the place is the precedence (larger is greater)
   for(i=0,m=0;i<n;i++) if (freq[i]>0) idx[m++]=i;
-  kbo_sort_freq=freq; kbo_sort_arity=arity; kbo_sort_rank=rank;
+  kbo_sort_freq=freq; kbo_sort_arity=arity; kbo_sort_rank=rank; kbo_sort_conj=conj;
   kbo_sort_constmin=((g->kbo_precedence)==KBO_PREC_INVFREQCONSTMIN);
+  kbo_sort_mode=(g->kbo_precedence);
   qsort(idx,m,sizeof(long),kbo_prec_qcmp);
+  kbo_sort_mode=KBO_PREC_INVFREQ;
   for(i=0;i<n;i++) { tab[i].prec=m+1+i; tab[i].weight=EQ_ORDER_VAR_WEIGHT; } // a symbol that does not occur
   for(k=0;k<m;k++) tab[idx[k]].prec=k+1;
   // the weights: the classes of the occurrences, from the most frequent (1) on
-  if ((g->kbo_weights)==KBO_WEIGHTS_INVFREQRANK) {
+  if ((g->kbo_weights)==KBO_WEIGHTS_PRECEDENCE) {
+    // the place in the precedence (from 1), times the variable weight; a symbol that does not occur: m+1
+    for(k=0;k<m;k++) tab[idx[k]].weight=(k+1)*EQ_ORDER_VAR_WEIGHT;
+    (g->kbo_unseen_weight)=(m+1)*EQ_ORDER_VAR_WEIGHT;
+    for(i=0;i<n;i++) if (freq[i]==0) tab[i].weight=(g->kbo_unseen_weight);
+  } else if ((g->kbo_weights)==KBO_WEIGHTS_INVFREQRANK) {
     // sort by the occurrences, more first (the order of invfreq without the constants rule)
     kbo_sort_constmin=0;
     qsort(idx,m,sizeof(long),kbo_prec_qcmp);
@@ -1224,7 +1275,7 @@ int wr_kbo_scheme_init(glb* g, int haskb) {
 
 static long wr_kbo_sym_weight(glb* g, gint a) {
   long id;
-  if (!(g->kbo_symtab) || (g->kbo_weights)!=KBO_WEIGHTS_INVFREQRANK) return EQ_ORDER_VAR_WEIGHT;
+  if (!(g->kbo_symtab) || ((g->kbo_weights)!=KBO_WEIGHTS_INVFREQRANK && (g->kbo_weights)!=KBO_WEIGHTS_PRECEDENCE)) return EQ_ORDER_VAR_WEIGHT;
   if (isdatarec(a) || wg_get_encoded_type(g->db,a)!=WG_URITYPE) return EQ_ORDER_VAR_WEIGHT;
   id=wg_decode_uri_id(g->db,a);
   if (id>=0 && id<(g->kbo_symtab_n)) return ((kbo_symcell*)(g->kbo_symtab))[id].weight;
@@ -1243,7 +1294,8 @@ static long wr_kbo_sym_prec(glb* g, gint a) {
 
 static int wr_order_prec_cmp(glb* g, gint x, int xlen, gint y, int ylen) {
   long px, py;
-  if ((g->kbo_symtab) && (g->kbo_precedence)!=KBO_PREC_FIELDS_GINT && (g->term_ordering)==TERM_ORDER_KBO) {
+  if ((g->kbo_symtab) && (g->kbo_precedence)!=KBO_PREC_FIELDS_GINT &&
+      ((g->term_ordering)==TERM_ORDER_KBO || (g->term_ordering)==TERM_ORDER_LPO)) {
     px=wr_kbo_sym_prec(g,x); py=wr_kbo_sym_prec(g,y);
     if (px!=py) return (px>py ? 1 : 2);
     if (px!=0) { // the same URI symbol: the number of fields
@@ -1296,10 +1348,20 @@ static int wr_kbo_cmp(glb* g, gint a, gint b, gptr vb) {
   asub=wr_countedvarlist_is_subset(g,(g->xcountedvarlist),(g->ycountedvarlist)); // needed for b > a
   if (aw>bw) return (bsub ? 1 : 3);
   if (bw>aw) return (asub ? 2 : 3);
-  // equal weights: a constant against a compound term cannot occur with
-  // weights of at least EQ_ORDER_VAR_WEIGHT, but the precedence decides it
-  if (!isdatarec(a)) return (asub ? 2 : 3);
-  if (!isdatarec(b)) return (bsub ? 1 : 3);
+  // equal weights and a constant against a compound term: the precedence of
+  // the heads decides. With the weights equal and invfreqrank a constant
+  // weighs EQ_ORDER_VAR_WEIGHT and a compound term at least twice that, so the
+  // case does not occur; with the weights precedence a constant can weigh as
+  // much as a compound term.
+  if (!isdatarec(a) || !isdatarec(b)) {
+    gint ha=a, hb=b; int la=0, lb=0;
+    if (isdatarec(a)) { aptr=decode_record(db,a); ha=aptr[RECORD_HEADER_GINTS+(g->unify_funpos)]; la=get_record_len(aptr); }
+    if (isdatarec(b)) { bptr=decode_record(db,b); hb=bptr[RECORD_HEADER_GINTS+(g->unify_funpos)]; lb=get_record_len(bptr); }
+    c=wr_order_prec_cmp(g,ha,la,hb,lb);
+    if (c==1) return (bsub ? 1 : 3);
+    if (c==2) return (asub ? 2 : 3);
+    return 3;
+  }
   aptr=decode_record(db,a); bptr=decode_record(db,b);
   alen=get_record_len(aptr); blen=get_record_len(bptr);
   c=wr_order_prec_cmp(g,aptr[RECORD_HEADER_GINTS+(g->unify_funpos)],alen,
@@ -1317,6 +1379,190 @@ static int wr_kbo_cmp(glb* g, gint a, gint b, gptr vb) {
     return 3;
   }
   return 0;
+}
+
+/* ===== the lexicographic path ordering (term_ordering "lpo") =====
+
+   The comparison of Loechner's clpo, as Vampire's LPO.cpp (compare, clpo,
+   cMA, cLMA, cAA, alpha, and the one-directional lpo, lexMAE, majo): one pass
+   decides greater, less, equal or incomparable. The heads are compared by
+   wr_order_prec_cmp, the precedence of KBO (the table of kbo_precedence, or
+   fields_gint): one strict total order of the symbols for a run. Variables
+   are dereferenced through vb at each node; s is greater than a variable x
+   when x occurs in s and s is not x (wr_order_eqterms_occurs_in, as KBO).
+   Terms are not shared: two equal terms are found equal by the walk.
+   A cap on the depth of the recursion (LPO_MAX_DEPTH, as E's
+   LPORecursionDepthLimit) and on the steps of one comparison
+   (LPO_MAX_STEPS): past either the top-level call gives incomparable, in
+   both directions, whatever the inner calls gave. The counters are set at the
+   start of each top-level call (wr_lpo_cmp). */
+
+#define LPO_MAX_DEPTH 1000
+#define LPO_MAX_STEPS 50000L
+#define LPO_EQ 0
+#define LPO_GT 1
+#define LPO_LT 2
+#define LPO_INC 3
+
+static int lpo_depth=0, lpo_capped=0;
+static long lpo_steps=0;
+
+static int lpo_reverse(int r) { return (r==LPO_GT ? LPO_LT : (r==LPO_LT ? LPO_GT : r)); }
+
+/* the head of a term (the symbol of a record, or the constant) and its fields (0 for a constant) */
+static gint lpo_head(glb* g, gint t, int* len) {
+  gptr tp;
+  if (!isdatarec(t)) { *len=0; return t; }
+  tp=decode_record(g->db,t);
+  *len=get_record_len(tp);
+  return tp[RECORD_HEADER_GINTS+(g->unify_funpos)];
+}
+
+/* the arguments of a record t: a pointer to the first and their number; the
+   symbol is the field at start (unify_funpos equals unify_firstuseterm, as in
+   the walks of okr_gt) and the arguments follow it (no copy) */
+static gint* lpo_args(glb* g, gint t, int* n) {
+  gptr tp; int start, end;
+  if (!isdatarec(t)) { *n=0; return NULL; }
+  tp=decode_record(g->db,t);
+  start=wr_term_unify_startpos(g); end=wr_term_unify_endpos(g,tp);
+  *n=end-start-1;
+  return tp+start+1;
+}
+
+/* one more step and one more level: 0 when a cap is passed (the caller then
+   returns at once, without the matching lpo_depth--) */
+static int lpo_enter(void) {
+  if (lpo_capped) return 0;
+  lpo_steps++;
+  lpo_depth++;
+  if (lpo_steps>LPO_MAX_STEPS || lpo_depth>LPO_MAX_DEPTH) { lpo_capped=1; lpo_depth--; return 0; }
+  return 1;
+}
+
+static int lpo_cmp(glb* g, gint s, gint t, gptr vb);
+static int lpo_ge(glb* g, gint s, gint t, gptr vb);
+
+/* some argument of sl (n of them) is greater than or equal to t: LPO_GT, else LPO_INC */
+static int lpo_alpha(glb* g, gint* sl, int n, gint t, gptr vb) {
+  int i;
+  for(i=0;i<n;i++) if (lpo_ge(g,sl[i],t,vb)!=LPO_INC) return LPO_GT;
+  return LPO_INC;
+}
+
+/* s greater than each of the arguments tl (n), given that the head of s is greater: as Vampire's cMA */
+static int lpo_cma(glb* g, gint s, gint t, gint* tl, int n, gptr vb) {
+  int i, r;
+  for(i=0;i<n;i++) {
+    r=lpo_cmp(g,s,tl[i],vb);
+    if (r==LPO_EQ || r==LPO_LT) return LPO_LT;
+    if (r==LPO_INC) return lpo_reverse(lpo_alpha(g,tl+i+1,n-i-1,s,vb));
+  }
+  return LPO_GT;
+}
+
+static int lpo_caa(glb* g, gint s, gint t, gint* sl, gint* tl, int n, gptr vb) {
+  if (lpo_alpha(g,sl,n,t,vb)==LPO_GT) return LPO_GT;
+  return lpo_reverse(lpo_alpha(g,tl,n,s,vb));
+}
+
+/* the same head: the arguments from the left */
+static int lpo_clma(glb* g, gint s, gint t, gint* sl, gint* tl, int n, gptr vb) {
+  int i, r;
+  for(i=0;i<n;i++) {
+    r=lpo_cmp(g,sl[i],tl[i],vb);
+    if (r==LPO_EQ) continue;
+    if (r==LPO_GT) return lpo_cma(g,s,t,tl+i+1,n-i-1,vb);
+    if (r==LPO_LT) return lpo_reverse(lpo_cma(g,t,s,sl+i+1,n-i-1,vb));
+    return lpo_caa(g,s,t,sl+i+1,tl+i+1,n-i-1,vb);
+  }
+  return LPO_EQ;
+}
+
+/* s and t not variables */
+static int lpo_clpo(glb* g, gint s, gint t, gptr vb) {
+  gint sh, th, *sl, *tl;
+  int slen, tlen, sn, tn, c;
+  sh=lpo_head(g,s,&slen); th=lpo_head(g,t,&tlen);
+  sl=lpo_args(g,s,&sn); tl=lpo_args(g,t,&tn);
+  c=wr_order_prec_cmp(g,sh,slen,th,tlen);
+  if (c==0) return lpo_clma(g,s,t,sl,tl,sn,vb);
+  if (c==1) return lpo_cma(g,s,t,tl,tn,vb);
+  return lpo_reverse(lpo_cma(g,t,s,sl,sn,vb));
+}
+
+/* the full comparison: LPO_EQ, LPO_GT, LPO_LT or LPO_INC */
+static int lpo_cmp(glb* g, gint s, gint t, gptr vb) {
+  gint tmp; // for VARVAL_F
+  int r;
+  if (!lpo_enter()) return LPO_INC;
+  if (isvar(s) && vb!=NULL) s=VARVAL_F(s,vb);
+  if (isvar(t) && vb!=NULL) t=VARVAL_F(t,vb);
+  if (s==t) r=LPO_EQ;
+  else if (isvar(s)) r=((isdatarec(t) && wr_order_eqterms_occurs_in(g,s,t,vb)) ? LPO_LT : LPO_INC);
+  else if (isvar(t)) r=((isdatarec(s) && wr_order_eqterms_occurs_in(g,t,s,vb)) ? LPO_GT : LPO_INC);
+  else r=lpo_clpo(g,s,t,vb);
+  lpo_depth--;
+  return r;
+}
+
+/* s greater than each of the arguments tl (n): LPO_GT, else LPO_INC */
+static int lpo_majo(glb* g, gint s, gint* tl, int n, gptr vb) {
+  int i;
+  for(i=0;i<n;i++) if (lpo_ge(g,s,tl[i],vb)!=LPO_GT) return LPO_INC;
+  return LPO_GT;
+}
+
+static int lpo_lexmae(glb* g, gint s, gint t, gint* sl, gint* tl, int n, gptr vb) {
+  int i, r;
+  for(i=0;i<n;i++) {
+    r=lpo_ge(g,sl[i],tl[i],vb);
+    if (r==LPO_EQ) continue;
+    if (r==LPO_GT) return lpo_majo(g,s,tl+i+1,n-i-1,vb);
+    return lpo_alpha(g,sl+i+1,n-i-1,t,vb);
+  }
+  return LPO_EQ;
+}
+
+/* one direction: s greater than or equal to t: LPO_EQ, LPO_GT, else LPO_INC */
+static int lpo_ge(glb* g, gint s, gint t, gptr vb) {
+  gint tmp; // for VARVAL_F
+  gint sh, th, *sl, *tl;
+  int slen, tlen, sn, tn, c, r;
+  if (!lpo_enter()) return LPO_INC;
+  if (isvar(s) && vb!=NULL) s=VARVAL_F(s,vb);
+  if (isvar(t) && vb!=NULL) t=VARVAL_F(t,vb);
+  if (s==t) r=LPO_EQ;
+  else if (isvar(s)) r=LPO_INC;
+  else if (isvar(t)) r=((isdatarec(s) && wr_order_eqterms_occurs_in(g,t,s,vb)) ? LPO_GT : LPO_INC);
+  else {
+    sh=lpo_head(g,s,&slen); th=lpo_head(g,t,&tlen);
+    sl=lpo_args(g,s,&sn); tl=lpo_args(g,t,&tn);
+    c=wr_order_prec_cmp(g,sh,slen,th,tlen);
+    if (c==0) r=lpo_lexmae(g,s,t,sl,tl,sn,vb);
+    else if (c==1) r=lpo_majo(g,s,tl,tn,vb);
+    else r=lpo_alpha(g,sl,sn,t,vb);
+  }
+  lpo_depth--;
+  return r;
+}
+
+/* the top-level comparison: 0 equal, 1 a greater, 2 b greater, 3 incomparable
+   (also when a cap was passed) */
+static int wr_lpo_cmp(glb* g, gint a, gint b, gptr vb) {
+  int r;
+  lpo_depth=0; lpo_steps=0; lpo_capped=0;
+  r=lpo_cmp(g,a,b,vb);
+  if (lpo_capped) r=LPO_INC;
+  lpo_depth=0; lpo_steps=0; lpo_capped=0;
+  return r;
+}
+
+/* the comparison of two terms or atoms under the term ordering of the run
+   (KBO or LPO): 0 equal, 1 a greater, 2 b greater, 3 incomparable */
+static int wr_term_cmp(glb* g, gint a, gint b, gptr vb) {
+  if ((g->term_ordering)==TERM_ORDER_LPO) return wr_lpo_cmp(g,a,b,vb);
+  return wr_kbo_cmp(g,a,b,vb);
 }
 
 /* Superposition literal order. Predicate atoms are above proper equalities
@@ -1337,14 +1583,14 @@ static int wr_literal_greater(glb* g, gint a, int neg_a, gint b, int neg_b, gptr
   int i,j,c,used_x=0,used_y=0;
   if (eq_a!=eq_b) return eq_b;
   if (!eq_a) {
-    c=wr_kbo_cmp(g,a,b,vb);
+    c=wr_term_cmp(g,a,b,vb);
     return c==1 || (c==0 && neg_a && !neg_b);
   }
   x[2]=x[0]; x[3]=x[1]; y[2]=y[0]; y[3]=y[1];
   /* Cancel equal elements with multiplicity. Each remaining element of
      y must be strictly dominated by some remaining element of x. */
   for(i=0;i<nx;i++) for(j=0;j<ny;j++) {
-    if (!(used_y & (1<<j)) && wr_kbo_cmp(g,x[i],y[j],vb)==0) {
+    if (!(used_y & (1<<j)) && wr_term_cmp(g,x[i],y[j],vb)==0) {
       used_x|=1<<i; used_y|=1<<j; break;
     }
   }
@@ -1352,7 +1598,7 @@ static int wr_literal_greater(glb* g, gint a, int neg_a, gint b, int neg_b, gptr
   for(j=0;j<ny;j++) {
     if (used_y & (1<<j)) continue;
     for(i=0;i<nx;i++) {
-      if (!(used_x & (1<<i)) && wr_kbo_cmp(g,x[i],y[j],vb)==1) break;
+      if (!(used_x & (1<<i)) && wr_term_cmp(g,x[i],y[j],vb)==1) break;
     }
     if (i==nx) return 0;
   }
@@ -1883,6 +2129,11 @@ static int wr_select_ordered_literals(glb* g, gptr cl, int len) {
 
 static int wr_order_eqterms_kbo(glb* g, gint a, gint b, gptr vb) {
   int c=wr_kbo_cmp(g,a,b,vb);
+  return (c==0 ? 3 : c);
+}
+
+static int wr_order_eqterms_lpo(glb* g, gint a, gint b, gptr vb) {
+  int c=wr_lpo_cmp(g,a,b,vb);
   return (c==0 ? 3 : c);
 }
 
@@ -2493,6 +2744,54 @@ static int okr_cmp(glb* g, gint s, gint t, gptr vb) {
   return 3;
 }
 
+/* the reference of the self test under LPO: the textbook definition, with its
+   own walks (exponential, for the small terms of the tests only). s > t when
+   s is not a variable and: t is a variable of s; or an argument of s is t or
+   greater than t; or the head of s is greater and s is greater than every
+   argument of t; or the heads are equal, s is greater than every argument of
+   t, and the first different argument of s is greater. The precedence is
+   wr_order_prec_cmp, as in wr_lpo_cmp. */
+static int olr_gt(glb* g, gint s, gint t, gptr vb) {
+  gptr sp, tp; int i, start, sendp, tend, slen, tlen, c; gint sh, th;
+  s=okr_deref(g,s,vb); t=okr_deref(g,t,vb);
+  if (isvar(s)) return 0;
+  if (isvar(t)) return okr_count(g,t,s,vb)>0;
+  sp=(isdatarec(s) ? decode_record(g->db,s) : NULL); tp=(isdatarec(t) ? decode_record(g->db,t) : NULL);
+  start=wr_term_unify_startpos(g);
+  sendp=(sp ? wr_term_unify_endpos(g,sp) : 0); tend=(tp ? wr_term_unify_endpos(g,tp) : 0);
+  if (sp) for(i=start+1;i<sendp;i++) if (okr_equal(g,sp[i],t,vb) || olr_gt(g,sp[i],t,vb)) return 1;
+  sh=(sp ? sp[RECORD_HEADER_GINTS+(g->unify_funpos)] : s); slen=(sp ? get_record_len(sp) : 0);
+  th=(tp ? tp[RECORD_HEADER_GINTS+(g->unify_funpos)] : t); tlen=(tp ? get_record_len(tp) : 0);
+  c=wr_order_prec_cmp(g,sh,slen,th,tlen);
+  if (c==2) return 0;
+  if (tp) for(i=start+1;i<tend;i++) if (!olr_gt(g,s,tp[i],vb)) return 0;
+  if (c==1) return 1;
+  if (!sp) return 0; // the same constant
+  for(i=start+1;i<sendp;i++) {
+    if (okr_equal(g,sp[i],tp[i],vb)) continue;
+    return olr_gt(g,sp[i],tp[i],vb);
+  }
+  return 0;
+}
+
+static int olr_cmp(glb* g, gint s, gint t, gptr vb) {
+  if (olr_gt(g,s,t,vb)) return 1;
+  if (olr_gt(g,t,s,vb)) return 2;
+  return 3;
+}
+
+static const char* wr_kbo_prec_name(int p) {
+  switch(p) {
+  case KBO_PREC_INVFREQ: return "invfreq";
+  case KBO_PREC_INVFREQCONSTMIN: return "invfreqconstmin";
+  case KBO_PREC_ARITY: return "arity";
+  case KBO_PREC_UNARY_FIRST: return "unary_first";
+  case KBO_PREC_INVFREQCONJMAX: return "invfreqconjmax";
+  case KBO_PREC_FREQ: return "freq";
+  }
+  return "fields_gint";
+}
+
 void wr_order_selftest(glb* g) {
   void* db=g->db;
   gint cell, atom, a, b, r, sym;
@@ -2502,7 +2801,8 @@ void wr_order_selftest(glb* g) {
   gint ctxc[64], ctxh[64]; int nctx=0;
   long anti_n=0, anti_f=0, refl_n=0, refl_f=0, tr_n=0, tr_f=0, sub_n=0, sub_f=0, gt_n=0, gt_f=0;
   long st_n=0, st_f=0, ag_n=0, ag_f=0, mo_n=0, mo_f=0, kr_n=0, kr_f=0, krb_n=0, krb_f=0;
-  int kbo=((g->term_ordering)==TERM_ORDER_KBO);
+  int kbo=((g->term_ordering)==TERM_ORDER_KBO), lpo=((g->term_ordering)==TERM_ORDER_LPO);
+  long lr_n=0, lr_f=0, lrb_n=0, lrb_f=0;
   static int ord[OT_MAXT][OT_MAXT];
   gint vs[64]; int nv=0, ng=0; gint gr[24];
   char* str;
@@ -2522,11 +2822,12 @@ void wr_order_selftest(glb* g) {
     sym=ap[RECORD_HEADER_GINTS+(g->unify_funpos)];
     if (wg_get_encoded_type(db,sym)!=WG_URITYPE) continue;
     str=wg_decode_uri(db,sym);
-    if ((((!strcmp(str,"ord") ||
+    if (((((!strcmp(str,"ord") && !lpo) ||
            (!strcmp(str,"ordw") && (g->term_ordering)==TERM_ORDER_WEIGHT_LEX) ||
            (!strcmp(str,"ordk") && (g->term_ordering)==TERM_ORDER_KBO)) && !(g->kbo_symtab)) ||
          (!strcmp(str,"ordf") && (g->kbo_symtab) && (g->kbo_weights)==KBO_WEIGHTS_INVFREQRANK &&
-          (g->kbo_precedence)==KBO_PREC_INVFREQ)) &&
+          (g->kbo_precedence)==KBO_PREC_INVFREQ && kbo) ||
+         (!strcmp(str,"ordl") && lpo)) &&
         get_record_len(ap)==(g->unify_funpos)+4) {
       a=ap[RECORD_HEADER_GINTS+(g->unify_funpos)+1];
       b=ap[RECORD_HEADER_GINTS+(g->unify_funpos)+2];
@@ -2539,11 +2840,11 @@ void wr_order_selftest(glb* g) {
         wr_printf(" gives %d, expected ",res); wr_print_term(g,r); wr_printf("\n");
       }
       ot_add(g,a); ot_add(g,b);
-    } else if ((!strcmp(str,"ord") || !strcmp(str,"ordw") || !strcmp(str,"ordk") || !strcmp(str,"ordf")) &&
+    } else if ((!strcmp(str,"ord") || !strcmp(str,"ordw") || !strcmp(str,"ordk") || !strcmp(str,"ordf") || !strcmp(str,"ordl")) &&
                get_record_len(ap)==(g->unify_funpos)+4) {
       // a case of another ordering or another scheme of KBO: its terms only
       ot_add(g,ap[RECORD_HEADER_GINTS+(g->unify_funpos)+1]); ot_add(g,ap[RECORD_HEADER_GINTS+(g->unify_funpos)+2]);
-    } else if (!strcmp(str,"ordnot3") && get_record_len(ap)==(g->unify_funpos)+3 && !(g->kbo_symtab)) {
+    } else if (!strcmp(str,"ordnot3") && get_record_len(ap)==(g->unify_funpos)+3 && !(g->kbo_symtab) && !lpo) {
       // a pair decided by the order of two symbols (their gints): 1 or 2, not 3
       a=ap[RECORD_HEADER_GINTS+(g->unify_funpos)+1];
       b=ap[RECORD_HEADER_GINTS+(g->unify_funpos)+2];
@@ -2570,6 +2871,12 @@ void wr_order_selftest(glb* g) {
     kr_n++;
     res=okr_cmp(g,ot_t[i],ot_t[j],NULL);
     if (res!=ord[i][j]) { kr_f++; ot_show(g,"kbo reference",ot_t[i],ot_t[j],ord[i][j],res); }
+  }
+  // LPO: the production function against the textbook reference on all pairs
+  if (lpo) for(i=0;i<ot_n;i++) for(j=0;j<ot_n;j++) {
+    lr_n++;
+    res=olr_cmp(g,ot_t[i],ot_t[j],NULL);
+    if (res!=ord[i][j]) { lr_f++; ot_show(g,"lpo reference",ot_t[i],ot_t[j],ord[i][j],res); }
   }
   for(i=0;i<ot_n;i++) {
     refl_n++;
@@ -2622,6 +2929,12 @@ void wr_order_selftest(glb* g) {
           if (res2!=res) { krb_f++; ot_show(g,"kbo reference with a binding",ot_t[i],ot_t[j],res,res2); }
           res2=wr_order_eqterms(g,ai,bj,NULL);
         }
+        if (lpo) {
+          lrb_n++;
+          res2=olr_cmp(g,ot_t[i],ot_t[j],g->varbanks);
+          if (res2!=res) { lrb_f++; ot_show(g,"lpo reference with a binding",ot_t[i],ot_t[j],res,res2); }
+          res2=wr_order_eqterms(g,ai,bj,NULL);
+        }
         wr_clear_varstack(g,g->varstack);
         ag_n++;
         if (res!=res2) { ag_f++; ot_show(g,"binding against instance",ai,bj,res,res2); }
@@ -2664,6 +2977,40 @@ void wr_order_selftest(glb* g) {
                 n+1,res,(res!=3 ? " WRONG" : ""));
     }
   }
+  if (lpo && ot_n>0 && isdatarec(ot_t[0])) {
+    // the caps of LPO: s=f(f(...f(a)...)) and t=f(f(...f(b)...)) of depth 3000 (past LPO_MAX_DEPTH),
+    // and u=h(u1,u1), u1=h(u2,u2), ... of 40 levels against the same term with another leaf (past
+    // LPO_MAX_STEPS on its shared subterms): each comparison ends and gives 3 (incomparable)
+    int fp=(g->unify_funpos), d, ok=1;
+    gint symb=((gptr)decode_record(db,ot_t[0]))[RECORD_HEADER_GINTS+fp];
+    gint s1=encode_smallint(1), s2=encode_smallint(2), u1=encode_smallint(1), u2=encode_smallint(2);
+    for(d=0;d<3000 && ok;d++) {
+      gptr r1=wr_create_raw_record(g,fp+2,0,NULL), r2=wr_create_raw_record(g,fp+2,0,NULL);
+      if (!r1 || !r2) { ok=0; break; }
+      for(i=RECORD_HEADER_GINTS;i<RECORD_HEADER_GINTS+fp;i++) { r1[i]=0; r2[i]=0; }
+      r1[RECORD_HEADER_GINTS+fp]=symb; r2[RECORD_HEADER_GINTS+fp]=symb;
+      r1[RECORD_HEADER_GINTS+fp+1]=s1; r2[RECORD_HEADER_GINTS+fp+1]=s2;
+      s1=encode_record(db,r1); s2=encode_record(db,r2);
+    }
+    for(d=0;d<40 && ok;d++) {
+      gptr r1=wr_create_raw_record(g,fp+3,0,NULL), r2=wr_create_raw_record(g,fp+3,0,NULL);
+      if (!r1 || !r2) { ok=0; break; }
+      for(i=RECORD_HEADER_GINTS;i<RECORD_HEADER_GINTS+fp;i++) { r1[i]=0; r2[i]=0; }
+      r1[RECORD_HEADER_GINTS+fp]=symb; r2[RECORD_HEADER_GINTS+fp]=symb;
+      r1[RECORD_HEADER_GINTS+fp+1]=u1; r1[RECORD_HEADER_GINTS+fp+2]=u1;
+      r2[RECORD_HEADER_GINTS+fp+1]=u2; r2[RECORD_HEADER_GINTS+fp+2]=u2;
+      u1=encode_record(db,r1); u2=encode_record(db,r2);
+    }
+    if (ok) {
+      int rd=wr_order_eqterms(g,s1,s2,NULL), rd2=wr_order_eqterms(g,s2,s1,NULL);
+      int rs=wr_order_eqterms(g,u1,u2,NULL), rs2=wr_order_eqterms(g,u2,u1,NULL);
+      cases+=2;
+      if (rd!=3 || rd2!=3) wrong++;
+      if (rs!=3 || rs2!=3) wrong++;
+      wr_printf("ORD_LPO_CAP depth 3000: %d %d; shared 40 levels: %d %d (right: 3 3; 3 3)%s\n",
+                rd,rd2,rs,rs2,((rd!=3 || rd2!=3 || rs!=3 || rs2!=3) ? " WRONG" : ""));
+    }
+  }
   wr_printf("ORD_TEST cases %d wrong %d; terms %d; antisymmetry %ld failures %ld; reflexive %ld failures %ld;",
             cases,wrong,ot_n,anti_n,anti_f,refl_n,refl_f);
   wr_printf(" transitivity %ld failures %ld; subterm %ld failures %ld; ground total %ld failures %ld;",
@@ -2684,14 +3031,15 @@ void wr_order_selftest(glb* g) {
     for(i=0;i<nsym;i++) for(j=i+1;j<nsym;j++) if (wr_kbo_sym_prec(g,syms[j])<wr_kbo_sym_prec(g,syms[i])) { gint t=syms[i]; syms[i]=syms[j]; syms[j]=t; }
     for(i=0;i<(g->kbo_symtab_n);i++) if (((kbo_symcell*)(g->kbo_symtab))[i].weight<EQ_ORDER_VAR_WEIGHT) adm=0;
     wr_printf("ORD_KBO_SCHEME weights %s precedence %s; variable weight %d; admissible %d; symbols:",
-              ((g->kbo_weights)==KBO_WEIGHTS_INVFREQRANK ? "invfreqrank" : "equal"),
-              ((g->kbo_precedence)==KBO_PREC_INVFREQ ? "invfreq" : ((g->kbo_precedence)==KBO_PREC_INVFREQCONSTMIN ? "invfreqconstmin" : "fields_gint")),
-              EQ_ORDER_VAR_WEIGHT,adm);
+              ((g->kbo_weights)==KBO_WEIGHTS_INVFREQRANK ? "invfreqrank" :
+               ((g->kbo_weights)==KBO_WEIGHTS_PRECEDENCE ? "precedence" : "equal")),
+              wr_kbo_prec_name(g->kbo_precedence),EQ_ORDER_VAR_WEIGHT,adm);
     for(i=0;i<nsym;i++) wr_printf(" %s:%ld",wg_decode_uri(db,syms[i]),wr_kbo_sym_weight(g,syms[i]));
     wr_printf(" (from the smallest in the precedence, symbol:weight)\n");
   }
-  wr_printf("ORD_ORDERING %s",(kbo ? "kbo" : "weight_lex"));
+  wr_printf("ORD_ORDERING %s",(kbo ? "kbo" : (lpo ? "lpo" : "weight_lex")));
   if (kbo) wr_printf("; kbo reference %ld failures %ld; kbo reference with a binding %ld failures %ld",kr_n,kr_f,krb_n,krb_f);
+  if (lpo) wr_printf("; lpo reference %ld failures %ld; lpo reference with a binding %ld failures %ld",lr_n,lr_f,lrb_n,lrb_f);
   wr_printf("\n");
 }
 

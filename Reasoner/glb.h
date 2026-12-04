@@ -94,18 +94,28 @@
 #define NROF_WEIGHTQUEUE_ELS 200
 #define TERM_ORDER_WEIGHT_LEX 1 // the term ordering coded until 2026-11: weights, then a lexicographic order without weights
 #define TERM_ORDER_KBO 2        // the Knuth-Bendix ordering with the same weights and precedence
+#define TERM_ORDER_LPO 3        // strategy key term_ordering "lpo": the lexicographic path ordering over the precedence
 #define SOS_ORDERING_TODAY 0    // strategy key sos_ordering absent: query_focus uses the ordering only in paramodulation from the given clause
 #define SOS_ORDERING_FULL 1     // "full": query_focus uses the ordering as the other strategies do
 #define SOS_ORDERING_NONE 2     // "none": query_focus uses the ordering in no place
 #define WR_QF_FORCE3(g) ((g)->queryfocus_strat && (g)->sos_ordering!=SOS_ORDERING_FULL) // the places where query_focus sets 3 or leaves out a test
 #define KBO_WEIGHTS_EQUAL 0        // strategy key kbo_weights "equal": every symbol, constant and variable 10
 #define KBO_WEIGHTS_INVFREQRANK 1  // "invfreqrank" (E): a function symbol by the rank of its frequency, a constant and a variable 1 (times 10)
+#define KBO_WEIGHTS_PRECEDENCE 2   // "precedence" (Vampire -kws precedence): the place of the symbol in the precedence (from 1), times 10
 #define KBO_PREC_FIELDS_GINT 0     // strategy key kbo_precedence "fields_gint": fewer fields is smaller, then the larger gint is smaller
 #define KBO_PREC_INVFREQ 1         // "invfreq" (E): a symbol with more occurrences is smaller; then the arity, then the first occurrence
 #define KBO_PREC_INVFREQCONSTMIN 2 // "invfreqconstmin" (E): as invfreq, but the constants below all other symbols
+#define KBO_PREC_ARITY 3           // "arity" (Vampire -sp arity, E arity): a higher arity is greater; then more occurrences smaller; then the first occurrence
+#define KBO_PREC_UNARY_FIRST 4     // "unary_first" (E PUnaryFirstFreq): the constants smallest, the unary symbols greatest, the others between; then as invfreq
+#define KBO_PREC_INVFREQCONJMAX 5  // "invfreqconjmax" (E PByInvFreqConjMax): the symbols of goal and assumption clauses greater; then as invfreq
+#define KBO_PREC_FREQ 6            // "freq" (E PByFrequency): the constants smallest; then more occurrences greater; then the arity, the first occurrence
 #define KBO_SCHEME_EQUAL 0          // strategy key kbo_scheme "equal": kbo_weights equal, kbo_precedence fields_gint
 #define KBO_SCHEME_INVFREQ 1        // "invfreq": invfreqrank with invfreq, the main pair of E
 #define KBO_SCHEME_INVFREQCONSTMIN 2 // "invfreqconstmin": invfreqrank with invfreqconstmin
+#define KBO_SCHEME_INVFREQCONJMAX 3  // "invfreqconjmax": invfreqrank with invfreqconjmax
+#define KBO_SCHEME_UNARY_FIRST 4     // "unary_first": invfreqrank with unary_first
+#define KBO_SCHEME_ARITY 5           // "arity": invfreqrank with arity
+#define KBO_SCHEME_PRECEDENCE 6      // "precedence": the weights precedence with the precedence invfreq
 #define WR_QF_NONE(g) ((g)->queryfocus_strat && (g)->sos_ordering==SOS_ORDERING_NONE)
 #define WR_PROP_ON(g) ((g)->instgen_strat || (g)->propgen_strat || (g)->ground_sat) // the tables of the grounder (Reasoner/prop.c) are in use
 #define NROF_CLTERM_HASHVEC_ELS       1000000 // was 1000000
@@ -858,6 +868,7 @@ typedef struct glb {
   int kbo_scheme;           // strategy key kbo_scheme: KBO_SCHEME_EQUAL (default), _INVFREQ, _INVFREQCONSTMIN: a pair of kbo_weights and kbo_precedence
   int kbo_weights_set;      // 1 when the strategy has the key kbo_weights (it goes before kbo_scheme)
   int kbo_precedence_set;   // 1 when the strategy has the key kbo_precedence (it goes before kbo_scheme)
+  int kbo_scheme_set;       // 1 when the strategy has the key kbo_scheme (with term_ordering lpo the precedence then comes from it)
   void* kbo_symtab;         // the weight and the precedence of each symbol, indexed by the URI id (wr_kbo_scheme_init), or NULL
   long kbo_symtab_n;        // the number of entries of kbo_symtab
   long kbo_unseen_weight;   // the weight of a symbol that does not occur in the input
