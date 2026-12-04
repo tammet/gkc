@@ -17,8 +17,8 @@ variant (`_sat`, the conjecture does not follow), built on the same axioms:
 * f12: `cnf_eq_res_del` on a goal clause: `~p(X) | X != a` becomes `~p(a)`,
   which the analysis counts as a goal clause (in_goal_count 1).
 * f13: `cnf_eq_res_del` and SInE: the new clause `r(b)` gets a clause id above
-  the ids of the input clauses (SInE stores its values by clause id; before the
-  repair it got id 0, the id of the goal clause).
+  the ids of the input clauses (SInE stores its values by clause id). The
+  regress case checks the proof of a run with `"sine":1`.
 * f10: a disjunction of 1,500 conjunctions; with `cnf_naming` 8 about 1,500
   definitions, so the clauses form an & chain of that depth (`cnf_clean`);
 * f11: `|` and `&` nested 400 levels deep (`cnf_name`). The files f10 and f11 are
