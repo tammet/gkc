@@ -35,6 +35,7 @@
 #else
 #include "../config.h"
 #endif
+#include <setjmp.h>
 
 typedef ptrdiff_t wg_int;
 typedef ptrdiff_t gint;
@@ -67,12 +68,28 @@ typedef struct {
   mpool_subarea_header subarea_table[NROF_SUBAREAS];    /** subarea information (mpool_subarea_header) table */
 } mpool_header;
 
+/** a place in a pool (wg_mpool_get_mark, wg_mpool_rollback) */
+typedef struct {
+  int cur_subarea;
+  void* freeptr;
+} mpool_mark;
+
+extern mpool_header* wg_mpool_limit_pool; // a pool with a limit of its subareas (dbmpool.c)
+extern jmp_buf* wg_mpool_limit_jmp;       // when set: the jump at the refusal
+extern gint wg_mpool_limit_bytes;
+extern int wg_mpool_limit_hit;
+
 /* ==== Protos ==== */
 
 mpool_header* wg_create_mpool(void* db, int bytes);             // call this to init pool with initial size bytes
 void* wg_alloc_mpool(void* db, mpool_header* mpool, int bytes); // call each time you want to "malloc":
                                                         // automatically extends pool if no space left
 void wg_free_mpool(void* db, mpool_header* mpool);              // remove the whole pool
+void wg_reset_mpool(void* db, mpool_header* mpool);             // empty the pool for reuse (keeps the first subarea)
+int wg_mpool_contains(void* db, mpool_header* mpool, void* ptr); // 1 when ptr points into the pool
+gint wg_mpool_used(void* db, mpool_header* mpool);              // the bytes of the pool in use
+void wg_mpool_get_mark(void* db, mpool_header* mpool, mpool_mark* m); // the place of the next allocation
+void wg_mpool_rollback(void* db, mpool_header* mpool, mpool_mark* m); // give up what was allocated after the mark
 
 int wg_ispair(void* db, void* ptr);
 void* wg_mkpair(void* db, void* mpool, void* x, void* y);

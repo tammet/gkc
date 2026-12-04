@@ -44,6 +44,16 @@ extern int wr_cnf_def_onedir; // the switch cnf_def_onedir: 1 the old definition
 extern int wr_cnf_naming; // the key cnf_naming: 0 off, N the naming threshold (set before the import)
 void* wr_clausify_negpush(glb* g, void* mpool, void* frm, int sign);
 void* wr_clausify_copy(glb* g, void* mpool, void* term);
+void* wr_clausify_copy_out(glb* g, void* keep, void* tmp, void* x);
+extern void* wr_cnf_keep_mpool;
+void* wr_cnf_table_head(void);
+void wr_cnf_set_table_head(void* h);
+void wr_cnf_undo_begin(glb* g);
+int wr_cnf_undo_flush(glb* g);
+void wr_cnf_undo_end(void);
+int wr_cnf_undo_ok(void);
+void wr_cnf_undo_apply(glb* g);
+void wr_cnf_undo_abort(glb* g);
 
 void* wr_clausify_miniscope(glb* g, void* mpool, void* frm);
 void *wr_miniscope_freeoccs(glb* g, void* mpool, void* vars, void* frm);

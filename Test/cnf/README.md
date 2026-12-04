@@ -36,3 +36,7 @@ definitions gives, worked out by hand. E 3.5.11 and Vampire 5.1.0 agree on the
 status of each file, and on the status of the clause set that
 `gkc -tptp -clausify` prints for it. `-clausify` ends with the line
 `% clausified: clauses N literals M definitions D`.
+* f14_huge_formula_unsat.p (written by gen_f14_huge_formula.py): one axiom of
+  more than 120000 list cells, with an existential and equivalences in a
+  disjunction: 25034 clauses, 27 definitions, and a proof with a definition
+  step.

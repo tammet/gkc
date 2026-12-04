@@ -929,6 +929,15 @@ int wr_is_parse_varstr(glb* g, char* s) {
   return 0;
 }
 
+/* the clausification of a huge input (wr_preprocess_tptp_fof_clause): a formula
+   is clausified in the pool of the input as before, with a limit of that pool of
+   CNF_HUGE_POOL_BYTES. When the pool would pass it, the clausification of the
+   formula is undone, and the formula and all later formulas of the input are
+   clausified each in a pool of their own. The usual problems stay below the limit
+   (CASC-J12, CASC-30 and CASC-J13 FEQ, FNE and UEQ: at most 2.88e9 bytes for a
+   problem that clausifies in one pool, at most 1.24e9 for all others). */
+#define CNF_HUGE_POOL_BYTES ((gint)2000000000)
+
 void* wr_preprocess_tptp_fof_clause(glb* g, void* mpool, void* cl, void* clname) {
   void* db=g->db;
   void* clpart;
@@ -988,7 +997,75 @@ void* wr_preprocess_tptp_fof_clause(glb* g, void* mpool, void* cl, void* clname)
   wg_mpool_print(db,clpart); 
   printf("\n");
 #endif
-  tmp=wr_clausify_formula(g,mpool,clpart,cltype,skname);
+  { // the input whose pool passed the limit: its later formulas in pools of their own
+    static void* cnf_huge_input=NULL;
+    static gint cnf_huge_used=0; // the bytes in use at the switch (a new pool of the same address has fewer)
+    if (cnf_huge_input==mpool && wg_mpool_used(db,mpool)<cnf_huge_used) cnf_huge_input=NULL;
+    tmp=NULL;
+    if (cnf_huge_input!=mpool) {
+      // the usual clausification, in the pool of the input with its limit; the
+      // state that an undo puts back
+      mpool_mark mark;
+      int skn=(dbmemsegh(db)->parse_skolem_nr), npn=(dbmemsegh(db)->parse_newpred_nr);
+      gint infl=(dbmemsegh(db)->infrmlist);
+      gint dberr=(dbmemsegh(db)->errflag);
+      void* tab=wr_cnf_table_head();
+      wg_mpool_get_mark(db,mpool,&mark);
+      wg_mpool_limit_pool=mpool; wg_mpool_limit_bytes=CNF_HUGE_POOL_BYTES; wg_mpool_limit_hit=0;
+      wr_cnf_undo_begin(g);
+      { // at the refusal of the pool, extend_mpool jumps back here
+        jmp_buf jb;
+        void* volatile vres=NULL;
+        wg_mpool_limit_jmp=&jb;
+        if (!setjmp(jb)) vres=wr_clausify_formula(g,mpool,clpart,cltype,skname);
+        wg_mpool_limit_jmp=NULL;
+        tmp=vres;
+      }
+      wg_mpool_limit_pool=NULL;
+      if (wg_mpool_limit_hit && wr_cnf_undo_ok()) {
+        // undone: the in-place replacements, the pool, the stored steps, the table, the counters, the error
+        wr_cnf_undo_apply(g);
+        wg_mpool_rollback(db,mpool,&mark);
+        (dbmemsegh(db)->parse_skolem_nr)=skn; (dbmemsegh(db)->parse_newpred_nr)=npn;
+        (dbmemsegh(db)->infrmlist)=infl;
+        wr_cnf_set_table_head(tab);
+        (dbmemsegh(db)->errflag)=dberr;
+        (g->parse_errflag)=0;
+        if (g->parse_errmsg) { wr_free(g,g->parse_errmsg); (g->parse_errmsg)=NULL; }
+        cnf_huge_input=mpool; cnf_huge_used=wg_mpool_used(db,mpool);
+      } else if (wg_mpool_limit_hit) {
+        // the limit was hit but the log could not grow: an error, no undo
+        wr_cnf_undo_abort(g);
+        tmp=NULL;
+      } else if (!wr_cnf_undo_flush(g)) {
+        // the try is kept: its stored steps into infrmlist now
+        tmp=NULL;
+      }
+      wr_cnf_undo_end();
+      wg_mpool_limit_hit=0;
+    }
+    if (cnf_huge_input==mpool) {
+    // the clausification in a pool of its own, emptied after each formula, so the
+    // intermediate formulas do not stay in the pool of the input. The formula is
+    // copied into it first (the skolemization replaces variables in place); the
+    // objects that outlive the formula go to mpool (wr_cnf_keep_mpool,
+    // dbclausify.c), and the result is copied there.
+    static void* cnf_formula_pool=NULL;
+    void* frm;
+    if (!cnf_formula_pool) cnf_formula_pool=wg_create_mpool(db,PARSER_MEMPOOL_SIZE);
+    frm=(cnf_formula_pool ? wg_mpool_copy(db,cnf_formula_pool,clpart) : NULL);
+    if (frm || !clpart) {
+      wr_cnf_keep_mpool=mpool;
+      tmp=wr_clausify_formula(g,cnf_formula_pool,frm,cltype,skname);
+      if (g->parse_errflag) tmp=NULL; // nothing of the emptied pool is returned
+      else if (tmp) tmp=wr_clausify_copy_out(g,mpool,cnf_formula_pool,tmp);
+      wr_cnf_keep_mpool=NULL;
+      wg_reset_mpool(db,cnf_formula_pool);
+    } else {
+      tmp=wr_clausify_formula(g,mpool,clpart,cltype,skname);
+    }
+    }
+  }
 #ifdef DEBUG
   printf("in wr_preprocess_tptp_fof_clause wr_clausify_formula resulting with frm\n");  
   wg_mpool_print(db,tmp); 

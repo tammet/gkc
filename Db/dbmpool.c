@@ -146,6 +146,15 @@ mpool_header* wg_create_mpool(void* db, int origbytes) {
 */
 
 
+/* a limit of one pool (dbparse.c: the clausification of a formula in the pool of
+   the input, undone when the pool would pass the limit): no new subarea when the
+   subareas of wg_mpool_limit_pool have wg_mpool_limit_bytes or more in all; then
+   wg_mpool_limit_hit is 1 */
+mpool_header* wg_mpool_limit_pool=NULL;
+gint wg_mpool_limit_bytes=0;
+int wg_mpool_limit_hit=0;
+jmp_buf* wg_mpool_limit_jmp=NULL; // when set: at the refusal, a jump back to the start of the try
+
 static int extend_mpool(void* db, mpool_header* mpool, int minbytes) {
   int cursize;
   gint bytes; // int bytes;
@@ -155,6 +164,16 @@ static int extend_mpool(void* db, mpool_header* mpool, int minbytes) {
   void* nextptr;
 
   mpoolh=mpool;
+  if (mpool==wg_mpool_limit_pool) {
+    gint total=0;
+    for(i=0;i<=(mpoolh->cur_subarea);i++) total+=(gint)(((mpoolh->subarea_table)[i]).size);
+    if (total>=wg_mpool_limit_bytes) {
+      wg_mpool_limit_hit=1;
+      // the try stops here: no caller sees the refusal (not every caller checks a NULL)
+      if (wg_mpool_limit_jmp) longjmp(*wg_mpool_limit_jmp,1);
+      return -1;
+    }
+  }
   cursize=((mpoolh->subarea_table)[(mpoolh->cur_subarea)]).size;
   bytes=cursize;
   for(i=0;i<100;i++) {
@@ -210,6 +229,84 @@ void wg_free_mpool(void* db, mpool_header* mpool) {
     if (i<=0) break;
   }  
   free(mpoolh);
+}
+
+/** empty a memory pool for reuse: the subareas after the first are freed
+*
+* and the first is used again from its start
+*
+*/
+
+void wg_reset_mpool(void* db, mpool_header* mpool) {
+  mpool_mark m;
+  if (!mpool) return;
+  m.cur_subarea=0;
+  m.freeptr=((mpool->subarea_table)[0]).area_start;
+  wg_mpool_rollback(db,mpool,&m);
+}
+
+/** the place of the next allocation of a pool, for wg_mpool_rollback
+*
+*/
+
+void wg_mpool_get_mark(void* db, mpool_header* mpool, mpool_mark* m) {
+  m->cur_subarea=mpool->cur_subarea;
+  m->freeptr=mpool->freeptr;
+}
+
+/** the pool back to a mark: what was allocated after the mark is given up and
+*
+* the subareas made after it are freed
+*
+*/
+
+void wg_mpool_rollback(void* db, mpool_header* mpool, mpool_mark* m) {
+  int i;
+  mpool_header* mpoolh;
+
+  mpoolh=mpool;
+  if (!mpoolh) return;
+  for(i=mpoolh->cur_subarea; i>m->cur_subarea; i--) {
+    if (((mpoolh->subarea_table)[i]).area_start) free(((mpoolh->subarea_table)[i]).area_start);
+    ((mpoolh->subarea_table)[i]).area_start=NULL;
+    ((mpoolh->subarea_table)[i]).area_end=NULL;
+    ((mpoolh->subarea_table)[i]).size=0;
+  }
+  mpoolh->cur_subarea=m->cur_subarea;
+  mpoolh->freeptr=m->freeptr;
+}
+
+/** the bytes of the pool in use: the full earlier subareas and the used part of the current one
+*
+*/
+
+gint wg_mpool_used(void* db, mpool_header* mpool) {
+  int i;
+  gint n=0;
+  mpool_header* mpoolh;
+
+  mpoolh=mpool;
+  if (!mpoolh) return 0;
+  for(i=0; i<mpoolh->cur_subarea; i++) n+=(gint)(((mpoolh->subarea_table)[i]).size);
+  n+=(gint)((char*)(mpoolh->freeptr)-(char*)(((mpoolh->subarea_table)[mpoolh->cur_subarea]).area_start));
+  return n;
+}
+
+/** 1 when ptr points into a subarea of the pool, else 0
+*
+*/
+
+int wg_mpool_contains(void* db, mpool_header* mpool, void* ptr) {
+  int i;
+  mpool_header* mpoolh;
+
+  mpoolh=mpool;
+  if (!mpoolh || !ptr) return 0;
+  for(i=0; i<=mpoolh->cur_subarea; i++) {
+    if ((char*)ptr>=(char*)(((mpoolh->subarea_table)[i]).area_start) &&
+        (char*)ptr<(char*)(((mpoolh->subarea_table)[i]).area_end)) return 1;
+  }
+  return 0;
 }
 
 /** allocate bytes from a memory pool: analogous to malloc
