@@ -625,3 +625,5 @@ presat2_lost_eq3_proof	-addkeys '{"presat":2,"presat_min_clauses":0}' Test/presa
 presat2_ueq_skip	-tptp -clausify -strategytext '{"presat":2,"presat_min_clauses":0}' Test/presat/ueq_skip.p	output:cnf(a2,axiom,(a = f(g(b)))).;;!% presat	10
 presat_min_default	-tptp -clausify -strategytext '{"presat":1}' Test/presat/ps_cut.p	output:cnf(c4,axiom,;;!% presat	10
 presat_min_bad	Test/presat/ps_cut.p -strategytext '{"presat":1,"presat_min_clauses":-1}'	error:the value of presat_min_clauses must be a number from 0 on	10
+presat1_noeq_cap	-tptp -clausify -strategytext '{"presat":1}' Test/presat/noeq_cap.p	output:cnf(c1,axiom,(~p(c1) | q(a))).;;!% presat	30
+presat1_noeq_cap_proof	-addkeys '{"presat":1}' Test/presat/noeq_cap.p	proof	30

@@ -2800,8 +2800,8 @@ int wr_cnf_make_eq_axioms(glb* g, void* db, gint eqsymb, gptr** out) {
    that record (two unit equations l = r1 and l' = r2 with l' a variant of l
    rewrite each other only once: one of them keeps l).
    Nothing is done for fewer than presat_min_clauses (default 50) or more
-   than 20000 clauses, or when every clause is a unit equality or a unit
-   disequality.
+   than 20000 clauses, for more than PS_MAXCLAUSES_NOEQ clauses without
+   equality, or when every clause is a unit equality or a unit disequality.
    Three limits of match checks, each with its own count: the removal of a
    unit that is an instance of another unit (PS_MAXUNITCHECKS), the unit
    subsumption and the unit cut of the other clauses (PS_MAXCHECKS, also
@@ -2820,6 +2820,7 @@ int wr_presat_min_clauses=50; // the key presat_min_clauses
 #define PS_MAXDEMODSTEPS 50000L // rewrite steps of presat 2
 #define PS_MAXDEMODCHECKS 5000000L // match checks of the rewriting of presat 2; the passes keep their own limits
 #define PS_MAXSIZE 2000         // the nodes of a rewritten clause
+#define PS_MAXCLAUSES_NOEQ 5000 // the clauses of a problem without equality
 
 typedef struct { long cut, subsumed, unitdel, taut, dup, rewritten, steps, eqres, checks, uchecks, rchecks; } ps_stats;
 static ps_stats ps_st;
@@ -3256,6 +3257,7 @@ int wr_presat_clauses(glb* g, void* db, int mode, int print) {
     if (id>maxid) maxid=id;
   }
   if (ncl<2 || ncl<wr_presat_min_clauses || ncl>20000) return 0;
+  if (ncl>PS_MAXCLAUSES_NOEQ && !wr_cnf_has_equality(g,db)) return 0;
   // nothing for unit equality: every clause a unit equality or disequality
   for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
     gptr cl; gint a, b;

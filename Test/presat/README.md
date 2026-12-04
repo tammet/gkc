@@ -31,3 +31,5 @@ more than 50 clauses.
 * ueq_skip.p: unit equality only; presat does nothing, also with presat 2
   and presat_min_clauses 0.
 * ps_cut.p with the default presat_min_clauses (50): presat does nothing.
+* noeq_cap.p: no equality and more than 5000 clauses: presat does nothing
+  (the cap for problems without equality).

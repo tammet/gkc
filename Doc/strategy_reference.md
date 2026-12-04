@@ -555,6 +555,46 @@ attached KB and not in the LTB mode.
 * Nothing changes for 50 input clauses and more, or without a ground compound
   goal subterm (unit equality still gets `eq_unfold` 2).
 
+### The input presaturation: `presat`, `presat_min_clauses`
+
+`presat` (0, 1 or 2; when absent 0) and `presat_min_clauses` (a number from 0
+on; when absent 50) are read before the input is parsed, like the keys of the
+clausification: from the top level of `-strategytext`, of a strategy file and
+of `-addkeys`. Another value is an error of the strategy. `presat` changes the
+clause list once, after `cnf_eq_res_del`, `cnf_pure` and `cnf_pred_elim` and
+before the analysis of the clauses, so every run of the schedule starts from
+the changed list (`wr_presat_clauses` in `Reasoner/analyze.c`). With
+`-clausify` the printed clauses are the changed ones, after a line of counts
+(`% presat ...`; with `-json` the line is not printed).
+
+* `presat` 1: at most 8 passes over the clauses. A clause with a literal
+  `u = u` or with a literal and its complement is removed; a repeated literal
+  is removed. A clause with a literal that is an instance of an input unit of
+  the same sign is removed (unit subsumption); of two units, one that is an
+  instance of the other is removed (of two variants the later one). A literal
+  whose complement is an instance of an input unit is removed (unit cut); a
+  clause that becomes a unit is a unit of the next pass.
+* `presat` 2: as 1, and first, only with equality and without arithmetic, at
+  most 4 rounds of rewriting by the input unit equations `l = r` with more
+  nodes in `l` than in `r` and no variable more often in `r` than in `l` (at
+  most 500 of them). A clause that becomes `u = u` is removed, a literal
+  `u != u` is removed, and `cnf_eq_res_del` (when on) is made on the clause.
+  A unit equation changed in a round rewrites nothing more in that round, so
+  two equations with the same larger side keep that side in one of them.
+* A clause of a goal or an assumption (its role) is never removed, only
+  shortened; the last literal of a clause is never cut (the empty clause is
+  left to the search). A changed clause keeps the role of the clause it comes
+  from and prints in a proof as a `simplify` step from it, with the units of
+  the cuts and the equations of the rewriting as the other parents.
+* Each step has its own limit of match checks (500000 for the units that are
+  instances of other units, 2000000 for the unit subsumption and the unit
+  cut, 5000000 for the rewriting) and of rewrite steps (50000); a limit ends
+  only its own step.
+* Nothing changes with fewer than `presat_min_clauses` clauses, with more
+  than 20000 clauses, with more than 5000 clauses and no equality, when every
+  clause is a unit equality or a unit disequality, with an attached KB, and
+  for a clause with an answer literal.
+
 ### The test option `-addkeys`
 
 `gkc -addkeys '{"key":value,...}' ...`: the keys are put into the top level
