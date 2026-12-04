@@ -885,7 +885,7 @@ typedef struct glb {
   long stat_demod_filed_kept;        // demod_source 2: demodulators filed when kept
   gint demod_rw_stop;      // demod_derived: wr_rewrite_term stops at this count of tmp_rewrites, 0: no limit
   int demod_rw_hit;        // 1: the limit of rewrites stopped the rewriting of the clause in work
-  long stat_demod_rw_limit; // demod_derived: clauses that reached the limit of rewrites (a defect: expected 0)
+  long stat_demod_rw_limit; // demod_derived: clauses that reached the limit of rewrites (under KBO a defect: expected 0; under LPO possible)
   int rw_base;             // 0, or the stack position above which wr_rewrite_term binds and clears (the rewriting of a derived clause)
   int demod_oldform;       // the check build of the one-pass normalisation: 1 the full rebuild
   gptr dmi_rhsbuf;         // the chunks of the right-side copies of the demodulator tree, or NULL

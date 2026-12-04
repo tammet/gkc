@@ -210,6 +210,11 @@ order_lpo_group	Examples/group.txt -addkeys '{"term_ordering":"lpo"}'	proof	10
 order_lpo_boolean_arity	Examples/boolean.txt -addkeys '{"term_ordering":"lpo","term_precedence":"arity"}'	proof	10
 order_lpo_u3_assoc_comm	Test/ordering/u3_assoc_comm.p -addkeys '{"term_ordering":"lpo","term_precedence":"unary_first"}'	proof	10
 order_kbo_precw_group	Examples/group.txt -addkeys '{"kbo_scheme":"precedence"}'	proof	10
+# a constant rewritten to a ground compound term, then by a demodulator with a variable (wr_rewrite_constant)
+rw_const_compound_precw	-print 51 -strategytext '{"max_given":40,"strategy":["negative_pref"],"query_preference":0,"kbo_scheme":"precedence"}' Test/ordering/rw_const_compound.p	output:rewriter kept lf 1: =(c,h(a,a));;derived by = from: u(k(a),k(b));;!u(k(X;;search finished without proof	10
+rw_const_compound_lpo_invfreq	-print 51 -strategytext '{"max_given":40,"strategy":["negative_pref"],"query_preference":0,"term_ordering":"lpo","term_precedence":"invfreq"}' Test/ordering/rw_const_compound.p	output:rewriter kept lf 1: =(c,h(a,a));;derived by = from: u(k(a),k(b));;!u(k(X;;search finished without proof	10
+rw_const_compound_auto_precw	-tptp -seconds 3 -addkeys '{"kbo_scheme":"precedence"}' Test/ordering/rw_const_compound.p	output:time limit, proof not found;;!SZS status Unsatisfiable	10
+rw_const_compound_auto_lpo_invfreq	-tptp -seconds 3 -addkeys '{"term_ordering":"lpo","term_precedence":"invfreq"}' Test/ordering/rw_const_compound.p	output:time limit, proof not found;;!SZS status Unsatisfiable	10
 # Test/ordering/, minimal problems with equality that gkc proves (automatic mode)
 ord_u1_comm_under_fun	Test/ordering/u1_comm_under_fun.p	proof	10
 ord_u2_comm_both	Test/ordering/u2_comm_both.p	proof	10

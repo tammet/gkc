@@ -512,9 +512,11 @@ static void dmi_check(glb* g, gint x, vec hashvec, gint hash) {
   positive literal s=s after the rewriting, or the buffer was full).
 */
 
-/* the limit of rewrites per literal of a derived clause; the ordering
-   orients every demodulator, so a rewriting always ends; reaching the limit
-   shows a defect */
+/* the limit of rewrites per literal of a derived clause. The ordering
+   orients every demodulator, so a rewriting always ends. Under KBO a rewrite
+   step does not make the term heavier, and reaching the limit shows a defect;
+   under LPO a step can make a term larger, and a long legal chain can reach
+   the limit (the literal is then kept as far as it was rewritten) */
 #define WR_DEMOD_RW_LIMIT 10000
 
 /* the earlier form: the full rebuild of a literal, for the check build and
@@ -1263,6 +1265,20 @@ gint wr_rewrite_term(glb* g, gint x) {
 #undef WR_DMI_NEXT
 #undef WR_DMI_FOUND
 #undef WR_RW_CLEAR
+/* the normal form of the right side b of a demodulator whose left side is a
+   constant. With equal or invfreqrank weights b is a constant too; with the
+   weights precedence of KBO, or under LPO, a constant can be greater than a
+   compound term, and then b is a ground compound term: it has no variable to
+   bind and is rewritten as any other term (as in wr_rewrite_term) */
+
+static gint wr_rewrite_constant_rhs(glb* g, gint b) {
+  if (!isdatarec(b)) return wr_rewrite_constant(g,b);
+#ifdef USE_DEMOD_INDEX
+  if ((g->rw_base) && !(g->demod_oldform)) return wr_demod_norm(g,b,0);
+#endif
+  return wr_build_calc_term(g,b);
+}
+
 gint wr_rewrite_constant(glb* g, gint x) {
   void* db=g->db;
   gint hash,node,yterm,path,yatom,b;
@@ -1313,7 +1329,7 @@ gint wr_rewrite_constant(glb* g, gint x) {
         (g->stat_demod_parents_lost)++; // demod_derived: no room for the demodulator
       }
       // rewrite again until rewrite chain terminates
-      return wr_rewrite_constant(g,b);
+      return wr_rewrite_constant_rhs(g,b);
     }
     if (!hash_known) { hash=wr_term_basehash(g,x); hash_known=1; }
 #endif
@@ -1400,7 +1416,7 @@ gint wr_rewrite_constant(glb* g, gint x) {
           (g->stat_demod_parents_lost)++; // demod_derived: no room for the demodulator
         }
         // rewrite again until rewrite chain terminates
-        return wr_rewrite_constant(g,b); 
+        return wr_rewrite_constant_rhs(g,b);
       } // end of match cases: unsuccesful/successful       
     } // end loop over nodes in the hash bucket
   }  // end loop over local and external termhashes
