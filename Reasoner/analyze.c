@@ -2789,7 +2789,8 @@ int wr_cnf_make_eq_axioms(glb* g, void* db, gint eqsymb, gptr** out) {
    bound); an equality literal matches in both orders of its arguments. A
    changed clause is a new clause with the history of a simplification from
    the old one (the units of the cuts and the demodulators as the other
-   parents) and the role of the old one. A clause of a goal or an assumption
+   parents) and the strongest role of the old one and of the goal and
+   assumption clauses among those parents. A clause of a goal or an assumption
    (its role) is never removed, only shortened; the last literal of a clause
    is never cut (the empty clause is left to the search). Clauses with an
    answer literal or with variable numbers from PE_MAXV on are not changed
@@ -2917,9 +2918,24 @@ static gint ps_prio(glb* g, gptr cl) {
   return ((h && isdatarec(h)) ? wr_get_history_record_field(g,rotp(g,h),HISTORY_PRIORITY_POS) : 0);
 }
 
+/* the role of a clause changed by the clause d: the role of d when d is a
+   goal or an assumption and stronger than the role prio (a lower number), else
+   prio. A clause cut or rewritten by a goal unit becomes a goal, so the goal
+   content keeps its role (the set of support, the goal queue, in_goal_count). */
+static gint ps_stronger_role(glb* g, gint prio, gptr d) {
+  gint pd=ps_prio(g,d);
+  int dd=(pd ? wr_decode_priority(g,pd) : WR_HISTORY_AXIOM_ROLENR);
+  int dp=(prio ? wr_decode_priority(g,prio) : WR_HISTORY_AXIOM_ROLENR);
+  if ((dd==WR_HISTORY_GOAL_ROLENR || dd==WR_HISTORY_ASSUMPTION_ROLENR) && dd<dp) return pd;
+  return prio;
+}
+
 /* a new clause of the literals atoms/negs of cl, with the history of a
    simplification from cl (cut: the units of the cuts, NULL-terminated from 1;
-   rw: the demodulators from 2, rw[1] the next free place) and the role of cl */
+   rw: the demodulators from 2, rw[1] the next free place). Its role is the
+   strongest of the roles of cl and of the goal and assumption clauses among
+   the cut units and the demodulators (ps_stronger_role); an axiom unit
+   changes no role. */
 static gptr ps_newcl(glb* g, gptr cl, gint* atoms, int* negs, int k, gint* cut, gint* rw) {
   gptr rec; gint h, prio; int i;
   rec=wr_create_rule_clause(g,k);
@@ -2929,6 +2945,8 @@ static gptr ps_newcl(glb* g, gptr cl, gint* atoms, int* negs, int k, gint* cut, 
     wr_set_rule_clause_atom(g,rec,i,atoms[i]);
   }
   prio=ps_prio(g,cl);
+  if (cut) for(i=1; i<(int)(cut[0]) && cut[i]; i++) prio=ps_stronger_role(g,prio,(gptr)(cut[i]));
+  if (rw) for(i=2; i<(int)(rw[1]); i++) prio=ps_stronger_role(g,prio,(gptr)(rw[i]));
   h=wr_build_simplify_history(g,cl,(gptr)cut,(gptr)rw);
   if (h && isdatarec(h) && prio) wr_set_history_record_field(g,rotp(g,h),HISTORY_PRIORITY_POS,prio);
   wr_set_history(g,rec,h);
@@ -3039,6 +3057,7 @@ static int ps_passes(glb* g, ps_cl* c, long ncl) {
         rec=ps_newcl(g,x->cl,atoms,negs,k,(ncut ? cut : NULL),NULL);
         if (!rec) break;
         x->cl=rec; x->n=k; x->cell->car=ptrtooffset(db,rec);
+        x->keep=ps_iskeep(g,rec); // a goal or an assumption now (a goal unit cut it)
         changed++;
       }
     }
@@ -3229,7 +3248,7 @@ static int ps_demod_rounds(glb* g, ps_cl* c, long ncl) {
         if (r2) rec=r2;
       }
       x->cl=rec; x->n=pe_nlits(db,rec); x->cell->car=ptrtooffset(db,rec);
-      x->fixed=ps_isfixed(g,rec);
+      x->fixed=ps_isfixed(g,rec); x->keep=ps_iskeep(g,rec);
       changed++;
     }
     total+=changed;

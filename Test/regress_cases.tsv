@@ -632,3 +632,11 @@ presat_default_off_unit_cap	-tptp -clausify -strategytext '{"presat":0}' Test/pr
 presat_default_small	-tptp -clausify Test/presat/ps_cut.p	output:cnf(c4,axiom,;;!% presat	10
 presat_default_ueq	-tptp -clausify -strategytext '{"presat_min_clauses":0}' Test/presat/ueq_skip.p	output:cnf(a2,axiom,(a = f(g(b)))).;;!% presat	10
 presat_default_noeq_cap	-tptp -clausify Test/presat/noeq_cap.p	output:cnf(c1,axiom,(~p(c1) | q(a))).;;!% presat	30
+presat2_goal_cut	-tptp -clausify -strategytext '{"presat":2,"presat_min_clauses":0}' Test/presat/goal_cut.p	output:cnf(a1,negated_conjecture,(q(a))).	10
+presat2_goal_cut_qf	-tptp -parallel 0 -strategytext '{"presat":2,"presat_min_clauses":0,"strategy":["query_focus"],"query_preference":1}' Test/presat/goal_cut.p	output:SZS status Unsatisfiable	10
+presat2_goal_cut_var	-tptp -clausify -strategytext '{"presat":2,"presat_min_clauses":0}' Test/presat/goal_cut_var.p	output:cnf(a1,negated_conjecture,(q(X0))).	10
+presat2_goal_cut_var_qf	-tptp -parallel 0 -strategytext '{"presat":2,"presat_min_clauses":0,"strategy":["query_focus"],"query_preference":1}' Test/presat/goal_cut_var.p	output:SZS status Unsatisfiable	10
+presat2_goal_rw	-tptp -clausify -strategytext '{"presat":2,"presat_min_clauses":0}' Test/presat/goal_rw.p	output:cnf(a1,negated_conjecture,($pr(q))).	10
+presat2_goal_rw_qf	-tptp -parallel 0 -strategytext '{"presat":2,"presat_min_clauses":0,"strategy":["query_focus"],"query_preference":1}' Test/presat/goal_rw.p	output:SZS status Unsatisfiable	10
+presat2_assume_cut	-tptp -clausify -strategytext '{"presat":2,"presat_min_clauses":0}' Test/presat/assume_cut.p	output:cnf(a1,assumption,(q(a))).	10
+presat2_assume_cut_qf	-tptp -parallel 0 -strategytext '{"presat":2,"presat_min_clauses":0,"strategy":["query_focus"],"query_preference":1}' Test/presat/assume_cut.p	output:SZS status Unsatisfiable	10

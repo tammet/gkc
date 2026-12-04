@@ -33,3 +33,8 @@ more than 50 clauses.
 * ps_cut.p with the default presat_min_clauses (50): presat does nothing.
 * noeq_cap.p: no equality and more than 5000 clauses: presat does nothing
   (the cap for problems without equality).
+* goal_cut.p, goal_cut_var.p, goal_rw.p, assume_cut.p: a goal unit cuts a
+  literal of an axiom (also with variables), a goal unit equation rewrites an
+  axiom, an assumption unit cuts a literal of an axiom. The changed clause
+  gets the role of the goal or of the assumption, and query_focus with
+  query_preference 1 finds the proof.

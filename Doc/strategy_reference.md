@@ -583,9 +583,12 @@ the changed list (`wr_presat_clauses` in `Reasoner/analyze.c`). With
   two equations with the same larger side keep that side in one of them.
 * A clause of a goal or an assumption (its role) is never removed, only
   shortened; the last literal of a clause is never cut (the empty clause is
-  left to the search). A changed clause keeps the role of the clause it comes
-  from and prints in a proof as a `simplify` step from it, with the units of
-  the cuts and the equations of the rewriting as the other parents.
+  left to the search). A changed clause prints in a proof as a `simplify` step
+  from the clause it comes from, with the units of the cuts and the equations
+  of the rewriting as the other parents. Its role is the strongest of the role
+  of that clause and of the goal and assumption clauses among those units and
+  equations: a clause cut or rewritten by a goal unit becomes a goal (a
+  negated conjecture), and is never removed afterwards.
 * Each step has its own limit of match checks (500000 for the units that are
   instances of other units, 2000000 for the unit subsumption and the unit
   cut, 5000000 for the rewriting) and of rewrite steps (50000); a limit ends
