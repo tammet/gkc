@@ -557,8 +557,8 @@ attached KB and not in the LTB mode.
 
 ### The input presaturation: `presat`, `presat_min_clauses`
 
-`presat` (0, 1 or 2; when absent 0) and `presat_min_clauses` (a number from 0
-on; when absent 50) are read before the input is parsed, like the keys of the
+`presat` (0, 1 or 2; when absent 2; 0 turns it off) and `presat_min_clauses` (a
+number from 0 on; when absent 50) are read before the input is parsed, like the keys of the
 clausification: from the top level of `-strategytext`, of a strategy file and
 of `-addkeys`. Another value is an error of the strategy. `presat` changes the
 clause list once, after `cnf_eq_res_del`, `cnf_pure` and `cnf_pred_elim` and

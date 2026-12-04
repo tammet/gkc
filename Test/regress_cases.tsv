@@ -129,7 +129,7 @@ long_quoted_constant	Test/defects/long_quoted_constant.p	proof	10
 # Test/termindex/, the self test of the perfect discrimination tree (strategy key ti_selftest)
 ti_backtrack	Test/termindex/t1_backtrack.p -strategytext '{"strategy":["unit"],"ti_selftest":1}'	output:TI_TEST result: queries 7 wrong 0 plain_matches;;differences 0	10
 ti_repeated	Test/termindex/t2_repeated.p -strategytext '{"strategy":["unit"],"ti_selftest":1}'	output:TI_TEST result: queries 9 wrong 0 plain_matches;;differences 0	10
-ti_children	Test/termindex/t3_children.p -strategytext '{"strategy":["unit"],"ti_selftest":1}'	output:TI_TEST result: queries 16 wrong 0 plain_matches;;differences 0	10
+ti_children	Test/termindex/t3_children.p -strategytext '{"presat":0,"strategy":["unit"],"ti_selftest":1}'	output:TI_TEST result: queries 16 wrong 0 plain_matches;;differences 0	10
 ti_query_vars	Test/termindex/t4_query_vars.p -strategytext '{"strategy":["unit"],"ti_selftest":1}'	output:TI_TEST result: queries 7 wrong 0 plain_matches;;differences 0	10
 ti_mixed	Test/termindex/t5_mixed.p -strategytext '{"strategy":["unit"],"ti_selftest":1}'	output:TI_TEST result: queries 18 wrong 0 plain_matches;;differences 0	10
 ti_same_cells	Test/termindex/t6_same_cells.p -strategytext '{"strategy":["unit"],"ti_selftest":1}'	output:TI_TEST result: queries 4 wrong 0 plain_matches;;differences 0	10
@@ -139,7 +139,7 @@ ucm_no_cut_repeated	Test/termindex/u2_no_cut_repeated.p -strategytext '{"strateg
 ti_compress_split_plain	Test/termindex/t8_compress.p -strategytext '{"strategy":["unit"],"ti_selftest":1}'	output:TI_TEST result: queries 15 wrong 0 plain_matches;;differences 0	10
 ti_c_t1_backtrack	Test/termindex/t1_backtrack.p -strategytext '{"strategy":["unit"],"ti_selftest":1,"tree_compress":1}'	output:TI_TEST result: queries 7 wrong 0 plain_matches;;differences 0	10
 ti_c_t2_repeated	Test/termindex/t2_repeated.p -strategytext '{"strategy":["unit"],"ti_selftest":1,"tree_compress":1}'	output:TI_TEST result: queries 9 wrong 0 plain_matches;;differences 0	10
-ti_c_t3_children	Test/termindex/t3_children.p -strategytext '{"strategy":["unit"],"ti_selftest":1,"tree_compress":1}'	output:TI_TEST result: queries 16 wrong 0 plain_matches;;differences 0	10
+ti_c_t3_children	Test/termindex/t3_children.p -strategytext '{"presat":0,"strategy":["unit"],"ti_selftest":1,"tree_compress":1}'	output:TI_TEST result: queries 16 wrong 0 plain_matches;;differences 0	10
 ti_c_t4_query_vars	Test/termindex/t4_query_vars.p -strategytext '{"strategy":["unit"],"ti_selftest":1,"tree_compress":1}'	output:TI_TEST result: queries 7 wrong 0 plain_matches;;differences 0	10
 ti_c_t5_mixed	Test/termindex/t5_mixed.p -strategytext '{"strategy":["unit"],"ti_selftest":1,"tree_compress":1}'	output:TI_TEST result: queries 18 wrong 0 plain_matches;;differences 0	10
 ti_c_t6_same_cells	Test/termindex/t6_same_cells.p -strategytext '{"strategy":["unit"],"ti_selftest":1,"tree_compress":1}'	output:TI_TEST result: queries 4 wrong 0 plain_matches;;differences 0	10
@@ -229,7 +229,7 @@ cnf_f1_nested_eqv_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f1_nested_e
 cnf_f2_xor_count	-tptp -clausify -strategytext '{"cnf_naming":0}' Test/cnf/f2_xor_unsat.p	output:% clausified: clauses 12 literals 24 definitions 0	10
 cnf_f2_xor_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f2_xor_unsat.p	output:% clausified: clauses 6 literals 12 definitions 0	10
 cnf_f2_xor_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f2_xor_unsat.p	proof	10
-cnf_f3_alternation_count	-tptp -clausify -strategytext '{"cnf_naming":0}' Test/cnf/f3_alternation_unsat.p	output:% clausified: clauses 75 literals 222 definitions 14	10
+cnf_f3_alternation_count	-tptp -clausify -strategytext '{"cnf_naming":0,"presat":0}' Test/cnf/f3_alternation_unsat.p	output:% clausified: clauses 75 literals 222 definitions 14	10
 cnf_f3_alternation_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f3_alternation_unsat.p	output:% clausified: clauses 14 literals 40 definitions 1	10
 cnf_f3_alternation_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f3_alternation_unsat.p	proof	10
 cnf_f4_shared_count	-tptp -clausify Test/cnf/f4_shared_unsat.p	output:% clausified: clauses 11 literals 27 definitions 0	10
@@ -264,12 +264,12 @@ cnf_f12_eq_res_del_goal_count	-tptp -print 13 -seconds 2 Test/cnf/f12_eq_res_del
 cnf_f12_eq_res_del_goal_proof	Test/cnf/f12_eq_res_del_goal_unsat.p	proof	10
 cnf_f13_eq_res_del_sine_proof	-strategytext '{"max_given":50,"strategy":["negative_pref"],"query_preference":0,"sine":1}' Test/cnf/f13_eq_res_del_sine_unsat.p	proof	10
 # the stack: deep & chains and deep nesting under cnf_naming (cnf_clean, cnf_name); the parent crashed on both with an 8 MB stack
-cnf_f10_deep_and_chain_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f10_deep_and_chain_unsat.p	output:% clausified: clauses 3005 literals 17993 definitions 1495	20
-cnf_f10_deep_and_chain_count_naming24	-tptp -clausify -strategytext '{"cnf_naming":24,"cnf_eq_res_del":1}' Test/cnf/f10_deep_and_chain_unsat.p	output:% clausified: clauses 3017 literals 30001 definitions 1493	20
+cnf_f10_deep_and_chain_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8,"presat":0}' Test/cnf/f10_deep_and_chain_unsat.p	output:% clausified: clauses 3005 literals 17993 definitions 1495	20
+cnf_f10_deep_and_chain_count_naming24	-tptp -clausify -strategytext '{"cnf_naming":24,"cnf_eq_res_del":1,"presat":0}' Test/cnf/f10_deep_and_chain_unsat.p	output:% clausified: clauses 3017 literals 30001 definitions 1493	20
 cnf_f10_deep_and_chain_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f10_deep_and_chain_unsat.p	proof	30
-cnf_f11_deep_nesting_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f11_deep_nesting_unsat.p	output:% clausified: clauses 458 literals 2902 definitions 56	10
-cnf_f11_deep_nesting_count_naming24	-tptp -clausify -strategytext '{"cnf_naming":24,"cnf_eq_res_del":1}' Test/cnf/f11_deep_nesting_unsat.p	output:% clausified: clauses 419 literals 5955 definitions 17	10
-cnf_f11_deep_nesting_count_default	-tptp -clausify Test/cnf/f11_deep_nesting_unsat.p	output:% clausified: clauses 419 literals 5955 definitions 17	10
+cnf_f11_deep_nesting_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8,"presat":0}' Test/cnf/f11_deep_nesting_unsat.p	output:% clausified: clauses 458 literals 2902 definitions 56	10
+cnf_f11_deep_nesting_count_naming24	-tptp -clausify -strategytext '{"cnf_naming":24,"cnf_eq_res_del":1,"presat":0}' Test/cnf/f11_deep_nesting_unsat.p	output:% clausified: clauses 419 literals 5955 definitions 17	10
+cnf_f11_deep_nesting_count_default	-tptp -clausify -strategytext '{"presat":0}' Test/cnf/f11_deep_nesting_unsat.p	output:% clausified: clauses 419 literals 5955 definitions 17	10
 cnf_f11_deep_nesting_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f11_deep_nesting_unsat.p	proof	10
 # the switches cnf_neg_eqv (a negated equivalence as (A | B) & (~A | ~B)) and cnf_def_onedir (the old definitions as ~def | part only)
 cnf_f1_nested_eqv_count_neg_eqv	-tptp -clausify -strategytext '{"cnf_neg_eqv":1}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
@@ -602,7 +602,7 @@ order_conj_weight_default	-tptp -print 51 -strategytext '{"max_given":30,"strate
 order_conj_weight_off	-tptp -print 51 -strategytext '{"conj_sym_weight":0,"max_given":30,"strategy":["negative_pref"],"query_preference":0}' Test/ordering/conj_weight.p	output:*** given 2: s(g(g(X1))) | -r(X1).;;!stat_conj;;SZS status Theorem	10
 # Test/presat: the key presat (Reasoner/analyze.c)
 presat1_cut	-tptp -clausify -strategytext '{"presat":1,"presat_min_clauses":0}' Test/presat/ps_cut.p	output:% presat 1: 6 clauses changed or removed (2 removed: 1 subsumed, 0 units, 1 tautologies); 4 literals cut, 1 repeated literals;;cnf(c2,axiom,(t(a))).;;cnf(goal,negated_conjecture,(~t(a))).;;!cnf(c3,;;!cnf(c4,	10
-presat_off	-tptp -clausify Test/presat/ps_cut.p	output:cnf(c4,axiom,;;!% presat	10
+presat_off	-tptp -clausify -strategytext '{"presat":0,"presat_min_clauses":0}' Test/presat/ps_cut.p	output:cnf(c4,axiom,;;!% presat	10
 presat1_goal_role	-tptp -parallel 0 -seconds 5 -print 13 -addkeys '{"presat":1,"presat_min_clauses":0}' Test/presat/ps_cut.p	output:in_goal_count:                     1;;SZS status Unsatisfiable	10
 presat1_json	-clausify -json -strategytext '{"presat":1,"presat_min_clauses":0}' Test/presat/ps_cut.p	output:{"@name":"c2","@logic":[["t","a"]]};;{"@name":"goal","@role":"negated_conjecture";;!% presat	10
 presat2_demod	-tptp -clausify -strategytext '{"presat":2,"presat_min_clauses":0}' Test/presat/ps_demod.p	output:1 clauses rewritten in 3 steps, 1 u != u;;cnf(c1,axiom,(p(a))).;;cnf(c3,axiom,(q(a))).;;!cnf(c2,	10
@@ -627,3 +627,8 @@ presat_min_default	-tptp -clausify -strategytext '{"presat":1}' Test/presat/ps_c
 presat_min_bad	Test/presat/ps_cut.p -strategytext '{"presat":1,"presat_min_clauses":-1}'	error:the value of presat_min_clauses must be a number from 0 on	10
 presat1_noeq_cap	-tptp -clausify -strategytext '{"presat":1}' Test/presat/noeq_cap.p	output:cnf(c1,axiom,(~p(c1) | q(a))).;;!% presat	30
 presat1_noeq_cap_proof	-addkeys '{"presat":1}' Test/presat/noeq_cap.p	proof	30
+presat_default_unit_cap	-tptp -clausify Test/presat/unit_cap.p	output:% presat 2:;;cnf(c1,axiom,(q(a))).	30
+presat_default_off_unit_cap	-tptp -clausify -strategytext '{"presat":0}' Test/presat/unit_cap.p	output:cnf(c1,axiom,(~p(c1) | q(a))).;;!% presat	30
+presat_default_small	-tptp -clausify Test/presat/ps_cut.p	output:cnf(c4,axiom,;;!% presat	10
+presat_default_ueq	-tptp -clausify -strategytext '{"presat_min_clauses":0}' Test/presat/ueq_skip.p	output:cnf(a2,axiom,(a = f(g(b)))).;;!% presat	10
+presat_default_noeq_cap	-tptp -clausify Test/presat/noeq_cap.p	output:cnf(c1,axiom,(~p(c1) | q(a))).;;!% presat	30

@@ -2769,6 +2769,7 @@ int wr_cnf_make_eq_axioms(glb* g, void* db, gint eqsymb, gptr** out) {
 
 /* ============ input presaturation (the key presat) ============
 
+   The default is 2; {"presat":0} turns it off.
    presat 1: the input clauses after cnf_eq_res_del, cnf_pure and
    cnf_pred_elim, before the analysis, in at most PS_MAXPASSES passes:
    - a clause with a literal u = u or with a literal and its complement is
@@ -2808,7 +2809,7 @@ int wr_cnf_make_eq_axioms(glb* g, void* db, gint eqsymb, gptr** out) {
    tested inside the loop over the units of one literal), and the rewriting
    of presat 2 (PS_MAXDEMODCHECKS). A limit ends only its own step. */
 
-int wr_presat=0;
+int wr_presat=2; // the key presat (default 2)
 int wr_presat_min_clauses=50; // the key presat_min_clauses
 
 #define PS_MAXPASSES 8
