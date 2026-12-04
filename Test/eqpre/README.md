@@ -29,9 +29,9 @@ the printed clauses; in the search they are run keys.
   take the SInE values of their sources (the definitions 1), so they are
   not dropped.
 
-The key `eqpre_auto` 1 (read before the input is parsed, from the top level
-of a strategy text or of -addkeys) puts the run keys into the automatic
-schedule (`make_auto_guide` in `Reasoner/analyze.c`, `make_guide` in
+The key `eqpre_auto` 1 (the default; read before the input is parsed, from
+the top level of a strategy text or of -addkeys; 0 turns it off) puts the run
+keys into the automatic schedule (`make_auto_guide` in `Reasoner/analyze.c`, `make_guide` in
 `Reasoner/makeguide.c`); the `eqpre_auto_*` cases read the printed schedule:
 
 * g2_small.p (unit equality, 3 clauses, up to 5): eq_unfold 2 on every run,

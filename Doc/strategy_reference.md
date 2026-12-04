@@ -532,6 +532,29 @@ printed clauses (not with `-json`, a line gives the counts).
   those of the clause list, those of the goal and assumption clauses of its
   list, and the new `$gfK`.
 
+### The key `eqpre_auto`: `eq_unfold` and `flatten_goal` in the automatic schedule
+
+`eqpre_auto` 1 (the default; 0 off) is read before the input is parsed, from
+the top level of a strategy text or of `-addkeys`. It changes only the
+automatic schedule (`make_auto_guide` in `Reasoner/analyze.c`); a strategy of
+`-strategy` or `-strategytext` with runs keeps its runs, and `-clausify` prints
+the same clauses. It applies only with equality, without arithmetic, without an
+attached KB and not in the LTB mode.
+
+* Unit equality (native build only): `eq_unfold` 2 on every run. When a goal
+  clause has a ground compound subterm, also `flatten_goal` 2 by the input
+  clause count: up to 5 clauses, 4 more runs with `flatten_goal` 2 after the
+  first nine runs of each iteration; 6 to 15 clauses, `flatten_goal` 2 on every
+  run and 4 runs without it after the first nine runs; 16 clauses and more, 6
+  more runs with `flatten_goal` 2 after the first nine runs (the last two only
+  in the first three iterations).
+* Other problems with equality and under 50 input clauses, when a goal clause
+  has a ground compound subterm: `flatten_goal` 1 on every run of the
+  iteration (not on the runs of `ground_block`). This also holds in the wasm
+  build.
+* Nothing changes for 50 input clauses and more, or without a ground compound
+  goal subterm (unit equality still gets `eq_unfold` 2).
+
 ### The test option `-addkeys`
 
 `gkc -addkeys '{"key":value,...}' ...`: the keys are put into the top level

@@ -66,10 +66,10 @@
 int wr_eq_unfold=0;
 int wr_flatten_goal=0;
 /* the key eqpre_auto (read before the input is parsed, from the top level of a
-   strategy text or of -addkeys): 1 puts eq_unfold and flatten_goal into the
-   automatic schedule (make_auto_guide, Reasoner/analyze.c); 0 (the default)
-   leaves the schedule as it was */
-int wr_eqpre_auto=0;
+   strategy text or of -addkeys): 1 (the default) puts eq_unfold and
+   flatten_goal into the automatic schedule (make_auto_guide,
+   Reasoner/analyze.c); 0 leaves the schedule as it was */
+int wr_eqpre_auto=1;
 
 #define EQP_MAXDELTA 20       // the growth of a definition: size(r) - (n+1) (E's eqdef_incrlimit)
 #define EQP_MAXGROWTH 200     // occurrences * delta of a definition

@@ -35,7 +35,7 @@
 
 extern int wr_eq_unfold;    // -clausify: the key eq_unfold of the top level (0, 1, 2), read before the input is parsed
 extern int wr_flatten_goal; // -clausify: the key flatten_goal of the top level (0, 1, 2), read before the input is parsed
-extern int wr_eqpre_auto;   // the key eqpre_auto (0, 1): eq_unfold and flatten_goal in the automatic schedule (Reasoner/analyze.c)
+extern int wr_eqpre_auto;   // the key eqpre_auto (0, 1; default 1): eq_unfold and flatten_goal in the automatic schedule (Reasoner/analyze.c)
 
 typedef struct {
   int defs;        // eq_unfold: definitions unfolded
