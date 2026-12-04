@@ -2766,3 +2766,518 @@ int wr_cnf_make_eq_axioms(glb* g, void* db, gint eqsymb, gptr** out) {
   *out=eqax_out;
   return eqax_nout;
 }
+
+/* ============ input presaturation (the key presat) ============
+
+   presat 1: the input clauses after cnf_eq_res_del, cnf_pure and
+   cnf_pred_elim, before the analysis, in at most PS_MAXPASSES passes:
+   - a clause with a literal u = u or with a literal and its complement is
+     removed (a tautology); a repeated literal is removed;
+   - a clause with a literal that is an instance of an input unit of the same
+     sign is removed (unit subsumption); a unit that is an instance of another
+     unit is removed (of two variants the later one);
+   - a literal whose complement is an instance of an input unit is removed
+     (unit cut); a clause that becomes a unit is a unit for the next pass.
+   presat 2 (only with equality and without arithmetic): before that, in at
+   most PS_MAXROUNDS rounds, the clauses are rewritten by the input unit
+   equalities l = r with size(l) > size(r) and no variable more often in r
+   than in l (a demodulator, at most PS_MAXDEMODS); then u = u removes the
+   clause, u != u is removed, cnf_eq_res_del is made on the clause (when the
+   key is on), and the passes of presat 1 follow.
+   Matching is one way (the variables of the unit or of the demodulator are
+   bound); an equality literal matches in both orders of its arguments. A
+   changed clause is a new clause with the history of a simplification from
+   the old one (the units of the cuts and the demodulators as the other
+   parents) and the role of the old one. A clause of a goal or an assumption
+   (its role) is never removed, only shortened; the last literal of a clause
+   is never cut (the empty clause is left to the search). Clauses with an
+   answer literal or with variable numbers from PE_MAXV on are not changed
+   and are no units. Nothing with an attached kb (the caller).
+   Three limits of match checks, each with its own count: the removal of a
+   unit that is an instance of another unit (PS_MAXUNITCHECKS), the unit
+   subsumption and the unit cut of the other clauses (PS_MAXCHECKS, also
+   tested inside the loop over the units of one literal), and the rewriting
+   of presat 2 (PS_MAXDEMODCHECKS). A limit ends only its own step. */
+
+int wr_presat=0;
+
+#define PS_MAXPASSES 8
+#define PS_MAXCHECKS 2000000L   // match checks of the unit subsumption and the unit cut, over all passes
+#define PS_MAXUNITCHECKS 500000L // match checks of the removal of a unit that is an instance of another unit, over all passes
+#define PS_MAXCUTS 60           // units of the cuts of one clause
+#define PS_MAXROUNDS 4
+#define PS_MAXDEMODS 500
+#define PS_MAXDEMODSTEPS 50000L // rewrite steps of presat 2
+#define PS_MAXDEMODCHECKS 5000000L // match checks of the rewriting of presat 2; the passes keep their own limits
+#define PS_MAXSIZE 2000         // the nodes of a rewritten clause
+
+typedef struct { long cut, subsumed, unitdel, taut, dup, rewritten, steps, eqres, checks, uchecks, rchecks; } ps_stats;
+static ps_stats ps_st;
+
+static gint ps_b[PE_MAXV];
+static int ps_tr[PE_MAXV];
+static int ps_ntr=0;
+static void ps_undo(void) { while(ps_ntr>0) ps_b[ps_tr[--ps_ntr]]=0; }
+
+static int ps_nsub(glb* g, gptr tp) { return get_record_len(tp)-(g->unify_firstuseterm)-(g->unify_footerlen); }
+static gint ps_sub(glb* g, gptr tp, int i) { return tp[RECORD_HEADER_GINTS+(g->unify_firstuseterm)+i]; }
+
+/* one-way matching: p (bound variables) onto t (its variables are constants) */
+static int ps_match(glb* g, gint p, gint t) {
+  gptr pp, tp; int i, n, k;
+  if (isvar(p)) {
+    k=decode_var(p);
+    if (k<0 || k>=PE_MAXV) return 0;
+    if (ps_b[k]) return wr_equal_term(g,ps_b[k],t,1);
+    ps_b[k]=t; ps_tr[ps_ntr++]=k;
+    return 1;
+  }
+  if (!isdatarec(p)) return p==t;
+  if (!isdatarec(t)) return 0;
+  pp=decode_record(g->db,p); tp=decode_record(g->db,t);
+  n=ps_nsub(g,pp);
+  if (n!=ps_nsub(g,tp)) return 0;
+  for(i=0;i<n;i++) if (!ps_match(g,ps_sub(g,pp,i),ps_sub(g,tp,i))) return 0;
+  return 1;
+}
+
+/* 1 when the atom u matches the atom l, for equality also with the arguments of l swapped */
+static int ps_match_atom(glb* g, gint u, gint l) {
+  int r;
+  gptr up, lp;
+  ps_undo();
+  r=ps_match(g,u,l); ps_undo();
+  if (r) return 1;
+  if (!wr_equality_atom(g,u) || !wr_equality_atom(g,l)) return 0;
+  up=rotp(g,u); lp=rotp(g,l);
+  if (get_record_len(up)<(g->unify_firstuseterm)+3 || get_record_len(lp)<(g->unify_firstuseterm)+3) return 0;
+  r=ps_match(g,up[RECORD_HEADER_GINTS+(g->unify_funarg1pos)],lp[RECORD_HEADER_GINTS+(g->unify_funarg2pos)]) &&
+    ps_match(g,up[RECORD_HEADER_GINTS+(g->unify_funarg2pos)],lp[RECORD_HEADER_GINTS+(g->unify_funarg1pos)]);
+  ps_undo();
+  return r;
+}
+
+static gint ps_pred(glb* g, gint atom) { return isdatarec(atom) ? rotp(g,atom)[RECORD_HEADER_GINTS+(g->unify_funpos)] : atom; }
+
+static int ps_eqargs(glb* g, gint atom, gint* a, gint* b) {
+  gptr tp;
+  if (!isdatarec(atom) || !wr_equality_atom(g,atom)) return 0;
+  tp=rotp(g,atom);
+  if (get_record_len(tp)<(g->unify_firstuseterm)+3) return 0;
+  *a=tp[RECORD_HEADER_GINTS+(g->unify_funarg1pos)]; *b=tp[RECORD_HEADER_GINTS+(g->unify_funarg2pos)];
+  return 1;
+}
+
+static long ps_size(glb* g, gint t) {
+  gptr tp; int i, n; long s=1;
+  if (!isdatarec(t)) return 1;
+  tp=decode_record(g->db,t); n=ps_nsub(g,tp);
+  for(i=1;i<n;i++) s+=ps_size(g,ps_sub(g,tp,i));
+  return s;
+}
+
+/* the clauses of the list and what presat knows of them */
+typedef struct {
+  gcell* cell; gptr cl; int n; int del; int keep; // keep: a goal or an assumption, never removed
+  int fixed;                                      // an answer literal or a large variable number: not changed
+} ps_cl;
+typedef struct { gint pred; int neg; int ci; gint atom; } ps_unit;
+
+static int ps_unit_cmp(const void* a, const void* b) {
+  const ps_unit *x=a, *y=b;
+  if (x->pred!=y->pred) return (x->pred<y->pred ? -1 : 1);
+  if (x->neg!=y->neg) return x->neg-y->neg;
+  return x->ci-y->ci;
+}
+
+/* the first unit of the key (pred, neg) in the sorted list, n when none */
+static int ps_unit_find(ps_unit* u, int n, gint pred, int neg) {
+  int lo=0, hi=n, mid;
+  while(lo<hi) {
+    mid=(lo+hi)/2;
+    if (u[mid].pred<pred || (u[mid].pred==pred && u[mid].neg<neg)) lo=mid+1; else hi=mid;
+  }
+  return lo;
+}
+
+static gint ps_prio(glb* g, gptr cl) {
+  gint h=wr_get_history(g,cl);
+  return ((h && isdatarec(h)) ? wr_get_history_record_field(g,rotp(g,h),HISTORY_PRIORITY_POS) : 0);
+}
+
+/* a new clause of the literals atoms/negs of cl, with the history of a
+   simplification from cl (cut: the units of the cuts, NULL-terminated from 1;
+   rw: the demodulators from 2, rw[1] the next free place) and the role of cl */
+static gptr ps_newcl(glb* g, gptr cl, gint* atoms, int* negs, int k, gint* cut, gint* rw) {
+  gptr rec; gint h, prio; int i;
+  rec=wr_create_rule_clause(g,k);
+  if (!rec) return NULL;
+  for(i=0;i<k;i++) {
+    wr_set_rule_clause_atom_meta(g,rec,i,(negs[i] ? ATOM_META_NEG : 0));
+    wr_set_rule_clause_atom(g,rec,i,atoms[i]);
+  }
+  prio=ps_prio(g,cl);
+  h=wr_build_simplify_history(g,cl,(gptr)cut,(gptr)rw);
+  if (h && isdatarec(h) && prio) wr_set_history_record_field(g,rotp(g,h),HISTORY_PRIORITY_POS,prio);
+  wr_set_history(g,rec,h);
+  return rec;
+}
+
+static int ps_isfixed(glb* g, gptr cl) {
+  void* db=g->db; int i, m=pe_nlits(db,cl);
+  for(i=0;i<m;i++) {
+    gint a=pe_atom(db,cl,i);
+    if (!isdatarec(a) || wr_answer_lit(g,a) || pe_maxvar_term(g,a)>=PE_MAXV) return 1;
+  }
+  return 0;
+}
+
+static int ps_iskeep(glb* g, gptr cl) {
+  gint p=ps_prio(g,cl);
+  int d=(p ? wr_decode_priority(g,p) : WR_HISTORY_AXIOM_ROLENR);
+  return d<WR_HISTORY_AXIOM_ROLENR;
+}
+
+/* the passes of presat 1; the number of clauses changed or removed */
+static int ps_passes(glb* g, ps_cl* c, long ncl) {
+  void* db=g->db;
+  ps_unit* u;
+  long i;
+  int nu, pass, changed, total=0, j, l, m, k, s, taut, sub, ncut, keepn;
+  gint atoms[PE_MAXRESLEN*4], a, b, cut[PS_MAXCUTS+2];
+  int negs[PE_MAXRESLEN*4], keep[PE_MAXRESLEN*4];
+  u=sys_malloc(sizeof(ps_unit)*(ncl+1));
+  if (!u) return 0;
+  for(pass=0; pass<PS_MAXPASSES && ps_st.checks<PS_MAXCHECKS; pass++) {
+    changed=0;
+    // the units
+    nu=0;
+    for(i=0;i<ncl;i++) {
+      if (c[i].del || c[i].fixed || c[i].n!=1) continue;
+      u[nu].atom=pe_atom(db,c[i].cl,0); u[nu].pred=ps_pred(g,u[nu].atom);
+      u[nu].neg=(pe_isneg(db,c[i].cl,0) ? 1 : 0); u[nu].ci=(int)i; nu++;
+    }
+    qsort(u,nu,sizeof(ps_unit),ps_unit_cmp);
+    // a unit that is an instance of another unit (its own limit of checks, so
+    // that the clauses below still get theirs)
+    for(j=0;j<nu && ps_st.uchecks<PS_MAXUNITCHECKS;j++) {
+      ps_cl* x=&c[u[j].ci];
+      if (x->del || x->keep) continue;
+      for(s=ps_unit_find(u,nu,u[j].pred,u[j].neg);
+          s<nu && u[s].pred==u[j].pred && u[s].neg==u[j].neg && ps_st.uchecks<PS_MAXUNITCHECKS; s++) {
+        if (s==j || c[u[s].ci].del) continue;
+        ps_st.uchecks++;
+        if (!ps_match_atom(g,u[s].atom,u[j].atom)) continue;
+        if (u[s].ci>u[j].ci && ps_match_atom(g,u[j].atom,u[s].atom)) continue; // variants: the first one stays
+        x->del=1; ps_st.unitdel++; changed++;
+        break;
+      }
+    }
+    // the other clauses
+    for(i=0;i<ncl && ps_st.checks<PS_MAXCHECKS;i++) {
+      ps_cl* x=&c[i];
+      if (x->del || x->fixed || x->n<2) continue;
+      m=x->n;
+      if (m>PE_MAXRESLEN*4) continue;
+      for(l=0;l<m;l++) { atoms[l]=pe_atom(db,x->cl,l); negs[l]=(pe_isneg(db,x->cl,l) ? 1 : 0); keep[l]=1; }
+      taut=0;
+      for(l=0;l<m && !taut;l++) {
+        if (!negs[l] && ps_eqargs(g,atoms[l],&a,&b) && wr_equal_term(g,a,b,1)) taut=1;
+        for(k=l+1;k<m && !taut;k++) {
+          if (!keep[k] || !wr_equal_term(g,atoms[l],atoms[k],1)) continue;
+          if (negs[l]==negs[k]) { keep[k]=0; ps_st.dup++; }
+          else taut=1;
+        }
+      }
+      if (taut) {
+        if (!x->keep) { x->del=1; ps_st.taut++; changed++; }
+        continue;
+      }
+      sub=0;
+      for(l=0;l<m && !sub && !x->keep;l++) {
+        if (!keep[l]) continue;
+        gint p=ps_pred(g,atoms[l]);
+        for(s=ps_unit_find(u,nu,p,negs[l]); s<nu && u[s].pred==p && u[s].neg==negs[l] && ps_st.checks<PS_MAXCHECKS; s++) {
+          if (c[u[s].ci].del) continue;
+          ps_st.checks++;
+          if (ps_match_atom(g,u[s].atom,atoms[l])) { sub=1; break; }
+        }
+      }
+      if (sub) { x->del=1; ps_st.subsumed++; changed++; continue; }
+      ncut=0; cut[0]=PS_MAXCUTS+2; cut[1]=0;
+      for(l=0;l<m;l++) {
+        if (!keep[l] || ncut>=PS_MAXCUTS) continue;
+        for(keepn=0,k=0;k<m;k++) keepn+=keep[k];
+        if (keepn<2) break; // the last literal stays
+        gint p=ps_pred(g,atoms[l]);
+        for(s=ps_unit_find(u,nu,p,!negs[l]); s<nu && u[s].pred==p && u[s].neg==!negs[l] && ps_st.checks<PS_MAXCHECKS; s++) {
+          if (c[u[s].ci].del) continue;
+          ps_st.checks++;
+          if (ps_match_atom(g,u[s].atom,atoms[l])) {
+            keep[l]=0; ps_st.cut++;
+            cut[++ncut]=(gint)(c[u[s].ci].cl); cut[ncut+1]=0;
+            break;
+          }
+        }
+      }
+      for(keepn=0,k=0;k<m;k++) keepn+=keep[k];
+      if (keepn<m) {
+        gptr rec;
+        for(k=0,l=0;l<m;l++) if (keep[l]) { atoms[k]=atoms[l]; negs[k]=negs[l]; k++; }
+        rec=ps_newcl(g,x->cl,atoms,negs,k,(ncut ? cut : NULL),NULL);
+        if (!rec) break;
+        x->cl=rec; x->n=k; x->cell->car=ptrtooffset(db,rec);
+        changed++;
+      }
+    }
+    total+=changed;
+    if (!changed) break;
+  }
+  sys_free(u);
+  return total;
+}
+
+/* ---- presat 2: the demodulators ---- */
+
+typedef struct { gint top; gint l; gint r; gptr cl; int ci; } ps_demod;
+static ps_demod* ps_dm=NULL;
+static ps_cl* ps_dmcl=NULL; // the clauses: a demodulator of a removed clause is not used
+static int ps_ndm=0;
+static int ps_cnt[PE_MAXV];
+static int ps_cnt_tr[2*PE_MAXV+2]; // a variable can be touched twice: first by l, again when its count is back at 0
+static int ps_ncnt=0;
+
+static void ps_count_vars(glb* g, gint t, int add) {
+  gptr tp; int i, n, k;
+  if (isvar(t)) {
+    k=decode_var(t);
+    if (k<0 || k>=PE_MAXV) return;
+    if (!ps_cnt[k] && ps_ncnt<2*PE_MAXV+2) ps_cnt_tr[ps_ncnt++]=k;
+    ps_cnt[k]+=add;
+    return;
+  }
+  if (!isdatarec(t)) return;
+  tp=decode_record(g->db,t); n=ps_nsub(g,tp);
+  for(i=1;i<n;i++) ps_count_vars(g,ps_sub(g,tp,i),add);
+}
+
+/* 1 when no variable occurs more often in r than in l */
+static int ps_vars_ok(glb* g, gint l, gint r) {
+  int i, ok=1;
+  ps_count_vars(g,l,1);
+  ps_count_vars(g,r,-1);
+  for(i=0;i<ps_ncnt;i++) { if (ps_cnt[ps_cnt_tr[i]]<0) ok=0; ps_cnt[ps_cnt_tr[i]]=0; }
+  ps_ncnt=0; // a variable of r that is not in l has a negative count
+  return ok;
+}
+
+static gint ps_top(glb* g, gint t) { return isdatarec(t) ? rotp(g,t)[RECORD_HEADER_GINTS+(g->unify_funpos)] : t; }
+
+static int ps_dm_cmp(const void* a, const void* b) {
+  const ps_demod *x=a, *y=b;
+  if (x->top!=y->top) return (x->top<y->top ? -1 : 1);
+  return x->ci-y->ci;
+}
+
+/* t under the bindings of ps_b (every variable of t is bound), as new records */
+static gint ps_inst(glb* g, gint t) {
+  gptr tp, rp; int i, n; gint v;
+  if (isvar(t)) { int k=decode_var(t); return (k>=0 && k<PE_MAXV && ps_b[k]) ? ps_b[k] : t; }
+  if (!isdatarec(t)) return t;
+  tp=decode_record(g->db,t); n=ps_nsub(g,tp);
+  rp=wr_create_term(g,n);
+  if (!rp) return WG_ILLEGAL;
+  for(i=RECORD_HEADER_GINTS; i<RECORD_HEADER_GINTS+(g->unify_firstuseterm); i++) rp[i]=tp[i];
+  rp[RECORD_HEADER_GINTS+TERM_META_POS]=0;
+  for(i=0;i<n;i++) {
+    v=(i==0 ? ps_sub(g,tp,0) : ps_inst(g,ps_sub(g,tp,i)));
+    if (v==WG_ILLEGAL) return WG_ILLEGAL;
+    wr_set_term_subterm(g,rp,i,v);
+  }
+  return encode_record(g->db,rp);
+}
+
+/* t rewritten innermost first by the demodulators (not by those of the clause
+   self); the demodulators used are added to rw (from 2, rw[1] the next free
+   place, at most rwmax); WG_ILLEGAL when there is no memory */
+static gint ps_rewrite(glb* g, gint t, int self, gint* rw, int rwmax, int isatom) {
+  gptr tp, rp=NULL; int i, k, n, s, j;
+  gint v, top;
+  if (isvar(t)) return t;
+  if (isdatarec(t)) {
+    // the arguments rewritten; the new record is made at the first changed
+    // argument (no array in the frame: the depth of a term has no bound)
+    tp=decode_record(g->db,t); n=ps_nsub(g,tp);
+    for(i=1;i<n;i++) {
+      v=ps_rewrite(g,ps_sub(g,tp,i),self,rw,rwmax,0);
+      if (v==WG_ILLEGAL) return WG_ILLEGAL;
+      if (v==ps_sub(g,tp,i) && !rp) continue;
+      if (!rp) {
+        rp=(isatom ? wr_create_atom(g,n) : wr_create_term(g,n));
+        if (!rp) return WG_ILLEGAL;
+        for(k=RECORD_HEADER_GINTS; k<RECORD_HEADER_GINTS+(g->unify_firstuseterm); k++) rp[k]=tp[k];
+        rp[RECORD_HEADER_GINTS+TERM_META_POS]=0;
+        for(k=0;k<i;k++) { if (isatom) wr_set_atom_subterm(g,rp,k,ps_sub(g,tp,k)); else wr_set_term_subterm(g,rp,k,ps_sub(g,tp,k)); }
+      }
+      if (isatom) wr_set_atom_subterm(g,rp,i,v); else wr_set_term_subterm(g,rp,i,v);
+    }
+    if (rp) t=encode_record(g->db,rp);
+  }
+  if (isatom) return t;
+  // the term itself
+  top=ps_top(g,t);
+  if (ps_ndm && ps_st.steps<PS_MAXDEMODSTEPS && ps_st.rchecks<PS_MAXDEMODCHECKS) {
+    // the demodulators are sorted by the top symbol of l: a binary search for the first
+    int lo=0, hi=ps_ndm;
+    while(lo<hi) { int mid=(lo+hi)/2; if (ps_dm[mid].top<top) lo=mid+1; else hi=mid; }
+    for(s=lo; s<ps_ndm && ps_dm[s].top==top; s++) {
+      if (ps_dm[s].ci==self || (ps_dmcl && ps_dmcl[ps_dm[s].ci].del)) continue;
+      ps_st.rchecks++;
+      ps_undo();
+      if (!ps_match(g,ps_dm[s].l,t)) { ps_undo(); continue; }
+      v=ps_inst(g,ps_dm[s].r);
+      ps_undo();
+      if (v==WG_ILLEGAL) return WG_ILLEGAL;
+      ps_st.steps++;
+      for(j=2;j<rw[1];j++) if (rw[j]==(gint)(ps_dm[s].cl)) break;
+      if (j==rw[1] && rw[1]<rwmax) rw[rw[1]++]=(gint)(ps_dm[s].cl);
+      return ps_rewrite(g,v,self,rw,rwmax,0);
+    }
+  }
+  return t;
+}
+
+/* the rounds of presat 2; the number of clauses changed or removed */
+static int ps_demod_rounds(glb* g, ps_cl* c, long ncl) {
+  void* db=g->db;
+  long i;
+  int round, changed, total=0, l, m, k, taut;
+  gint atoms[PE_MAXRESLEN*4], a, b, na, rw[PS_MAXDEMODS+2];
+  int negs[PE_MAXRESLEN*4];
+  ps_dm=sys_malloc(sizeof(ps_demod)*PS_MAXDEMODS);
+  if (!ps_dm) return 0;
+  ps_dmcl=c;
+  for(round=0; round<PS_MAXROUNDS; round++) {
+    changed=0;
+    // the demodulators of this round
+    ps_ndm=0;
+    for(i=0;i<ncl && ps_ndm<PS_MAXDEMODS;i++) {
+      long sl, sr;
+      if (c[i].del || c[i].fixed || c[i].n!=1 || pe_isneg(db,c[i].cl,0)) continue;
+      if (!ps_eqargs(g,pe_atom(db,c[i].cl,0),&a,&b)) continue;
+      sl=ps_size(g,a); sr=ps_size(g,b);
+      if (sl>sr && !isvar(a) && ps_vars_ok(g,a,b)) { ps_dm[ps_ndm].l=a; ps_dm[ps_ndm].r=b; }
+      else if (sr>sl && !isvar(b) && ps_vars_ok(g,b,a)) { ps_dm[ps_ndm].l=b; ps_dm[ps_ndm].r=a; }
+      else continue;
+      ps_dm[ps_ndm].top=ps_top(g,ps_dm[ps_ndm].l); ps_dm[ps_ndm].cl=c[i].cl; ps_dm[ps_ndm].ci=(int)i;
+      ps_ndm++;
+    }
+    if (!ps_ndm) break;
+    qsort(ps_dm,ps_ndm,sizeof(ps_demod),ps_dm_cmp);
+    for(i=0;i<ncl && ps_st.steps<PS_MAXDEMODSTEPS && ps_st.rchecks<PS_MAXDEMODCHECKS;i++) {
+      ps_cl* x=&c[i];
+      long size=0;
+      int ch=0;
+      gptr rec;
+      if (x->del || x->fixed) continue;
+      m=x->n;
+      if (m>PE_MAXRESLEN*4) continue;
+      rw[0]=PS_MAXDEMODS+2; rw[1]=2;
+      for(l=0;l<m;l++) {
+        atoms[l]=pe_atom(db,x->cl,l); negs[l]=(pe_isneg(db,x->cl,l) ? 1 : 0);
+        na=ps_rewrite(g,atoms[l],(int)i,rw,PS_MAXDEMODS+2,1);
+        if (na==WG_ILLEGAL) { sys_free(ps_dm); ps_dm=NULL; ps_ndm=0; ps_dmcl=NULL; return total; }
+        if (na!=atoms[l]) { atoms[l]=na; ch=1; }
+        size+=ps_size(g,atoms[l]);
+      }
+      if (!ch || size>PS_MAXSIZE) continue;
+      // u = u: a tautology; u != u: the literal goes
+      taut=0;
+      for(l=0,k=0;l<m;l++) {
+        if (ps_eqargs(g,atoms[l],&a,&b) && wr_equal_term(g,a,b,1)) {
+          if (!negs[l]) { taut=1; break; }
+          if (m>1) { ps_st.eqres++; continue; }
+        }
+        atoms[k]=atoms[l]; negs[k]=negs[l]; k++;
+      }
+      if (taut) {
+        if (!x->keep) { x->del=1; ps_st.taut++; changed++; }
+        continue;
+      }
+      if (k==0) { atoms[0]=pe_atom(db,x->cl,0); negs[0]=(pe_isneg(db,x->cl,0) ? 1 : 0); k=1; } // not reached: m>1 above
+      rec=ps_newcl(g,x->cl,atoms,negs,k,NULL,rw);
+      if (!rec) break;
+      ps_st.rewritten++;
+      if (wr_cnf_eq_res_del) {
+        int nl=0;
+        gptr r2=wr_cnf_eq_res_clause(g,rec,&nl);
+        if (r2) rec=r2;
+      }
+      x->cl=rec; x->n=pe_nlits(db,rec); x->cell->car=ptrtooffset(db,rec);
+      x->fixed=ps_isfixed(g,rec);
+      changed++;
+    }
+    total+=changed;
+    total+=ps_passes(g,c,ncl);
+    if (!changed) break;
+  }
+  sys_free(ps_dm); ps_dm=NULL; ps_ndm=0; ps_dmcl=NULL;
+  return total;
+}
+
+/* presat on the clause list of db (the key presat, mode 1 or 2); the number
+   of clauses changed or removed. print: a line of counts. */
+int wr_presat_clauses(glb* g, void* db, int mode, int print) {
+  gint cell, prev, maxid=-1, id;
+  gcell* cellptr;
+  ps_cl* c;
+  long ncl=0, i, removed=0;
+  int total=0;
+  memset(&ps_st,0,sizeof(ps_st));
+  ps_ntr=0;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    ncl++;
+    id=wr_get_clid(g,offsettoptr(db,cellptr->car));
+    if (id>maxid) maxid=id;
+  }
+  if (ncl<2 || ncl>20000) return 0;
+  // the new clauses get clause ids above those of the input clauses
+  if ((g->local_clid_next)<=maxid) (g->local_clid_next)=maxid+1;
+  c=sys_malloc(sizeof(ps_cl)*ncl);
+  if (!c) return 0;
+  i=0;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    c[i].cell=cellptr; c[i].cl=offsettoptr(db,cellptr->car);
+    c[i].n=pe_nlits(db,c[i].cl); c[i].del=0;
+    c[i].keep=ps_iskeep(g,c[i].cl); c[i].fixed=ps_isfixed(g,c[i].cl);
+    i++;
+  }
+  if (mode==2 && wr_cnf_has_equality(g,db) && !wr_cnf_has_arith(g,db)) total+=ps_demod_rounds(g,c,ncl);
+  total+=ps_passes(g,c,ncl);
+  // the removed clauses leave the list
+  prev=0; i=0;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) { prev=cell; continue; }
+    if (c[i++].del) {
+      if (prev) ((gcell*)offsettoptr(db,prev))->cdr=cellptr->cdr;
+      else (dbmemsegh(db)->clauselist)=cellptr->cdr;
+      removed++;
+    } else {
+      prev=cell;
+    }
+  }
+  (dbmemsegh(db)->cl_count)-=removed;
+  if ((dbmemsegh(db)->cl_count)<0) (dbmemsegh(db)->cl_count)=0;
+  sys_free(c);
+  if (print) printf("%% presat %d: %d clauses changed or removed (%ld removed: %ld subsumed, %ld units, %ld tautologies); "
+                    "%ld literals cut, %ld repeated literals; %ld clauses rewritten in %ld steps, %ld u != u; "
+                    "%ld unit checks, %ld checks, %ld rewrite checks\n",
+                    mode,total,removed,ps_st.subsumed,ps_st.unitdel,ps_st.taut,ps_st.cut,ps_st.dup,ps_st.rewritten,
+                    ps_st.steps,ps_st.eqres,ps_st.uchecks,ps_st.checks,ps_st.rchecks);
+  return total;
+}

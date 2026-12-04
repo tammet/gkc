@@ -273,6 +273,10 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     int nelim=(((!eqsymb || wr_cnf_pred_elim==2) && !wr_cnf_has_arith(analyze_g,db)) ? wr_cnf_pred_eliminate(analyze_g,db,eqsymb) : 0);
     if ((dbmemsegh(db)->printlevel)>15) printf("%% cnf_pred_elim: eliminated %d predicates\n",nelim);
   }
+  if (wr_presat && db==child_db && kb_g==NULL) {
+    // the key presat: the input presaturation (Reasoner/analyze.c), before the analysis
+    wr_presat_clauses(analyze_g,db,wr_presat,(dbmemsegh(db)->printlevel)>15);
+  }
   tmp=wr_analyze_clause_list(analyze_g,db,child_db);
   if (wr_cnf_eq_axioms && db==child_db && kb_g==NULL) {
     // the key cnf_eq_axioms: the names of the equality axioms that the runs with
@@ -1281,6 +1285,7 @@ int wg_run_converter(void *db, char* inputname, char* stratfile, int informat,
         if (!(g->print_json)) printf("%% cnf_pred_elim: eliminated %d predicates\n",nelim);
       }
     }
+    if (wr_presat) wr_presat_clauses(g,db,wr_presat,!(g->print_json));
     wr_eqp_preprocess(g,db,!(g->print_json));
     clause_count=wr_print_all_clauses(g,db);      
   }    
@@ -1920,9 +1925,10 @@ static int wr_apply_addkeys(cJSON* guide) {
 }
 
 /* the name of a clause for the clausify print: a clause changed by
-   cnf_eq_res_del, eq_unfold or flatten_goal has a history of reflexivity or
-   simplification steps without a name; its name is the name of the input
-   clause at the start of these steps (the first parent of each; 0: none) */
+   cnf_eq_res_del, presat, eq_unfold or flatten_goal has a history of
+   reflexivity or simplification steps without a name; its name is the name
+   of the input clause at the start of these steps (the first parent of each;
+   0: none) */
 static gint wr_print_clause_name(glb* g, void* db, gint history) {
   gptr hptr;
   gint name, head, parent;
@@ -2003,7 +2009,7 @@ int wr_print_all_clauses(glb* g, void* child_db) {
     //len=wg_get_record_len(db,otp(db,history));
     historyptr=otp(db,history);    
     name = wr_get_history_record_field(g,historyptr,HISTORY_NAME_POS);
-    if (!name && (wr_cnf_eq_res_del || wr_eq_unfold || wr_flatten_goal)) name=wr_print_clause_name(g,db,history);
+    if (!name && (wr_cnf_eq_res_del || wr_presat || wr_eq_unfold || wr_flatten_goal)) name=wr_print_clause_name(g,db,history);
     priority = wr_get_history_record_field(db,historyptr,HISTORY_PRIORITY_POS);
     decprior=wr_decode_priority(g,priority);
      

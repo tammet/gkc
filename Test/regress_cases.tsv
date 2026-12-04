@@ -600,3 +600,19 @@ order_auto_ueq_slices	-tptp -parallel 0 -print 13 Test/block/b3_ueq.p	output:SZS
 order_conj_weight_on	-tptp -print 51 -strategytext '{"max_given":30,"strategy":["negative_pref"],"query_preference":0,"conj_sym_weight":20}' Test/ordering/conj_weight.p	output:*** given 2: q(f(f(f(X1)))) | -r(X1).;;stat_conj_symbols:                        3;;stat_conj_input_symbols:                  6;;SZS status Theorem	10
 order_conj_weight_default	-tptp -print 51 -strategytext '{"max_given":30,"strategy":["negative_pref"],"query_preference":0}' Test/ordering/conj_weight.p	output:*** given 2: q(f(f(f(X1)))) | -r(X1).;;stat_conj_symbols:                        3;;SZS status Theorem	10
 order_conj_weight_off	-tptp -print 51 -strategytext '{"conj_sym_weight":0,"max_given":30,"strategy":["negative_pref"],"query_preference":0}' Test/ordering/conj_weight.p	output:*** given 2: s(g(g(X1))) | -r(X1).;;!stat_conj;;SZS status Theorem	10
+# Test/presat: the key presat (Reasoner/analyze.c)
+presat1_cut	-tptp -clausify -strategytext '{"presat":1}' Test/presat/ps_cut.p	output:% presat 1: 6 clauses changed or removed (2 removed: 1 subsumed, 0 units, 1 tautologies); 4 literals cut, 1 repeated literals;;cnf(c2,axiom,(t(a))).;;cnf(goal,negated_conjecture,(~t(a))).;;!cnf(c3,;;!cnf(c4,	10
+presat_off	-tptp -clausify Test/presat/ps_cut.p	output:cnf(c4,axiom,;;!% presat	10
+presat1_goal_role	-tptp -parallel 0 -seconds 5 -print 13 -addkeys '{"presat":1}' Test/presat/ps_cut.p	output:in_goal_count:                     1;;SZS status Unsatisfiable	10
+presat1_json	-clausify -json -strategytext '{"presat":1}' Test/presat/ps_cut.p	output:{"@name":"c2","@logic":[["t","a"]]};;{"@name":"goal","@role":"negated_conjecture";;!% presat	10
+presat2_demod	-tptp -clausify -strategytext '{"presat":2}' Test/presat/ps_demod.p	output:1 clauses rewritten in 3 steps, 1 u != u;;cnf(c1,axiom,(p(a))).;;cnf(c3,axiom,(q(a))).;;!cnf(c2,	10
+presat1_demod	-tptp -clausify -strategytext '{"presat":1}' Test/presat/ps_demod.p	output:0 clauses rewritten;;cnf(c1,axiom,(p(f(g(a))))).	10
+presat1_proof	-addkeys '{"presat":1}' Test/presat/ps_cut.p	proof	10
+presat2_proof	-addkeys '{"presat":2}' Test/presat/ps_demod.p	proof	10
+presat_bad	Test/presat/ps_cut.p -strategytext '{"presat":3}'	error:the value of presat must be 0, 1 or 2	10
+presat2_dup_demod	-tptp -clausify -strategytext '{"presat":2}' Test/presat/dup_demod.p	output:cnf(a1,axiom,(f(g(X0)) = a)).;;!cnf(a2,;;cnf(a3,axiom,	10
+presat2_dup_demod_proof	-addkeys '{"presat":2}' Test/presat/dup_demod.p	proof	10
+presat2_extra_var	-tptp -clausify -strategytext '{"presat":2}' Test/presat/extra_var.p	output:cnf(a2,axiom,(p(f(c),X0) | r(X0))).	10
+presat2_deep	-tptp -clausify -strategytext '{"presat":2}' Test/presat/deep_4500.p	output:cnf(a2,axiom,(p(a))).	10
+presat1_unit_cap	-tptp -clausify -strategytext '{"presat":1}' Test/presat/unit_cap.p	output:1 literals cut;;500000 unit checks;;cnf(c1,axiom,(q(a))).	30
+presat1_unit_cap_proof	-addkeys '{"presat":1}' Test/presat/unit_cap.p	proof	30
