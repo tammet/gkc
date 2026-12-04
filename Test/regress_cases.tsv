@@ -260,6 +260,9 @@ cnf_f8_eq_res_del_proof_on	-addkeys '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_de
 cnf_f8_eq_res_del_proof_on_naming8	-addkeys '{"cnf_eq_res_del":1,"cnf_naming":8}' Test/cnf/f8_eq_res_del_unsat.p	proof	10
 cnf_f9_eq_res_del_empty_removed	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f9_eq_res_del_empty_unsat.p	output:% cnf_eq_res_del: 0 clauses, 0 literals removed	10
 cnf_f9_eq_res_del_empty_proof_on	-addkeys '{"cnf_eq_res_del":1}' Test/cnf/f9_eq_res_del_empty_unsat.p	proof	10
+cnf_f12_eq_res_del_goal_count	-tptp -print 13 -seconds 2 Test/cnf/f12_eq_res_del_goal_unsat.p	output:in_goal_count:                     1;;in_neg_goal_count:                 1;;SZS status Unsatisfiable	10
+cnf_f12_eq_res_del_goal_proof	Test/cnf/f12_eq_res_del_goal_unsat.p	proof	10
+cnf_f13_eq_res_del_sine_proof	-strategytext '{"max_given":50,"strategy":["negative_pref"],"query_preference":0,"sine":1}' Test/cnf/f13_eq_res_del_sine_unsat.p	proof	10
 # the stack: deep & chains and deep nesting under cnf_naming (cnf_clean, cnf_name); the parent crashed on both with an 8 MB stack
 cnf_f10_deep_and_chain_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f10_deep_and_chain_unsat.p	output:% clausified: clauses 3005 literals 17993 definitions 1495	20
 cnf_f10_deep_and_chain_count_naming24	-tptp -clausify -strategytext '{"cnf_naming":24,"cnf_eq_res_del":1}' Test/cnf/f10_deep_and_chain_unsat.p	output:% clausified: clauses 3017 literals 30001 definitions 1493	20

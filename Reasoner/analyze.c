@@ -169,21 +169,22 @@ int wr_analyze_clause(glb* g, gptr cl, int haveextdb) {
     historyptr=otp(db,history);
     hlen=wg_get_record_len(db,historyptr);
       
-    // an input clause; with eq_unfold or flatten_goal also a clause that they
-    // rewrote (a simplification step that keeps the role of the input clause;
-    // no other step before the analysis makes a simplification)
-    if (hlen==HISTORY_PREFIX_LEN ||
-        ((wr_eq_unfold || wr_flatten_goal) && hlen>HISTORY_DERIVATION_TAG_POS &&
-         wg_get_encoded_type(db,wr_get_history_record_field(db,historyptr,HISTORY_DERIVATION_TAG_POS))==WG_INTTYPE &&
-         wr_get_history_tag(g,wg_decode_int(db,wr_get_history_record_field(db,historyptr,HISTORY_DERIVATION_TAG_POS)))==WR_HISTORY_TAG_SIMPLIFY)) {
-      // input clause
+    // an input clause, or a clause that a step before the analysis made from
+    // one: cnf_eq_res_del (an equality reflexive step), eq_unfold and
+    // flatten_goal (a simplification step), cnf_pred_elim. Each history keeps
+    // a role at HISTORY_PRIORITY_POS; the first three keep the role of the
+    // input clause
+    if (hlen>=HISTORY_PREFIX_LEN) {
 #ifdef DEBUG
-      name = wr_get_history_record_field(db,historyptr,HISTORY_NAME_POS);
-      if (name && wg_get_encoded_type(db,name)==WG_STRTYPE) {
-        namestr=wg_decode_str(db,name);
-        wr_printf("name: %s",namestr);
-      } else if (name && wg_get_encoded_type(db,name)==WG_INTTYPE) {
-        wr_printf("name as int: %d",(int)(wg_decode_int(db,name)));
+      if (hlen==HISTORY_PREFIX_LEN) {
+        // only the history of an input clause has a name
+        name = wr_get_history_record_field(db,historyptr,HISTORY_NAME_POS);
+        if (name && wg_get_encoded_type(db,name)==WG_STRTYPE) {
+          namestr=wg_decode_str(db,name);
+          wr_printf("name: %s",namestr);
+        } else if (name && wg_get_encoded_type(db,name)==WG_INTTYPE) {
+          wr_printf("name as int: %d",(int)(wg_decode_int(db,name)));
+        }
       }
       //wr_print_history_extra(g,history);
 #endif      
@@ -2523,11 +2524,20 @@ gptr wr_cnf_eq_res_clause(glb* g, gptr cl, int* nlits) {
 }
 
 int wr_cnf_eq_res_delete(glb* g, void* db, int* nlits) {
-  gint cell;
+  gint cell, maxid=-1, id;
   gcell* cellptr;
   gptr cl, rec;
   int changed=0;
   *nlits=0;
+  // the new clauses get clause ids above those of the clause list: SInE
+  // (wr_analyze_sine) stores its values by clause id
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    id=wr_get_clid(g,offsettoptr(db,cellptr->car));
+    if (id>maxid) maxid=id;
+  }
+  if ((g->local_clid_next)<=maxid) (g->local_clid_next)=maxid+1;
   for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
     cellptr=(gcell*)offsettoptr(db,cell);
     if (!(cellptr->car)) continue;
