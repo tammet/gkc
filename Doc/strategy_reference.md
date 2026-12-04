@@ -481,7 +481,7 @@ read no strategy, and they keep `cnf_naming` and `cnf_eq_res_del` at 0.
   `reflexivity` step from the clause before it, with the role of the input
   clause.
 
-### The goal and equality run keys: `eq_unfold`, `flatten_goal`, `goal_term_weight`
+### The goal and equality run keys: `eq_unfold`, `flatten_goal`
 
 Run keys, off when absent (0): a key of a run, else of the top level, else 0
 (`-addkeys` puts a key into every run). With an attached KB, without an
@@ -531,14 +531,6 @@ printed clauses (not with `-json`, a line gives the counts).
   stays axiom). With `conj_sym_weight`, the query symbols of such a run are
   those of the clause list, those of the goal and assumption clauses of its
   list, and the new `$gfK`.
-* `goal_term_weight` 1 or 2 (Schulz's GDWeight, E 3.5.11): a ground compound
-  subterm of a goal clause of the clause list of the database is a goal term
-  (at most 2000). In the term weight, a goal term weighs as one goal symbol
-  (`100/conj_sym_weight` with `conj_sym_weight` on, else 10); with 2, that plus
-  a quarter of its weight. No clause is changed; the size and the depth of a
-  term stay. An instance of a term can weigh less than the term, so
-  `queue_weight_bound` is off in such a run. The statistics print
-  `stat_goal_terms`.
 
 ### The test option `-addkeys`
 

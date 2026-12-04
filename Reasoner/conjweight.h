@@ -22,8 +22,7 @@
 */
 
  /** @file conjweight.h
- *  The key conj_sym_weight (a lower weight for the symbols of the query) and the
- *  run key goal_term_weight (a lower weight for the ground subterms of the goal).
+ *  The key conj_sym_weight (a lower weight for the symbols of the query).
  */
 
 #ifndef DEFINED_CONJWEIGHT_H
@@ -37,8 +36,5 @@ void wr_conj_sym_prepare_weights(glb* g);
 int wr_conj_sym_weight(glb* g, gint x);
 long wr_conj_sym_count(void);
 long wr_conj_sym_inputsyms(void);
-int wr_gd_ready(glb* g, void* db);
-int wr_gd_weight(glb* g, gint x, int w);
-long wr_gd_count(void);
 
 #endif

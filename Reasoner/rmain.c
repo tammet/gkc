@@ -1436,13 +1436,6 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
     wr_conj_sym_ready(g,child_db);
     wr_conj_sym_prepare_weights(g);
   }
-  if (g->goal_term_weight) {
-    // the run key goal_term_weight: the table of goal terms (once per process).
-    // An instance of a term can weigh less than the term (a goal term), so the
-    // lower bound of queue_weight_bound is no bound: it is off in such a run
-    wr_gd_ready(g,child_db);
-    (g->queue_weight_bound)=0;
-  }
 
   // Reverse the order
 #ifdef SINEORDER  
@@ -2566,9 +2559,6 @@ void wr_show_stats(glb* g, int show_local_complex) {
   if (g->conj_sym_weight) {
     wr_printf("stat_conj_symbols:            %13ld\n",wr_conj_sym_count());
     wr_printf("stat_conj_input_symbols:      %13ld\n",wr_conj_sym_inputsyms());
-  }
-  if (g->goal_term_weight) {
-    wr_printf("stat_goal_terms:              %13ld\n",wr_gd_count());
   }
   if ((g->literal_selection)==WR_SEL_FEWEST) {
     wr_printf("stat_sel_fi_choices:          %13ld\n",g->stat_sel_fi_choices);

@@ -1331,7 +1331,7 @@ static int append_short_selection_runs(char* buf, int pos, int dsecs, int eq) {
 char* make_auto_guide(glb* g, glb* kb_g, int guideparam) { 
   void* db=g->db;
   char *buf=NULL,*pref; 
-  int i,j,pos,iterations=5,dsecs,runs_start=0;
+  int i,j,pos,iterations=5,dsecs,runs_start=0,bufsize;
   int probsize,eq,ueq,depth,length,size; //,bigratio;
   int iteration, queryok=1, qp1ok=1, qp2ok=1, qp3ok=1, sineok=1; // query preference strats default ok
   int tmp;
@@ -1378,7 +1378,8 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
 
   /* At most 29 additional literal-selection entries across all time slices. */
   /* 16384 more for the keys and runs of eqpre_auto */
-  buf=(char*)wr_malloc(g,(wr_ground_block ? 60000 : 50000)+8192+16384);
+  bufsize=(wr_ground_block ? 60000 : 50000)+8192+16384;
+  buf=(char*)wr_malloc(g,bufsize);
   //buf=(char*)wr_malloc(g,5000000);
 
   gint min_strat_timeloop_nr=0, max_strat_timeloop_nr=1000;
@@ -1478,12 +1479,12 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
         pos=append_short_selection_runs(buf,pos,10,eq);
       }
       int itstart=pos;
-      pos=make_guide(buf,pos,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok,eqpre);
+      pos=make_guide(buf,pos,bufsize,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok,eqpre);
       if (!ueq && !kb_g) {
         pos=make_selection_block(buf,pos,dsecs,probsize,eq);
         if (ordinary_fo) pos=append_short_selection_runs(buf,pos,dsecs,eq);
       }
-      if (eqpre_feq) pos=make_guide_add_keys(buf,itstart,pos,", \"flatten_goal\": 1");
+      if (eqpre_feq) pos=make_guide_add_keys(buf,itstart,pos,bufsize,", \"flatten_goal\": 1");
     }
     // the key ground_block: the block of propositional methods after the runs of
     // the second iteration (1 s per run)

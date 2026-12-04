@@ -43,8 +43,11 @@
 #define EQPRE_UEQ_SMALL 2
 #define EQPRE_UEQ_MEDIUM 3
 #define EQPRE_UEQ_LARGE 4
+/* the space that the runs of eqpre 2, 3 or 4 after the first nine runs of an
+   iteration need at most (6 runs of under 250 bytes) */
+#define EQPRE_UEQ_MAXTEXT 2048
 
-int make_guide(char* buf, int pos, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre);
-int make_guide_add_keys(char* buf, int start, int pos, const char* keys);
+int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre);
+int make_guide_add_keys(char* buf, int start, int pos, int bufsize, const char* keys);
 
 #endif

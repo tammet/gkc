@@ -341,17 +341,6 @@ int wr_calc_term_weight(glb* g, gint x, int depth, int* size, int* maxdepth, int
   w=0;    
   depth++;
   if (depth>(*maxdepth)) *maxdepth=depth;
-  if (g->goal_term_weight) {
-    // the run key goal_term_weight: a ground subterm of a goal clause weighs as
-    // one goal symbol (Reasoner/conjweight.c); size and depth stay as they are
-    int hv=0, gw;
-    for(i=start;i<end;i++) {
-      w=w+wr_calc_term_weight(g,xptr[i],depth,size,maxdepth,i-start,&hv);
-    }
-    if (hv) *hasvars=1;
-    else if ((gw=wr_gd_weight(g,x,w))>=0) w=gw;
-    return w;
-  }
   for(i=start;i<end;i++) {
     w=w+wr_calc_term_weight(g,xptr[i],depth,size,maxdepth,i-start,hasvars);      
   }   
@@ -435,16 +424,6 @@ int wr_calc_term_weight_novars(glb* g, gint x, int depth, int* size, int* maxdep
   w=0;    
   depth++;
   if (depth>(*maxdepth)) *maxdepth=depth;
-  if (g->goal_term_weight) {
-    // the run key goal_term_weight, as in wr_calc_term_weight
-    int hv=0, gw;
-    for(i=start;i<end;i++) {
-      w=w+wr_calc_term_weight_novars(g,xptr[i],depth,size,maxdepth,i-start,&hv);
-    }
-    if (hv) *hasvars=1;
-    else if ((gw=wr_gd_weight(g,x,w))>=0) w=gw;
-    return w;
-  }
   for(i=start;i<end;i++) {
     w=w+wr_calc_term_weight_novars(g,xptr[i],depth,size,maxdepth,i-start,hasvars);      
   }   

@@ -32,11 +32,13 @@ extern "C" {
 
 /* the text keys (starting with a comma) put at the end of every run of
    buf[start..pos): before each '}' (a run of these schedules has no inner
-   object); the new end of the text */
-int make_guide_add_keys(char* buf, int start, int pos, const char* keys) {
+   object); the new end of the text. bufsize is the size of buf: when the
+   longer text and its end 0 do not fit, buf is not changed and pos returned */
+int make_guide_add_keys(char* buf, int start, int pos, int bufsize, const char* keys) {
   int i, j, n=0, klen=strlen(keys);
   for(i=start;i<pos;i++) if (buf[i]=='}') n++;
   if (!n) return pos;
+  if ((long)pos+(long)n*klen>=(long)bufsize) return pos;
   buf[pos+n*klen]=0;
   for(i=pos-1, j=pos+n*klen-1; i>=start; i--) {
     buf[j--]=buf[i];
@@ -49,9 +51,11 @@ int make_guide_add_keys(char* buf, int start, int pos, const char* keys) {
    iteration. 2 (up to 5 input clauses) and 4 (from 16 on): runs with
    flatten_goal 2 beside the unflattened schedule; 3 (from 6 to 15): runs
    without flatten_goal beside the flattened schedule, the last one also
-   without eq_unfold */
-static int make_guide_eqpre_ueq(char* buf, int pos, int iteration, int dsecs, int eqpre) {
+   without eq_unfold. Nothing is written when buf (of the size bufsize) has
+   less than EQPRE_UEQ_MAXTEXT bytes left */
+static int make_guide_eqpre_ueq(char* buf, int pos, int bufsize, int iteration, int dsecs, int eqpre) {
   const char* uf="\"eq_unfold\": 2, \"flatten_goal\": 2";
+  if (pos+EQPRE_UEQ_MAXTEXT>=bufsize) return pos;
   if (eqpre==EQPRE_UEQ_SMALL) {
     pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1, %s},\n",dsecs,uf);
     pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, %s},\n",dsecs,uf);
@@ -73,7 +77,7 @@ static int make_guide_eqpre_ueq(char* buf, int pos, int iteration, int dsecs, in
   return pos;
 }
 
-int make_guide(char* buf, int pos, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre) {
+int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre) {
 
 
 if (ueq) {
@@ -150,8 +154,8 @@ if (ueq) {
   pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1, \"weight_select_ratio\":20,\"depth_penalty\":50},\n",dsecs);
   pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, \"weight_select_ratio\":20, \"depth_penalty\":50},\n",dsecs);
   if (eqpre) {
-    pos=make_guide_add_keys(buf,seg,pos,ekeys);
-    pos=make_guide_eqpre_ueq(buf,pos,iteration,dsecs,eqpre);
+    pos=make_guide_add_keys(buf,seg,pos,bufsize,ekeys);
+    pos=make_guide_eqpre_ueq(buf,pos,bufsize,iteration,dsecs,eqpre);
     seg=pos;
   }
 
@@ -235,7 +239,7 @@ if (ueq) {
   pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1, \"sine\":1, \"var_weight\": 1, \"weight_select_ratio\":100, \"repeat_var_weight\":1},\n",dsecs);
   pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"var_weight\":70,\"repeat_var_weight\":70,\"query_preference\":1, \"sine\":1},\n",dsecs);
   }
-  if (eqpre) pos=make_guide_add_keys(buf,seg,pos,ekeys);
+  if (eqpre) pos=make_guide_add_keys(buf,seg,pos,bufsize,ekeys);
   }
 #endif
 }

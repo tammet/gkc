@@ -316,8 +316,8 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
                !strcmp(key,"cnf_eq_res_del") || !strcmp(key,"cnf_neg_eqv") || !strcmp(key,"cnf_def_onedir") ||
                !strcmp(key,"eqpre_auto")) {
       // read before the input is parsed (wr_set_clausify_keys); no effect here
-    } else if (!strcmp(key,"eq_unfold") || !strcmp(key,"flatten_goal") || !strcmp(key,"goal_term_weight")) {
-      // run keys (Reasoner/eqpreproc.c, Reasoner/conjweight.c): 0, 1 or 2. eq_unfold
+    } else if (!strcmp(key,"eq_unfold") || !strcmp(key,"flatten_goal")) {
+      // run keys (Reasoner/eqpreproc.c): 0, 1 or 2. eq_unfold
       // and flatten_goal choose a clause list made before the forks; with -clausify
       // the first two are read before the input is parsed
       if (!json_isnumber(elem) || json_valueint(elem)<0 || json_valueint(elem)>2) {
@@ -325,8 +325,7 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
         return -1;
       }
       if (!strcmp(key,"eq_unfold")) (g->eqp_unfold)=json_valueint(elem);
-      else if (!strcmp(key,"flatten_goal")) (g->eqp_flatten)=json_valueint(elem);
-      else (g->goal_term_weight)=json_valueint(elem);
+      else (g->eqp_flatten)=json_valueint(elem);
     } else if (!strcmp(key,"kbo_scheme")) {
       // a short form of kbo_weights and kbo_precedence (only with term_ordering
       // kbo): "equal" (equal, fields_gint; the default), "invfreq" (invfreqrank,

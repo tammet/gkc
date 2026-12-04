@@ -1,8 +1,8 @@
-# Test/eqpre: the keys eq_unfold, flatten_goal and goal_term_weight
+# Test/eqpre: the keys eq_unfold, flatten_goal and eqpre_auto
 
-Small unsatisfiable problems for the run keys of `Reasoner/eqpreproc.c` and
-`Reasoner/conjweight.c` (regress cases `eqpre_*`). With `-clausify` the keys
-of the top level change the printed clauses; in the search they are run keys.
+Small unsatisfiable problems for the run keys of `Reasoner/eqpreproc.c`
+(regress cases `eqpre_*`). With `-clausify` the keys of the top level change
+the printed clauses; in the search they are run keys.
 
 * u1_unfold.p: `eq_unfold 1` unfolds d(X,Y) = f(g(X),Y) into the goal,
   removes the unused definition of e, and leaves the recursive h(X) =
@@ -18,7 +18,7 @@ of the top level change the printed clauses; in the search they are run keys.
   (twice, one constant), f(g(a),b) and h(g(a)): mode 1 adds the three
   definitions and keeps the goal clause, mode 2 also folds it to $gf1 !=
   $gf2. With conj_sym_weight the query symbols are those of the goal and
-  the three $gfK. `goal_term_weight` finds the three ground goal terms.
+  the three $gfK.
   A strategy of two runs, the first with the keys, the second without:
   the second run takes the clause list of the database.
 * g2_small.p: a unit equality problem of three clauses; both modes make the
@@ -52,3 +52,10 @@ schedule (`make_auto_guide` in `Reasoner/analyze.c`, `make_guide` in
 Each clause list of a strategy numbers its own `$gfK` (the numbers go on from
 list to list), so a proof of a run in a strategy of several lists can name
 other `$gfK` constants than the same run alone.
+
+The automatic schedule of eqpre 4 with SInE runs (u5_ueq_large.p, the case
+`eqpre_auto_ueq_large_end`) is the longest one of unit equality: 45 to 50 KB
+of the 74576 bytes that `make_auto_guide` allocates. `make_guide_add_keys` and
+the eqpre runs write only when the text fits; the unit test
+`run_guide_bound_test.sh` (`sh Test/eqpre/run_guide_bound_test.sh` from the
+gkc folder) checks this with buffers that are too small by construction.
