@@ -50,4 +50,15 @@ void wr_dmi_free(glb* g);
 gint wr_rewrite_term(glb* g, gint x); 
 gint wr_rewrite_constant(glb* g, gint x);
 
+/* the limits of a rewriting (demod_derived per literal, and the rewriting of
+   the picked clause in wr_simplify_cl). The ordering orients every
+   demodulator, so a rewriting ends, but a chain can be long: under KBO every
+   step is a decrease, and a literal of tens of thousands of symbols can still
+   take 10000 steps; under LPO a step can also make the term larger (a rule
+   f(X) -> g(X,X) doubles it). At a limit the term is kept as far as it was
+   rewritten, which is sound. */
+#define WR_DEMOD_RW_LIMIT 10000        /* rewrites per literal, every ordering */
+#define WR_DEMOD_WORDS_LPO 2500000     /* LPO: words of the build buffer per literal (20 MB) */
+#define WR_DEMOD_MAX_DEPTH 512         /* nesting of wr_rewrite_term and wr_rewrite_constant */
+
 #endif

@@ -2490,6 +2490,8 @@ void wr_show_stats(glb* g, int show_local_complex) {
   wr_printf("stat_weight_discarded_cl: %d\n",g->stat_weight_discarded_cl);
   wr_printf("stat_internlimit_discarded_cl: %d\n",g->stat_internlimit_discarded_cl);
   wr_printf("stat_derived_overflow_dropped: %d\n",g->stat_derived_overflow_dropped);
+  wr_printf("stat_pick_rw_limit: %ld\n",g->stat_pick_rw_limit);
+  wr_printf("stat_pick_rw_overflow: %ld\n",g->stat_pick_rw_overflow);
   wr_printf("stat_queue_limit_dropped: %d\n",g->stat_queue_limit_dropped);
   wr_printf("stat_queue_bound_dropped: %d\n",g->stat_queue_bound_dropped);
   wr_printf("stat_simplified:  %d simplified %d derived %d given\n",
@@ -2629,6 +2631,8 @@ void wr_show_stats(glb* g, int show_local_complex) {
     wr_printf("stat_demod_derived_dropped:   %13ld\n",g->stat_demod_derived_dropped);
     wr_printf("stat_demod_filed_kept:        %13ld\n",g->stat_demod_filed_kept);
     wr_printf("stat_demod_rw_limit:          %13ld\n",g->stat_demod_rw_limit);
+    wr_printf("stat_demod_lpo_cap:           %13ld\n",g->stat_demod_lpo_cap);
+    wr_printf("stat_demod_depth_limit:       %13ld\n",g->stat_demod_depth_limit);
     wr_printf("stat_demod_parents_lost:      %13ld\n",g->stat_demod_parents_lost);
     wr_printf("stat_demod_neg_trivial:       %13ld\n",g->stat_demod_neg_trivial);
     wr_printf("stat_demod_neg_trivial_unit:  %13ld\n",g->stat_demod_neg_trivial_unit);

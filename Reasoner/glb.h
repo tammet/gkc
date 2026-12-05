@@ -885,7 +885,15 @@ typedef struct glb {
   long stat_demod_filed_kept;        // demod_source 2: demodulators filed when kept
   gint demod_rw_stop;      // demod_derived: wr_rewrite_term stops at this count of tmp_rewrites, 0: no limit
   int demod_rw_hit;        // 1: the limit of rewrites stopped the rewriting of the clause in work
-  long stat_demod_rw_limit; // demod_derived: clauses that reached the limit of rewrites (under KBO a defect: expected 0; under LPO possible)
+  long stat_demod_rw_limit; // demod_derived: literals that reached the limit of rewrites (a long chain on a large literal)
+  gint demod_rw_wordstop;  // LPO: wr_rewrite_term stops when the build buffer reaches this position, 0: no cap
+  int rw_depth;            // the nesting of wr_rewrite_term and wr_rewrite_constant
+  long stat_demod_lpo_cap; // LPO: literals whose rewriting stopped at the cap of buffer words
+  long stat_demod_depth_limit; // rewrites not done at the depth limit of nested rewriting
+  int pick_rewrite_active; // 1 while wr_simplify_cl rewrites the picked clause in queue_termbuf
+  int pick_rewrite_overflow; // 1 when queue_termbuf overflowed during that rewriting
+  long stat_pick_rw_overflow; // picked clauses kept unrewritten after a buffer overflow of their rewriting
+  long stat_pick_rw_limit;  // picked clauses whose rewriting reached the limit of rewrites or the LPO cap
   int rw_base;             // 0, or the stack position above which wr_rewrite_term binds and clears (the rewriting of a derived clause)
   int demod_oldform;       // the check build of the one-pass normalisation: 1 the full rebuild
   gptr dmi_rhsbuf;         // the chunks of the right-side copies of the demodulator tree, or NULL

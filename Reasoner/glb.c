@@ -414,6 +414,14 @@ int wr_glb_init_simple(glb* g) {
   (g->demod_rw_stop)=0;
   (g->demod_rw_hit)=0;
   (g->stat_demod_rw_limit)=0;
+  (g->demod_rw_wordstop)=0;
+  (g->rw_depth)=0;
+  (g->stat_demod_lpo_cap)=0;
+  (g->stat_demod_depth_limit)=0;
+  (g->pick_rewrite_active)=0;
+  (g->pick_rewrite_overflow)=0;
+  (g->stat_pick_rw_overflow)=0;
+  (g->stat_pick_rw_limit)=0;
   (g->rw_base)=0;
   (g->demod_oldform)=0;
   (g->dmi_rhsbuf)=NULL;

@@ -72,6 +72,45 @@ static int wr_pick_fact_cut(glb* g, gptr cl, gint atom) {
   return 1;
 }
 
+/* the rewriting of the picked clause (in queue_termbuf) has the limits of
+   demod_derived: WR_DEMOD_RW_LIMIT rewrites, and under LPO WR_DEMOD_WORDS_LPO
+   words of the buffer. A full buffer during this rewriting is no allocation
+   error: wr_alloc_from_cvec sets pick_rewrite_overflow, and the picked clause
+   is kept as it was (wr_pick_rewrite_overflow) */
+
+static void wr_pick_rewrite_begin(glb* g) {
+  (g->demod_rw_stop)=(g->tmp_rewrites)+WR_DEMOD_RW_LIMIT;
+  (g->demod_rw_wordstop)=((g->term_ordering)==TERM_ORDER_LPO ?
+                          CVEC_NEXT(g->build_buffer)+WR_DEMOD_WORDS_LPO : 0);
+  (g->demod_rw_hit)=0;
+  (g->pick_rewrite_active)=1;
+  (g->pick_rewrite_overflow)=0;
+}
+
+static void wr_pick_rewrite_end(glb* g) {
+  if (g->demod_rw_hit) (g->stat_pick_rw_limit)++;
+  (g->demod_rw_stop)=0;
+  (g->demod_rw_wordstop)=0;
+  (g->demod_rw_hit)=0;
+  (g->pick_rewrite_active)=0;
+}
+
+/* after a full buffer in the rewriting of the picked clause: the buffer
+   position goes back to the mark (nothing built after it is kept), the
+   demodulators and cuts recorded for the abandoned rewriting are dropped, and
+   the caller returns the picked clause unchanged; the caller of wr_simplify_cl
+   clears the variable stack */
+
+static void wr_pick_rewrite_overflow(glb* g, gint mark) {
+  CVEC_NEXT(g->build_buffer)=mark;
+  (g->build_rewrite)=0;
+  (g->pick_rewrite_overflow)=0;
+  (g->rewrite_clvec)[1]=2;
+  (g->cut_clvec)[1]=(gint)NULL;
+  (g->tmp_rewrites)=0;
+  (g->stat_pick_rw_overflow)++;
+}
+
 gptr wr_simplify_cl(glb* g, gptr cl, gptr cl_metablock) {
 #ifdef USE_LIT_HASH64
   gint pairhashbuf[DOUBLEPAIR_MAXLEN]; // literal hashes of xcl for the pair table
@@ -124,8 +163,15 @@ gptr wr_simplify_cl(glb* g, gptr cl, gptr cl_metablock) {
       (g->rewrite_clvec)[1]=2; // first free elem 
       initial_queue_termbuf_next=CVEC_NEXT(g->build_buffer);
       prev_rewrites=(g->tmp_rewrites); // to check later if rewrites were done
+      wr_pick_rewrite_begin(g);
       yatom=wr_build_calc_term(g,rpto(g,cl));      
+      wr_pick_rewrite_end(g);
       (g->build_rewrite)=0;
+      if (yatom==WG_ILLEGAL && (g->pick_rewrite_overflow)) {
+        wr_pick_rewrite_overflow(g,initial_queue_termbuf_next);
+        if (wr_pick_fact_cut(g,cl,rpto(g,cl))) return NULL;
+        return cl;
+      }
       if (g->print_litterm_selection) {                
         wr_printf("\nrewritten to: ");
         wr_print_term(g,yatom);       
@@ -214,7 +260,13 @@ gptr wr_simplify_cl(glb* g, gptr cl, gptr cl_metablock) {
     if ((g->build_rewrite) ||
         ((g->use_comp_funs) && wr_computable_termptr(g,rotp(g,xatom))) ) {
       prev_rewrites=(g->tmp_rewrites); // to check later if rewrites were done
+      wr_pick_rewrite_begin(g);
       yatom=wr_build_calc_term(g,xatom);
+      wr_pick_rewrite_end(g);
+      if (yatom==WG_ILLEGAL && (g->pick_rewrite_overflow)) {
+        wr_pick_rewrite_overflow(g,initial_queue_termbuf_next);
+        return cl;
+      }
 
       //printf("\nyatom after rewrite/compute %ld\n",yatom);
       //if (yatom) wr_print_term(g,yatom);

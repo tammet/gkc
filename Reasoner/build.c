@@ -442,7 +442,7 @@ gint wr_build_calc_term(glb* g, gint x) {
         wr_print_term(g,res);         
       } 
       res=wr_rewrite_term(g,res); 
-      if ((g->print_level_flag)==50) {       
+      if ((g->print_level_flag)==50 && res!=WG_ILLEGAL) {       
         printf("\ngot rewrite ");
         wr_print_term(g,res); 
         printf("\n");      

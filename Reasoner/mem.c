@@ -463,6 +463,12 @@ gptr wr_alloc_from_cvec(glb* g, cvec buf, gint gints) {
       (g->derived_build_overflow)=1;
       return NULL;
     }
+    if (buf==(g->queue_termbuf) && (g->pick_rewrite_active)) {
+      // the rewriting of the picked clause does not fit: wr_simplify_cl keeps
+      // the clause as it was and the run goes on
+      (g->pick_rewrite_overflow)=1;
+      return NULL;
+    }
     wr_alloc_err(g," local temp buffer overflow");
     //printf("\n cpx12 CVEC_LEN(buf): %d, pos: %d, gints: %d\n",CVEC_LEN(buf),pos,gints);
     (g->alloc_err)=1;

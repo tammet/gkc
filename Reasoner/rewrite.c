@@ -512,13 +512,8 @@ static void dmi_check(glb* g, gint x, vec hashvec, gint hash) {
   positive literal s=s after the rewriting, or the buffer was full).
 */
 
-/* the limit of rewrites per literal of a derived clause. The ordering
-   orients every demodulator, so a rewriting always ends, but the chain can be
-   long: under KBO every step is a decrease, and a literal of tens of
-   thousands of symbols can still take 10000 decreasing steps; under LPO a
-   step can also make the term larger. At the limit the literal is kept as
-   far as it was rewritten (sound) */
-#define WR_DEMOD_RW_LIMIT 10000
+/* the limits of a rewriting: WR_DEMOD_RW_LIMIT, WR_DEMOD_WORDS_LPO and
+   WR_DEMOD_MAX_DEPTH in rewrite.h */
 
 /* the earlier form: the full rebuild of a literal, for the check build and
    for demod_unoriented */
@@ -777,6 +772,8 @@ int wr_demod_derived(glb* g, gptr rptr, int rpos) {
     eqflag=(rpos==1 && !wg_atom_meta_is_neg(g->db,meta) && wr_equality_atom(g,atom));
     prev=(g->tmp_rewrites);
     (g->demod_rw_stop)=prev+WR_DEMOD_RW_LIMIT;
+    (g->demod_rw_wordstop)=((g->term_ordering)==TERM_ORDER_LPO ?
+                            CVEC_NEXT(g->derived_termbuf)+WR_DEMOD_WORDS_LPO : 0);
     (g->demod_rw_hit)=0;
     (g->build_rewrite)=1;
 #ifdef GKC_DEMOD_NORM_CHECK
@@ -809,16 +806,20 @@ int wr_demod_derived(glb* g, gptr rptr, int rpos) {
     (g->build_rewrite)=0;
     (g->rewrite_guard)=0;
     (g->demod_rw_stop)=0;
+    (g->demod_rw_wordstop)=0;
     if (g->demod_rw_hit) {
-      // a defect: the rewriting of a literal did not end within the limit;
-      // the clause keeps the literal as far as it was rewritten (sound)
-      (g->demod_rw_hit)=0;
-      (g->stat_demod_rw_limit)++;
+      // the rewriting of a literal did not end within a limit (a long chain
+      // on a large literal, or under LPO a growing term); the clause keeps
+      // the literal as far as it was rewritten (sound)
+      if ((g->demod_rw_hit)==2) (g->stat_demod_lpo_cap)++;
+      else (g->stat_demod_rw_limit)++;
       if ((g->print_level_flag)>=40) {
-        wr_printf("\ndemod_derived: the limit of %d rewrites reached on the literal ",WR_DEMOD_RW_LIMIT);
+        wr_printf("\ndemod_derived: the limit of %s reached on the literal ",
+                  (g->demod_rw_hit)==2 ? "buffer words (LPO)" : "rewrites");
         wr_print_term(g,atom);
         wr_printf("\n");
       }
+      (g->demod_rw_hit)=0;
     }
     if (newatom==WG_ILLEGAL || (g->derived_build_overflow)) { res=-1; break; }
     if ((g->tmp_rewrites)!=prev) {
@@ -1002,7 +1003,43 @@ int wr_match_is_renaming(glb* g) {
 #define WR_DMI_FOUND 0
 #endif
 
+/* the limits of the rewriting in work (demod_rw_stop is not 0): 1 when a
+   limit is reached; demod_rw_hit tells which (1 rewrites, 2 buffer words) */
+
+static int wr_rewrite_limit_reached(glb* g) {
+  if ((g->tmp_rewrites)>=(g->demod_rw_stop)) { (g->demod_rw_hit)=1; return 1; }
+  if ((g->demod_rw_wordstop) && CVEC_NEXT(g->build_buffer)>=(g->demod_rw_wordstop)) {
+    (g->demod_rw_hit)=2;
+    return 1;
+  }
+  return 0;
+}
+
+static gint wr_rewrite_term_aux(glb* g, gint x);
+static gint wr_rewrite_constant_aux(glb* g, gint x);
+
+/* the nesting of the rewrite functions is limited by WR_DEMOD_MAX_DEPTH, so
+   a deep chain cannot overflow the stack: the term is kept as it is (sound) */
+
 gint wr_rewrite_term(glb* g, gint x) {
+  gint res;
+  if ((g->rw_depth)>=WR_DEMOD_MAX_DEPTH) { (g->stat_demod_depth_limit)++; return x; }
+  (g->rw_depth)++;
+  res=wr_rewrite_term_aux(g,x);
+  (g->rw_depth)--;
+  return res;
+}
+
+gint wr_rewrite_constant(glb* g, gint x) {
+  gint res;
+  if ((g->rw_depth)>=WR_DEMOD_MAX_DEPTH) { (g->stat_demod_depth_limit)++; return x; }
+  (g->rw_depth)++;
+  res=wr_rewrite_constant_aux(g,x);
+  (g->rw_depth)--;
+  return res;
+}
+
+static gint wr_rewrite_term_aux(glb* g, gint x) {
   void* db=g->db;
   gint hash,node,res,yterm,path,yatom,b,fun;
   int dbused, ures, hlen;
@@ -1031,11 +1068,7 @@ gint wr_rewrite_term(glb* g, gint x) {
   } else {
     fun=x;
   }
-  if ((g->demod_rw_stop) && (g->tmp_rewrites)>=(g->demod_rw_stop)) {
-    // the limit of rewrites of one derived clause: a defect detector
-    (g->demod_rw_hit)=1;
-    return x;
-  }
+  if ((g->demod_rw_stop) && wr_rewrite_limit_reached(g)) return x;
   for(dbused=0; dbused<2; dbused++) {            
 #if defined(USE_DEMOD_INDEX) && !defined(GKC_DEMOD_CHECK)
     // the local demodulators: the tree gives the demodulator of the list
@@ -1285,7 +1318,7 @@ static gint wr_rewrite_constant_rhs(glb* g, gint b) {
   return wr_build_calc_term(g,b);
 }
 
-gint wr_rewrite_constant(glb* g, gint x) {
+static gint wr_rewrite_constant_aux(glb* g, gint x) {
   void* db=g->db;
   gint hash,node,yterm,path,yatom,b;
   int dbused,hlen,tmp;
@@ -1306,6 +1339,8 @@ gint wr_rewrite_constant(glb* g, gint x) {
   wr_print_term(g,x);
   wr_printf("\n");
 #endif  
+  // LPO: the caps of the rewriting in work hold for a chain of constants too
+  if ((g->demod_rw_wordstop) && (g->demod_rw_stop) && wr_rewrite_limit_reached(g)) return x;
 
   // loop over local termhash (dbused==0) and external termhash (dbused==1)   
 #ifndef USE_DEMOD_INDEX
