@@ -422,6 +422,7 @@ int wr_glb_init_simple(glb* g) {
   (g->pick_rewrite_overflow)=0;
   (g->stat_pick_rw_overflow)=0;
   (g->stat_pick_rw_limit)=0;
+  (g->rw_tick)=0;
   (g->rw_base)=0;
   (g->demod_oldform)=0;
   (g->dmi_rhsbuf)=NULL;

@@ -88,7 +88,7 @@ static void wr_pick_rewrite_begin(glb* g) {
 }
 
 static void wr_pick_rewrite_end(glb* g) {
-  if (g->demod_rw_hit) (g->stat_pick_rw_limit)++;
+  if ((g->demod_rw_hit)==1 || (g->demod_rw_hit)==2) (g->stat_pick_rw_limit)++;
   (g->demod_rw_stop)=0;
   (g->demod_rw_wordstop)=0;
   (g->demod_rw_hit)=0;

@@ -894,6 +894,7 @@ typedef struct glb {
   int pick_rewrite_overflow; // 1 when queue_termbuf overflowed during that rewriting
   long stat_pick_rw_overflow; // picked clauses kept unrewritten after a buffer overflow of their rewriting
   long stat_pick_rw_limit;  // picked clauses whose rewriting reached the limit of rewrites or the LPO cap
+  gint rw_tick;            // the count of limit tests of rewriting: every 256th tests the time limits
   int rw_base;             // 0, or the stack position above which wr_rewrite_term binds and clears (the rewriting of a derived clause)
   int demod_oldform;       // the check build of the one-pass normalisation: 1 the full rebuild
   gptr dmi_rhsbuf;         // the chunks of the right-side copies of the demodulator tree, or NULL

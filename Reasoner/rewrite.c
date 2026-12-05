@@ -807,7 +807,10 @@ int wr_demod_derived(glb* g, gptr rptr, int rpos) {
     (g->rewrite_guard)=0;
     (g->demod_rw_stop)=0;
     (g->demod_rw_wordstop)=0;
-    if (g->demod_rw_hit) {
+    if ((g->demod_rw_hit)==3) {
+      // a time limit passed: the literal is kept as far as it was rewritten
+      (g->demod_rw_hit)=0;
+    } else if (g->demod_rw_hit) {
       // the rewriting of a literal did not end within a limit (a long chain
       // on a large literal, or under LPO a growing term); the clause keeps
       // the literal as far as it was rewritten (sound)
@@ -842,7 +845,14 @@ int wr_demod_derived(glb* g, gptr rptr, int rpos) {
     // restore the build settings and the variable stack
     (g->build_subst)=s_subst; (g->build_rename)=s_rename; (g->build_rewrite)=s_rewrite;
     (g->build_calc)=s_calc; (g->use_comp_funs)=s_comp; (g->build_buffer)=s_buffer;
-    if (g->derived_build_overflow) (g->stat_derived_overflow_dropped)++;
+    if (g->derived_build_overflow) {
+      // a drop: as in wr_derived_build_end, the time limits are tested
+      (g->stat_derived_overflow_dropped)++;
+      if (wr_time_limit_reached(g)) (g->derived_overflow_timeout)=1;
+    } else if ((((g->rw_tick)+=16)&255)<16 && wr_time_limit_reached(g)) {
+      // every 16th rewritten clause tests the time limits too
+      (g->derived_overflow_timeout)=1;
+    }
     (g->derived_build_active)=0;
     (g->derived_build_overflow)=0;
     wr_clear_varstack_topslice(g,vs,(g->rw_base));
@@ -1004,9 +1014,21 @@ int wr_match_is_renaming(glb* g) {
 #endif
 
 /* the limits of the rewriting in work (demod_rw_stop is not 0): 1 when a
-   limit is reached; demod_rw_hit tells which (1 rewrites, 2 buffer words) */
+   limit is reached; demod_rw_hit tells which (1 rewrites, 2 buffer words, 3
+   a time limit of the run). Every 256th test checks the time limits: a
+   rewriting of a large term can take seconds between two time checks of the
+   inference loops. When a time limit has passed, derived_overflow_timeout
+   ends the inference loops and the rewriting in work stops; the term is kept
+   as far as it was rewritten (sound), and wr_genloop ends the run at its time
+   check of the next given clause */
 
 static int wr_rewrite_limit_reached(glb* g) {
+  if (g->derived_overflow_timeout) { (g->demod_rw_hit)=3; return 1; }
+  if ((((g->rw_tick)++)&255)==255 && wr_time_limit_reached(g)) {
+    (g->derived_overflow_timeout)=1;
+    (g->demod_rw_hit)=3;
+    return 1;
+  }
   if ((g->tmp_rewrites)>=(g->demod_rw_stop)) { (g->demod_rw_hit)=1; return 1; }
   if ((g->demod_rw_wordstop) && CVEC_NEXT(g->build_buffer)>=(g->demod_rw_wordstop)) {
     (g->demod_rw_hit)=2;

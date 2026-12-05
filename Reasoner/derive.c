@@ -214,23 +214,32 @@ static void wr_derived_build_begin(glb* g) {
   (g->early_weight_known)=0; // no weight of this clause is known yet
 }
 
-static void wr_derived_build_end(glb* g) {
+/*
+  The time limits of wr_genloop (max_run_seconds, max_run_dseconds,
+  max_seconds) tested between two given clauses: 1 when one has passed. With
+  all three 0 (a run with max_given only) it reads no clock and gives 0.
+*/
+
+int wr_time_limit_reached(glb* g) {
   clock_t curclock;
   float run_seconds, run_dseconds, total_seconds;
 
+  if (!(g->max_run_seconds) && !(g->max_run_dseconds) && !(g->max_seconds)) return 0;
+  curclock=clock();
+  run_seconds=(float)(curclock-(g->run_start_clock)) / CLOCKS_PER_SEC;
+  run_dseconds=(float)(curclock-(g->run_start_clock)) / ((float)CLOCKS_PER_SEC / 10.0);
+  total_seconds=(float)(curclock-(dbmemsegh(g->db)->allruns_start_clock)) / CLOCKS_PER_SEC;
+  return (((g->max_run_seconds) && (run_seconds>(g->max_run_seconds))) ||
+          ((g->max_run_dseconds) && (run_dseconds>(g->max_run_dseconds))) ||
+          ((g->max_seconds) && (total_seconds>(g->max_seconds))));
+}
+
+static void wr_derived_build_end(glb* g) {
   if (g->derived_build_overflow) {
     (g->stat_derived_overflow_dropped)++;
     // a drop costs a full derived_termbuf: test the time limits of
     // wr_genloop here, since the inference loops do not test max_seconds
-    curclock=clock();
-    run_seconds=(float)(curclock-(g->run_start_clock)) / CLOCKS_PER_SEC;
-    run_dseconds=(float)(curclock-(g->run_start_clock)) / ((float)CLOCKS_PER_SEC / 10.0);
-    total_seconds=(float)(curclock-(dbmemsegh(g->db)->allruns_start_clock)) / CLOCKS_PER_SEC;
-    if (((g->max_run_seconds) && (run_seconds>(g->max_run_seconds))) ||
-        ((g->max_run_dseconds) && (run_dseconds>(g->max_run_dseconds))) ||
-        ((g->max_seconds) && (total_seconds>(g->max_seconds)))) {
-      (g->derived_overflow_timeout)=1;
-    }
+    if (wr_time_limit_reached(g)) (g->derived_overflow_timeout)=1;
   }
   (g->derived_build_active)=0;
   (g->derived_build_overflow)=0;

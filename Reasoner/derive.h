@@ -40,6 +40,7 @@
 
 /* ==== Protos ==== */
 
+int wr_time_limit_reached(glb* g);
 void wr_process_resolve_result
       (glb* g, gint xatom, gptr xcl, gint yatom, gptr ycl, gptr xcl_as_active);
 /* the key instgen_dismatch: the dismatching constraints of the clauses of a
