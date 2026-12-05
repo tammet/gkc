@@ -303,6 +303,7 @@ gint wr_match_term_aux(glb* g, gint x, gint y, int uniquestrflag) {
   // now x is not var
   if (!isdatarec(x)) {
     if (WR_EQUAL_TERM(g,x,y,uniquestrflag)) return 1;  
+    return 0; // x is not a datarec and not equal to y
   } 
   if (!isdatarec(y)) return 0; // x is datarec but y is not    
   // now x and y are different datarecs
@@ -378,6 +379,7 @@ gint wr_eqmodvars_term_aux(glb* g, gint x, gint y, int uniquestrflag) {
   // now x is not var
   if (!isdatarec(x)) {
     if (WR_EQUAL_TERM(g,x,y,uniquestrflag)) return 1;  
+    return 0; // x is not a datarec and not equal to y
   } 
   if (!isdatarec(y)) return 0; // x is datarec but y is not    
   // now x and y are different datarecs
@@ -484,7 +486,7 @@ gint wr_nomatch_term_uniquevars(glb* g, gint x, gint y, int uniquestrflag) {
   }   
   if (isvar(y)) return 1; // x is not var, y is var
   // x and y cannot be vars
-  if (!isdatarec(y)) return 2; // x is datarec but y is a const    
+  if (!isdatarec(x) || !isdatarec(y)) return 2; // x or y is a constant and they are not equal    
   // now x and y are different datarecs
   if (1) {  
     db=g->db;
@@ -952,6 +954,7 @@ gint wr_equal_term_macroaux(glb* g, gint x, gint y, int uniquestrflag) {
     if (wr_equal_ptr_primitives(g,x,y,uniquestrflag)) return 1;
     else return 0;          
   } else {  
+    if (!isdatarec(y)) return 0; // x is a datarec but y is not
     // both x and y are datarecs 
     db=g->db;
     xptr=decode_record(db,x);
