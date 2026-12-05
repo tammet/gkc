@@ -405,6 +405,7 @@ int wr_dmi_best(glb* g, gint x, gint* node, gint* rhs) {
   if ((g->varstack)[1]>2 && !(g->rw_base)) return -1; // the list tests the first candidate with these bindings
   n=ti_preorder(g,d,x);
   if (n<0) { (g->stat_dmi_tree_stopped)=2; wr_dmi_fail(g); return -1; }
+  (g->rw_work)+=n; // the copy of the symbols is work of the rewriting (time tests)
   if (!ti_match_best(g,d,0,n,wr_dmi_accept,g->rewrite_guard,&payload,&aux,&nv,&vals)) {
     *node=0;
     // the oriented demodulators first, then the unorientable equations
@@ -621,6 +622,7 @@ static int32_t wr_nt_push(glb* g, ti_index* d, gint t) {
   uint64_t *tk; int32_t *sk, n, base, i; gint *tm;
   n=ti_preorder(g,d,t);
   if (n<0) return -1;
+  (g->rw_work)+=n; // the copy of the symbols is work of the rewriting (time tests)
   if (nt_top+n>nt_cap) {
     int32_t nc=(nt_top+n)*2+256;
     uint64_t* a=sys_realloc(nt_syms,sizeof(uint64_t)*nc);

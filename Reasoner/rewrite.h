@@ -68,7 +68,8 @@ void wr_rewrite_watch_end(glb* g, gptr buf);
 /* the time limits of a timed run are tested during rewriting by work: inside
    one rewriting after every WR_TIME_STEP_REWRITES rewrites or
    WR_TIME_STEP_WORDS words of its buffer, and over many rewritings after
-   WR_TIME_STEP_WORK units of work (words plus 64 per rewrite) */
+   WR_TIME_STEP_WORK units of work (words of the buffer, 64 per rewrite, and
+   the symbols copied for the lookups in the tree of demodulators) */
 #define WR_TIME_STEP_REWRITES 4096
 #define WR_TIME_STEP_WORDS 1000000
 #define WR_TIME_STEP_WORK 4000000
