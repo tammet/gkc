@@ -57,7 +57,8 @@ gint wr_test_buffer_lower(glb* g, gptr buf);
    step is a decrease, and a literal of tens of thousands of symbols can still
    take 10000 steps; under LPO a step can also make the term larger (a rule
    f(X) -> g(X,X) doubles it). At a limit the term is kept as far as it was
-   rewritten, which is sound. */
+   rewritten, which is sound; at the LPO word cap the picked clause is kept
+   as it was (simp.c). */
 #define WR_DEMOD_RW_LIMIT 10000        /* rewrites per literal, every ordering */
 #define WR_DEMOD_WORDS_LPO 2500000     /* LPO: words of the build buffer per literal (20 MB) */
 #define WR_DEMOD_MAX_DEPTH 512         /* nesting of wr_rewrite_term and wr_rewrite_constant */

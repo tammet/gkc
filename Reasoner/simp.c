@@ -74,9 +74,15 @@ static int wr_pick_fact_cut(glb* g, gptr cl, gint atom) {
 
 /* the rewriting of the picked clause (in queue_termbuf) has the limits of
    demod_derived: WR_DEMOD_RW_LIMIT rewrites, and under LPO WR_DEMOD_WORDS_LPO
-   words of the buffer. A full buffer during this rewriting is no allocation
-   error: wr_alloc_from_cvec sets pick_rewrite_overflow, and the picked clause
+   words of the buffer. At the limit of rewrites the clause is kept as far as
+   it was rewritten. At the LPO word cap the clause is kept as it was: a term
+   kept at the cap could be millions of words, the given clause, and the
+   start of further rounds of the pick (pick_full_simplify) that each add as
+   many words. A full buffer during this rewriting is no allocation error
+   either: wr_alloc_from_cvec sets pick_rewrite_overflow, and the picked clause
    is kept as it was (wr_pick_rewrite_overflow) */
+
+static int pick_capped=0; // 1: the rewriting of the pick stopped at the LPO word cap
 
 static gint pick_lensave=0; // test_rewrite_buffer_words: the length of the buffer to restore
 
@@ -93,6 +99,7 @@ static void wr_pick_rewrite_begin(glb* g) {
 static void wr_pick_rewrite_end(glb* g) {
   if (pick_lensave) { CVEC_LEN(g->build_buffer)=pick_lensave; pick_lensave=0; }
   if ((g->demod_rw_hit)==1 || (g->demod_rw_hit)==2) (g->stat_pick_rw_limit)++;
+  pick_capped=((g->demod_rw_hit)==2);
   (g->demod_rw_stop)=0;
   (g->demod_rw_wordstop)=0;
   (g->demod_rw_hit)=0;
@@ -112,7 +119,8 @@ static void wr_pick_rewrite_overflow(glb* g, gint mark) {
   (g->rewrite_clvec)[1]=2;
   (g->cut_clvec)[1]=(gint)NULL;
   (g->tmp_rewrites)=0;
-  (g->stat_pick_rw_overflow)++;
+  if (!pick_capped) (g->stat_pick_rw_overflow)++;
+  pick_capped=0;
 }
 
 gptr wr_simplify_cl(glb* g, gptr cl, gptr cl_metablock) {
@@ -171,8 +179,8 @@ gptr wr_simplify_cl(glb* g, gptr cl, gptr cl_metablock) {
       yatom=wr_build_calc_term(g,rpto(g,cl));      
       wr_pick_rewrite_end(g);
       (g->build_rewrite)=0;
-      if (g->pick_rewrite_overflow) {
-        // a build cut by the full buffer is never kept, whatever it returned
+      if ((g->pick_rewrite_overflow) || pick_capped) {
+        // a build cut by the full buffer or the LPO word cap is never kept
         wr_pick_rewrite_overflow(g,initial_queue_termbuf_next);
         if (wr_pick_fact_cut(g,cl,rpto(g,cl))) return NULL;
         return cl;
@@ -268,8 +276,8 @@ gptr wr_simplify_cl(glb* g, gptr cl, gptr cl_metablock) {
       wr_pick_rewrite_begin(g);
       yatom=wr_build_calc_term(g,xatom);
       wr_pick_rewrite_end(g);
-      if (g->pick_rewrite_overflow) {
-        // a build cut by the full buffer is never kept, whatever it returned
+      if ((g->pick_rewrite_overflow) || pick_capped) {
+        // a build cut by the full buffer or the LPO word cap is never kept
         wr_pick_rewrite_overflow(g,initial_queue_termbuf_next);
         return cl;
       }
