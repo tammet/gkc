@@ -863,6 +863,7 @@ typedef struct glb {
   gptr rewrite_self;       // a clause that wr_rewrite_term does not use as a demodulator, or NULL
   int ti_selftest;          // strategy key ti_selftest: 1 the self test of the term index on the input, then stop
   int order_selftest;       // strategy key order_selftest: 1 the self test of the term ordering on the input, then stop
+  int test_rewrite_buffer_words; // strategy key test_rewrite_buffer_words (test only): a rewriting may use this many buffer words, 0: no limit
   int kbo_weights;          // strategy key kbo_weights: KBO_WEIGHTS_EQUAL or KBO_WEIGHTS_INVFREQRANK (only with term_ordering kbo)
   int kbo_precedence;       // strategy key kbo_precedence: KBO_PREC_FIELDS_GINT, KBO_PREC_INVFREQ, KBO_PREC_INVFREQCONSTMIN
   int kbo_scheme;           // strategy key kbo_scheme: KBO_SCHEME_EQUAL (default), _INVFREQ, _INVFREQCONSTMIN: a pair of kbo_weights and kbo_precedence

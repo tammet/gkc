@@ -380,6 +380,7 @@ int wr_glb_init_simple(glb* g) {
   (g->rewrite_self)=NULL;
   (g->ti_selftest)=0;
   (g->order_selftest)=0;
+  (g->test_rewrite_buffer_words)=0;
   (g->literal_selection)=WR_SEL_DEFAULT;
   (g->sel_counting)=0;
   (g->sel_count)=0;

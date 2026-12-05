@@ -515,6 +515,19 @@ static void dmi_check(glb* g, gint x, vec hashvec, gint hash) {
 /* the limits of a rewriting: WR_DEMOD_RW_LIMIT, WR_DEMOD_WORDS_LPO and
    WR_DEMOD_MAX_DEPTH in rewrite.h */
 
+/* the strategy key test_rewrite_buffer_words (test only): the length field
+   of the build buffer is lowered to its position plus that many words for
+   one rewriting, so that the real overflow branch of wr_alloc_from_cvec runs;
+   returns the length to restore after the rewriting, or 0 */
+
+gint wr_test_buffer_lower(glb* g, gptr buf) {
+  gint len=CVEC_LEN(buf);
+  if (!(g->test_rewrite_buffer_words)) return 0;
+  if (CVEC_NEXT(buf)+(g->test_rewrite_buffer_words)<len)
+    CVEC_LEN(buf)=CVEC_NEXT(buf)+(g->test_rewrite_buffer_words);
+  return len;
+}
+
 /* the earlier form: the full rebuild of a literal, for the check build and
    for demod_unoriented */
 
@@ -747,6 +760,7 @@ int wr_demod_derived(glb* g, gptr rptr, int rpos) {
   gptr vs=g->varstack;
   gint atom, newatom, meta, prev;
   int j, started=0, changed=0, res=0, eqflag;
+  gint lensave;
   int s_subst=0, s_rename=0, s_rewrite=0, s_calc=0, s_comp=0;
   gptr s_buffer=NULL;
   (g->demod_this_clause)=0;
@@ -775,6 +789,7 @@ int wr_demod_derived(glb* g, gptr rptr, int rpos) {
     (g->demod_rw_wordstop)=((g->term_ordering)==TERM_ORDER_LPO ?
                             CVEC_NEXT(g->derived_termbuf)+WR_DEMOD_WORDS_LPO : 0);
     (g->demod_rw_hit)=0;
+    lensave=wr_test_buffer_lower(g,g->derived_termbuf);
     (g->build_rewrite)=1;
 #ifdef GKC_DEMOD_NORM_CHECK
     {
@@ -807,6 +822,7 @@ int wr_demod_derived(glb* g, gptr rptr, int rpos) {
     (g->rewrite_guard)=0;
     (g->demod_rw_stop)=0;
     (g->demod_rw_wordstop)=0;
+    if (lensave) CVEC_LEN(g->derived_termbuf)=lensave;
     if ((g->demod_rw_hit)==3) {
       // a time limit passed: the literal is kept as far as it was rewritten
       (g->demod_rw_hit)=0;

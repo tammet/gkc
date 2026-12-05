@@ -49,6 +49,7 @@ void wr_demod_add_rewriters(glb* g, int cuts);
 void wr_dmi_free(glb* g);
 gint wr_rewrite_term(glb* g, gint x); 
 gint wr_rewrite_constant(glb* g, gint x);
+gint wr_test_buffer_lower(glb* g, gptr buf);
 
 /* the limits of a rewriting (demod_derived per literal, and the rewriting of
    the picked clause in wr_simplify_cl). The ordering orients every

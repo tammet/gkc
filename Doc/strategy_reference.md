@@ -711,6 +711,13 @@ paths (the line `ORD_LPO_CAP`). The line `ORD_KBO_SCHEME` gives the symbols
 in the order of the precedence, with their weights. The lines `ORD_TEST ...` and
 `ORD_ORDERING ...` give the counts; see Test/ordering/.
 
+### `test_rewrite_buffer_words` (test only)
+
+`N` > 0: one rewriting (a literal of a derived clause, or the picked clause)
+finds its build buffer full after `N` words, so that the tests reach the
+handling of a full buffer: the derived clause is dropped, and the picked
+clause is kept as it was. The default 0 sets no limit. This key is for tests.
+
 ### `ti_selftest` (test only)
 
 `1`: gkc tests its term index (the perfect discrimination tree of

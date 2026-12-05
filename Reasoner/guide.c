@@ -427,6 +427,10 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
         wr_errprint("unknown value of term_ordering in the strategy: use kbo, lpo or weight_lex");
         return -1;
       }
+    } else if (!strcmp(key,"test_rewrite_buffer_words")) {
+      // test only: a rewriting (a literal of demod_derived, the picked clause)
+      // finds its build buffer full after this many words (Test/ordering/)
+      (g->test_rewrite_buffer_words)=json_valueint(elem);
     } else if (!strcmp(key,"order_selftest")) {
       // 1: the self test of the term ordering (wr_order_eqterms) on the input
       // clauses ord(A,B,R), term(T), ctx(C,H), then stop (Test/ordering/)
