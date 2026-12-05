@@ -3221,6 +3221,11 @@ gptr wr_create_raw_history_record(glb* g, gint length, gptr buffer) {
     rec=wr_alloc_from_cvec(g,buffer,RECORD_HEADER_GINTS+length);
     if (rec==NULL) return NULL;
     rec[0]=(length+RECORD_HEADER_GINTS)*sizeof(gint);
+    // the prefix fields are cleared as in the branch above: a builder of the
+    // history of a derived clause sets no name (HISTORY_NAME_POS), and the
+    // buffer holds old data there (the print of a clause record at print
+    // level 51 read it as a string)
+    for(i=0;i<HISTORY_PREFIX_LEN && i<length;i++) rec[RECORD_HEADER_GINTS+i]=(gint)0;
   }    
   return rec;
 }
