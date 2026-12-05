@@ -1378,8 +1378,8 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
   //(dbmemsegh(db)->printlevel)=12;
 
   /* At most 29 additional literal-selection entries across all time slices. */
-  /* 16384 more for the keys and runs of eqpre_auto */
-  bufsize=(wr_ground_block ? 60000 : 50000)+8192+16384;
+  /* 16384 more for the keys and runs of eqpre_auto, 16384 more for the runs of lpo_auto */
+  bufsize=(wr_ground_block ? 60000 : 50000)+8192+16384+16384;
   buf=(char*)wr_malloc(g,bufsize);
   //buf=(char*)wr_malloc(g,5000000);
 
@@ -1466,6 +1466,10 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
       eqpre_feq=1;
     }
   }
+  /* the key lpo_auto (Reasoner/makeguide.c): runs with the term ordering LPO,
+     only with equality, without a kb, not in the LTB mode, not with the
+     ground block alone */
+  int lpo=(wr_lpo_auto && eq && !kb_g && guideparam!=1 && wr_ground_block!=2);
   for(i=0;i<iterations;i++) { 
     if (i<min_strat_timeloop_nr) goto BLOCKEND;
     if (i>max_strat_timeloop_nr) break;
@@ -1480,7 +1484,7 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
         pos=append_short_selection_runs(buf,pos,10,eq);
       }
       int itstart=pos;
-      pos=make_guide(buf,pos,bufsize,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok,eqpre);
+      pos=make_guide(buf,pos,bufsize,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok,eqpre,lpo);
       if (!ueq && !kb_g) {
         pos=make_selection_block(buf,pos,dsecs,probsize,eq);
         if (ordinary_fo) pos=append_short_selection_runs(buf,pos,dsecs,eq);

@@ -47,7 +47,15 @@
    iteration need at most (6 runs of under 250 bytes) */
 #define EQPRE_UEQ_MAXTEXT 2048
 
-int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre);
+/* the key lpo_auto (default 1; 0 the schedule as before): runs with the term
+   ordering LPO in the automatic schedule, for problems with equality only
+   (make_auto_guide in Reasoner/analyze.c). The space that the LPO runs of one
+   iteration need at most: under 10 runs of under 300 bytes */
+#define LPO_AUTO_UEQ_MAXTEXT 4096
+#define LPO_AUTO_FEQ_MAXTEXT 4096
+extern int wr_lpo_auto;
+
+int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo);
 int make_guide_add_keys(char* buf, int start, int pos, int bufsize, const char* keys);
 
 #endif

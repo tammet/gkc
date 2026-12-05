@@ -563,6 +563,32 @@ attached KB and not in the LTB mode.
 * Nothing changes for 50 input clauses and more, or without a ground compound
   goal subterm (unit equality still gets `eq_unfold` 2).
 
+### The key `lpo_auto`: runs with LPO in the automatic schedule
+
+`lpo_auto` 1 (the default; 0 off) is read before the input is parsed, from the
+top level of a strategy text or of `-addkeys`, like `eqpre_auto`. It changes
+only the automatic schedule (`make_auto_guide` in `Reasoner/analyze.c`,
+`make_guide` in `Reasoner/makeguide.c`); a strategy with runs keeps its runs.
+It applies only with equality, without an attached KB, not in the LTB mode and
+not with `ground_block` 2. The runs keep the default ordering KBO; the runs
+added have `term_ordering` `lpo` and one of the precedences `unary_first`,
+`arity` or `invfreqconjmax`:
+
+* Unit equality (native build only): after the first nine runs of each
+  iteration (and after the runs of `eqpre_auto`), 8 runs (9 with `sine` 1 from
+  10 input clauses) in the first two iterations, 4 in the third, 2 later. They
+  get the keys `eq_unfold` and `flatten_goal` of `eqpre_auto` as the other runs.
+* Other problems with equality: in each input size bucket of the schedule,
+  after its first twelve runs, 5 runs (6 with `sine`) in the first two
+  iterations, 3 (4 with `sine`) in the third, 2 later; mostly with the
+  precedence `arity`, two with `invfreqconjmax`, and one with `unary_first`
+  under 50 input clauses.
+* Nothing changes without equality.
+
+With `-addkeys` a key of a run is replaced: `-addkeys '{"term_ordering":"kbo"}'`
+turns the LPO runs into KBO runs that keep their `term_precedence`, which then
+sets the precedence of KBO.
+
 ### The input presaturation: `presat`, `presat_min_clauses`
 
 `presat` (0, 1 or 2; when absent 2; 0 turns it off) and `presat_min_clauses` (a
