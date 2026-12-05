@@ -513,10 +513,11 @@ static void dmi_check(glb* g, gint x, vec hashvec, gint hash) {
 */
 
 /* the limit of rewrites per literal of a derived clause. The ordering
-   orients every demodulator, so a rewriting always ends. Under KBO a rewrite
-   step does not make the term heavier, and reaching the limit shows a defect;
-   under LPO a step can make a term larger, and a long legal chain can reach
-   the limit (the literal is then kept as far as it was rewritten) */
+   orients every demodulator, so a rewriting always ends, but the chain can be
+   long: under KBO every step is a decrease, and a literal of tens of
+   thousands of symbols can still take 10000 decreasing steps; under LPO a
+   step can also make the term larger. At the limit the literal is kept as
+   far as it was rewritten (sound) */
 #define WR_DEMOD_RW_LIMIT 10000
 
 /* the earlier form: the full rebuild of a literal, for the check build and
@@ -1220,6 +1221,11 @@ gint wr_rewrite_term(glb* g, gint x) {
           (g->build_subst)=tmp_subst;
           (g->build_rename)=tmp_rename;
           (g->build_rewrite)=1; // restore rewriting
+          if (b==WG_ILLEGAL) {
+            // the instance of the right side did not fit in the buffer
+            WR_RW_CLEAR(g);
+            return WG_ILLEGAL;
+          }
         } else { //if (wg_get_encoded_type(db,b)==WG_URITYPE)) {
           // rewritable constant
           WR_RW_CLEAR(g);
