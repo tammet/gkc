@@ -863,7 +863,6 @@ typedef struct glb {
   gptr rewrite_self;       // a clause that wr_rewrite_term does not use as a demodulator, or NULL
   int ti_selftest;          // strategy key ti_selftest: 1 the self test of the term index on the input, then stop
   int order_selftest;       // strategy key order_selftest: 1 the self test of the term ordering on the input, then stop
-  int test_rewrite_buffer_words; // strategy key test_rewrite_buffer_words (test only): a rewriting may use this many buffer words, 0: no limit
   int kbo_weights;          // strategy key kbo_weights: KBO_WEIGHTS_EQUAL or KBO_WEIGHTS_INVFREQRANK (only with term_ordering kbo)
   int kbo_precedence;       // strategy key kbo_precedence: KBO_PREC_FIELDS_GINT, KBO_PREC_INVFREQ, KBO_PREC_INVFREQCONSTMIN
   int kbo_scheme;           // strategy key kbo_scheme: KBO_SCHEME_EQUAL (default), _INVFREQ, _INVFREQCONSTMIN: a pair of kbo_weights and kbo_precedence
@@ -887,15 +886,6 @@ typedef struct glb {
   gint demod_rw_stop;      // demod_derived: wr_rewrite_term stops at this count of tmp_rewrites, 0: no limit
   int demod_rw_hit;        // 1: the limit of rewrites stopped the rewriting of the clause in work
   long stat_demod_rw_limit; // demod_derived: literals that reached the limit of rewrites (a long chain on a large literal)
-  gint demod_rw_wordstop;  // LPO: wr_rewrite_term stops when the build buffer reaches this position, 0: no cap
-  int rw_depth;            // the nesting of wr_rewrite_term and wr_rewrite_constant
-  long stat_demod_lpo_cap; // LPO: literals whose rewriting stopped at the cap of buffer words
-  long stat_demod_depth_limit; // rewrites not done at the depth limit of nested rewriting
-  int pick_rewrite_active; // 1 while wr_simplify_cl rewrites the picked clause in queue_termbuf
-  int pick_rewrite_overflow; // 1 when queue_termbuf overflowed during that rewriting
-  long stat_pick_rw_overflow; // picked clauses kept unrewritten after a buffer overflow of their rewriting
-  long stat_pick_rw_limit;  // picked clauses whose rewriting reached the limit of rewrites or the LPO cap
-  gint rw_tick;            // the count of limit tests of rewriting: every 256th tests the time limits
   int rw_base;             // 0, or the stack position above which wr_rewrite_term binds and clears (the rewriting of a derived clause)
   int demod_oldform;       // the check build of the one-pass normalisation: 1 the full rebuild
   gptr dmi_rhsbuf;         // the chunks of the right-side copies of the demodulator tree, or NULL
@@ -959,6 +949,21 @@ typedef struct glb {
   long stat_sel_fi_cutoffs;    // ... counts stopped above the best count so far
   long stat_sel_fi_usec;       // ... time in the selection, in microseconds (instrumentation build only)
   long stat_sel_check_mismatch; // the check build of fewest_inferences: selections that differ from the full count
+  // the limits of rewriting (rewrite.c, simp.c); at the end of the struct, so that the fields above keep their offsets
+  int test_rewrite_buffer_words; // strategy key test_rewrite_buffer_words (test only): a rewriting may use this many buffer words, 0: no limit
+  gint demod_rw_wordstop;  // LPO: wr_rewrite_term stops when the build buffer reaches this position, 0: no cap
+  int rw_depth;            // the nesting of the normalisation of right sides of rewrite steps
+  long stat_demod_lpo_cap; // LPO: literals whose rewriting stopped at the cap of buffer words
+  long stat_demod_depth_limit; // rewrites not done at the depth limit of nested rewriting
+  int pick_rewrite_active; // 1 while wr_simplify_cl rewrites the picked clause in queue_termbuf
+  int pick_rewrite_overflow; // 1 when queue_termbuf overflowed during that rewriting
+  long stat_pick_rw_overflow; // picked clauses kept unrewritten after a buffer overflow of their rewriting
+  long stat_pick_rw_limit;  // picked clauses whose rewriting reached the limit of rewrites or the LPO cap
+  gint rw_test_at;         // the rewriting in work takes its slow test at this count of tmp_rewrites
+  gint rw_word_test_at;    // or at this position of its build buffer
+  gint rw_watch_rew0;      // tmp_rewrites at the start of the rewriting in work
+  gint rw_watch_word0;     // the position of its build buffer at its start
+  gint rw_work;            // the work of rewritings since the last time test (words plus 64 per rewrite)
 } glb;
 
 enum wr_literal_selection {

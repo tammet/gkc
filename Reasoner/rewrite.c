@@ -520,12 +520,16 @@ static void dmi_check(glb* g, gint x, vec hashvec, gint hash) {
    one rewriting, so that the real overflow branch of wr_alloc_from_cvec runs;
    returns the length to restore after the rewriting, or 0 */
 
-gint wr_test_buffer_lower(glb* g, gptr buf) {
+__attribute__((cold,noinline)) static gint wr_test_buffer_lower_slow(glb* g, gptr buf) {
   gint len=CVEC_LEN(buf);
-  if (!(g->test_rewrite_buffer_words)) return 0;
   if (CVEC_NEXT(buf)+(g->test_rewrite_buffer_words)<len)
     CVEC_LEN(buf)=CVEC_NEXT(buf)+(g->test_rewrite_buffer_words);
   return len;
+}
+
+gint wr_test_buffer_lower(glb* g, gptr buf) {
+  if (!(g->test_rewrite_buffer_words)) return 0;
+  return wr_test_buffer_lower_slow(g,buf);
 }
 
 /* the earlier form: the full rebuild of a literal, for the check build and
@@ -785,10 +789,7 @@ int wr_demod_derived(glb* g, gptr rptr, int rpos) {
     meta=rptr[(j*LIT_WIDTH)+LIT_META_POS];
     eqflag=(rpos==1 && !wg_atom_meta_is_neg(g->db,meta) && wr_equality_atom(g,atom));
     prev=(g->tmp_rewrites);
-    (g->demod_rw_stop)=prev+WR_DEMOD_RW_LIMIT;
-    (g->demod_rw_wordstop)=((g->term_ordering)==TERM_ORDER_LPO ?
-                            CVEC_NEXT(g->derived_termbuf)+WR_DEMOD_WORDS_LPO : 0);
-    (g->demod_rw_hit)=0;
+    wr_rewrite_watch_begin(g,g->derived_termbuf);
     lensave=wr_test_buffer_lower(g,g->derived_termbuf);
     (g->build_rewrite)=1;
 #ifdef GKC_DEMOD_NORM_CHECK
@@ -820,8 +821,7 @@ int wr_demod_derived(glb* g, gptr rptr, int rpos) {
 #endif
     (g->build_rewrite)=0;
     (g->rewrite_guard)=0;
-    (g->demod_rw_stop)=0;
-    (g->demod_rw_wordstop)=0;
+    wr_rewrite_watch_end(g,g->derived_termbuf);
     if (lensave) CVEC_LEN(g->derived_termbuf)=lensave;
     if ((g->demod_rw_hit)==3) {
       // a time limit passed: the literal is kept as far as it was rewritten
@@ -865,9 +865,6 @@ int wr_demod_derived(glb* g, gptr rptr, int rpos) {
       // a drop: as in wr_derived_build_end, the time limits are tested
       (g->stat_derived_overflow_dropped)++;
       if (wr_time_limit_reached(g)) (g->derived_overflow_timeout)=1;
-    } else if ((((g->rw_tick)+=16)&255)<16 && wr_time_limit_reached(g)) {
-      // every 16th rewritten clause tests the time limits too
-      (g->derived_overflow_timeout)=1;
     }
     (g->derived_build_active)=0;
     (g->derived_build_overflow)=0;
@@ -1029,57 +1026,85 @@ int wr_match_is_renaming(glb* g) {
 #define WR_DMI_FOUND 0
 #endif
 
-/* the limits of the rewriting in work (demod_rw_stop is not 0): 1 when a
-   limit is reached; demod_rw_hit tells which (1 rewrites, 2 buffer words, 3
-   a time limit of the run). Every 256th test checks the time limits: a
-   rewriting of a large term can take seconds between two time checks of the
-   inference loops. When a time limit has passed, derived_overflow_timeout
-   ends the inference loops and the rewriting in work stops; the term is kept
-   as far as it was rewritten (sound), and wr_genloop ends the run at its time
-   check of the next given clause */
+/* The watch of one rewriting (a literal of demod_derived, the picked clause):
+   demod_rw_stop and demod_rw_wordstop are its limits, rw_test_at and
+   rw_word_test_at the points where its slow test runs. Without a time limit
+   the points are the limits, so a run with max_given only reads no clock. In
+   a timed run the points come earlier, by WR_TIME_STEP_REWRITES and
+   WR_TIME_STEP_WORDS: a rewriting of a large term can take seconds between
+   two time tests of the inference loops. */
 
-static int wr_rewrite_limit_reached(glb* g) {
-  if (g->derived_overflow_timeout) { (g->demod_rw_hit)=3; return 1; }
-  if ((((g->rw_tick)++)&255)==255 && wr_time_limit_reached(g)) {
-    (g->derived_overflow_timeout)=1;
-    (g->demod_rw_hit)=3;
-    return 1;
+#define WR_RW_NO_POINT (((gint)1)<<60)
+#define WR_RW_TEST(g) ((g)->demod_rw_stop && \
+  ((g)->tmp_rewrites>=(g)->rw_test_at || CVEC_NEXT((g)->build_buffer)>=(g)->rw_word_test_at || \
+   (g)->derived_overflow_timeout))
+
+__attribute__((cold,noinline)) static void wr_rewrite_watch_points(glb* g) {
+  int timed=((g->max_run_seconds) || (g->max_run_dseconds) || (g->max_seconds));
+  gint w=((g->demod_rw_wordstop) ? (g->demod_rw_wordstop) : WR_RW_NO_POINT);
+  (g->rw_test_at)=(g->demod_rw_stop);
+  if (timed && (g->tmp_rewrites)+WR_TIME_STEP_REWRITES<(g->demod_rw_stop))
+    (g->rw_test_at)=(g->tmp_rewrites)+WR_TIME_STEP_REWRITES;
+  if (timed && CVEC_NEXT(g->build_buffer)+WR_TIME_STEP_WORDS<w) w=CVEC_NEXT(g->build_buffer)+WR_TIME_STEP_WORDS;
+  (g->rw_word_test_at)=w;
+}
+
+void wr_rewrite_watch_begin(glb* g, gptr buf) {
+  (g->demod_rw_stop)=(g->tmp_rewrites)+WR_DEMOD_RW_LIMIT;
+  (g->demod_rw_wordstop)=((g->term_ordering)==TERM_ORDER_LPO ? CVEC_NEXT(buf)+WR_DEMOD_WORDS_LPO : 0);
+  (g->demod_rw_hit)=0;
+  (g->rw_watch_rew0)=(g->tmp_rewrites);
+  (g->rw_watch_word0)=CVEC_NEXT(buf);
+  wr_rewrite_watch_points(g);
+}
+
+/* the end of the watch: the work of the rewriting is added up, and after
+   WR_TIME_STEP_WORK units the time limits are tested (many rewritings of
+   middle size, each under the steps of one rewriting); demod_rw_hit stays
+   for the caller */
+
+void wr_rewrite_watch_end(glb* g, gptr buf) {
+  gint words=CVEC_NEXT(buf)-(g->rw_watch_word0);
+  (g->rw_work)+=(words>0 ? words : 0)+64*((g->tmp_rewrites)-(g->rw_watch_rew0));
+  if ((g->rw_work)>=WR_TIME_STEP_WORK) {
+    (g->rw_work)=0;
+    if (wr_time_limit_reached(g)) (g->derived_overflow_timeout)=1;
   }
+  (g->demod_rw_stop)=0;
+  (g->demod_rw_wordstop)=0;
+  (g->rw_test_at)=0;
+  (g->rw_word_test_at)=0;
+}
+
+/* the slow test of the rewriting in work, at a point of its watch: 1 when a
+   limit is reached; demod_rw_hit tells which (1 rewrites, 2 buffer words, 3 a
+   time limit of the run). When a time limit has passed,
+   derived_overflow_timeout ends the inference loops and the rewriting in work
+   stops; the term is kept as far as it was rewritten (sound), and wr_genloop
+   ends the run at its time test of the next given clause */
+
+__attribute__((cold,noinline)) static int wr_rewrite_limit_reached(glb* g) {
+  if (g->derived_overflow_timeout) { (g->demod_rw_hit)=3; return 1; }
   if ((g->tmp_rewrites)>=(g->demod_rw_stop)) { (g->demod_rw_hit)=1; return 1; }
   if ((g->demod_rw_wordstop) && CVEC_NEXT(g->build_buffer)>=(g->demod_rw_wordstop)) {
     (g->demod_rw_hit)=2;
     return 1;
   }
+  // a step of work: test the time limits
+  if (wr_time_limit_reached(g)) {
+    (g->derived_overflow_timeout)=1;
+    (g->demod_rw_hit)=3;
+    return 1;
+  }
+  wr_rewrite_watch_points(g);
   return 0;
 }
 
-static gint wr_rewrite_term_aux(glb* g, gint x);
-static gint wr_rewrite_constant_aux(glb* g, gint x);
-
-/* the nesting of the rewrite functions is limited by WR_DEMOD_MAX_DEPTH, so
-   a deep chain cannot overflow the stack: the term is kept as it is (sound) */
+static gint wr_rewrite_rhs_norm(glb* g, gint b);
 
 gint wr_rewrite_term(glb* g, gint x) {
-  gint res;
-  if ((g->rw_depth)>=WR_DEMOD_MAX_DEPTH) { (g->stat_demod_depth_limit)++; return x; }
-  (g->rw_depth)++;
-  res=wr_rewrite_term_aux(g,x);
-  (g->rw_depth)--;
-  return res;
-}
-
-gint wr_rewrite_constant(glb* g, gint x) {
-  gint res;
-  if ((g->rw_depth)>=WR_DEMOD_MAX_DEPTH) { (g->stat_demod_depth_limit)++; return x; }
-  (g->rw_depth)++;
-  res=wr_rewrite_constant_aux(g,x);
-  (g->rw_depth)--;
-  return res;
-}
-
-static gint wr_rewrite_term_aux(glb* g, gint x) {
   void* db=g->db;
-  gint hash,node,res,yterm,path,yatom,b,fun;
+  gint hash,node,yterm,path,yatom,b,fun;
   int dbused, ures, hlen;
   gptr hashvec,nodeptr,ycl,tptr;
   int tmp_subst,tmp_rename;
@@ -1106,7 +1131,7 @@ static gint wr_rewrite_term_aux(glb* g, gint x) {
   } else {
     fun=x;
   }
-  if ((g->demod_rw_stop) && wr_rewrite_limit_reached(g)) return x;
+  if (WR_RW_TEST(g) && wr_rewrite_limit_reached(g)) return x;
   for(dbused=0; dbused<2; dbused++) {            
 #if defined(USE_DEMOD_INDEX) && !defined(GKC_DEMOD_CHECK)
     // the local demodulators: the tree gives the demodulator of the list
@@ -1300,7 +1325,7 @@ static gint wr_rewrite_term_aux(glb* g, gint x) {
         } else { //if (wg_get_encoded_type(db,b)==WG_URITYPE)) {
           // rewritable constant
           WR_RW_CLEAR(g);
-          return wr_rewrite_constant(g,b); // no need to further process constants            
+          return wr_rewrite_rhs_norm(g,b); // no need to further process constants            
         } /* else {
           // non-rewritable constant
           WR_RW_CLEAR(g);
@@ -1314,18 +1339,10 @@ static gint wr_rewrite_term_aux(glb* g, gint x) {
         WR_RW_CLEAR(g);
         if (isvar(b)) {
           return b;
-        } else if (isdatarec(b)) {
-          // the rewriting of a derived clause (rw_base): the one-pass
-          // normalisation of the instance
-#ifdef USE_DEMOD_INDEX
-          if ((g->rw_base) && !(g->demod_oldform)) res=wr_demod_norm(g,b,0);
-          else res=wr_build_calc_term(g,b);
-#else
-          res=wr_build_calc_term(g,b);
-#endif
-          return res;
         } else {
-          return wr_rewrite_constant(g,b);
+          // the normal form of the instance of the right side (for a derived
+          // clause, rw_base: the one-pass normalisation)
+          return wr_rewrite_rhs_norm(g,b);
         }                           
       } // end of match cases: unsuccesful/successful       
     } // end loop over nodes in the hash bucket
@@ -1342,21 +1359,28 @@ static gint wr_rewrite_term_aux(glb* g, gint x) {
 #undef WR_DMI_NEXT
 #undef WR_DMI_FOUND
 #undef WR_RW_CLEAR
-/* the normal form of the right side b of a demodulator whose left side is a
-   constant. With equal or invfreqrank weights b is a constant too; with the
-   weights precedence of KBO, or under LPO, a constant can be greater than a
-   compound term, and then b is a ground compound term: it has no variable to
-   bind and is rewritten as any other term (as in wr_rewrite_term) */
+/* the normal form of b, the instance of a right side after a rewrite step: a
+   constant goes to wr_rewrite_constant, a record is built with the rewriting
+   (for a derived clause, rw_base: the one-pass normalisation). The right side
+   of a demodulator whose left side is a constant can be a ground compound term
+   too (the weights precedence of KBO, or LPO). Each such step is one level of
+   nesting of the rewriting; at WR_DEMOD_MAX_DEPTH levels b is kept as it is
+   (sound), so a deep chain cannot overflow the stack */
 
-static gint wr_rewrite_constant_rhs(glb* g, gint b) {
-  if (!isdatarec(b)) return wr_rewrite_constant(g,b);
+static gint wr_rewrite_rhs_norm(glb* g, gint b) {
+  gint res;
+  if ((g->rw_depth)>=WR_DEMOD_MAX_DEPTH) { (g->stat_demod_depth_limit)++; return b; }
+  (g->rw_depth)++;
+  if (!isdatarec(b)) res=wr_rewrite_constant(g,b);
 #ifdef USE_DEMOD_INDEX
-  if ((g->rw_base) && !(g->demod_oldform)) return wr_demod_norm(g,b,0);
+  else if ((g->rw_base) && !(g->demod_oldform)) res=wr_demod_norm(g,b,0);
 #endif
-  return wr_build_calc_term(g,b);
+  else res=wr_build_calc_term(g,b);
+  (g->rw_depth)--;
+  return res;
 }
 
-static gint wr_rewrite_constant_aux(glb* g, gint x) {
+gint wr_rewrite_constant(glb* g, gint x) {
   void* db=g->db;
   gint hash,node,yterm,path,yatom,b;
   int dbused,hlen,tmp;
@@ -1378,7 +1402,7 @@ static gint wr_rewrite_constant_aux(glb* g, gint x) {
   wr_printf("\n");
 #endif  
   // LPO: the caps of the rewriting in work hold for a chain of constants too
-  if ((g->demod_rw_wordstop) && (g->demod_rw_stop) && wr_rewrite_limit_reached(g)) return x;
+  if ((g->demod_rw_wordstop) && WR_RW_TEST(g) && wr_rewrite_limit_reached(g)) return x;
 
   // loop over local termhash (dbused==0) and external termhash (dbused==1)   
 #ifndef USE_DEMOD_INDEX
@@ -1408,7 +1432,7 @@ static gint wr_rewrite_constant_aux(glb* g, gint x) {
         (g->stat_demod_parents_lost)++; // demod_derived: no room for the demodulator
       }
       // rewrite again until rewrite chain terminates
-      return wr_rewrite_constant_rhs(g,b);
+      return wr_rewrite_rhs_norm(g,b);
     }
     if (!hash_known) { hash=wr_term_basehash(g,x); hash_known=1; }
 #endif
@@ -1495,7 +1519,7 @@ static gint wr_rewrite_constant_aux(glb* g, gint x) {
           (g->stat_demod_parents_lost)++; // demod_derived: no room for the demodulator
         }
         // rewrite again until rewrite chain terminates
-        return wr_rewrite_constant_rhs(g,b);
+        return wr_rewrite_rhs_norm(g,b);
       } // end of match cases: unsuccesful/successful       
     } // end loop over nodes in the hash bucket
   }  // end loop over local and external termhashes

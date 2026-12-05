@@ -220,7 +220,14 @@ static void wr_derived_build_begin(glb* g) {
   all three 0 (a run with max_given only) it reads no clock and gives 0.
 */
 
+__attribute__((cold,noinline)) static int wr_time_limit_test(glb* g);
+
 int wr_time_limit_reached(glb* g) {
+  if (!(g->max_run_seconds) && !(g->max_run_dseconds) && !(g->max_seconds)) return 0;
+  return wr_time_limit_test(g);
+}
+
+__attribute__((cold,noinline)) static int wr_time_limit_test(glb* g) {
   clock_t curclock;
   float run_seconds, run_dseconds, total_seconds;
 

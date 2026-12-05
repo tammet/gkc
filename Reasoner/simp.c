@@ -88,10 +88,7 @@ static gint pick_lensave=0; // test_rewrite_buffer_words: the length of the buff
 
 static void wr_pick_rewrite_begin(glb* g) {
   pick_lensave=wr_test_buffer_lower(g,g->build_buffer);
-  (g->demod_rw_stop)=(g->tmp_rewrites)+WR_DEMOD_RW_LIMIT;
-  (g->demod_rw_wordstop)=((g->term_ordering)==TERM_ORDER_LPO ?
-                          CVEC_NEXT(g->build_buffer)+WR_DEMOD_WORDS_LPO : 0);
-  (g->demod_rw_hit)=0;
+  wr_rewrite_watch_begin(g,g->build_buffer);
   (g->pick_rewrite_active)=1;
   (g->pick_rewrite_overflow)=0;
 }
@@ -100,8 +97,7 @@ static void wr_pick_rewrite_end(glb* g) {
   if (pick_lensave) { CVEC_LEN(g->build_buffer)=pick_lensave; pick_lensave=0; }
   if ((g->demod_rw_hit)==1 || (g->demod_rw_hit)==2) (g->stat_pick_rw_limit)++;
   pick_capped=((g->demod_rw_hit)==2);
-  (g->demod_rw_stop)=0;
-  (g->demod_rw_wordstop)=0;
+  wr_rewrite_watch_end(g,g->build_buffer);
   (g->demod_rw_hit)=0;
   (g->pick_rewrite_active)=0;
 }

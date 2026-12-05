@@ -50,6 +50,8 @@ void wr_dmi_free(glb* g);
 gint wr_rewrite_term(glb* g, gint x); 
 gint wr_rewrite_constant(glb* g, gint x);
 gint wr_test_buffer_lower(glb* g, gptr buf);
+void wr_rewrite_watch_begin(glb* g, gptr buf);
+void wr_rewrite_watch_end(glb* g, gptr buf);
 
 /* the limits of a rewriting (demod_derived per literal, and the rewriting of
    the picked clause in wr_simplify_cl). The ordering orients every
@@ -61,6 +63,14 @@ gint wr_test_buffer_lower(glb* g, gptr buf);
    as it was (simp.c). */
 #define WR_DEMOD_RW_LIMIT 10000        /* rewrites per literal, every ordering */
 #define WR_DEMOD_WORDS_LPO 2500000     /* LPO: words of the build buffer per literal (20 MB) */
-#define WR_DEMOD_MAX_DEPTH 512         /* nesting of wr_rewrite_term and wr_rewrite_constant */
+#define WR_DEMOD_MAX_DEPTH 512         /* nesting of the normalisation of right sides (rewrite.c) */
+
+/* the time limits of a timed run are tested during rewriting by work: inside
+   one rewriting after every WR_TIME_STEP_REWRITES rewrites or
+   WR_TIME_STEP_WORDS words of its buffer, and over many rewritings after
+   WR_TIME_STEP_WORK units of work (words plus 64 per rewrite) */
+#define WR_TIME_STEP_REWRITES 4096
+#define WR_TIME_STEP_WORDS 1000000
+#define WR_TIME_STEP_WORK 4000000
 
 #endif
