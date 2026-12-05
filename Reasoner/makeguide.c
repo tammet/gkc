@@ -130,6 +130,45 @@ static int make_guide_lpo_feq(char* buf, int pos, int bufsize, int iteration, in
   return pos;
 }
 
+/* the key lpo_auto, equality but not unit equality, 50 input clauses or more:
+   the runs of the schedule have LPO with the precedence arity
+   (LPO_AUTO_FEQ_LARGE_KEYS, put on by make_guide_add_keys). Written after the
+   first runs of each bucket: a backup block of the default ordering KBO (4 runs
+   with sine, else 3, in the first three iterations; 2 later) and two runs of
+   LPO with invfreqconjmax in the first two iterations; each of these runs has
+   its own term_ordering. Nothing is written when buf has less than
+   LPO_AUTO_FEQ_MAXTEXT bytes left */
+static int make_guide_lpo_feq_large(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize,
+                                    int queryok, int qp1ok, int qp2ok, int sineok) {
+  const char* lc="\"term_ordering\":\"lpo\", \"term_precedence\":\"invfreqconjmax\"";
+  if (pos+LPO_AUTO_FEQ_MAXTEXT>=bufsize) return pos;
+  pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"hardness_pref\"], \"query_preference\":%d, \"term_ordering\":\"kbo\"},\n",dsecs,(qp1ok ? 1 : 0));
+  pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"depth_penalty\":50, \"query_preference\":%d, \"term_ordering\":\"kbo\"},\n",
+               dsecs,((probsize>=1000 && qp2ok) ? 2 : (qp1ok ? 1 : 0)));
+  if (iteration<4) {
+    if (queryok) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"query_focus\"], \"query_preference\":%d, \"term_ordering\":\"kbo\"},\n",dsecs,(qp1ok ? 1 : 0));
+    else pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"unit\"], \"query_preference\":0, \"term_ordering\":\"kbo\"},\n",dsecs);
+  }
+  if (sineok && iteration<4) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"hardness_pref\"], \"query_preference\":0, \"depth_penalty\":50, \"length_penalty\":100, \"sine\":%d, \"term_ordering\":\"kbo\"},\n",
+               dsecs,(probsize>=500 ? 5 : 2));
+  if (iteration<3) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"query_preference\":0, \"weight_select_ratio\":100, \"depth_penalty\":100, \"length_penalty\":100, %s},\n",dsecs,lc);
+  if (iteration<3) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"hardness_pref\"], \"query_preference\":%d, %s},\n",dsecs,(qp1ok ? 1 : 0),lc);
+  return pos;
+}
+
+/* the key lpo_auto at the point after the first twelve runs of a bucket
+   (equality, not unit equality): under 50 input clauses the LPO block; from 50
+   on the runs from seg get LPO with arity, then the KBO backup block, and seg
+   moves past it */
+static int make_guide_lpo_feq_point(char* buf, int pos, int bufsize, int* seg, int iteration, int dsecs, int probsize,
+                                    int queryok, int qp1ok, int qp2ok, int sineok) {
+  if (probsize<50) return make_guide_lpo_feq(buf,pos,bufsize,iteration,dsecs,probsize,qp1ok,qp2ok,sineok);
+  pos=make_guide_add_keys(buf,*seg,pos,bufsize,LPO_AUTO_FEQ_LARGE_KEYS);
+  pos=make_guide_lpo_feq_large(buf,pos,bufsize,iteration,dsecs,probsize,queryok,qp1ok,qp2ok,sineok);
+  *seg=pos;
+  return pos;
+}
+
 int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo) {
 
 
@@ -556,6 +595,7 @@ else if (!eq) {
   }
 } else {
   // --------- equality ---------    
+  int seg=pos; // the key lpo_auto, 50 input clauses or more: the runs from seg get LPO with arity
 
   if (probsize<10) {
     if (1) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"query_preference\":0},\n",dsecs);
@@ -575,7 +615,7 @@ else if (!eq) {
 
     if (1) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"hardness_pref\"], \"query_preference\":0},\n",dsecs);
     if (1) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"unit\"], \"query_preference\":0},\n",dsecs);
-    if (lpo) pos=make_guide_lpo_feq(buf,pos,bufsize,iteration,dsecs,probsize,qp1ok,qp2ok,sineok); // the key lpo_auto
+    if (lpo) pos=make_guide_lpo_feq_point(buf,pos,bufsize,&seg,iteration,dsecs,probsize,queryok,qp1ok,qp2ok,sineok); // the key lpo_auto
     if (1) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"hardness_pref\", \"posunitpara\"], \"query_preference\":0},\n",dsecs);
     if (iteration<4) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"weight_select_ratio\":20},\n",dsecs);
     if (iteration<4 && queryok && qp1ok) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"query_focus\"], \"query_preference\":1},\n",dsecs);
@@ -693,7 +733,7 @@ else if (!eq) {
     if (1) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"unit\"], \"query_preference\":0},\n",dsecs);
     if (1) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"query_preference\":0},\n",dsecs);
     if (qp1ok) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"hardness_pref\"], \"query_preference\":1},\n",dsecs);
-    if (lpo) pos=make_guide_lpo_feq(buf,pos,bufsize,iteration,dsecs,probsize,qp1ok,qp2ok,sineok); // the key lpo_auto
+    if (lpo) pos=make_guide_lpo_feq_point(buf,pos,bufsize,&seg,iteration,dsecs,probsize,queryok,qp1ok,qp2ok,sineok); // the key lpo_auto
 
     if ((iteration<4) && qp1ok) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"hardness_pref\",\"prohibit_unordered_para\",\"prohibit_deep_para\"], \"query_preference\":1},\n",dsecs);
     if ((iteration<4) && qp1ok) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"hardness_pref\",\"prohibit_deep_para\"], \"query_preference\":1},\n",dsecs);
@@ -827,7 +867,7 @@ else if (!eq) {
 
     if (iteration<4) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"unit\",\"prohibit_nested_para\",\"prohibit_deep_para\",\"prohibit_unordered_para\"], \"query_preference\":0},\n",dsecs);
     if (iteration<4)  pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"negative_pref\",\"prohibit_nested_para\",\"prohibit_unordered_para\",\"prohibit_deep_para\"], \"query_preference\":0},\n",dsecs);
-    if (lpo) pos=make_guide_lpo_feq(buf,pos,bufsize,iteration,dsecs,probsize,qp1ok,qp2ok,sineok); // the key lpo_auto
+    if (lpo) pos=make_guide_lpo_feq_point(buf,pos,bufsize,&seg,iteration,dsecs,probsize,queryok,qp1ok,qp2ok,sineok); // the key lpo_auto
  
     if (qp1ok) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"query_preference\":1, \"weight_select_ratio\":1, \"depth_penalty\":50, \"length_penalty\":100},\n",dsecs);
     if (qp1ok) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"query_preference\":1},\n",dsecs);
@@ -975,7 +1015,7 @@ else if (!eq) {
     if (queryok && qp1ok) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"query_focus\", \"max_ground_weight\"], \"query_preference\":1},\n",dsecs);
 
     if ((iteration<5) && queryok && qp1ok) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"query_focus\", \"max_ground_weight\",\"prohibit_unordered_para\"], \"query_preference\":1},\n",dsecs);
-    if (lpo) pos=make_guide_lpo_feq(buf,pos,bufsize,iteration,dsecs,probsize,qp1ok,qp2ok,sineok); // the key lpo_auto
+    if (lpo) pos=make_guide_lpo_feq_point(buf,pos,bufsize,&seg,iteration,dsecs,probsize,queryok,qp1ok,qp2ok,sineok); // the key lpo_auto
     if (iteration<4)  pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"unit\",\"prohibit_unordered_para\",\"prohibit_deep_para\"], \"query_preference\":0},\n",dsecs);
     if (iteration<4)  pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"unit\",\"prohibit_unordered_para\",\"prohibit_deep_para\"], \"query_preference\":1},\n",dsecs);
     if (iteration<4)  pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"negative_pref\",\"prohibit_unordered_para\",\"prohibit_deep_para\"], \"query_preference\":1},\n",dsecs);
@@ -1103,7 +1143,7 @@ else if (!eq) {
     if ((iteration<4) && qp2ok) pos+=sprintf(buf+pos, "{\"depth_penalty\":50, \"query_preference\":2, \"strategy\":[\"negative_pref\",\"prohibit_deep_para\",\"prohibit_unordered_para\"], \"max_dseconds\":%d},\n",dsecs);
 
     if (queryok && qp3ok) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"query_focus\"], \"query_preference\":3},\n",dsecs);
-    if (lpo) pos=make_guide_lpo_feq(buf,pos,bufsize,iteration,dsecs,probsize,qp1ok,qp2ok,sineok); // the key lpo_auto
+    if (lpo) pos=make_guide_lpo_feq_point(buf,pos,bufsize,&seg,iteration,dsecs,probsize,queryok,qp1ok,qp2ok,sineok); // the key lpo_auto
     if (queryok && qp3ok && sineok) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"query_focus\"], \"query_preference\":3, \"sine\":2},\n",dsecs);
     if (eq) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"unit\", \"pure_unit\"], \"max_size\":30, \"max_depth\":10, \"max_weight\":300, \"weight_select_ratio\":1, \"rewrite\":0},\n",dsecs);
     if (qp1ok && sineok) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"query_preference\":1, \"sine\":2},\n",dsecs);
@@ -1207,6 +1247,7 @@ else if (!eq) {
     if (iteration<4 && sineok) pos+=sprintf(buf+pos, "{\"sine\":2, \"query_preference\":0, \"strategy\":[\"unit\"], \"max_dseconds\":%d},\n",dsecs);
     if (iteration<4 && eq) pos+=sprintf(buf+pos, "{\"weight_select_ratio\":100, \"rewrite\":0, \"depth_penalty\":100, \"query_preference\":0, \"strategy\":[\"unit\", \"posunitpara\"], \"max_dseconds\":%d},\n",dsecs);
   }  
+  if (lpo && probsize>=50) pos=make_guide_add_keys(buf,seg,pos,bufsize,LPO_AUTO_FEQ_LARGE_KEYS); // the rest of the bucket
   }
   return pos;
 }  

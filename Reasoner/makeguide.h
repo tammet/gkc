@@ -53,6 +53,9 @@
    iteration need at most: under 10 runs of under 300 bytes */
 #define LPO_AUTO_UEQ_MAXTEXT 4096
 #define LPO_AUTO_FEQ_MAXTEXT 4096
+/* equality but not unit equality, 50 input clauses or more: the keys of the
+   runs of the schedule (the default ordering of these runs is LPO with arity) */
+#define LPO_AUTO_FEQ_LARGE_KEYS ", \"term_ordering\":\"lpo\", \"term_precedence\":\"arity\""
 extern int wr_lpo_auto;
 
 int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo);

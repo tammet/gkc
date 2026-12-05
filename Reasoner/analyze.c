@@ -1378,8 +1378,9 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
   //(dbmemsegh(db)->printlevel)=12;
 
   /* At most 29 additional literal-selection entries across all time slices. */
-  /* 16384 more for the keys and runs of eqpre_auto, 16384 more for the runs of lpo_auto */
-  bufsize=(wr_ground_block ? 60000 : 50000)+8192+16384+16384;
+  /* 16384 more for the keys and runs of eqpre_auto, 16384 more for the runs of lpo_auto,
+     32768 more for the keys of lpo_auto on every run with 50 input clauses or more */
+  bufsize=(wr_ground_block ? 60000 : 50000)+8192+16384+16384+32768;
   buf=(char*)wr_malloc(g,bufsize);
   //buf=(char*)wr_malloc(g,5000000);
 
@@ -1486,8 +1487,11 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
       int itstart=pos;
       pos=make_guide(buf,pos,bufsize,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok,eqpre,lpo);
       if (!ueq && !kb_g) {
+        int selstart=pos;
         pos=make_selection_block(buf,pos,dsecs,probsize,eq);
         if (ordinary_fo) pos=append_short_selection_runs(buf,pos,dsecs,eq);
+        // the key lpo_auto, 50 input clauses or more: these runs also have LPO with arity
+        if (lpo && probsize>=50) pos=make_guide_add_keys(buf,selstart,pos,bufsize,LPO_AUTO_FEQ_LARGE_KEYS);
       }
       if (eqpre_feq) pos=make_guide_add_keys(buf,itstart,pos,bufsize,", \"flatten_goal\": 1");
     }

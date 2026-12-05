@@ -682,3 +682,6 @@ lpo_auto_ueq_off	-seconds 3 -addkeys '{"lpo_auto":0}' Test/ordering/lpo_auto_ueq
 lpo_auto_feq_runs	-seconds 3 Test/ordering/lpo_auto_feq.p	output:"term_ordering":"lpo","term_precedence":"arity";;"term_ordering":"lpo","term_precedence":"invfreqconjmax"	10
 lpo_auto_fne_none	-seconds 3 Test/ordering/lpo_auto_fne.p	output:starts with strategy;;!"lpo"	10
 lpo_auto_addkeys_kbo	-seconds 3 -addkeys '{"term_ordering":"kbo"}' Test/ordering/lpo_auto_ueq.p	output:"term_ordering":"kbo","term_precedence":"unary_first";;!"term_ordering":"lpo","term_precedence"	10
+lpo_auto_feq50_runs	-seconds 3 Test/ordering/lpo_auto_feq50.p	output:"query_preference":1,"term_ordering":"lpo","term_precedence":"arity"};;"term_ordering":"kbo"};;"term_ordering":"lpo","term_precedence":"invfreqconjmax"	10
+lpo_auto_feq50_off	-seconds 3 -addkeys '{"lpo_auto":0}' Test/ordering/lpo_auto_feq50.p	output:starts with strategy;;!"lpo"	10
+lpo_auto_feq49_runs	-seconds 3 Test/ordering/lpo_auto_feq49.p	output:"term_ordering":"lpo","term_precedence":"unary_first";;!"term_ordering":"kbo"	10

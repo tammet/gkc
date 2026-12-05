@@ -1,0 +1,50 @@
+% Equality with 49 input clauses, without a proof. The automatic schedule (the key lpo_auto) treats 49 clauses as a small problem: KBO runs and a block of LPO runs.
+cnf(assoc, axiom, mult(mult(X,Y),Z) = mult(X,mult(Y,Z))).
+cnf(idem, axiom, ~p(X) | mult(X,X) = X).
+cnf(f0, axiom, p(c0)).
+cnf(f1, axiom, p(c1)).
+cnf(f2, axiom, p(c2)).
+cnf(f3, axiom, p(c3)).
+cnf(f4, axiom, p(c4)).
+cnf(f5, axiom, p(c5)).
+cnf(f6, axiom, p(c6)).
+cnf(f7, axiom, p(c7)).
+cnf(f8, axiom, p(c8)).
+cnf(f9, axiom, p(c9)).
+cnf(f10, axiom, p(c10)).
+cnf(f11, axiom, p(c11)).
+cnf(f12, axiom, p(c12)).
+cnf(f13, axiom, p(c13)).
+cnf(f14, axiom, p(c14)).
+cnf(f15, axiom, p(c15)).
+cnf(f16, axiom, p(c16)).
+cnf(f17, axiom, p(c17)).
+cnf(f18, axiom, p(c18)).
+cnf(f19, axiom, p(c19)).
+cnf(f20, axiom, p(c20)).
+cnf(f21, axiom, p(c21)).
+cnf(f22, axiom, p(c22)).
+cnf(f23, axiom, p(c23)).
+cnf(f24, axiom, p(c24)).
+cnf(f25, axiom, p(c25)).
+cnf(f26, axiom, p(c26)).
+cnf(f27, axiom, p(c27)).
+cnf(f28, axiom, p(c28)).
+cnf(f29, axiom, p(c29)).
+cnf(f30, axiom, p(c30)).
+cnf(f31, axiom, p(c31)).
+cnf(f32, axiom, p(c32)).
+cnf(f33, axiom, p(c33)).
+cnf(f34, axiom, p(c34)).
+cnf(f35, axiom, p(c35)).
+cnf(f36, axiom, p(c36)).
+cnf(f37, axiom, p(c37)).
+cnf(f38, axiom, p(c38)).
+cnf(f39, axiom, p(c39)).
+cnf(f40, axiom, p(c40)).
+cnf(f41, axiom, p(c41)).
+cnf(f42, axiom, p(c42)).
+cnf(f43, axiom, p(c43)).
+cnf(f44, axiom, p(c44)).
+cnf(f45, axiom, p(c45)).
+cnf(goal, negated_conjecture, mult(a,b) != mult(b,a)).

@@ -570,19 +570,28 @@ top level of a strategy text or of `-addkeys`, like `eqpre_auto`. It changes
 only the automatic schedule (`make_auto_guide` in `Reasoner/analyze.c`,
 `make_guide` in `Reasoner/makeguide.c`); a strategy with runs keeps its runs.
 It applies only with equality, without an attached KB, not in the LTB mode and
-not with `ground_block` 2. The runs keep the default ordering KBO; the runs
-added have `term_ordering` `lpo` and one of the precedences `unary_first`,
-`arity` or `invfreqconjmax`:
+not with `ground_block` 2. For unit equality and under 50 input clauses the
+runs keep the default ordering KBO and runs with `term_ordering` `lpo` (one of
+the precedences `unary_first`, `arity` or `invfreqconjmax`) are added; from 50
+input clauses on (not unit equality) LPO with `arity` is the ordering of the
+runs, with a backup block of KBO runs:
 
 * Unit equality (native build only): after the first nine runs of each
   iteration (and after the runs of `eqpre_auto`), 8 runs (9 with `sine` 1 from
   10 input clauses) in the first two iterations, 4 in the third, 2 later. They
   get the keys `eq_unfold` and `flatten_goal` of `eqpre_auto` as the other runs.
-* Other problems with equality: in each input size bucket of the schedule,
-  after its first twelve runs, 5 runs (6 with `sine`) in the first two
-  iterations, 3 (4 with `sine`) in the third, 2 later; mostly with the
-  precedence `arity`, two with `invfreqconjmax`, and one with `unary_first`
-  under 50 input clauses.
+* Other problems with equality under 50 input clauses: in each input size
+  bucket of the schedule, after its first twelve runs, 5 runs (6 with `sine`)
+  in the first two iterations, 3 (4 with `sine`) in the third, 2 later; mostly
+  with the precedence `arity`, two with `invfreqconjmax`, and one with
+  `unary_first`.
+* Other problems with equality and 50 input clauses or more: the runs of the
+  schedule (also the runs of literal selection) have `term_ordering` `lpo` with
+  `term_precedence` `arity`. After the first twelve runs of the bucket come a
+  backup block of KBO runs (`"term_ordering":"kbo"`: `hardness_pref`,
+  `negative_pref`, and in the first three iterations `query_focus` or `unit`
+  and with `sine` a run of `hardness_pref` with `sine`) and, in the first two
+  iterations, two runs of LPO with `invfreqconjmax`.
 * Nothing changes without equality.
 
 With `-addkeys` a key of a run is replaced: `-addkeys '{"term_ordering":"kbo"}'`
