@@ -148,6 +148,21 @@ void sig_usr(int signo, siginfo_t *sinfo, void *context){
 
 static int wr_apply_addkeys(cJSON* guide); // the test option -addkeys
 
+/* the input file name into g->filename (a buffer of MAX_FILENAME_LEN bytes
+   from wr_glb_init_local_complex): a longer name gets a buffer of its own
+   length, so the name is always whole and terminated */
+
+static void wr_set_filename(glb* g, char* filename) {
+  size_t n=strlen(filename);
+  if (n>=MAX_FILENAME_LEN) {
+    char* buf=wr_str_new(g,(int)n+1);
+    if (!buf) return;
+    wr_str_free(g,(g->filename));
+    (g->filename)=buf;
+  }
+  strcpy((g->filename),filename);
+}
+
 int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,  
                     char* outfilename, char* guidestr) {
   glb* g;    // our g (globals)
@@ -696,7 +711,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     // the weights and the precedence of KBO (keys kbo_weights, kbo_precedence), before the first comparison
     wr_kbo_scheme_init(g,(db!=child_db) || (kb_g!=NULL));
     if (filename) {
-      strncpy((g->filename),filename,MAX_FILENAME_LEN);
+      wr_set_filename(g,filename);
     } else {
       strcpy((g->filename),"input_text");
     }  
@@ -1250,7 +1265,7 @@ int wg_run_converter(void *db, char* inputname, char* stratfile, int informat,
     return -1; 
   }   
   if (filename)
-    strncpy((g->filename),filename,MAX_FILENAME_LEN);
+    wr_set_filename(g,filename);
   else
     strncpy((g->filename),"input_text",MAX_FILENAME_LEN); 
   if (outfilename) (g->outfilename)=outfilename;    
