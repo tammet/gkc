@@ -359,8 +359,10 @@ and the literal selection) do not drop a rewritten form; when a hard limit
 (a full buffer, the time limit, the hard size and depth limits) drops it,
 the clause is not removed. A negated goal that becomes `s != s` gives a
 proof at once. `2`: also an equation whose sides the ordering does not
-compare, when the instance of `l` is greater than the instance of `r`. `0`
-or a missing key: off.
+compare, when the instance of `l` is greater than the instance of `r`. `3`:
+as `1`, but only the active clauses of one negative equality literal
+(`s != t`, the negated goals of unit equality) are rewritten. `0` or a
+missing key: off.
 
 The terms of every literal of the active clauses are filed in an index of
 their own (Reasoner/backdemod.c): a term is filed under its ground hash, and

@@ -704,3 +704,5 @@ backdemod_weight_kept	-strategytext '{"max_seconds":3,"strategy":["unit"],"back_
 backdemod_ghost	-strategytext '{"max_seconds":3,"strategy":["unit"],"back_demod":1,"weight_select_ratio":0}' Test/demod/backdemod_ghost.p	output:result: proof found;;stat_bd_deleted:                          1;;stat_bd_requeued:                         1	10
 backdemod_ghost_off	-strategytext '{"max_seconds":3,"strategy":["unit"],"back_demod":0,"weight_select_ratio":0}' Test/demod/backdemod_ghost.p	output:result: proof found	10
 backdemod_ghost3	-strategytext '{"max_seconds":3,"strategy":["unit"],"back_demod":1,"weight_select_ratio":0}' Test/demod/backdemod_ghost3.p	output:result: proof found	10
+backdemod_diseq_sides	-print 51 -strategytext '{"max_seconds":3,"strategy":["unit"],"back_demod":3}' Test/demod/backdemod_sides.p	output:stat_bd_matches:                          2;;stat_bd_deleted:                          2;;*** given 6: -=(c,e).	10
+backdemod_diseq_goal	-strategytext '{"max_seconds":3,"strategy":["unit"],"back_demod":3}' Test/demod/backdemod_goal.p	output:stat_bd_deleted:                          1;;stat_bd_proofs:                           1;;result: proof found	10
