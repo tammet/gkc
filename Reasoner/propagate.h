@@ -65,8 +65,6 @@ int wr_bd_dead(glb* g, gptr cl);
 int wr_bd_mark(glb* g, gptr cl);
 void wr_bd_unmark(glb* g, gptr cl);
 void wr_bd_free(glb* g);
-void wr_bd_activate(glb* g, gptr cl);
-void wr_bd_retire(glb* g, gptr picked, gptr active);
 int wr_bd_queue_push(glb* g, gptr cl);
 gptr wr_bd_queue_pop(glb* g);
 void wr_resolve_propagated_clause(glb* g, gint atom, gptr cl, gptr cutcl, int negflag, gptr cl_as_active);  

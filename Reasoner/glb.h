@@ -862,13 +862,11 @@ typedef struct glb {
   int back_demod;          // strategy key back_demod: 0 off, 1 a picked oriented positive unit equation rewrites the active clauses, 2 also an unorientable one with an oriented instance
   void* bd_set;            // back_demod: the set of the history values of the removed active clauses, or NULL
   gint bd_n;               // back_demod: the number of removed clauses in bd_set (0: no clause is removed)
-  void* bd_active;         // back_demod: the set of the history values of the active clauses, or NULL
   void* bd_index;          // back_demod: the index of the terms of the active clauses (Reasoner/backdemod.c), or NULL
   gptr bd_queue;           // back_demod: the FIFO of the kept rewritten clauses, picked before the queues (offsets), or NULL
   gint bd_queue_first;     // back_demod: the first element of bd_queue to pick
   gint bd_queue_next;      // back_demod: the next free element of bd_queue
   gint bd_queue_cap;       // back_demod: the elements of bd_queue
-  long stat_bd_retired;    // back_demod: picked clauses that the pick changed or dropped: their old records removed
   long stat_bd_requeued;   // back_demod: kept rewritten clauses put into bd_queue
   long stat_bd_candidates; // back_demod: clauses of the index tested by the walk of their terms
   long stat_bd_unlinked;   // back_demod: hash-list nodes of removed clauses unlinked

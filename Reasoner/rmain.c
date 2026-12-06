@@ -2642,7 +2642,6 @@ void wr_show_stats(glb* g, int show_local_complex) {
     wr_printf("stat_bd_restored_time:        %13ld\n",g->stat_bd_restored_time);
     wr_printf("stat_bd_restored_buffer:      %13ld\n",g->stat_bd_restored_buffer);
     wr_printf("stat_bd_restored_other:       %13ld\n",g->stat_bd_restored_other);
-    wr_printf("stat_bd_retired:              %13ld\n",g->stat_bd_retired);
     wr_printf("stat_bd_requeued:             %13ld\n",g->stat_bd_requeued);
     wr_printf("stat_bd_candidates:           %13ld\n",g->stat_bd_candidates);
     wr_printf("stat_bd_unlinked:             %13ld\n",g->stat_bd_unlinked);

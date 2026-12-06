@@ -452,13 +452,11 @@ int wr_glb_init_simple(glb* g) {
   (g->stat_bd_restored_buffer)=0;
   (g->stat_bd_restored_other)=0;
   (g->stat_bd_proofs)=0;
-  (g->bd_active)=NULL;
   (g->bd_index)=NULL;
   (g->bd_queue)=NULL;
   (g->bd_queue_first)=0;
   (g->bd_queue_next)=0;
   (g->bd_queue_cap)=0;
-  (g->stat_bd_retired)=0;
   (g->stat_bd_requeued)=0;
   (g->stat_bd_candidates)=0;
   (g->stat_bd_unlinked)=0;
@@ -872,7 +870,6 @@ int wr_glb_init_shared_complex(glb* g) {
   (g->up_index)=NULL;
   (g->bd_set)=NULL; // back_demod: no clause removed
   (g->bd_n)=0;
-  (g->bd_active)=NULL;
   (g->bd_index)=NULL;
   (g->bd_queue)=NULL;
   (g->bd_queue_first)=0;

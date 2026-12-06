@@ -591,7 +591,6 @@ int wr_genloop(glb* g) {
     //if ((g->print_level_flag)==50) CP3;
     (g->stat_given_candidates)++; //stats 
     if (wr_tautology_cl(g,picked_given_cl_cand)) {
-      if (g->back_demod) wr_bd_retire(g,picked_given_cl_cand,NULL); // back_demod: its old record goes
       continue;
     }
     /*
@@ -677,11 +676,9 @@ int wr_genloop(glb* g) {
         else { continue; }
       }
       // otherwise the candidate was subsumed or otherwise useless
-      if (g->back_demod) wr_bd_retire(g,picked_given_cl_cand,NULL); // back_demod: its old record goes
       continue; 
     }   
     if (wr_tautology_cl(g,given_cl_cand)) {
-      if (g->back_demod) wr_bd_retire(g,picked_given_cl_cand,NULL); // back_demod: its old record goes
       continue;
     }
     simplen=wg_count_clause_atoms(db,given_cl_cand);
@@ -699,7 +696,6 @@ int wr_genloop(glb* g) {
     }
     tmp=wr_prop_truefalsity_clause(g,given_cl_cand);
     if (tmp==1) {        
-      if (g->back_demod) wr_bd_retire(g,picked_given_cl_cand,NULL); // back_demod: its old record goes
       continue;
     } else if (tmp==(0-1)) {       
       g->proof_found=1;
@@ -716,7 +712,6 @@ int wr_genloop(glb* g) {
       wr_printf("\ngiven cl is subsumed\n");
 #endif    
       (g->stat_given_subsumed)++;
-      if (g->back_demod) wr_bd_retire(g,picked_given_cl_cand,NULL); // back_demod: its old record goes
       continue;
     }
     if (g->arith_instantiation && g->use_comp_funs_strat &&
@@ -833,12 +828,9 @@ int wr_genloop(glb* g) {
       if (g->alloc_err) return -1;
       continue; 
     }    
-    if (g->back_demod) {
-      // back_demod: the active copy is filed in the index of the active terms;
-      // a picked clause that the pick changed leaves its old record
-      wr_bd_activate(g,given_cl_as_active);
-      if (!given_from_hyperqueue_flag) wr_bdi_insert(g,given_cl_as_active);
-      wr_bd_retire(g,picked_given_cl_cand,given_cl_as_active);
+    if ((g->back_demod) && !given_from_hyperqueue_flag) {
+      // back_demod: the active copy is filed in the index of the active terms
+      wr_bdi_insert(g,given_cl_as_active);
     }
     if (igsel>=0) wr_ig_record(given_cl_as_active,igsel);
     if ((g->instgen_strat)==5 && igsel>=0) wr_ig5_put(given_cl_as_active,wr_ig5_gres,igsel);

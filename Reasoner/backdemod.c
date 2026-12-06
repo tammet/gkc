@@ -130,7 +130,7 @@ static uint64_t bdi_sym(glb* g, gint x) {
   len=get_record_len(ptr);
   start=RECORD_HEADER_GINTS+(g->unify_firstuseterm);
   fun=ptr[start];
-  if (isdatarec(fun) || bdi_isnumber(fun)) return BDI_WILD;
+  if (isdatarec(fun) || isvar(fun) || bdi_isnumber(fun)) return BDI_WILD;
   return bdi_mix((uint64_t)fun,(uint64_t)(RECORD_HEADER_GINTS+len-start));
 }
 

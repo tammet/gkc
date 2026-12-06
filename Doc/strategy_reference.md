@@ -371,8 +371,7 @@ with equal first two arguments; a query walks one bucket and filters by
 size, depth and symbol masks. A removed clause no longer takes part in
 resolution, paramodulation, rewriting, subsumption, unit and double cuts,
 or unit propagation; the walks of the local hash lists unlink its nodes.
-When the pick changes or drops a clause, its old kept record is removed
-too. A positive unit equation `u = v` whose whole side is matched by a
+A positive unit equation `u = v` whose whole side is matched by a
 renaming is removed only when the matched side is the smaller side or the
 other side is greater than the instance of `r` (the encompassment
 condition). For a clause of more literals the maximality of the literal is

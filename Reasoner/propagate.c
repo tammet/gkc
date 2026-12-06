@@ -542,18 +542,18 @@ gptr wr_up_get_repl(glb* g, gptr longer) {
   return NULL;
 }
 
-/* back_demod: the set of the removed clauses (bd_set) and the set of the
-   history values of the active clauses (bd_active). The key is the history
-   value of a clause (the offset of its history record). A kept clause that
-   is picked unchanged, the picked clause and its active copy have the same
-   value, so a removed clause is found in every table, whichever of these
-   records the table holds. A clause that the pick changes gets a new
-   history record (simp.c); its old kept record is retired at the pick
-   (wr_bd_retire): added to bd_set when no active clause has its value. Both
-   sets are open hash sets of gint values with linear probing; WR_BD_GONE
-   marks a deleted slot (a history value is a record offset, never
-   negative). Only a history value that is a record is accepted (with
-   store_history 0 every clause has the same value). */
+/* back_demod: the set of the active clauses removed by backward
+   demodulation (bd_set). The key is the history value of a clause (the
+   offset of its history record). A kept clause that is picked unchanged,
+   the picked clause and its active copy have the same value, so a removed
+   clause is found in every table, whichever of these records the table
+   holds. A clause that the pick changes gets a new history record
+   (simp.c); its old kept record keeps the old value and is not removed (a
+   rewritten clause is subsumed and cut only by active units, so an old kept
+   record never subsumes it). An open hash set of gint values with linear
+   probing; WR_BD_GONE marks a deleted slot (a history value is a record
+   offset, never negative). Only a history value that is a record is
+   accepted (with store_history 0 every clause has the same value). */
 
 #define WR_BD_GONE ((gint)-1)
 
@@ -658,31 +658,6 @@ void wr_bd_unmark(glb* g, gptr cl) {
   (g->bd_n)=((wr_bd_t*)(g->bd_set))->n;
 }
 
-/* the active copy cl of a picked clause: its history value is active */
-
-void wr_bd_activate(glb* g, gptr cl) {
-  gint h=wr_get_history(g,cl);
-  if (!h || !isdatarec(h)) return;
-  wr_bd_set_add(&(g->bd_active),h);
-}
-
-/* the picked clause picked was changed or dropped at the pick: its records
-   (the kept record in the unit tables, with demod_source 2 in the rewrite
-   lists, and its copies in the queues) are removed, unless an active clause
-   has its history value (a second pick of an active clause) or active is
-   its own active copy */
-
-void wr_bd_retire(glb* g, gptr picked, gptr active) {
-  gint h;
-  if (!picked || wg_in_attached_kb(picked)) return;
-  h=wr_get_history(g,picked);
-  if (!h || !isdatarec(h)) return;
-  if (active && wr_get_history(g,active)==h) return;
-  if (wr_bd_set_has((wr_bd_t*)(g->bd_active),h)) return;
-  if (wr_bd_set_has((wr_bd_t*)(g->bd_set),h)) return;
-  if (wr_bd_mark(g,picked)) (g->stat_bd_retired)++;
-}
-
 /* the FIFO of the kept rewritten clauses: picked before the queues */
 
 int wr_bd_queue_push(glb* g, gptr cl) {
@@ -713,7 +688,6 @@ gptr wr_bd_queue_pop(glb* g) {
 
 void wr_bd_free(glb* g) {
   wr_bd_set_free(&(g->bd_set));
-  wr_bd_set_free(&(g->bd_active));
   (g->bd_n)=0;
   if (g->bd_queue) sys_free(g->bd_queue);
   (g->bd_queue)=NULL; (g->bd_queue_first)=0; (g->bd_queue_next)=0; (g->bd_queue_cap)=0;
