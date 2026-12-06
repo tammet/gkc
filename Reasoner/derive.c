@@ -111,7 +111,7 @@ static gint* wr_lithash_final(glb* g, gptr rptr, int rpos) {
 */
 
 /*
-  GKC_WEIGHT_DROP_PLACE (compile time, plan item W7): where the weight
+  GKC_WEIGHT_DROP_PLACE (compile time): where the weight
   rules drop a derived clause.
   0 (default): after the cuts, the duplicate removal and (for resolution)
     the double cut, at the late check in wr_process_derived_final, and in
