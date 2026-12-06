@@ -341,6 +341,42 @@ literal in full (the one-pass form looks only at the oriented ones). `0` or
 a missing key: such an equation is not used for rewriting. No effect with
 `query_focus`, in a 32-bit build, or for a constant.
 
+### `back_demod` (experimental)
+
+Backward demodulation. `1`: a picked positive unit equation `l = r` with
+`l > r` in the term ordering rewrites the active clauses that contain an
+instance of `l` (a match: no variable of the active clause is bound). The
+step runs right after the picked clause becomes active and before its
+inferences, also with `prohibit_nested_para`; not in the end game. Each
+rewritten clause is removed from the active clauses, and its rewritten form
+is derived as a paramodulant from `l = r`: it gets the rewriting with all
+demodulators, and the unit cuts and the unit subsumption by the active
+units only (a kept clause that is not active never subsumes it). A kept
+rewritten form goes to a queue of its own that is picked before the other
+queues, so it is active again at the next pick. The limits of the search
+(weight, size, depth, length, the queue limits, the time-dependent limits
+and the literal selection) do not drop a rewritten form; when a hard limit
+(a full buffer, the time limit, the hard size and depth limits) drops it,
+the clause is not removed. A negated goal that becomes `s != s` gives a
+proof at once. `2`: also an equation whose sides the ordering does not
+compare, when the instance of `l` is greater than the instance of `r`. `0`
+or a missing key: off.
+
+The terms of every literal of the active clauses are filed in an index of
+their own (Reasoner/backdemod.c): a term is filed under its ground hash, and
+under (symbol, arity) with the tops of its first and second arguments and
+with equal first two arguments; a query walks one bucket and filters by
+size, depth and symbol masks. A removed clause no longer takes part in
+resolution, paramodulation, rewriting, subsumption, unit and double cuts,
+or unit propagation; the walks of the local hash lists unlink its nodes.
+When the pick changes or drops a clause, its old kept record is removed
+too. A positive unit equation `u = v` whose whole side is matched by a
+renaming is removed only when the matched side is the smaller side or the
+other side is greater than the instance of `r` (the encompassment
+condition). For a clause of more literals the maximality of the literal is
+not tested. With `prohibit_deep_para` only terms at depth 1 and 2 are
+rewritten. The counters `stat_bd_*` show the work.
+
 ### `demod_source` (experimental)
 
 When a positive unit equation that the term ordering orients becomes a

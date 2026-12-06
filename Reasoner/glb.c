@@ -432,6 +432,36 @@ int wr_glb_init_simple(glb* g) {
   (g->demod_oldform)=0;
   (g->dmi_rhsbuf)=NULL;
   (g->demod_unoriented)=0;
+  (g->back_demod)=0; // strategy key back_demod
+  (g->bd_set)=NULL;
+  (g->bd_n)=0;
+  (g->stat_bd_demods)=0;
+  (g->stat_bd_scanned)=0;
+  (g->stat_bd_unify_ok)=0;
+  (g->stat_bd_matches)=0;
+  (g->stat_bd_encomp_skip)=0;
+  (g->stat_bd_deleted)=0;
+  (g->stat_bd_restored)=0;
+  (g->bd_open)=0;
+  (g->bd_reason)=0;
+  (g->stat_bd_restored_weight)=0;
+  (g->stat_bd_restored_limit)=0;
+  (g->stat_bd_restored_queue)=0;
+  (g->stat_bd_restored_selection)=0;
+  (g->stat_bd_restored_time)=0;
+  (g->stat_bd_restored_buffer)=0;
+  (g->stat_bd_restored_other)=0;
+  (g->stat_bd_proofs)=0;
+  (g->bd_active)=NULL;
+  (g->bd_index)=NULL;
+  (g->bd_queue)=NULL;
+  (g->bd_queue_first)=0;
+  (g->bd_queue_next)=0;
+  (g->bd_queue_cap)=0;
+  (g->stat_bd_retired)=0;
+  (g->stat_bd_requeued)=0;
+  (g->stat_bd_candidates)=0;
+  (g->stat_bd_unlinked)=0;
   (g->hash_rewrite_terms_u)=0;
   (g->dmu_index)=NULL;
   (g->dmu_perm)=NULL;
@@ -840,6 +870,14 @@ int wr_glb_init_shared_complex(glb* g) {
   (g->ucm_pos)=NULL;
   (g->ucm_neg)=NULL;
   (g->up_index)=NULL;
+  (g->bd_set)=NULL; // back_demod: no clause removed
+  (g->bd_n)=0;
+  (g->bd_active)=NULL;
+  (g->bd_index)=NULL;
+  (g->bd_queue)=NULL;
+  (g->bd_queue_first)=0;
+  (g->bd_queue_next)=0;
+  (g->bd_queue_cap)=0;
   (g->clpickpriorqueue)=(gint)NULL;
   (g->clpick_queues)=(gint)NULL;
 
@@ -988,6 +1026,7 @@ int wr_glb_init_seq_shared_complex(glb* g) {
   (g->ucm_pos)=NULL;
   (g->ucm_neg)=NULL;
   (g->up_index)=NULL;
+  wr_bd_free(g);
   (g->clpickpriorqueue)=(gint)NULL;
   (g->clpick_queues)=(gint)NULL;
 
@@ -1467,6 +1506,7 @@ int wr_glb_free_shared_complex(glb* g) {
   wr_dmi_free(g);
   wr_ucm_free(g);
   wr_up_free(g);
+  wr_bd_free(g);
   wr_vec_free(g,rotp(g,g->clpickstack));  
   wr_vec_free(g,rotp(g,g->clqueue));     
   //wr_vec_free(g,rotp(g,g->clweightqueue)); 

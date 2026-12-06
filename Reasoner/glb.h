@@ -859,6 +859,36 @@ typedef struct glb {
   long stat_dmu_filed;     // demod_unoriented: sides of unorientable equations filed in their tree
   long stat_dmu_tests;     // demod_unoriented: matches whose instance was tested with the ordering
   long stat_dmu_rewrites;  // demod_unoriented: rewrites with an oriented instance
+  int back_demod;          // strategy key back_demod: 0 off, 1 a picked oriented positive unit equation rewrites the active clauses, 2 also an unorientable one with an oriented instance
+  void* bd_set;            // back_demod: the set of the history values of the removed active clauses, or NULL
+  gint bd_n;               // back_demod: the number of removed clauses in bd_set (0: no clause is removed)
+  void* bd_active;         // back_demod: the set of the history values of the active clauses, or NULL
+  void* bd_index;          // back_demod: the index of the terms of the active clauses (Reasoner/backdemod.c), or NULL
+  gptr bd_queue;           // back_demod: the FIFO of the kept rewritten clauses, picked before the queues (offsets), or NULL
+  gint bd_queue_first;     // back_demod: the first element of bd_queue to pick
+  gint bd_queue_next;      // back_demod: the next free element of bd_queue
+  gint bd_queue_cap;       // back_demod: the elements of bd_queue
+  long stat_bd_retired;    // back_demod: picked clauses that the pick changed or dropped: their old records removed
+  long stat_bd_requeued;   // back_demod: kept rewritten clauses put into bd_queue
+  long stat_bd_candidates; // back_demod: clauses of the index tested by the walk of their terms
+  long stat_bd_unlinked;   // back_demod: hash-list nodes of removed clauses unlinked
+  long stat_bd_demods;     // back_demod: picked unit equations that were used as rewriters of the active clauses
+  long stat_bd_scanned;    // back_demod: the hash-list nodes of the active terms scanned by these equations
+  long stat_bd_unify_ok;   // back_demod: unifications of a side with an active term
+  long stat_bd_matches;    // back_demod: unifications that were matches (no variable of the active clause bound)
+  long stat_bd_encomp_skip; // back_demod: matches left to paramodulation by the encompassment test
+  long stat_bd_deleted;    // back_demod: active clauses removed after a rewriting
+  int bd_open;             // back_demod: 1 while the rewritten form of a removed clause is processed
+  int bd_reason;           // back_demod: how the processing of the rewritten form ended (WR_BD_R_*)
+  long stat_bd_restored;   // back_demod: removed clauses made active again when the rewritten clause was dropped by a limit
+  long stat_bd_restored_weight;    // back_demod: restored, the rewritten form over the weight limit
+  long stat_bd_restored_limit;     // back_demod: restored, over a size, depth or length limit
+  long stat_bd_restored_queue;     // back_demod: restored, by the queue space or a queue weight limit
+  long stat_bd_restored_selection; // back_demod: restored, not allowed by the literal selection
+  long stat_bd_restored_time;      // back_demod: restored, by the time-dependent limits or the time limit
+  long stat_bd_restored_buffer;    // back_demod: restored, a buffer was full or an allocation failed
+  long stat_bd_restored_other;     // back_demod: restored, no reason recorded
+  long stat_bd_proofs;     // back_demod: proofs found by a rewritten clause
   int rewrite_guard;       // 1: wr_rewrite_term does not use a demodulator that matches by a renaming
   gptr rewrite_self;       // a clause that wr_rewrite_term does not use as a demodulator, or NULL
   int ti_selftest;          // strategy key ti_selftest: 1 the self test of the term index on the input, then stop

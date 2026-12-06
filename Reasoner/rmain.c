@@ -2627,6 +2627,27 @@ void wr_show_stats(glb* g, int show_local_complex) {
     wr_printf("stat_dmu_tests:               %13ld\n",g->stat_dmu_tests);
     wr_printf("stat_dmu_rewrites:            %13ld\n",g->stat_dmu_rewrites);
   }
+  if (g->back_demod) {
+    wr_printf("stat_bd_demods:               %13ld\n",g->stat_bd_demods);
+    wr_printf("stat_bd_scanned:              %13ld\n",g->stat_bd_scanned);
+    wr_printf("stat_bd_unify_ok:             %13ld\n",g->stat_bd_unify_ok);
+    wr_printf("stat_bd_matches:              %13ld\n",g->stat_bd_matches);
+    wr_printf("stat_bd_encomp_skip:          %13ld\n",g->stat_bd_encomp_skip);
+    wr_printf("stat_bd_deleted:              %13ld\n",g->stat_bd_deleted);
+    wr_printf("stat_bd_restored:             %13ld\n",g->stat_bd_restored);
+    wr_printf("stat_bd_restored_weight:      %13ld\n",g->stat_bd_restored_weight);
+    wr_printf("stat_bd_restored_limit:       %13ld\n",g->stat_bd_restored_limit);
+    wr_printf("stat_bd_restored_queue:       %13ld\n",g->stat_bd_restored_queue);
+    wr_printf("stat_bd_restored_selection:   %13ld\n",g->stat_bd_restored_selection);
+    wr_printf("stat_bd_restored_time:        %13ld\n",g->stat_bd_restored_time);
+    wr_printf("stat_bd_restored_buffer:      %13ld\n",g->stat_bd_restored_buffer);
+    wr_printf("stat_bd_restored_other:       %13ld\n",g->stat_bd_restored_other);
+    wr_printf("stat_bd_retired:              %13ld\n",g->stat_bd_retired);
+    wr_printf("stat_bd_requeued:             %13ld\n",g->stat_bd_requeued);
+    wr_printf("stat_bd_candidates:           %13ld\n",g->stat_bd_candidates);
+    wr_printf("stat_bd_unlinked:             %13ld\n",g->stat_bd_unlinked);
+    wr_printf("stat_bd_proofs:               %13ld\n",g->stat_bd_proofs);
+  }
   if (g->para_into_ordered) {
     wr_printf("stat_para_from_order_skip:    %13ld\n",g->stat_para_from_order_skip);
     wr_printf("stat_para_lit_order_skip:     %13ld\n",g->stat_para_lit_order_skip);

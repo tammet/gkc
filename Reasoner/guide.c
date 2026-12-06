@@ -278,6 +278,12 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       // and a side rewrites a term when the instance is oriented under the
       // bindings of the match; 0 or a missing key: not used for rewriting
       (g->demod_unoriented)=(json_valueint(elem) ? 1 : 0);
+    } else if (!strcmp(key,"back_demod")) {
+      // 1: a picked positive unit equation l=r with l>r rewrites the active
+      // clauses that contain an instance of l, and these clauses are removed;
+      // 2: also an unorientable equation when the instance is oriented;
+      // 0 or a missing key: off
+      (g->back_demod)=((json_valueint(elem)==1 || json_valueint(elem)==2) ? json_valueint(elem) : 0);
     } else if (!strcmp(key,"demod_source")) {
       // 1: an equation becomes a demodulator when picked (as today); 2: when kept
       (g->demod_source)=(json_valueint(elem)==2 ? 2 : 1);

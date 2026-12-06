@@ -102,6 +102,7 @@ static int wr_instgen_changes_atom(glb* g, gint t, gint bot) {
 
 void wr_resolve_binary_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resolvability) {
   int upon; // unit propagation is on and its table exists 
+  gint bdprev=0, bdcur=0; // back_demod: the walk of a local list unlinks the nodes of removed clauses
   void* db=g->db;
   int i;
   int len;      
@@ -275,7 +276,9 @@ void wr_resolve_binary_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resol
             return;
           }      
           upon=((g->up_index)!=NULL); // unit propagation: a clause becomes unusable only before a pick
+          bdcur=0; // back_demod: the node before node in the walk (0: the head node of the list)
           while(node!=0) {    
+            bdprev=bdcur; bdcur=node;
             yatom=(otp(db,node))[CLTERM_HASHNODE_TERM_POS];
             ycl=otp(db,(otp(db,node))[CLTERM_HASHNODE_CL_POS]);
             /*
@@ -287,6 +290,12 @@ void wr_resolve_binary_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resol
             wr_printf("xatom: \n");
             wr_print_clause(g,xatom);
             */
+            if (WR_BD_DEAD(g,ycl)) {
+              // removed by back_demod: unlinked from the local list
+              if (!dbused && wr_clterm_hashlist_unlink(g,hashvec,hash,bdprev,node)) bdcur=bdprev;
+              node=wr_clterm_hashlist_next(g,hashvec,node);
+              continue;
+            }
             if ((g->instgen_drop_replaced) && (g->instgen_strat)>=2 && wr_ig_is_replaced(ycl)) {
               // the key instgen_drop_replaced: the old record of a re-selected clause
               (g->stat_instgen_replaced_skipped)++;
@@ -598,6 +607,7 @@ static int wr_para_into_active_lit_ok(glb* g, gptr ycl, gint path) {
 static int wr_para_partner_ok(glb* g, gptr ycl, int nonanslen, int upon, int unitonly) {
   void* db=g->db;
   (void)db; // the clause macros do not use it
+  if (WR_BD_DEAD(g,ycl)) return 0; // removed by back_demod
   if ((g->prohibit_nested_para) && (wr_get_cl_history_tag(g,ycl)==WR_HISTORY_TAG_PARA)) return 0;
   if (upon && wr_up_unusable(g,ycl)) return 0;
   if ((g->back_subsume) && wr_get_cl_backsubsumed(g,ycl)) return 0;
@@ -729,6 +739,7 @@ static int wr_para_varsides_into(glb* g, gptr xcl, gptr cl_as_active, gint xatom
 
 void wr_paramodulate_from_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resolvability) {
   int upon; // unit propagation is on and its table exists 
+  gint bdprev=0, bdcur=0; // back_demod: the walk of a local list unlinks the nodes of removed clauses
   void* db=g->db;
   int i;
   int len;      
@@ -957,10 +968,18 @@ void wr_paramodulate_from_all_active(glb* g, gptr cl, gptr cl_as_active, cvec re
               return;
             }      
             upon=((g->up_index)!=NULL); // unit propagation: a clause becomes unusable only before a pick
+            bdcur=0; // back_demod: the node before node in the walk (0: the head node of the list)
             while(node!=0) {  
+              bdprev=bdcur; bdcur=node;
               nodeptr=otp(db,node);  
               yterm=nodeptr[CLTERM_HASHNODE_TERM_POS];
               ycl=otp(db,nodeptr[CLTERM_HASHNODE_CL_POS]); 
+              if (WR_BD_DEAD(g,ycl)) {
+                // removed by back_demod: unlinked from the local list
+                if (!dbused && wr_clterm_hashlist_unlink(g,hashvec,hash,bdprev,node)) bdcur=bdprev;
+                node=wr_clterm_hashlist_next(g,hashvec,node);
+                continue;
+              }
               if ((g->prohibit_nested_para) && (wr_get_cl_history_tag(g,ycl)==WR_HISTORY_TAG_PARA)) {
                 node=wr_clterm_hashlist_next(g,hashvec,node);
                 continue;
@@ -1209,6 +1228,7 @@ void wr_paramodulate_into_all_active(glb* g, gptr cl, gptr cl_as_active, cvec re
 int wr_paramodulate_into_subterms_all_active(glb* g, gptr cl, gptr cl_as_active, gint atom, gint term, 
       int depth, int litnr, int* termpath, int nonanslen) {
   int upon; // unit propagation is on and its table exists          
+  gint bdprev=0, bdcur=0; // back_demod: the walk of a local list unlinks the nodes of removed clauses
   void* db=g->db;
   gptr ptr;
   gint fun, yi, hash;
@@ -1364,10 +1384,18 @@ int wr_paramodulate_into_subterms_all_active(glb* g, gptr cl, gptr cl_as_active,
       return -1;
     }      
     upon=((g->up_index)!=NULL); // unit propagation: a clause becomes unusable only before a pick
+    bdcur=0; // back_demod: the node before node in the walk (0: the head node of the list)
     while(node!=0) {    
+      bdprev=bdcur; bdcur=node;
       //nodeptr=otp(db,node);
       yterm=(otp(db,node))[CLTERM_HASHNODE_TERM_POS];     //nodeptr[CLTERM_HASHNODE_TERM_POS];
       ycl=otp(db,(otp(db,node))[CLTERM_HASHNODE_CL_POS]); //(otp(db,nodeptr)[CLTERM_HASHNODE_CL_POS]);
+      if (WR_BD_DEAD(g,ycl)) {
+        // removed by back_demod: unlinked from the local list
+        if (!dbused && wr_clterm_hashlist_unlink(g,hashvec,hash,bdprev,node)) bdcur=bdprev;
+        node=wr_clterm_hashlist_next(g,hashvec,node);
+        continue;
+      }
       if ((g->prohibit_nested_para) && (wr_get_cl_history_tag(g,ycl)==WR_HISTORY_TAG_PARA)) {
         node=wr_clterm_hashlist_next(g,hashvec,node);
         continue;

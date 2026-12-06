@@ -291,6 +291,7 @@ static int wr_fsi_test_entry(glb* g, gptr actptr, gint iactive, gptr given_cl, g
     }
   }
   cl=rotp(g,(actptr[iactive+CLMETABLOCK_CL_POS]));
+  if (WR_BD_DEAD(g,cl)) return 0; // removed by back_demod
   if (cl!=NULL && wr_subsume_cl(g,cl,given_cl,1)) return 1;
   return 0;
 }
@@ -518,7 +519,7 @@ int wr_given_cl_subsumed(glb* g, gptr given_cl, gptr given_cl_metablock) {
   #endif        
         }        
         cl=rotp(g,(actptr[iactive+CLMETABLOCK_CL_POS]));
-        if (cl!=NULL) {      
+        if (cl!=NULL && !WR_BD_DEAD(g,cl)) { // WR_BD_DEAD: removed by back_demod
   #ifdef DEBUG
           wr_printf(" *** about to try subsuming with active clause at pos %d nr %d:\n",
             iactive+CLMETABLOCK_CL_POS,iactive/CLMETABLOCK_ELS); 
@@ -1014,7 +1015,7 @@ static gptr wr_dc_exact_at(glb* g, gptr lits, int n, int p, gptr skipcl) {
   b=rotp(g,bucket);
   for(j=2;j<b[0] && j<b[1]; j=j+2) {
     gptr ycl=rotp(g,b[j+1]);
-    if (ycl==skipcl) continue;
+    if (ycl==skipcl || WR_BD_DEAD(g,ycl)) continue; // WR_BD_DEAD: removed by back_demod
     (g->stat_dc_pick_cands)++;
     for(i=0;i<2;i++) {
       gint ya=wg_get_rule_clause_atom(db,ycl,i), ym=wg_get_rule_clause_atom_meta(db,ycl,i);
@@ -1094,7 +1095,7 @@ static gptr wr_dc_match_at(glb* g, gptr lits, int n, int p, gptr skipcl, int mod
         if (best && vec[k+1]>=bestseq) break;
         if (vec[k]!=(gint)key) continue;
         ycl=rotp(g,vec[k+2]);
-        if (ycl==skipcl) continue;
+        if (ycl==skipcl || WR_BD_DEAD(g,ycl)) continue; // WR_BD_DEAD: removed by back_demod
         (g->stat_dc_pick_cands)++;
         r=wr_dcm_try(g,ycl,ap,negp,aq,negq,mode);
         if (r) { best=ycl; bestseq=vec[k+1]; bestr=r; break; }
@@ -1114,7 +1115,7 @@ static int wr_dc_scan(glb* g, gptr lits, int n, gptr skipcl, int mode) {
   UNUSED(db);
   for(c=0;c<wr_dc_nall;c++) {
     gptr ycl=wr_dc_all[c];
-    if (ycl==skipcl) continue;
+    if (ycl==skipcl || WR_BD_DEAD(g,ycl)) continue;
     for(o=0;o<2;o++) {
       gint ya=wg_get_rule_clause_atom(db,ycl,o), ym=wg_get_rule_clause_atom_meta(db,ycl,o);
       gint za=wg_get_rule_clause_atom(db,ycl,1-o), zm=wg_get_rule_clause_atom_meta(db,ycl,1-o);
@@ -1302,6 +1303,7 @@ static gptr ucm_self=NULL;
 
 static int wr_ucm_accept(glb* g, gint payload) {
   if (ucm_self && (gptr)payload==ucm_self) return 0;
+  if (WR_BD_DEAD(g,(gptr)payload)) return 0; // removed by back_demod
   if (g->unit_match_equal) return wr_ucm_accept_equal(g,payload);
   return 1;
 }
@@ -1338,7 +1340,7 @@ static gptr wr_ucm_find_tok(glb* g, gint xatom, int neg) {
   if (n<0) { wr_ucm_fail(g,1); return NULL; }
   (g->stat_ucm_lookups)++;
   ucm_eq_query=xatom;
-  if (ti_match_first(g,x,0,n,(ucm_self || (g->unit_match_equal)) ? wr_ucm_accept : NULL,&payload)) return (gptr)payload;
+  if (ti_match_first(g,x,0,n,(ucm_self || (g->unit_match_equal) || (g->bd_n)) ? wr_ucm_accept : NULL,&payload)) return (gptr)payload;
   if ((g->unit_match_equal) || !wr_equality_atom(g,xatom)) return NULL; // the tables do not swap
   // the equality literal with its two sides swapped
   ap=rotp(g,xatom);
@@ -1356,7 +1358,7 @@ static gptr wr_ucm_find_tok(glb* g, gint xatom, int neg) {
   n=ti_preorder(g,x,rpto(g,sp));
   if (n<0) { wr_ucm_fail(g,1); return NULL; }
   (g->stat_ucm_lookups)++;
-  if (ti_match_first(g,x,0,n,ucm_self ? wr_ucm_accept : NULL,&payload)) return (gptr)payload;
+  if (ti_match_first(g,x,0,n,(ucm_self || (g->bd_n)) ? wr_ucm_accept : NULL,&payload)) return (gptr)payload;
   return NULL;
 }
 #endif
@@ -1372,12 +1374,12 @@ static gptr wr_ucm_find(glb* g, gint xatom, int neg) {
   if (!x || x==(void*)1) return NULL;
   (g->stat_ucm_lookups)++;
   ucm_eq_query=xatom;
-  r=ti_match_first_term(g,x,xatom,0,(ucm_self || (g->unit_match_equal)) ? wr_ucm_accept : NULL,&payload);
+  r=ti_match_first_term(g,x,xatom,0,(ucm_self || (g->unit_match_equal) || (g->bd_n)) ? wr_ucm_accept : NULL,&payload);
   if (ti_failed(x)) { wr_ucm_fail(g,1); return NULL; }
   if (!r && !(g->unit_match_equal) && wr_equality_atom(g,xatom)) {
     // the equality literal with its two sides swapped (the tables do not swap)
     (g->stat_ucm_lookups)++;
-    r=ti_match_first_term(g,x,xatom,1,ucm_self ? wr_ucm_accept : NULL,&payload);
+    r=ti_match_first_term(g,x,xatom,1,(ucm_self || (g->bd_n)) ? wr_ucm_accept : NULL,&payload);
     if (ti_failed(x)) { wr_ucm_fail(g,1); return NULL; }
   }
 #ifdef GKC_UCM_WALK_CHECK
@@ -1427,6 +1429,13 @@ int wr_derived_cl_cut_and_subsume(glb* g, gptr rptr, int rpos, gptr clhashptr) {
   gint clhash;
   // the key value 2: the unit trees in place of the local unit tables
   int cutrep=wr_ucm_replaces(g,g->unit_cut_match), subrep=wr_ucm_replaces(g,g->unit_subsume_match);
+  // back_demod: the rewritten form of an active clause is subsumed and cut
+  // only by active units: the active unit tables, and the unit trees only
+  // when they hold the active units (unit_tree_units 2)
+  int ucmok=(!(g->bd_open) || (g->unit_tree_units)==2);
+  gint posunits=((g->bd_open) ? (g->hash_pos_active_groundunits) : (g->hash_pos_groundunits));
+  gint negunits=((g->bd_open) ? (g->hash_neg_active_groundunits) : (g->hash_neg_groundunits));
+  if (!ucmok) { cutrep=0; subrep=0; }
 
 #ifdef DEBUG
   wr_printf("\nwr_derived_cl_cut_and_subsume is called \n");
@@ -1464,7 +1473,7 @@ int wr_derived_cl_cut_and_subsume(glb* g, gptr rptr, int rpos, gptr clhashptr) {
       wr_printf("\nneg\n");
 #endif 
       if ((g->forward_subsume_derived) && !subrep)
-        bucket=wr_find_termhash_unit(g,rotp(g,g->hash_neg_groundunits),xatomptr,uhash);
+        bucket=wr_find_termhash_unit(g,rotp(g,negunits),xatomptr,uhash);
       else
         bucket=NULL;       
       //printf("\ncpneg\n");
@@ -1501,12 +1510,12 @@ int wr_derived_cl_cut_and_subsume(glb* g, gptr rptr, int rpos, gptr clhashptr) {
       }  
 
       // unit_subsume_match: a negative unit that matches the literal
-      if ((g->unit_subsume_match) && (g->forward_subsume_derived) && wr_ucm_find(g,xatom,1)) {
+      if (ucmok && (g->unit_subsume_match) && (g->forward_subsume_derived) && wr_ucm_find(g,xatom,1)) {
         (g->stat_usm_subsumed)++;
         (g->stat_forward_subsumed)++;
         return -1;
       }
-      bucket=(cutrep ? NULL : wr_find_termhash_unit(g,rotp(g,g->hash_pos_groundunits),xatomptr,uhash));
+      bucket=(cutrep ? NULL : wr_find_termhash_unit(g,rotp(g,posunits),xatomptr,uhash));
       if (bucket!=NULL) {         
 #ifdef DEBUG        
         wr_printf("\ncutoff by ground hash as neg!\n"); 
@@ -1547,7 +1556,7 @@ int wr_derived_cl_cut_and_subsume(glb* g, gptr rptr, int rpos, gptr clhashptr) {
       }
 
       // unit_cut_match: a positive unit that matches the literal
-      if ((g->unit_cut_match) && rptr[tmp+LIT_META_POS] && (bucket=wr_ucm_find(g,xatom,0))!=NULL) {
+      if (ucmok && (g->unit_cut_match) && rptr[tmp+LIT_META_POS] && (bucket=wr_ucm_find(g,xatom,0))!=NULL) {
         cuts++;
         rptr[tmp+LIT_META_POS]=0; // mark cutoff lit metas as 0
         if ((g->cut_clvec)[0]>cuts+1) {
@@ -1561,7 +1570,7 @@ int wr_derived_cl_cut_and_subsume(glb* g, gptr rptr, int rpos, gptr clhashptr) {
       wr_printf("\npos\n");
 #endif
       if ((g->forward_subsume_derived) && !subrep)
-        bucket=wr_find_termhash_unit(g,rotp(g,g->hash_pos_groundunits),xatomptr,uhash);
+        bucket=wr_find_termhash_unit(g,rotp(g,posunits),xatomptr,uhash);
       else
         bucket=NULL;  
       //printf("\ncppos\n");
@@ -1597,12 +1606,12 @@ int wr_derived_cl_cut_and_subsume(glb* g, gptr rptr, int rpos, gptr clhashptr) {
         }
       }  
       // unit_subsume_match: a positive unit that matches the literal
-      if ((g->unit_subsume_match) && (g->forward_subsume_derived) && wr_ucm_find(g,xatom,0)) {
+      if (ucmok && (g->unit_subsume_match) && (g->forward_subsume_derived) && wr_ucm_find(g,xatom,0)) {
         (g->stat_usm_subsumed)++;
         (g->stat_forward_subsumed)++;
         return -1;
       }
-      bucket=(cutrep ? NULL : wr_find_termhash_unit(g,rotp(g,g->hash_neg_groundunits),xatomptr,uhash));
+      bucket=(cutrep ? NULL : wr_find_termhash_unit(g,rotp(g,negunits),xatomptr,uhash));
       if (bucket!=NULL) {            
 #ifdef DEBUG        
         wr_printf("\ncutoff by ground hash as pos!\n"); 
@@ -1642,7 +1651,7 @@ int wr_derived_cl_cut_and_subsume(glb* g, gptr rptr, int rpos, gptr clhashptr) {
         }
       }  
     } 
-    if (!wg_atom_meta_is_neg(db,xatommeta) && (g->unit_cut_match) && rptr[tmp+LIT_META_POS] &&
+    if (!wg_atom_meta_is_neg(db,xatommeta) && ucmok && (g->unit_cut_match) && rptr[tmp+LIT_META_POS] &&
         (bucket=wr_ucm_find(g,xatom,1))!=NULL) {
       // unit_cut_match: a negative unit that matches the positive literal
       cuts++;
@@ -2146,6 +2155,7 @@ int wr_atom_doublecut_aux(glb* g, gint xatom, gint xatommeta, gptr xcl, int pos,
   iused=-1;
   jused=-1;
   ycl=bucket; 
+  if (WR_BD_DEAD(g,ycl)) return 0; // removed by back_demod
   xcllen=wg_count_clause_atoms(db,xcl);
   for(i=0;i<2;i++) {
     yclmeta=wg_get_rule_clause_atom_meta(db,ycl,i);
@@ -2529,6 +2539,7 @@ static int wr_sci_accept(glb* g, gint payload) {
   wr_sci_t* x=sci_current;
   UNUSED(g);
   if (x->skipcl && x->ents[payload].atom==x->skipatom && x->ents[payload].cl==x->skipcl) return 0;
+  if (WR_BD_DEAD(g,otp(g->db,x->ents[payload].cl))) return 0; // removed by back_demod
   return 1;
 }
 
@@ -2560,7 +2571,11 @@ gptr wr_sci_cut_atom(glb* g, gint xatom, int neg, int usematch, int* used, vec h
   x->skipatom=0; x->skipcl=0;
   fnode=wr_sci_lists_first(g,xatom,hashvec);
   if (!fnode) return NULL; // the lists test nothing; no unit of the tree can pass
-  if (CVEC_NEXT(g->varstack)>2) {
+  if (CVEC_NEXT(g->varstack)>2 && WR_BD_DEAD(g,otp(db,(otp(db,fnode))[CLTERM_HASHNODE_CL_POS]))) {
+    // removed by back_demod: the lists clear the bindings at this unit, as
+    // after a failed test; the tree is walked without them
+    wr_clear_varstack(g,g->varstack);
+  } else if (CVEC_NEXT(g->varstack)>2) {
     yatom=(otp(db,fnode))[CLTERM_HASHNODE_TERM_POS];
     if (usematch) ures=wr_match_term(g,yatom,xatom,1);
     else ures=wr_unify_term(g,xatom,yatom,1); // uniquestrflag=1
@@ -2588,6 +2603,7 @@ gptr wr_sci_cut_atom(glb* g, gint xatom, int neg, int usematch, int* used, vec h
   if (x->ccnt>1) wr_sci_sort(x);
   for(i=0;i<x->ccnt;i++) {
     if (x->skipcl && x->ents[x->candent[i]].atom==x->skipatom && x->ents[x->candent[i]].cl==x->skipcl) continue;
+    if (WR_BD_DEAD(g,otp(db,x->ents[x->candent[i]].cl))) continue; // removed by back_demod
     yatom=x->ents[x->candent[i]].atom;
     (g->stat_sci_unify_tests)++;
     ures=wr_unify_term(g,xatom,yatom,1); // uniquestrflag=1
@@ -2712,6 +2728,12 @@ gptr strongly_cut_atom_lists(glb* g, gint xatom, vec hashvec, int usematch) {
     }      
     while(node!=0) {    
       yatom=(otp(db,node))[CLTERM_HASHNODE_TERM_POS];
+      if (WR_BD_DEAD(g,otp(db,(otp(db,node))[CLTERM_HASHNODE_CL_POS]))) {
+        // removed by back_demod: as a failed test
+        wr_clear_varstack(g,g->varstack);
+        node=wr_clterm_hashlist_next(g,hashvec,node);
+        continue;
+      }
       
       /*
       wr_printf("after while(node!=0): \n");

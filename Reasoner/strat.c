@@ -1979,6 +1979,7 @@ static long wr_fewest_res_exhaustive(glb* g, gptr cl, int len, int i) {
     if (k2>0 && pairs[2*k2]==pairs[2*k2-2] && pairs[2*k2+1]==pairs[2*k2-1]) continue;
     yclp=otp(db,pairs[2*k2]); yatom=pairs[2*k2+1];
     if (upon && wr_up_unusable(g,yclp)) continue;
+    if (WR_BD_DEAD(g,yclp)) continue; // removed by back_demod
     if ((g->back_subsume) && wr_get_cl_backsubsumed(g,yclp)) continue;
     if ((g->res_arglen_limit) && wg_rec_is_rule_clause(db,yclp) &&
         wr_count_cl_nonans_atoms(g,yclp)>(g->res_arglen_limit)) continue;

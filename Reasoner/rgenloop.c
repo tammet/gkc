@@ -519,8 +519,11 @@ int wr_genloop(glb* g) {
 
     //if ((g->print_level_flag)==50) CP0;
 
-    picked_given_cl_cand=wr_pick_from_hyper_queue(g,(g->hyper_queue),given_cl_metablock);  
-    if (picked_given_cl_cand==NULL) {
+    // back_demod: the kept rewritten clauses are picked first
+    picked_given_cl_cand=((g->bd_queue) ? wr_bd_queue_pop(g) : NULL);
+    if (picked_given_cl_cand!=NULL) {
+      if (!wg_in_attached_kb(picked_given_cl_cand)) wr_calc_clause_meta(g,picked_given_cl_cand,given_cl_metablock);
+    } else if ((picked_given_cl_cand=wr_pick_from_hyper_queue(g,(g->hyper_queue),given_cl_metablock))==NULL) {
       //printf("\ncandidate NOT from hyper_queue:\n");
       if ((g->instgen_strat)==5 && (g->ig5_clpick_queues)) {
         // instgen 5: instgen_ratio clauses of clpick_queues (the instances and the
@@ -588,6 +591,7 @@ int wr_genloop(glb* g) {
     //if ((g->print_level_flag)==50) CP3;
     (g->stat_given_candidates)++; //stats 
     if (wr_tautology_cl(g,picked_given_cl_cand)) {
+      if (g->back_demod) wr_bd_retire(g,picked_given_cl_cand,NULL); // back_demod: its old record goes
       continue;
     }
     /*
@@ -601,6 +605,9 @@ int wr_genloop(glb* g) {
     */  
     if ((g->back_subsume) && !(g->endgame_mode) && wr_get_cl_backsubsumed(g,picked_given_cl_cand)) {
       //printf("\n given is blocked\n");
+      continue;
+    } else if (WR_BD_DEAD(g,picked_given_cl_cand)) {
+      // a queue copy of an active clause that back_demod removed
       continue;
     } else if ((g->propagate) && wg_rec_is_blocked_clause(db,picked_given_cl_cand)) {     
       //printf("\n given is blocked\n");
@@ -670,9 +677,11 @@ int wr_genloop(glb* g) {
         else { continue; }
       }
       // otherwise the candidate was subsumed or otherwise useless
+      if (g->back_demod) wr_bd_retire(g,picked_given_cl_cand,NULL); // back_demod: its old record goes
       continue; 
     }   
     if (wr_tautology_cl(g,given_cl_cand)) {
+      if (g->back_demod) wr_bd_retire(g,picked_given_cl_cand,NULL); // back_demod: its old record goes
       continue;
     }
     simplen=wg_count_clause_atoms(db,given_cl_cand);
@@ -690,6 +699,7 @@ int wr_genloop(glb* g) {
     }
     tmp=wr_prop_truefalsity_clause(g,given_cl_cand);
     if (tmp==1) {        
+      if (g->back_demod) wr_bd_retire(g,picked_given_cl_cand,NULL); // back_demod: its old record goes
       continue;
     } else if (tmp==(0-1)) {       
       g->proof_found=1;
@@ -706,6 +716,7 @@ int wr_genloop(glb* g) {
       wr_printf("\ngiven cl is subsumed\n");
 #endif    
       (g->stat_given_subsumed)++;
+      if (g->back_demod) wr_bd_retire(g,picked_given_cl_cand,NULL); // back_demod: its old record goes
       continue;
     }
     if (g->arith_instantiation && g->use_comp_funs_strat &&
@@ -822,6 +833,13 @@ int wr_genloop(glb* g) {
       if (g->alloc_err) return -1;
       continue; 
     }    
+    if (g->back_demod) {
+      // back_demod: the active copy is filed in the index of the active terms;
+      // a picked clause that the pick changed leaves its old record
+      wr_bd_activate(g,given_cl_as_active);
+      if (!given_from_hyperqueue_flag) wr_bdi_insert(g,given_cl_as_active);
+      wr_bd_retire(g,picked_given_cl_cand,given_cl_as_active);
+    }
     if (igsel>=0) wr_ig_record(given_cl_as_active,igsel);
     if ((g->instgen_strat)==5 && igsel>=0) wr_ig5_put(given_cl_as_active,wr_ig5_gres,igsel);
     if ((g->ground_sat) && ((g->ground_inst_kind) || (g->ground_inst_budget_on))) {
@@ -851,6 +869,17 @@ int wr_genloop(glb* g) {
       (g->stat_dc_filed_rewritten)++;
     }  
      
+    // back_demod: the given unit equation rewrites the active clauses before
+    // the inferences (also with prohibit_nested_para; not in the end game)
+    if ((g->back_demod) && (g->use_equality) && !(g->endgame_mode) && !(g->sel_counting) &&
+        !given_from_hyperqueue_flag) {
+      if (wr_back_demod_given(g,given_cl,given_cl_as_active)) {
+        if ((g->proof_found) && wr_enough_answers(g)) return 0;
+        if (g->alloc_err) return -1;
+      }
+      if ((g->proof_found) && wr_enough_answers(g)) return 0;
+      if (g->alloc_err) return -1;
+    }
     // do factorizations with the given clause
     // instgen 3: no factoring (the ground solver takes the place of the factors)
     if (((g->instgen_strat)<3 || (g->instgen_strat)==5) && (!(g->hyperres_strat) || (g->relaxed_hyperres_strat) || wr_hyperres_satellite_cl(g,given_cl))) {

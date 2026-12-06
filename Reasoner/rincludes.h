@@ -57,6 +57,7 @@
 #include "termindex.h"
 #include "subsume.h"
 #include "propagate.h"
+#include "backdemod.h"
 #include "derive.h"
 #include "simp.h"
 #include "strat.h"

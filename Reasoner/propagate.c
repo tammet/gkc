@@ -542,6 +542,184 @@ gptr wr_up_get_repl(glb* g, gptr longer) {
   return NULL;
 }
 
+/* back_demod: the set of the removed clauses (bd_set) and the set of the
+   history values of the active clauses (bd_active). The key is the history
+   value of a clause (the offset of its history record). A kept clause that
+   is picked unchanged, the picked clause and its active copy have the same
+   value, so a removed clause is found in every table, whichever of these
+   records the table holds. A clause that the pick changes gets a new
+   history record (simp.c); its old kept record is retired at the pick
+   (wr_bd_retire): added to bd_set when no active clause has its value. Both
+   sets are open hash sets of gint values with linear probing; WR_BD_GONE
+   marks a deleted slot (a history value is a record offset, never
+   negative). Only a history value that is a record is accepted (with
+   store_history 0 every clause has the same value). */
+
+#define WR_BD_GONE ((gint)-1)
+
+typedef struct {
+  gint* set;
+  gint cap;
+  gint used; // the slots in use: the values and the deleted slots
+  gint n;    // the values
+} wr_bd_t;
+
+static int wr_bd_set_has(wr_bd_t* x, gint h) {
+  gint i;
+  if (!x) return 0;
+  i=(gint)(wr_up_mixkey(h)&(uint64_t)(x->cap-1));
+  while(x->set[i]) {
+    if (x->set[i]==h) return 1;
+    i=(i+1)&(x->cap-1);
+  }
+  return 0;
+}
+
+/* add h to the set *xp (made at the first use): 1 when added or present, 0
+   when an allocation failed */
+
+static int wr_bd_set_add(void** xp, gint h) {
+  wr_bd_t* x=(wr_bd_t*)(*xp);
+  gint i, j, oc, *os, *ns;
+  if (!x) {
+    x=sys_malloc(sizeof(wr_bd_t));
+    if (!x) return 0;
+    x->cap=1<<10;
+    x->set=sys_malloc(sizeof(gint)*(x->cap));
+    if (!(x->set)) { sys_free(x); return 0; }
+    memset(x->set,0,sizeof(gint)*(x->cap));
+    x->used=0; x->n=0;
+    *xp=x;
+  }
+  if (wr_bd_set_has(x,h)) return 1;
+  if (2*((x->used)+1)>x->cap) {
+    oc=x->cap; os=x->set;
+    ns=sys_malloc(sizeof(gint)*oc*2);
+    if (!ns) return 0;
+    memset(ns,0,sizeof(gint)*oc*2);
+    x->set=ns; x->cap=oc*2;
+    for(j=0;j<oc;j++) if (os[j] && os[j]!=WR_BD_GONE) {
+      i=(gint)(wr_up_mixkey(os[j])&(uint64_t)(x->cap-1));
+      while(ns[i]) i=(i+1)&(x->cap-1);
+      ns[i]=os[j];
+    }
+    sys_free(os);
+    x->used=x->n;
+  }
+  i=(gint)(wr_up_mixkey(h)&(uint64_t)(x->cap-1));
+  while(x->set[i] && x->set[i]!=WR_BD_GONE) i=(i+1)&(x->cap-1);
+  if (!(x->set[i])) (x->used)++;
+  x->set[i]=h; (x->n)++;
+  return 1;
+}
+
+static void wr_bd_set_del(wr_bd_t* x, gint h) {
+  gint i;
+  if (!x) return;
+  i=(gint)(wr_up_mixkey(h)&(uint64_t)(x->cap-1));
+  while(x->set[i]) {
+    if (x->set[i]==h) { x->set[i]=WR_BD_GONE; (x->n)--; return; }
+    i=(i+1)&(x->cap-1);
+  }
+}
+
+static void wr_bd_set_free(void** xp) {
+  wr_bd_t* x=(wr_bd_t*)(*xp);
+  if (!x) return;
+  sys_free(x->set);
+  sys_free(x);
+  *xp=NULL;
+}
+
+int wr_bd_dead(glb* g, gptr cl) {
+  gint h=wr_get_history(g,cl);
+  if (!h) return 0;
+  return wr_bd_set_has((wr_bd_t*)(g->bd_set),h);
+}
+
+/* remove the clause cl (add it to bd_set): 1 when it is removed, 0 when it
+   has no history value or an allocation failed (then it is not removed) */
+
+int wr_bd_mark(glb* g, gptr cl) {
+  gint h=wr_get_history(g,cl);
+  if (!h || !isdatarec(h)) return 0;
+  if (!wr_bd_set_add(&(g->bd_set),h)) return 0;
+  (g->bd_n)=((wr_bd_t*)(g->bd_set))->n;
+  return 1;
+}
+
+/* make the clause cl usable again (its rewritten form was dropped by a hard
+   limit) */
+
+void wr_bd_unmark(glb* g, gptr cl) {
+  gint h=wr_get_history(g,cl);
+  if (!h || !(g->bd_set)) return;
+  wr_bd_set_del((wr_bd_t*)(g->bd_set),h);
+  (g->bd_n)=((wr_bd_t*)(g->bd_set))->n;
+}
+
+/* the active copy cl of a picked clause: its history value is active */
+
+void wr_bd_activate(glb* g, gptr cl) {
+  gint h=wr_get_history(g,cl);
+  if (!h || !isdatarec(h)) return;
+  wr_bd_set_add(&(g->bd_active),h);
+}
+
+/* the picked clause picked was changed or dropped at the pick: its records
+   (the kept record in the unit tables, with demod_source 2 in the rewrite
+   lists, and its copies in the queues) are removed, unless an active clause
+   has its history value (a second pick of an active clause) or active is
+   its own active copy */
+
+void wr_bd_retire(glb* g, gptr picked, gptr active) {
+  gint h;
+  if (!picked || wg_in_attached_kb(picked)) return;
+  h=wr_get_history(g,picked);
+  if (!h || !isdatarec(h)) return;
+  if (active && wr_get_history(g,active)==h) return;
+  if (wr_bd_set_has((wr_bd_t*)(g->bd_active),h)) return;
+  if (wr_bd_set_has((wr_bd_t*)(g->bd_set),h)) return;
+  if (wr_bd_mark(g,picked)) (g->stat_bd_retired)++;
+}
+
+/* the FIFO of the kept rewritten clauses: picked before the queues */
+
+int wr_bd_queue_push(glb* g, gptr cl) {
+  gint* q=(g->bd_queue);
+  if ((g->bd_queue_next)>=(g->bd_queue_cap)) {
+    gint n=(g->bd_queue_next)-(g->bd_queue_first), cap=(g->bd_queue_cap), i;
+    if (q && n<cap/2) {
+      // move the elements to the start
+      for(i=0;i<n;i++) q[i]=q[(g->bd_queue_first)+i];
+    } else {
+      gint* nq=sys_malloc(sizeof(gint)*(cap ? 2*cap : 1024));
+      if (!nq) return 0;
+      for(i=0;i<n;i++) nq[i]=q[(g->bd_queue_first)+i];
+      if (q) sys_free(q);
+      q=nq; (g->bd_queue)=q; (g->bd_queue_cap)=(cap ? 2*cap : 1024);
+    }
+    (g->bd_queue_first)=0; (g->bd_queue_next)=n;
+  }
+  q[(g->bd_queue_next)++]=pto(g->db,cl);
+  (g->stat_bd_requeued)++;
+  return 1;
+}
+
+gptr wr_bd_queue_pop(glb* g) {
+  if (!(g->bd_queue) || (g->bd_queue_first)>=(g->bd_queue_next)) return NULL;
+  return otp(g->db,(g->bd_queue)[(g->bd_queue_first)++]);
+}
+
+void wr_bd_free(glb* g) {
+  wr_bd_set_free(&(g->bd_set));
+  wr_bd_set_free(&(g->bd_active));
+  (g->bd_n)=0;
+  if (g->bd_queue) sys_free(g->bd_queue);
+  (g->bd_queue)=NULL; (g->bd_queue_first)=0; (g->bd_queue_next)=0; (g->bd_queue_cap)=0;
+  wr_bdi_free(g);
+}
+
 /* is the clause cl unusable */
 
 int wr_up_unusable(glb* g, gptr cl) {
@@ -665,7 +843,7 @@ void wr_up_run(glb* g) {
     for(e=s->first; e>=0 && !(g->proof_found) && !(g->alloc_err); e=x->ents[e].next) {
       ypos=x->ents[e].cl;
       ycl=otp(db,ypos);
-      if (wr_up_unusable(g,ycl)) continue;
+      if (wr_up_unusable(g,ycl) || WR_BD_DEAD(g,ycl)) continue; // WR_BD_DEAD: removed by back_demod
       k=x->ents[e].idx;
       yatom=wg_get_rule_clause_atom(db,ycl,k);
       ymeta=wg_get_rule_clause_atom_meta(db,ycl,k);

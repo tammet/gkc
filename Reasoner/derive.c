@@ -300,6 +300,7 @@ static void wr_process_derived_final(glb* g, gptr res, gint* lithash, gint histo
     wr_register_answer(g,res,history);
     g->proof_found=1;
     g->proof_history=history;
+    WR_BD_REASON(g,WR_BD_R_PROOF);
     return;
   }
   if (doublecutflag) {
@@ -333,9 +334,11 @@ static void wr_process_derived_final(glb* g, gptr res, gint* lithash, gint histo
     weight=wr_calc_clause_weight(g,res,&size,&depth,&length);
     tmp=wr_push_cl_hyper_queue(g,(g->hyper_queue),res,weight);
     if (!tmp) {
+      WR_BD_REASON(g,WR_BD_R_BUFFER);
       wr_alloc_err(g,"could not store into hyper_queue in wr_process_resolve_result ");
       return; // could not alloc memory, could not store clause
     }
+    WR_BD_REASON(g,WR_BD_R_KEPT); // a partial hyperresolution clause
   } else {
     // ordinary case (not partial hyperres): resulting clause is finished
 #ifdef GLOBALUNITS
@@ -376,8 +379,9 @@ static void wr_process_derived_final(glb* g, gptr res, gint* lithash, gint histo
       return;
     }
     // experimental: the clause lies beyond the reach of its queue block
-    if ((g->queue_weight_limit) && weightcheckflag && wr_qwl_drop(g,res,weight)) {
+    if ((g->queue_weight_limit) && weightcheckflag && !(g->bd_open) && wr_qwl_drop(g,res,weight)) {
       (g->stat_queue_limit_dropped)++;
+      WR_BD_REASON(g,WR_BD_R_QUEUE);
       if ((g->queue_weight_limit)==4) {
         // the mean weight of the fill-level rule counts this clause as kept
         avg+=(weight-avg)/((g->stat_kept_cl)+(g->stat_queue_limit_dropped)+1);
@@ -388,6 +392,7 @@ static void wr_process_derived_final(glb* g, gptr res, gint* lithash, gint histo
       return;
     }
     ++(g->stat_kept_cl);
+    WR_BD_REASON(g,WR_BD_R_KEPT);
     if ((g->queue_weight_limit)==4) avg+=(weight-avg)/((g->stat_kept_cl)+(g->stat_queue_limit_dropped)+1);
     else avg+=(weight-avg)/((g->stat_kept_cl)+1);
     (g->avg_kept_weight)=avg;
@@ -416,7 +421,9 @@ static void wr_process_derived_final(glb* g, gptr res, gint* lithash, gint histo
 #endif
     }
     if (g->use_strong_unit_cutoff) wr_cl_store_res_units(g,res);
-    if ((g->instgen_strat)==5 && (g->ig5_clpick_queues) && wr_get_cl_history_tag(g,res)!=WR_HISTORY_TAG_INSTGEN) {
+    if ((g->bd_open) && wr_bd_queue_push(g,res)) {
+      // back_demod: the rewritten form of an active clause is picked next
+    } else if ((g->instgen_strat)==5 && (g->ig5_clpick_queues) && wr_get_cl_history_tag(g,res)!=WR_HISTORY_TAG_INSTGEN) {
       // instgen 5: a resolvent, factor or paramodulant goes to the queues of its own
       wr_push_cl_clpick_queues(g,(g->ig5_clpick_queues),res,weight);
     } else {
@@ -1426,14 +1433,17 @@ void wr_process_paramodulate_result
   wr_printf("\leftflag: %d\n",leftflag); 
   wr_print_vardata(g);
 #endif  
-  if (WR_USE_LITERAL_SELECTION(g)) {
+  if (WR_USE_LITERAL_SELECTION(g) && !(g->bd_open)) { // back_demod: not limited by the selection
     gint target=yatom;
     if (!target && wg_rec_is_rule_clause(g->db,ycl))
       target=wg_get_rule_clause_atom(g->db,ycl,wr_decode_para_termpath_litnr(g,path));
-    if (!wr_instance_literal_allowed(g,xcl,xatom) || !wr_instance_literal_allowed(g,ycl,target)) return;
+    if (!wr_instance_literal_allowed(g,xcl,xatom) || !wr_instance_literal_allowed(g,ycl,target)) {
+      WR_BD_REASON(g,WR_BD_R_SELECTION);
+      return;
+    }
   }
   if (g->sel_counting) { wr_sel_count_hit(g); return; } // fewest_inferences: a count, no clause
-  if (g->derived_overflow_timeout) return; // time limit passed at a drop
+  if (g->derived_overflow_timeout) { WR_BD_REASON(g,WR_BD_R_TIME); return; } // time limit passed at a drop
   ++(g->stat_derived_cl);
   ++(g->stat_para_derived_cl);
   // get basic info about clauses
@@ -1448,6 +1458,7 @@ void wr_process_paramodulate_result
   rlen=(xatomnr+yatomnr-1)*LIT_WIDTH;
   if (rlen==0) {
     g->proof_found=1;
+    WR_BD_REASON(g,WR_BD_R_PROOF);
     printf("\nwr_process_paramodulate_result found proof1\n");
     printf("xcl ");
     wr_print_clause(g,xcl);
@@ -1468,16 +1479,18 @@ void wr_process_paramodulate_result
     return;
   }  
   // experimental: a lower bound of the weight above the queue limit
-  if ((g->queue_weight_bound) && (g->qwl_active) &&
+  if ((g->queue_weight_bound) && (g->qwl_active) && !(g->bd_open) &&
       wr_qwb_drop(g,xcl,xatom,-1,ycl,0,wr_decode_para_termpath_litnr(g,path),
                                 (fromflag ? xcl_as_active : xcl),(fromflag ? ycl : xcl_as_active))) {
     wr_qwb_dropped(g);
+    WR_BD_REASON(g,WR_BD_R_QUEUE);
     return;
   }
   (g->derived_termbuf)[1]=2; // init termbuf
   rptr=wr_alloc_from_cvec(g,g->derived_termbuf,rlen); 
   if (rptr==NULL) {
     ++(g->stat_internlimit_discarded_cl);
+    WR_BD_REASON(g,WR_BD_R_BUFFER);
     wr_alloc_err(g,"could not alloc first buffer in wr_process_paramodulate_result ");
     return; // could not alloc memory, could not store clause
   }  
@@ -1509,6 +1522,7 @@ void wr_process_paramodulate_result
   wr_derived_build_end(g);
   if (rpos==0) {
     g->proof_found=1; 
+    WR_BD_REASON(g,WR_BD_R_PROOF);
     if (fromflag) {
       //printf("\n fromflag %d cutpos1 %d cutpos2 %d leftflag %d\n",fromflag,cutpos1,cutpos2,leftflag);
       g->proof_history=wr_build_para_history(g,xcl_as_active,ycl,cutpos1,cutpos2,NULL,path,leftflag,fromflag);
@@ -1562,6 +1576,7 @@ void wr_process_paramodulate_result
     if (rpos==0) {
       wr_demod_add_rewriters(g,0); // the demodulators as parents
       g->proof_found=1;
+      WR_BD_REASON(g,WR_BD_R_PROOF);
       if (fromflag) {
         g->proof_history=wr_build_para_history(g,xcl_as_active,ycl,cutpos1,cutpos2,g->cut_clvec,path,leftflag,fromflag);
       } else {
@@ -1573,12 +1588,16 @@ void wr_process_paramodulate_result
   }
 #endif
 #if GKC_WEIGHT_DROP_PLACE==1
-  if (wr_derived_weight_drop_precut(g,rptr,rpos,xatomnr,yatomnr,
-                                    (fromflag ? xcl_as_active : xcl),(fromflag ? ycl : xcl_as_active))) return;
+  if (!(g->bd_open) && wr_derived_weight_drop_precut(g,rptr,rpos,xatomnr,yatomnr,
+                                    (fromflag ? xcl_as_active : xcl),(fromflag ? ycl : xcl_as_active))) {
+    WR_BD_REASON(g,WR_BD_R_WEIGHT);
+    return;
+  }
 #endif
   tmp=wr_derived_cl_cut_and_subsume(g,rptr,rpos,NULL);
   if (tmp<0) {
     // clause was subsumed
+    WR_BD_REASON(g,WR_BD_R_REDUNDANT);
 #ifdef DEBUG      
     wr_printf("\nwr_process_paramodulate_result was subsumed with new subsumer\n");
 #endif    
@@ -1593,7 +1612,7 @@ void wr_process_paramodulate_result
     return;    
   } else {
     tmp2=0;
-    if ((g->use_strong_unit_cutoff) && rpos) {
+    if ((g->use_strong_unit_cutoff) && rpos && !(g->bd_open)) { // back_demod: no cut by kept units
       tmp2=wr_derived_cl_strong_cut(g,rptr,rpos,tmp);
     }
 #ifdef USE_DEMOD_INDEX
@@ -1617,6 +1636,7 @@ void wr_process_paramodulate_result
       (g->stat_derived_cut)++;
       if (rpos==0) {
         g->proof_found=1;  
+        WR_BD_REASON(g,WR_BD_R_PROOF);
         if (fromflag) {
           //printf("\n fromflag %d cutpos1 %d cutpos2 %d leftflag %d\n",fromflag,cutpos1,cutpos2,leftflag);
           g->proof_history=wr_build_para_history(g,xcl_as_active,ycl,cutpos1,cutpos2,g->cut_clvec,path,leftflag,fromflag);
@@ -1668,6 +1688,7 @@ void wr_process_paramodulate_result
   res=wr_derived_build_cl_from_initial_cl(g,rptr,rpos,ruleflag,history);
   if (!history || !res) {
     // allocation failed
+    WR_BD_REASON(g,WR_BD_R_BUFFER);
     return;
   }  
   wr_process_derived_final(g,res,wr_lithash_final(g,rptr,rpos),history,initial_queue_termbuf_next,xcl_as_active,
@@ -1728,6 +1749,7 @@ int wr_process_resolve_result_aux
     if (!meta) {
       // check that no meta is actual 0: we will mark cutoff literals with meta being actual 0
       wr_printf("\n!! unexpected error: atom meta in wr_process_resolve_result_aux is 0\n ");
+      WR_BD_REASON(g,WR_BD_R_BUFFER);
       return 0;     
     }  
 #ifdef DEBUG
@@ -1736,15 +1758,16 @@ int wr_process_resolve_result_aux
 #endif
     if (newatom==WG_ILLEGAL) {
       ++(g->stat_internlimit_discarded_cl);
+      WR_BD_REASON(g,WR_BD_R_BUFFER);
       //wr_alloc_err(g,"could not build subst newatom in wr_process_resolve_result ");
       return 0; // could not alloc memory, could not store clause
     }  
     if (newatom==ACONST_TRUE) {
       if (wg_atom_meta_is_neg(db,meta)) continue;
-      else return 0;
+      else { WR_BD_REASON(g,WR_BD_R_REDUNDANT); return 0; } // a true literal, for example s=s
     } 
     if (newatom==ACONST_FALSE) {
-      if (wg_atom_meta_is_neg(db,meta)) return 0;
+      if (wg_atom_meta_is_neg(db,meta)) { WR_BD_REASON(g,WR_BD_R_REDUNDANT); return 0; }
       else continue;      
     }      
     posfoundflag=0;
@@ -1778,6 +1801,7 @@ int wr_process_resolve_result_aux
 #endif           
           // negative sign, tautology, drop clause          
           (g->stat_tautologies_discarded)++;
+          WR_BD_REASON(g,WR_BD_R_REDUNDANT);
           return 0;
         }            
       }         
@@ -2283,13 +2307,16 @@ int wr_derived_weight_check(glb* g, double avg, int weight,  int size, int depth
   //printf(" avg %f ",avg);
   //printf("\n weight %d size %d depth %d length %d \n",weight,size,depth,length);
 
-  if (depth>HARD_DEPTH_LIMIT) return 0;
-  if (size>HARD_SIZE_LIMIT) return 0;
+  if (depth>HARD_DEPTH_LIMIT) { WR_BD_REASON(g,WR_BD_R_LIMIT); return 0; }
+  if (size>HARD_SIZE_LIMIT) { WR_BD_REASON(g,WR_BD_R_LIMIT); return 0; }
+  // back_demod: the rewritten form of an active clause is smaller than the
+  // clause in the ordering; only the hard limits above drop it
+  if (g->bd_open) return 1;
 
-  if ((g->cl_keep_weightlimit) && weight>(g->cl_keep_weightlimit)) return 0;
-  if ((g->cl_keep_sizelimit) && size>(g->cl_keep_sizelimit)) return 0;
-  if ((g->cl_keep_depthlimit) && depth>(g->cl_keep_depthlimit)) return 0;
-  if ((g->cl_keep_lengthlimit) && length>(g->cl_keep_lengthlimit)) return 0;
+  if ((g->cl_keep_weightlimit) && weight>(g->cl_keep_weightlimit)) { WR_BD_REASON(g,WR_BD_R_WEIGHT); return 0; }
+  if ((g->cl_keep_sizelimit) && size>(g->cl_keep_sizelimit)) { WR_BD_REASON(g,WR_BD_R_LIMIT); return 0; }
+  if ((g->cl_keep_depthlimit) && depth>(g->cl_keep_depthlimit)) { WR_BD_REASON(g,WR_BD_R_LIMIT); return 0; }
+  if ((g->cl_keep_lengthlimit) && length>(g->cl_keep_lengthlimit)) { WR_BD_REASON(g,WR_BD_R_LIMIT); return 0; }
 
   //printf("\npassed 1\n");
   // next dynamic extra limits from space use
@@ -2301,17 +2328,20 @@ int wr_derived_weight_check(glb* g, double avg, int weight,  int size, int depth
       // if more than 7/8 used, do not store anything
       if (1) {
         //printf("\n--- cur %d restored %d c %d lim %f \n",CVEC_NEXT(g->build_buffer),initial_queue_termbuf_next,((g->queue_termbuf)[0]),((g->queue_termbuf)[0]) * (7.0/8.0)); 
+        WR_BD_REASON(g,WR_BD_R_QUEUE);
         return 0;
       }     
     } else if ( ((g->queue_termbuf)[1]-1) > ((g->queue_termbuf)[0]) * (3.0/4.0) ) {
       // if more than 3/4 used, store only twice smaller than average weight
       if (weight*2>=avg) {
         //printf("\n-- cur %d restored %d c %d lim %f \n",CVEC_NEXT(g->build_buffer),initial_queue_termbuf_next,((g->queue_termbuf)[0]),((g->queue_termbuf)[0]) * (3.0/4.0)); 
+        WR_BD_REASON(g,WR_BD_R_QUEUE);
         return 0;     
       }
     } else if (weight>=avg) {
       // more than half but less than 3/4 used: store only smaller than average height
       //printf("\n- cur %d restored %d \n",CVEC_NEXT(g->build_buffer),initial_queue_termbuf_next); 
+      WR_BD_REASON(g,WR_BD_R_QUEUE);
       return 0;
     } 
   }
@@ -2366,14 +2396,17 @@ int wr_derived_weight_check(glb* g, double avg, int weight,  int size, int depth
     */
     if ((g->passed_ratio)>(0.90*endgcoeff)) { 
       //wr_printf(" over 90 %f ",(g->passed_ratio)); 
+      WR_BD_REASON(g,WR_BD_R_TIME);
       return 0; 
     }
     if ((g->passed_ratio)>(0.7*endgcoeff) && (weight*2>=avg)) { 
       //wr_printf(" over 0.7 %f ",(g->passed_ratio)); 
+      WR_BD_REASON(g,WR_BD_R_TIME);
       return 0;
     }
     if ((g->passed_ratio)>(0.5*endgcoeff) && (weight>=avg)) { 
       //wr_printf(" over 0.5 %f ",(g->passed_ratio)); 
+      WR_BD_REASON(g,WR_BD_R_TIME);
       return 0; 
     }
   }

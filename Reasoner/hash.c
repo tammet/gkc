@@ -731,6 +731,32 @@ gint wr_clterm_hashlist_next(glb* g, vec hashvec, gint lastel) {
   return (rotp(g,lastel))[CLTERM_HASHNODE_NEXT_POS];
 }  
 
+/* back_demod: unlink the node of a removed clause from the local hash list
+   hashvec[hash]; prev is the node before it in the walk (0 for the head node
+   of the list). The node keeps its fields, so a walk that
+   stands at it goes on; 0 in its path field marks it unlinked. Nothing is
+   unlinked while a rewritten clause is processed (bd_open), when prev is
+   not the node before it any more, or when either of them was unlinked
+   before. Returns 1 when the node was unlinked. */
+
+int wr_clterm_hashlist_unlink(glb* g, vec hashvec, gint hash, gint prev, gint node) {
+  void* db=g->db;
+  gptr p, n;
+  if ((g->bd_open) || !node || !hashvec) return 0;
+  if (hash<1 || hash>=VEC_LEN(hashvec) || !hashvec[hash]) return 0;
+  if (!prev) prev=hashvec[hash];
+  n=otp(db,node);
+  if (!n[CLTERM_HASHNODE_PATH_POS]) return 0; // unlinked before (or a list without paths)
+  p=otp(db,prev);
+  if (prev!=hashvec[hash] && !p[CLTERM_HASHNODE_PATH_POS]) return 0;
+  if (p[CLTERM_HASHNODE_NEXT_POS]!=node) return 0;
+  p[CLTERM_HASHNODE_NEXT_POS]=n[CLTERM_HASHNODE_NEXT_POS];
+  (otp(db,hashvec[hash]))[CLTERM_HASHNODE_LEN_POS]--;
+  n[CLTERM_HASHNODE_PATH_POS]=0;
+  (g->stat_bd_unlinked)++;
+  return 1;
+}
+
 gptr wr_clterm_alloc_hashnode(glb* g) {
  
 #ifdef MALLOC_HASHNODES    
@@ -1107,6 +1133,7 @@ gint* wr_find_termhash_unit(glb* g, gint* hasharr, gptr term, int hash) {
   oterm=rpto(g,term);
   bucket_asp=rotp(g,bucket);
   for(j=2;j<bucket_asp[0] && j<bucket_asp[1]; j=j+2) {
+    if (WR_BD_DEAD(g,rotp(g,bucket_asp[j+1]))) continue; // removed by back_demod
     if (wr_variant_term(g,oterm,bucket_asp[j])) {
       (g->stat_lit_hash_match_found)++;
       return rotp(g,bucket_asp[j+1]);
@@ -1160,6 +1187,7 @@ gint* wr_find_offset_termhash(glb* g, gint* hasharr, gptr term, int hash) {
     wr_print_clause(g,bucket[j+1]);
     wr_printf("\n");
     */
+    if (WR_BD_DEAD(g,rotp(g,bucket_asp[j+1]))) continue; // removed by back_demod
     (g->tmp4)++;
     if (wr_equal_term(g,oterm,bucket_asp[j],1)) {
       //printf("equal term found in  wr_find_termhash !\n");

@@ -329,6 +329,7 @@ static int wr_dmi_accept(glb* g, gint node) {
   gptr ycl=otp(g->db,(otp(g->db,node))[CLTERM_HASHNODE_CL_POS]);
   if ((g->back_subsume) && wr_blocked_clause(g,ycl)) return 0;
   if (ycl==(g->rewrite_self)) return 0;
+  if (WR_BD_DEAD(g,ycl)) return 0; // removed by back_demod
   return 1;
 }
 
@@ -842,7 +843,7 @@ int wr_demod_derived(glb* g, gptr rptr, int rpos) {
       }
       (g->demod_rw_hit)=0;
     }
-    if (newatom==WG_ILLEGAL || (g->derived_build_overflow)) { res=-1; break; }
+    if (newatom==WG_ILLEGAL || (g->derived_build_overflow)) { WR_BD_REASON(g,WR_BD_R_BUFFER); res=-1; break; }
     if ((g->tmp_rewrites)!=prev) {
       rptr[(j*LIT_WIDTH)+LIT_ATOM_POS]=newatom;
       changed=1;
@@ -852,7 +853,7 @@ int wr_demod_derived(glb* g, gptr rptr, int rpos) {
         gptr tp=decode_record(g->db,newatom);
         if (wr_equal_term(g,tp[RECORD_HEADER_GINTS+(g->unify_funarg1pos)],
                             tp[RECORD_HEADER_GINTS+(g->unify_funarg2pos)],1)) {
-          if (!wg_atom_meta_is_neg(g->db,meta)) { res=-1; break; }
+          if (!wg_atom_meta_is_neg(g->db,meta)) { WR_BD_REASON(g,WR_BD_R_REDUNDANT); res=-1; break; } // a positive s=s
           (g->stat_demod_neg_trivial)++;
           if (rpos==1) (g->stat_demod_neg_trivial_unit)++;
         }
@@ -921,6 +922,7 @@ int wr_demod_repair(glb* g, gptr rptr, int* rpos) {
           break;
         } else {
           (g->stat_demod_tautologies)++;
+          WR_BD_REASON(g,WR_BD_R_REDUNDANT);
           return -1;
         }
       }
@@ -1108,6 +1110,7 @@ gint wr_rewrite_term(glb* g, gint x) {
   void* db=g->db;
   gint hash,node,yterm,path,yatom,b,fun;
   int dbused, ures, hlen;
+  gint bdprev=0, bdcur=0; // back_demod: the walk of a local list unlinks the nodes of removed clauses
   gptr hashvec,nodeptr,ycl,tptr;
   int tmp_subst,tmp_rename;
   //gint tmp;
@@ -1195,13 +1198,17 @@ gint wr_rewrite_term(glb* g, gint x) {
 #define WR_DMI_NEXT(node) wr_clterm_hashlist_next(g,hashvec,(node))
 #endif
     // suitable node was found    
+    bdcur=0; // back_demod: the node before node in the walk (0: the head node of the list)
     while(node!=0) {  
+      bdprev=bdcur; bdcur=node;
       nodeptr=otp(db,node);  
       yterm=nodeptr[CLTERM_HASHNODE_TERM_POS];      
       ycl=otp(db,nodeptr[CLTERM_HASHNODE_CL_POS]);        
       if (WR_DMI_FOUND) {
         // the walk of the tree has tested the clause and set the bindings
-      } else if (((g->back_subsume) && wr_blocked_clause(g,ycl)) || ycl==(g->rewrite_self)) {
+      } else if (((g->back_subsume) && wr_blocked_clause(g,ycl)) || ycl==(g->rewrite_self) || WR_BD_DEAD(g,ycl)) {
+        // a removed clause is unlinked from the local list (back_demod)
+        if (!dbused && WR_BD_DEAD(g,ycl) && wr_clterm_hashlist_unlink(g,hashvec,hash,bdprev,node)) bdcur=bdprev;
         node=WR_DMI_NEXT(node);
         continue;
       }
@@ -1386,6 +1393,7 @@ gint wr_rewrite_constant(glb* g, gint x) {
   void* db=g->db;
   gint hash,node,yterm,path,yatom,b;
   int dbused,hlen,tmp;
+  gint bdprev=0, bdcur=0; // back_demod: the walk of a local list unlinks the nodes of removed clauses
   gptr hashvec,nodeptr,ycl;
 #ifdef USE_DEMOD_INDEX
   ti_index* d=(ti_index*)(g->dmi_index);
@@ -1468,11 +1476,15 @@ gint wr_rewrite_constant(glb* g, gint x) {
       continue; 
     }  
     // suitable node was found    
+    bdcur=0; // back_demod: the node before node in the walk (0: the head node of the list)
     while(node!=0) {  
+      bdprev=bdcur; bdcur=node;
       nodeptr=otp(db,node);  
       yterm=nodeptr[CLTERM_HASHNODE_TERM_POS];      
       ycl=otp(db,nodeptr[CLTERM_HASHNODE_CL_POS]);             
-      if ((g->back_subsume) && wr_blocked_clause(g,ycl)) {
+      if (((g->back_subsume) && wr_blocked_clause(g,ycl)) || WR_BD_DEAD(g,ycl)) {
+        // a removed clause is unlinked from the local list (back_demod)
+        if (!dbused && WR_BD_DEAD(g,ycl) && wr_clterm_hashlist_unlink(g,hashvec,hash,bdprev,node)) bdcur=bdprev;
         node=wr_clterm_hashlist_next(g,hashvec,node);
         continue;
       }
