@@ -52,6 +52,8 @@ gint wr_rewrite_constant(glb* g, gint x);
 gint wr_test_buffer_lower(glb* g, gptr buf);
 void wr_rewrite_watch_begin(glb* g, gptr buf);
 void wr_rewrite_watch_end(glb* g, gptr buf);
+gint wr_gj_side_norm(glb* g, gint u, gint v, gint orig);
+void wr_gj_watch_begin(glb* g, gptr buf, gint steps);
 
 /* the limits of a rewriting (demod_derived per literal, and the rewriting of
    the picked clause in wr_simplify_cl). The ordering orients every

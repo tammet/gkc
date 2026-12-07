@@ -376,6 +376,55 @@ condition). For a clause of more literals the maximality of the literal is
 not tested. With `prohibit_deep_para` only terms at depth 1 and 2 are
 rewritten. The counters `stat_bd_*` show the work.
 
+### `ground_join` (experimental)
+
+Ground joinability of positive unit equations (Reasoner/gjoin.c). `1`: a
+picked positive unit equation `s = t`, after its simplification and the
+subsumption test, is discarded when its two sides join for every ground
+substitution. `2`: as `1`, and also a derived positive unit equation before
+it is kept, after the weight and queue limits (a rewritten form of
+`back_demod` too, which then counts as redundant). `0` or a missing key:
+off. Another value is an error. No effect under `"term_ordering":
+"weight_lex"`, after a failure of the tree of the demodulators, or before a
+demodulator or an unorientable equation is filed.
+
+The test covers all ground substitutions with the orders of the variables
+of the equation: every order of them, ties included (3 orders for 2
+variables, 541 for 5). For an order, the variables of equal rank are merged
+into one, and the term ordering compares terms for every ground
+substitution that agrees with the order: a variable against a variable by
+its rank; a term that is not a variable is greater than a variable `x` when
+it contains a variable of rank at least that of `x`; a variable is not
+greater than a term that is not a variable; for KBO the variable condition
+compares the occurrences of the variables of each rank and above. Both
+sides are then rewritten with the oriented demodulators and with the
+oriented instances of the unorientable active equations under this
+comparison. The unorientable equations are filed in the second tree of
+`demod_unoriented` also when that key is off; only the test then uses them,
+and the rewriting of the run does not. A step at the top of a side whose
+arguments did not change, by an instance `u = r` of an equation, is allowed
+only when the instance is smaller than the tested instance `u = v`: `v > u`,
+or `v > r`, or the side before the merge of variables is a proper instance
+of the left side of the equation (not a renaming); a match by a renaming is
+never used there, and a constant side is not rewritten at its top. The
+order passes when the two normal forms are equal; the equation is
+discarded when every order passes. The orders are tried in this sequence:
+all variables different (in the order of their first occurrence), then all
+variables equal, then the others; the test stops at the first order that
+fails.
+
+Limits: an equation with more than 5 variables, or with a side of more than
+2048 symbols, is not tested; the test of one equation stops after 10000
+rewrite steps over all its orders, and the equation is then kept. The
+orders do not compare a variable with a constant, so an equation whose join
+depends on such a comparison is kept. Nothing of a test is written to a
+clause, a tree or a cache. The counters `stat_gj_*` are printed with the
+key on: the tests and the discards at the two places, the orders, the
+rewrite steps, the equations over the limits, the tests ended by the step
+budget, the top steps allowed by each of the three conditions, and the time
+of the tests in microseconds. The counters `stat_gj_bound`, `stat_gj_norank`
+and `stat_gj_nontree` count events that must not occur and are 0.
+
 ### `demod_source` (experimental)
 
 When a positive unit equation that the term ordering orients becomes a

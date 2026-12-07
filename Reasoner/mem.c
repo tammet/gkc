@@ -463,6 +463,11 @@ gptr wr_alloc_from_cvec(glb* g, cvec buf, gint gints) {
       (g->derived_build_overflow)=1;
       return NULL;
     }
+    if (buf==(g->gj_termbuf) && buf) {
+      // ground_join: the test of an equation does not fit; the equation is kept
+      (g->gj_overflow)=1;
+      return NULL;
+    }
     if (buf==(g->queue_termbuf) && (g->pick_rewrite_active)) {
       // the rewriting of the picked clause does not fit: wr_simplify_cl keeps
       // the clause as it was and the run goes on

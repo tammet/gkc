@@ -2622,7 +2622,27 @@ void wr_show_stats(glb* g, int show_local_complex) {
     }
 #endif
   }
-  if (g->demod_unoriented) {
+  if (g->ground_join) {
+    wr_printf("stat_gj_tests:                %13ld\n",g->stat_gj_tests);
+    wr_printf("stat_gj_tests_keep:           %13ld\n",g->stat_gj_tests_keep);
+    wr_printf("stat_gj_discarded_pick:       %13ld\n",g->stat_gj_discarded_pick);
+    wr_printf("stat_gj_discarded_keep:       %13ld\n",g->stat_gj_discarded_keep);
+    wr_printf("stat_gj_discarded_bd:         %13ld\n",g->stat_gj_discarded_bd);
+    wr_printf("stat_gj_orders:               %13ld\n",g->stat_gj_orders);
+    wr_printf("stat_gj_steps:                %13ld\n",g->stat_gj_steps);
+    wr_printf("stat_gj_skipped:              %13ld\n",g->stat_gj_skipped);
+    wr_printf("stat_gj_budget:               %13ld\n",g->stat_gj_budget);
+    wr_printf("stat_gj_bound:                %13ld\n",g->stat_gj_bound);
+    wr_printf("stat_gj_norank:               %13ld\n",g->stat_gj_norank);
+    wr_printf("stat_gj_incomplete:           %13ld\n",g->stat_gj_incomplete);
+    wr_printf("stat_gj_dmu_rewrites:         %13ld\n",g->stat_gj_dmu_rewrites);
+    wr_printf("stat_gj_top_i:                %13ld\n",g->stat_gj_top_i);
+    wr_printf("stat_gj_top_ii:               %13ld\n",g->stat_gj_top_ii);
+    wr_printf("stat_gj_top_iii:              %13ld\n",g->stat_gj_top_iii);
+    wr_printf("stat_gj_nontree:              %13ld\n",g->stat_gj_nontree);
+    wr_printf("stat_gj_usec:                 %13ld\n",g->stat_gj_usec);
+  }
+  if ((g->demod_unoriented) || (g->ground_join)) {
     wr_printf("stat_dmu_filed:               %13ld\n",g->stat_dmu_filed);
     wr_printf("stat_dmu_tests:               %13ld\n",g->stat_dmu_tests);
     wr_printf("stat_dmu_rewrites:            %13ld\n",g->stat_dmu_rewrites);

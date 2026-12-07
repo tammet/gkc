@@ -859,6 +859,35 @@ typedef struct glb {
   long stat_dmu_filed;     // demod_unoriented: sides of unorientable equations filed in their tree
   long stat_dmu_tests;     // demod_unoriented: matches whose instance was tested with the ordering
   long stat_dmu_rewrites;  // demod_unoriented: rewrites with an oriented instance
+  int ground_join;         // strategy key ground_join: 0 off, 1 a picked positive unit equation that is ground joinable is discarded, 2 also a derived one before it is kept
+  int gj_active;           // ground_join: 1 during a test (the tree of unorientable equations is then used), else 0
+  void* gj_ranks;          // ground_join: the order of the variables of the tested instance (gj_ranks_t), NULL outside a test
+  gint gj_top_x;           // ground_join: the side whose top lookup has the condition of the test, or 0
+  gint gj_top_v;           // ground_join: the other side of the tested instance
+  int gj_top_vgu;          // ground_join: 1 when gj_top_v is greater than gj_top_x under the order
+  int gj_top_check;        // ground_join: 1 during the top lookup of gj_top_x
+  gint gj_top_orig;        // ground_join: the side of the tested equation before equal variables were merged
+  int gj_have_dmu;         // ground_join: 1 when an unorientable equation was filed in dmu_index
+  int gj_overflow;         // ground_join: 1 when the buffer of the test was full
+  cvec gj_termbuf;         // ground_join: the buffer of the instances and normal forms of a test, or NULL
+  long stat_gj_tests;      // ground_join: equations tested
+  long stat_gj_tests_keep; // ground_join: of these, derived equations before the keep
+  long stat_gj_discarded_pick; // ground_join: picked equations discarded
+  long stat_gj_discarded_keep; // ground_join: derived equations discarded before the keep
+  long stat_gj_discarded_bd; // ground_join: of the discards before the keep, rewritten forms of back_demod
+  long stat_gj_orders;     // ground_join: orders of the variables tried
+  long stat_gj_steps;      // ground_join: rewrite steps of the tests
+  long stat_gj_skipped;    // ground_join: equations over the limit of variables or symbols
+  long stat_gj_budget;     // ground_join: tests ended by the step budget
+  long stat_gj_bound;      // ground_join: tests not run: a variable of the equation was bound or the variable stack not empty
+  long stat_gj_norank;     // ground_join: comparisons that met a variable without a rank
+  long stat_gj_incomplete; // ground_join: comparisons under ranks that a full variable list or an LPO cap ended as incomparable
+  long stat_gj_dmu_rewrites; // ground_join: rewrites with an unorientable equation in the tests
+  long stat_gj_top_i;      // ground_join: top rewrites allowed as the other side is greater than the side
+  long stat_gj_top_ii;     // ground_join: top rewrites allowed as the other side is greater than the result
+  long stat_gj_top_iii;    // ground_join: top rewrites allowed as the side before the merge is a proper instance of the left side
+  long stat_gj_nontree;    // ground_join: lookups in the tests that the trees could not answer (no rewrite then)
+  long stat_gj_usec;       // ground_join: the time of the tests in microseconds
   int back_demod;          // strategy key back_demod: 0 off, 1 a picked oriented positive unit equation rewrites the active clauses, 2 also an unorientable one with an oriented instance
   void* bd_set;            // back_demod: the set of the history values of the removed active clauses, or NULL
   gint bd_n;               // back_demod: the number of removed clauses in bd_set (0: no clause is removed)

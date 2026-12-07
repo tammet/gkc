@@ -1314,6 +1314,58 @@ static int wr_order_prec_cmp(glb* g, gint x, int xlen, gint y, int ylen) {
 
 /* 0: equal, 1: a greater, 2: b greater, 3: not comparable */
 
+/* ground_join: the order of the variables of a tested equation (g->gj_ranks,
+   NULL outside a test; Reasoner/gjoin.h). The comparison then holds for
+   every ground substitution that agrees with the order: a variable is
+   compared with a variable by its rank; a term that is not a variable is
+   greater than a variable x when it contains a variable of rank at least
+   that of x; a variable is not greater than a term that is not a variable.
+   A variable without a rank takes the comparison of today. */
+
+int wr_gj_rank(glb* g, gint v) {
+  gj_ranks_t* r=(gj_ranks_t*)(g->gj_ranks);
+  int i;
+  if (!r) return -1;
+  for(i=0;i<r->n;i++) if (r->var[i]==v) return r->rank[i];
+  (g->stat_gj_norank)++; // must not occur: every variable of a tested instance has a rank
+  return -1;
+}
+
+/* two variables x!=y with ranks: 1 x greater, 2 y greater; 0 when a rank is missing */
+
+static int wr_gj_var_order(glb* g, gint x, gint y) {
+  int rx=wr_gj_rank(g,x), ry=wr_gj_rank(g,y);
+  if (rx<0 || ry<0 || rx==ry) return 0;
+  return (rx>ry ? 1 : 2);
+}
+
+/* the variable condition of KBO for a > b under the ranks: for every rank k,
+   a has at least as many occurrences of variables of rank k or higher as b
+   (the lists of wr_order_eqterms_weight_vars: pairs of a variable and its
+   count from index 4 to list[1]); 1 holds, 0 fails, -1 a variable without a
+   rank (the caller then takes the condition of today) */
+
+static int wr_gj_vars_ge(glb* g, cvec alist, cvec blist) {
+  long ca[GJ_MAXVARS], cb[GJ_MAXVARS], sa=0, sb=0;
+  int i, k;
+  for(k=0;k<GJ_MAXVARS;k++) { ca[k]=0; cb[k]=0; }
+  for(i=4;i<alist[1];i+=2) {
+    k=wr_gj_rank(g,alist[i]);
+    if (k<0 || k>=GJ_MAXVARS) return -1;
+    ca[k]+=alist[i+1];
+  }
+  for(i=4;i<blist[1];i+=2) {
+    k=wr_gj_rank(g,blist[i]);
+    if (k<0 || k>=GJ_MAXVARS) return -1;
+    cb[k]+=blist[i+1];
+  }
+  for(k=GJ_MAXVARS-1;k>=0;k--) {
+    sa+=ca[k]; sb+=cb[k];
+    if (sa<sb) return 0;
+  }
+  return 1;
+}
+
 static int wr_kbo_cmp(glb* g, gint a, gint b, gptr vb) {
   void* db=g->db;
   gptr aptr, bptr;
@@ -1322,6 +1374,10 @@ static int wr_kbo_cmp(glb* g, gint a, gint b, gptr vb) {
   if (isvar(a) && vb!=NULL) a=VARVAL_F(a,vb);
   if (isvar(b) && vb!=NULL) b=VARVAL_F(b,vb);
   if (a==b) return 0;
+  if (isvar(a) && isvar(b) && (g->gj_ranks)) {
+    int c=wr_gj_var_order(g,a,b);
+    if (c) return c;
+  }
   if (isvar(a)) {
     if (isdatarec(b) && wr_order_eqterms_occurs_in(g,a,b,vb)) return 2;
     return 3;
@@ -1342,10 +1398,21 @@ static int wr_kbo_cmp(glb* g, gint a, gint b, gptr vb) {
   wr_clear_countedvarlist(g,(g->ycountedvarlist));
   bw=wr_order_eqterms_weight_vars(g,b,(g->ycountedvarlist),vb);
   // a full list misses variables, so the variable condition cannot be tested
-  if ((g->xcountedvarlist)[3] || (g->ycountedvarlist)[3]) return 3;
+  if ((g->xcountedvarlist)[3] || (g->ycountedvarlist)[3]) {
+    if (g->gj_ranks) (g->stat_gj_incomplete)++;
+    return 3;
+  }
   // the variable conditions, before the comparison of the arguments reuses the lists
-  bsub=wr_countedvarlist_is_subset(g,(g->ycountedvarlist),(g->xcountedvarlist)); // needed for a > b
-  asub=wr_countedvarlist_is_subset(g,(g->xcountedvarlist),(g->ycountedvarlist)); // needed for b > a
+  bsub=-1; asub=-1;
+  if (g->gj_ranks) {
+    // ground_join: the condition under the order of the variables
+    bsub=wr_gj_vars_ge(g,(g->xcountedvarlist),(g->ycountedvarlist));
+    asub=wr_gj_vars_ge(g,(g->ycountedvarlist),(g->xcountedvarlist));
+  }
+  if (bsub<0 || asub<0) {
+    bsub=wr_countedvarlist_is_subset(g,(g->ycountedvarlist),(g->xcountedvarlist)); // needed for a > b
+    asub=wr_countedvarlist_is_subset(g,(g->xcountedvarlist),(g->ycountedvarlist)); // needed for b > a
+  }
   if (aw>bw) return (bsub ? 1 : 3);
   if (bw>aw) return (asub ? 2 : 3);
   // equal weights and a constant against a compound term: the precedence of
@@ -1499,6 +1566,7 @@ static int lpo_cmp(glb* g, gint s, gint t, gptr vb) {
   if (isvar(s) && vb!=NULL) s=VARVAL_F(s,vb);
   if (isvar(t) && vb!=NULL) t=VARVAL_F(t,vb);
   if (s==t) r=LPO_EQ;
+  else if (isvar(s) && isvar(t) && (g->gj_ranks) && wr_gj_var_order(g,s,t)) r=wr_gj_var_order(g,s,t); // LPO_GT 1, LPO_LT 2
   else if (isvar(s)) r=((isdatarec(t) && wr_order_eqterms_occurs_in(g,s,t,vb)) ? LPO_LT : LPO_INC);
   else if (isvar(t)) r=((isdatarec(s) && wr_order_eqterms_occurs_in(g,t,s,vb)) ? LPO_GT : LPO_INC);
   else r=lpo_clpo(g,s,t,vb);
@@ -1533,6 +1601,7 @@ static int lpo_ge(glb* g, gint s, gint t, gptr vb) {
   if (isvar(s) && vb!=NULL) s=VARVAL_F(s,vb);
   if (isvar(t) && vb!=NULL) t=VARVAL_F(t,vb);
   if (s==t) r=LPO_EQ;
+  else if (isvar(s) && isvar(t) && (g->gj_ranks) && wr_gj_var_order(g,s,t)==1) r=LPO_GT;
   else if (isvar(s)) r=LPO_INC;
   else if (isvar(t)) r=((isdatarec(s) && wr_order_eqterms_occurs_in(g,t,s,vb)) ? LPO_GT : LPO_INC);
   else {
@@ -1553,7 +1622,10 @@ static int wr_lpo_cmp(glb* g, gint a, gint b, gptr vb) {
   int r;
   lpo_depth=0; lpo_steps=0; lpo_capped=0;
   r=lpo_cmp(g,a,b,vb);
-  if (lpo_capped) r=LPO_INC;
+  if (lpo_capped) {
+    r=LPO_INC;
+    if (g->gj_ranks) (g->stat_gj_incomplete)++;
+  }
   lpo_depth=0; lpo_steps=0; lpo_capped=0;
   return r;
 }
@@ -2242,8 +2314,10 @@ static int wr_order_eqterms_occurs_in(glb* g, gint x, gint y, gptr vb) {
   void* db=g->db;
   gptr yptr;
   gint yi;
-  int ylen,ilimit,i;
+  int ylen,ilimit,i,rx=-1;
   gint tmp; // used by VARVAL_F
+  // ground_join: y contains a variable of rank at least that of x
+  if ((g->gj_ranks) && isvar(x)) rx=wr_gj_rank(g,x);
     
 #ifdef DEBUG
   wr_printf("wr_order_eqterms_occurs_in called with x %ld ",x);
@@ -2264,6 +2338,7 @@ static int wr_order_eqterms_occurs_in(glb* g, gint x, gint y, gptr vb) {
     yi=*(yptr+i);
     if (isvar(yi) && vb!=NULL) yi=VARVAL_F(yi,vb);    
     if (x==yi) return 1;
+    if (rx>=0 && isvar(yi) && wr_gj_rank(g,yi)>=rx) return 1;
     if (isdatarec(yi)) {
       if (wr_order_eqterms_occurs_in(g,x,yi,vb)) return 1;
     }
@@ -3011,6 +3086,73 @@ void wr_order_selftest(glb* g) {
       wr_printf("ORD_LPO_CAP depth 3000: %d %d; shared 40 levels: %d %d (right: 3 3; 3 3)%s\n",
                 rd,rd2,rs,rs2,((rd!=3 || rd2!=3 || rs!=3 || rs2!=3) ? " WRONG" : ""));
     }
+  }
+  // ground_join: the comparison under an order of the variables (g->gj_ranks).
+  // For pairs of the terms with at most GJ_MAXVARS variables and sampled
+  // strict orders: a pair greater without ranks stays greater; and when the
+  // comparison says a>b, ground instances that agree with the order (the
+  // variables bound to ground terms of the set, increasing with the rank)
+  // give a>b in the plain ordering
+  if (kbo || lpo) {
+    long rk_pairs=0, rk_orders=0, rk_gt=0, rk_new=0, rk_inst=0, rk_f=0, rk_mono=0, rk_monof=0;
+    gint pool[16], tv[64], ai, bj, tmpg;
+    int np=0, ntv, o, q, z, perm[GJ_MAXVARS], idx[GJ_MAXVARS], pick[16];
+    unsigned long seed=12345;
+    gj_ranks_t rt;
+#define OT_RAND() (seed=seed*6364136223846793005UL+1442695040888963407UL, (int)((seed>>33)&0x7fffffff))
+    // the ground terms of the set, distinct, sorted from the smallest
+    for(i=0;i<ot_n && np<16;i++) {
+      if (!ot_ground(g,ot_t[i])) continue;
+      for(z=0;z<np;z++) if (wr_equal_term(g,pool[z],ot_t[i],1)) break;
+      if (z==np) pool[np++]=ot_t[i];
+    }
+    for(i=1;i<np;i++) for(z=i;z>0 && wr_order_eqterms(g,pool[z-1],pool[z],NULL)==1;z--) {
+      tmpg=pool[z]; pool[z]=pool[z-1]; pool[z-1]=tmpg;
+    }
+    for(i=0;i<ot_n;i++) for(j=0;j<ot_n;j++) {
+      if (i==j) continue;
+      ntv=0;
+      ot_vars(g,ot_t[i],tv,&ntv,64); ot_vars(g,ot_t[j],tv,&ntv,64);
+      if (ntv==0 || ntv>GJ_MAXVARS) continue;
+      rk_pairs++;
+      for(o=0;o<3;o++) {
+        // a strict order: a random permutation of the ranks
+        for(z=0;z<ntv;z++) perm[z]=z;
+        for(z=ntv-1;z>0;z--) { q=OT_RAND()%(z+1); k=perm[z]; perm[z]=perm[q]; perm[q]=k; }
+        rt.n=ntv;
+        for(z=0;z<ntv;z++) { rt.var[z]=tv[z]; rt.rank[z]=perm[z]; }
+        (g->gj_ranks)=&rt;
+        res=wr_order_eqterms(g,ot_t[i],ot_t[j],NULL);
+        (g->gj_ranks)=NULL;
+        rk_orders++;
+        if (ord[i][j]==1) {
+          rk_mono++;
+          if (res!=1) { rk_monof++; ot_show(g,"greater without ranks, not under ranks",ot_t[i],ot_t[j],res,1); }
+        }
+        if (res!=1) continue;
+        rk_gt++;
+        if (ord[i][j]!=1) rk_new++;
+        if (np<ntv) continue;
+        for(q=0;q<3;q++) {
+          // ntv increasing ground terms of the pool for the ranks 0..ntv-1
+          for(z=0;z<np;z++) pick[z]=0;
+          for(z=0;z<ntv;) { k=OT_RAND()%np; if (!pick[k]) { pick[k]=1; z++; } }
+          for(z=0,k=0;k<np;k++) if (pick[k]) idx[z++]=k;
+          ai=ot_t[i]; bj=ot_t[j];
+          for(z=0;z<ntv;z++) {
+            ai=ot_replace(g,ai,tv[z],pool[idx[perm[z]]]);
+            bj=ot_replace(g,bj,tv[z],pool[idx[perm[z]]]);
+          }
+          rk_inst++;
+          res2=wr_order_eqterms(g,ai,bj,NULL);
+          if (res2!=1) { rk_f++; ot_show(g,"rank order against a ground instance",ai,bj,res2,1); }
+        }
+      }
+    }
+#undef OT_RAND
+    wr_printf("ORD_RANKS pairs %ld orders %ld; greater without ranks %ld failures %ld;",rk_pairs,rk_orders,rk_mono,rk_monof);
+    wr_printf(" greater under ranks %ld (of these not greater without ranks %ld); ground instances %ld failures %ld; ground terms %d\n",
+              rk_gt,rk_new,rk_inst,rk_f,np);
   }
   wr_printf("ORD_TEST cases %d wrong %d; terms %d; antisymmetry %ld failures %ld; reflexive %ld failures %ld;",
             cases,wrong,ot_n,anti_n,anti_f,refl_n,refl_f);

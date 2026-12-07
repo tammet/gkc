@@ -609,9 +609,10 @@ int wr_cl_store_para_terms(glb* g, gptr cl, cvec resolvability) {
         // b will rewrite to a
         wr_cl_store_term_rewriter(g,cl,b,btype,i,0);
         (g->have_rewrite_terms)=1;
-      } else if (len==1 && eqtermorder==3 && (g->demod_unoriented) && (g->use_rewrite_terms_strat) &&
+      } else if (len==1 && eqtermorder==3 && ((g->demod_unoriented) || (g->ground_join)) && (g->use_rewrite_terms_strat) &&
                  !WR_QF_FORCE3(g)) {
         // demod_unoriented: both sides, each rewrites with its oriented instances
+        // (ground_join: the tests of the key use them, the normal rewriting not)
         wr_cl_store_unoriented_rewriter(g,cl,a,atype,b,btype,i);
       }
     }
@@ -656,7 +657,7 @@ void wr_demod_file_kept(glb* g, gptr cl) {
     wr_cl_store_term_rewriter(g,cl,a,atype,0,1);
   } else if (eqtermorder==2 && btype!=WG_VARTYPE) {
     wr_cl_store_term_rewriter(g,cl,b,btype,0,0);
-  } else if (eqtermorder==3 && (g->demod_unoriented)) {
+  } else if (eqtermorder==3 && ((g->demod_unoriented) || (g->ground_join))) {
     // demod_unoriented: both sides, each rewrites with its oriented instances
     wr_cl_store_unoriented_rewriter(g,cl,a,atype,b,btype,0);
     return;
@@ -699,7 +700,12 @@ void wr_cl_store_unoriented_rewriter(glb* g, gptr cl, gint a, int atype, gint b,
     hash=wr_term_basehash(g,fun);
     if (wr_clterm_add_hashlist_withpath(g,hashvec,hash,side,cl,wr_encode_para_termpath(g,litnr,leftflag))) return;
     // the new node is the first one of its list
-    if (wr_dmu_insert(g,side,wr_clterm_hashlist_start(g,hashvec,hash))) (g->have_rewrite_terms)=1;
+    if (wr_dmu_insert(g,side,wr_clterm_hashlist_start(g,hashvec,hash))) {
+      // ground_join alone: no rewriting pass of the normal simplification
+      // for an unorientable equation (only the tests of the key use it)
+      if (g->demod_unoriented) (g->have_rewrite_terms)=1;
+      (g->gj_have_dmu)=1;
+    }
   }
 #else
   UNUSED(g); UNUSED(cl); UNUSED(a); UNUSED(atype); UNUSED(b); UNUSED(btype); UNUSED(litnr);

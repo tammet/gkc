@@ -219,7 +219,7 @@ void wr_dmi_free(glb* g) {
 static void wr_dmi_fail(glb* g) {
   wr_dmi_free(g);
   (g->dmi_index)=(void*)1; // the list answers for the rest of the run
-  if (g->demod_unoriented) (g->dmu_index)=(void*)1; // no list holds the unorientable equations
+  if ((g->demod_unoriented) || (g->ground_join)) (g->dmu_index)=(void*)1; // no list holds the unorientable equations
 }
 
 /* file the greater side term of a demodulator; node is its new node of
@@ -325,11 +325,72 @@ int wr_dmu_insert(glb* g, gint term, gint node) {
 /* a demodulator that the rewriting may use: not blocked, not the
    excluded clause */
 
-static int wr_dmi_accept(glb* g, gint node) {
+static int wr_dmi_accept_cl(glb* g, gint node) {
   gptr ycl=otp(g->db,(otp(g->db,node))[CLTERM_HASHNODE_CL_POS]);
   if ((g->back_subsume) && wr_blocked_clause(g,ycl)) return 0;
   if (ycl==(g->rewrite_self)) return 0;
   if (WR_BD_DEAD(g,ycl)) return 0; // removed by back_demod
+  return 1;
+}
+
+/* ground_join: l matches t (a variable of t is a constant), with the
+   bindings in pv, pb (no variable cells, so the bindings on the variable
+   stack do not matter); 0 also past GJ_MATCH_VARS variables */
+
+#define GJ_MATCH_VARS 64
+
+static int wr_gj_match(glb* g, gint l, gint t, gint* pv, gint* pb, int* n) {
+  gptr lp, tp;
+  int i, k, start, end;
+  if (isvar(l)) {
+    for(k=0;k<*n;k++) if (pv[k]==l) return (int)wr_equal_term(g,pb[k],t,1);
+    if (*n>=GJ_MATCH_VARS) return 0;
+    pv[*n]=l; pb[*n]=t; (*n)++;
+    return 1;
+  }
+  if (!isdatarec(l)) return l==t;
+  if (!isdatarec(t)) return 0;
+  lp=decode_record(g->db,l); tp=decode_record(g->db,t);
+  if (get_record_len(lp)!=get_record_len(tp)) return 0;
+  start=wr_term_unify_startpos(g); end=wr_term_unify_endpos(g,lp);
+  for(i=start;i<end;i++) if (!wr_gj_match(g,lp[i],tp[i],pv,pb,n)) return 0;
+  return 1;
+}
+
+/* ground_join: t is a proper instance of l: l matches t and the match is
+   not a renaming (a binding that is not a variable, or two variables of l
+   bound to one variable) */
+
+static int wr_gj_proper_instance(glb* g, gint l, gint t) {
+  gint pv[GJ_MATCH_VARS], pb[GJ_MATCH_VARS];
+  int n=0, k, j;
+  if (!wr_gj_match(g,l,t,pv,pb,&n)) return 0;
+  for(k=0;k<n;k++) {
+    if (!isvar(pb[k])) return 1;
+    for(j=0;j<k;j++) if (pb[j]==pb[k]) return 1;
+  }
+  return 0;
+}
+
+/* ground_join: the case that allows a rewrite at the top of the unchanged
+   side u=gj_top_x by the demodulator of node (rhs its right side, bound):
+   1 v>u, 2 v>r, 3 the side before the merge (gj_top_orig) is a proper
+   instance of the left side (with GJ_TOP_INSTANCE 1); 0 none */
+
+static int wr_gj_top_case(glb* g, gint node, gint rhs) {
+  gint l;
+  if (g->gj_top_vgu) return 1;
+  if (wr_order_eqterms(g,g->gj_top_v,rhs,g->varbanks)==1) return 2;
+  if (GJ_TOP_INSTANCE && node && (g->gj_top_orig)) {
+    l=((gptr)otp(g->db,node))[CLTERM_HASHNODE_TERM_POS];
+    if (wr_gj_proper_instance(g,l,g->gj_top_orig)) return 3;
+  }
+  return 0;
+}
+
+static int wr_dmi_accept(glb* g, gint node) {
+  if (!wr_dmi_accept_cl(g,node)) return 0;
+  if ((g->gj_top_check) && !wr_gj_top_case(g,node,ti_cur_aux((ti_index*)(g->dmi_index)))) return 0;
   return 1;
 }
 
@@ -356,19 +417,26 @@ static int wr_dmi_accept(glb* g, gint node) {
    the cells of the tree); the walk has already refused a renaming */
 
 static gint dmu_query=0;
-#define WR_DMU_ON(g) ((g)->dmu_index && (g)->dmu_index!=(void*)1)
+/* the normal rewriting uses the unorientable equations only with
+   demod_unoriented; ground_join files them for its tests (gj_active) */
+#define WR_DMU_USE(g) ((g)->demod_unoriented || (g)->gj_active)
+#define WR_DMU_ON(g) ((g)->dmu_index && (g)->dmu_index!=(void*)1 && WR_DMU_USE(g))
 
 static int wr_dmu_accept(glb* g, gint node) {
   gint rhs;
-  if (!wr_dmi_accept(g,node)) return 0;
+  if (!wr_dmi_accept_cl(g,node)) return 0;
   (g->stat_dmu_tests)++;
   rhs=ti_cur_aux((ti_index*)(g->dmu_index));
   // a permutation equation under weight_lex: the lexicographic part decides
   // (the same result as wr_order_eqterms, whose weights and variable counts
   // are equal here); under KBO the arguments are compared by KBO itself
-  if ((g->term_ordering)==TERM_ORDER_WEIGHT_LEX && wr_dmu_perm_has(g,node))
-    return wr_order_eqterms_lex(g,dmu_query,rhs,g->varbanks)==2;
-  return wr_order_eqterms(g,dmu_query,rhs,g->varbanks)==1;
+  if ((g->term_ordering)==TERM_ORDER_WEIGHT_LEX && wr_dmu_perm_has(g,node)) {
+    if (wr_order_eqterms_lex(g,dmu_query,rhs,g->varbanks)!=2) return 0;
+  } else if (wr_order_eqterms(g,dmu_query,rhs,g->varbanks)!=1) {
+    return 0;
+  }
+  if ((g->gj_top_check) && !wr_gj_top_case(g,node,rhs)) return 0;
+  return 1;
 }
 
 /* demod_unoriented: the newest side of an unorientable equation with an
@@ -380,12 +448,15 @@ static int wr_dmu_best(glb* g, gint x, gint* node, gint* rhs) {
   gint payload, aux, *vals;
   gptr vc;
   int32_t n, nv, k;
-  if (!u || u==(void*)1) return 0;
+  if (!u || u==(void*)1 || !WR_DMU_USE(g)) return 0;
   if ((g->varstack)[1]>2 && !(g->rw_base)) return 0;
   n=ti_preorder(g,u,x);
   if (n<0) { wr_dmu_drop(g,(void*)1); return 0; }
   dmu_query=x;
-  k=ti_match_best(g,u,0,n,wr_dmu_accept,1,&payload,&aux,&nv,&vals);
+  // a renaming is refused (its instance is never oriented without an order
+  // of the variables); in a test of ground_join it is accepted, except at
+  // the top when rewrite_guard is set
+  k=ti_match_best(g,u,0,n,wr_dmu_accept,((g->gj_active) ? (g->rewrite_guard) : 1),&payload,&aux,&nv,&vals);
   dmu_query=0;
   if (!k) return 0;
   vc=((gptr)(g->varstack))+1;
@@ -393,6 +464,7 @@ static int wr_dmu_best(glb* g, gint x, gint* node, gint* rhs) {
   *node=payload;
   *rhs=aux;
   (g->stat_dmu_rewrites)++;
+  if (g->gj_active) (g->stat_gj_dmu_rewrites)++;
   return 1;
 }
 
@@ -589,6 +661,60 @@ static gint wr_demod_build_eq(glb* g, gint atom) {
     }
   }
   return encode_record(g->db,yptr);
+}
+
+/* ground_join: the normal form of a side u of a tested instance u=v
+   (g->build_buffer is the buffer of the test, build_rewrite 1, no
+   bindings): the arguments are rewritten freely; when they did not change,
+   the top is rewritten only by an instance u=r smaller than u=v (v>u, v>r,
+   or orig a proper instance of the left side: wr_gj_top_case) and not by a
+   renaming, as wr_demod_build_side; when
+   they changed, the side is already smaller than u and its top is rewritten
+   freely. A constant side is not rewritten at its top (every match of a
+   constant is a renaming). */
+
+static void wr_rewrite_watch_points(glb* g);
+
+gint wr_gj_side_norm(glb* g, gint u, gint v, gint orig) {
+  gptr xptr, yptr;
+  gint xlen, tmp, res, before;
+  int i, ilimit;
+  if (!isdatarec(u)) return u;
+  xptr=decode_record(g->db,u);
+  xlen=get_record_len(xptr);
+  yptr=wr_alloc_from_cvec(g,g->build_buffer,(RECORD_HEADER_GINTS+xlen));
+  if (yptr==NULL) return WG_ILLEGAL;
+  ilimit=RECORD_HEADER_GINTS+(g->unify_firstuseterm);
+  for(i=0;i<ilimit;i++) yptr[i]=xptr[i];
+  before=(g->tmp_rewrites);
+  for(;i<RECORD_HEADER_GINTS+xlen;i++) {
+    if (i==RECORD_HEADER_GINTS+(g->unify_funpos)) { yptr[i]=xptr[i]; continue; }
+    tmp=wr_build_calc_term(g,xptr[i]);
+    if (tmp==WG_ILLEGAL) return WG_ILLEGAL;
+    yptr[i]=tmp;
+  }
+  res=encode_record(g->db,yptr);
+  if ((g->tmp_rewrites)!=before) return wr_rewrite_term(g,res);
+  (g->gj_top_x)=res;
+  (g->gj_top_v)=v;
+  (g->gj_top_orig)=orig;
+  (g->gj_top_vgu)=(wr_order_eqterms(g,v,u,g->varbanks)==1);
+  (g->rewrite_guard)=1;
+  res=wr_rewrite_term(g,res);
+  (g->rewrite_guard)=0;
+  (g->gj_top_x)=0;
+  (g->gj_top_orig)=0;
+  return res;
+}
+
+/* ground_join: the watch of the rewriting of a test, with the remaining
+   steps of its budget as the limit of rewrites */
+
+void wr_gj_watch_begin(glb* g, gptr buf, gint steps) {
+  wr_rewrite_watch_begin(g,buf);
+  (g->demod_rw_stop)=(g->tmp_rewrites)+steps;
+  (g->demod_rw_wordstop)=0;
+  wr_rewrite_watch_points(g);
 }
 
 /* ---- the one-pass normalisation of a term (demod_derived) ----
@@ -1144,7 +1270,17 @@ gint wr_rewrite_term(glb* g, gint x) {
     // then 1 (found) or 0 (none), and no hash and no list are used
     dmi_n=-1;
     if (dbused==0 && (g->dmi_index)!=(void*)1) {
+      // ground_join: the top of an unchanged side of the tested instance
+      (g->gj_top_check)=((g->gj_active) && x==(g->gj_top_x));
       dmi_n=wr_dmi_best(g,x,&node,&dmi_rhs);
+      if ((g->gj_top_check) && dmi_n==1) {
+        // the case that allowed the top rewrite (the bindings are on the stack)
+        int c=wr_gj_top_case(g,node,dmi_rhs);
+        if (c==1) (g->stat_gj_top_i)++;
+        else if (c==2) (g->stat_gj_top_ii)++;
+        else if (c==3) (g->stat_gj_top_iii)++;
+      }
+      (g->gj_top_check)=0;
       if (dmi_n==0) continue;
       // demod_source 2: a demodulator is a kept clause, whose variables can
       // share cells with the term to rewrite; the list binds through the
@@ -1153,6 +1289,7 @@ gint wr_rewrite_term(glb* g, gint x) {
       // banks of the active demodulators, so the list is not used there
       if (dmi_n<0 && ((g->demod_source)==2 || (g->rw_base))) continue;
     }
+    if (dmi_n<0 && (g->gj_active)) { if (dbused==0) (g->stat_gj_nontree)++; continue; } // ground_join: a test uses the trees only
     if (dmi_n<0) {
 #endif
     if (!hash_known) { hash=wr_term_basehash(g,fun); hash_known=1; }
@@ -1444,6 +1581,7 @@ gint wr_rewrite_constant(glb* g, gint x) {
       // rewrite again until rewrite chain terminates
       return wr_rewrite_rhs_norm(g,b);
     }
+    if (g->gj_active) { if (dbused==0) (g->stat_gj_nontree)++; continue; } // ground_join: a test uses the tree only
     if (!hash_known) { hash=wr_term_basehash(g,x); hash_known=1; }
 #endif
     if (dbused==0) {

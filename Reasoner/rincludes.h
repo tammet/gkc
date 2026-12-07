@@ -62,6 +62,7 @@
 #include "simp.h"
 #include "strat.h"
 #include "rewrite.h"
+#include "gjoin.h"
 #include "resolve.h"
 #include "rgenloop.h"
 #include "rmain.h"

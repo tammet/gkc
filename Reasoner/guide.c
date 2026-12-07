@@ -288,6 +288,15 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
         return -1;
       }
       (g->back_demod)=json_valueint(elem);
+    } else if (!strcmp(key,"ground_join")) {
+      // 1: a picked positive unit equation whose two sides join in every
+      // order of its variables is discarded; 2: also a derived one before it
+      // is kept; 0 or a missing key: off (no effect under weight_lex)
+      if (!json_isnumber(elem) || json_valueint(elem)<0 || json_valueint(elem)>2) {
+        wr_errprint2("the value must be 0, 1 or 2 for the key ",key);
+        return -1;
+      }
+      (g->ground_join)=json_valueint(elem);
     } else if (!strcmp(key,"demod_source")) {
       // 1: an equation becomes a demodulator when picked (as today); 2: when kept
       (g->demod_source)=(json_valueint(elem)==2 ? 2 : 1);

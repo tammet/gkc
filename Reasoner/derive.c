@@ -391,6 +391,15 @@ static void wr_process_derived_final(glb* g, gptr res, gint* lithash, gint histo
       if (g->print_derived_cl) wr_printf("\nw discarded beyond the queue limit");
       return;
     }
+    // ground_join 2: a derived positive unit equation whose sides join in
+    // every order of its variables is redundant; after the cheap discards
+    // (subsumption, the weight limits), so that the test runs on clauses
+    // that would be kept
+    if ((g->ground_join)==2 && wr_gj_test(g,res,NULL,1)) {
+      WR_BD_REASON(g,WR_BD_R_REDUNDANT);
+      CVEC_NEXT(g->build_buffer)=initial_queue_termbuf_next; // initial next-to-take restored
+      return;
+    }
     ++(g->stat_kept_cl);
     WR_BD_REASON(g,WR_BD_R_KEPT);
     if ((g->queue_weight_limit)==4) avg+=(weight-avg)/((g->stat_kept_cl)+(g->stat_queue_limit_dropped)+1);

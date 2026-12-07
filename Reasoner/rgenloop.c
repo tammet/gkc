@@ -714,6 +714,12 @@ int wr_genloop(glb* g) {
       (g->stat_given_subsumed)++;
       continue;
     }
+    // ground_join: a picked positive unit equation whose sides join in every
+    // order of its variables (Reasoner/gjoin.c) is redundant
+    if (g->ground_join) {
+      if (wr_gj_test(g,given_cl_cand,picked_given_cl_cand,0)) continue;
+      if (g->alloc_err) return -1;
+    }
     if (g->arith_instantiation && g->use_comp_funs_strat &&
         g->use_comp_arithmetic && g->have_nonground_arithmetic &&
         g->stat_arithinst_probes < g->arith_inst_global_limit) {
