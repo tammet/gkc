@@ -1,0 +1,2 @@
+include('pre_inner.ax').
+cnf(a1,axiom,(p0 | ~p1)).

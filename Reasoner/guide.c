@@ -38,6 +38,7 @@ extern "C" {
 #endif
 
 #include "rincludes.h"
+#include "sine.h"
  
 // #include "../cjson/cjson.h"
 
@@ -491,6 +492,26 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
     } else if (!strcmp(key,"sine")) {
       //printf("\nsine_strat %d\n", json_valueint(elem));
       (g->sine_strat)=json_valueint(elem);   
+    } else if (!strcmp(key,"sine_v2") || !strcmp(key,"sine_tol") || !strcmp(key,"sine_depth") ||
+               !strcmp(key,"sine_g") || !strcmp(key,"sine_max_occ") ||
+               !strcmp(key,"sine_scope") || !strcmp(key,"sine_max_clauses")) {
+      int value=json_valueint(elem);
+      if (!json_isnumber(elem) || elem->valuedouble!=(double)value || value<0 ||
+          ((!strcmp(key,"sine_v2") || !strcmp(key,"sine_scope")) && value>2) ||
+          (!strcmp(key,"sine_tol") && value && value<10) ||
+          (!strcmp(key,"sine_depth") && value>20)) {
+        wr_errprint2("invalid integer value for",key);
+        return -1;
+      }
+      if (!strcmp(key,"sine_v2")) g->sine_v2=value;
+      else if (!strcmp(key,"sine_tol")) g->sine_tol=value;
+      else if (!strcmp(key,"sine_depth")) g->sine_depth=value;
+      else if (!strcmp(key,"sine_g")) g->sine_g=value;
+      else if (!strcmp(key,"sine_max_occ")) g->sine_max_occ=value;
+      else if (!strcmp(key,"sine_scope")) g->sine_scope=value;
+      else g->sine_max_clauses=value;
+    } else if (!strcmp(key,"pre_sine")) {
+      // Input-wide selection was configured before parsing.
     }
 
 
@@ -909,6 +930,11 @@ int wr_set_clausify_keys(char* text) {
     if (it) {
       if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=1) wr_back_demod_auto=it->valueint;
       else { wr_errprint("the value of back_demod_auto must be 0 or 1"); res=-1; }
+    }
+    it=cJSON_GetObjectItem(obj,"pre_sine");
+    if (it) {
+      if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_pre_sine=it->valueint;
+      else { wr_errprint("the value of pre_sine must be 0 or 1"); res=-1; }
     }
   }
   cJSON_Delete(obj);

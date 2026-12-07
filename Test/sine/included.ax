@@ -1,0 +1,2 @@
+cnf(relevant,axiom,(goal | lib)).
+cnf(orphan,axiom,orphan).

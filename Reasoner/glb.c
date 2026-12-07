@@ -165,6 +165,14 @@ int wr_glb_init_simple(glb* g) {
   
   //(g->max_forks)=4; // default 2 forks
   (g->sine_strat)=0; // 0 if none, 1 if weak, 2 if strong
+  g->sine_v2=0;
+  g->sine_tol=0;
+  g->sine_depth=0;
+  g->sine_g=0;
+  g->sine_max_occ=0;
+  g->sine_scope=0;
+  g->sine_max_clauses=0;
+  g->sine_parse_input=NULL;
   (g->sine_strat_used)=0; // 0 if not actually used, 1 if used: set automatically by analyze if sine_strat!=0
   (g->sine_order_strat)=0; // 1 if sine order used for ordering initial clauses
   (g->required_answer_nr)=1;

@@ -31,6 +31,7 @@
 
 
 #include <stdlib.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <errno.h>
@@ -46,6 +47,7 @@
 #include "../Printer/dbotterprint.h"
 #include "../Reasoner/clterm.h"
 #include "../Reasoner/history.h"
+#include "../Reasoner/sine.h"
 #include "dbparse.h"
 #include "dbgenparse.h"
 #include "dbotterparse.h"
@@ -144,6 +146,90 @@ void db_err_printf2(char* s1, char* s2);
 
 
 /* ====== Parse otter and tptp ============== */
+
+
+/* In the input-wide SInE mode, gather raw formulas through the usual
+   include resolver before any of the formulas is clausified. */
+struct sine_parse_list {
+  struct wr_sine_input_formula* formulas;
+  size_t count, capacity;
+};
+
+static int wr_collect_sine_input(glb* g, void* mpool, void* list, int included) {
+  void* db=g->db;
+  struct sine_parse_list* input=(struct sine_parse_list*)g->sine_parse_input;
+  for (;wg_ispair(db,list);list=wg_rest(db,list)) {
+    void* item=wg_first(db,list);
+    if (wr_is_tptp_import_clause(db,item)) {
+      char* filename=g->filename;
+      int imported=wr_included_files_with_clauses;
+      wr_process_tptp_import_clause(g,mpool,item);
+      g->filename=filename;
+      if (g->parse_errflag || wr_included_files_with_clauses==imported) return 0;
+      continue;
+    }
+    if (input->count==input->capacity) {
+      size_t capacity=input->capacity ? 2*input->capacity : 256;
+      struct wr_sine_input_formula* mem;
+      if (capacity<input->capacity || capacity>SIZE_MAX/sizeof(*mem)) return 0;
+      mem=(struct wr_sine_input_formula*)realloc(input->formulas,capacity*sizeof(*mem));
+      if (!mem) return 0;
+      input->capacity=capacity;
+      input->formulas=mem;
+    }
+    input->formulas[input->count].item=item;
+    input->formulas[input->count++].included=included;
+  }
+  return 1;
+}
+
+static void* wr_parse_sine_input(glb* g, void* mpool, cvec clvec, void* list) {
+  void* db=g->db;
+  struct sine_parse_list input={0};
+  unsigned char* keep=NULL;
+  void* result=NULL;
+  size_t first, end, i;
+  int ok;
+
+  g->sine_parse_input=&input;
+  ok=wr_collect_sine_input(g,mpool,list,0);
+  g->sine_parse_input=NULL;
+  if (!ok) {
+    if (!g->parse_errflag) wr_show_parse_error(g,"could not collect the input for pre_sine");
+    goto done;
+  }
+  if (!input.count) goto done;
+  keep=(unsigned char*)malloc(input.count);
+  if (keep && !wr_sine_select_input(g,input.formulas,input.count,keep)) {
+    free(keep);
+    keep=NULL; /* Run the normal clausifier on all collected formulas. */
+  }
+  for (first=0;first<input.count && !g->parse_errflag;first=end) {
+    void *segment=NULL, *clauses, *parsed;
+    int included=input.formulas[first].included;
+    end=first+1;
+    while (end<input.count && input.formulas[end].included==included) end++;
+    for (i=end;i>first;i--) {
+      if (keep && !keep[i-1]) continue;
+      segment=wg_mkpair(db,mpool,input.formulas[i-1].item,segment);
+      if (!segment) {
+        wr_show_parse_error(g,"could not allocate the pre_sine input list");
+        goto done;
+      }
+    }
+    if (!segment) continue;
+    g->parse_is_included_file=included;
+    clauses=wr_preprocess_clauselist(g,mpool,included ? NULL : clvec,segment,included);
+    if (g->parse_errflag || !clauses) continue;
+    parsed=wr_parse_clauselist(g,mpool,included ? NULL : clvec,clauses);
+    if (parsed) result=parsed;
+  }
+done:
+  g->parse_is_included_file=0;
+  free(keep);
+  free(input.formulas);
+  return result;
+}
 
 int wr_import_otter_file(glb* g, char* filename, char* strasfile, cvec clvec, int isincluded) {
   void* db=g->db;
@@ -274,11 +360,23 @@ int wr_import_otter_file(glb* g, char* filename, char* strasfile, cvec clvec, in
       printf("\nOtter parser result:\n");    
       wg_mpool_print(db,pp.result);
     }        
-    preprocessed=wr_preprocess_clauselist(g,mpool,clvec,pp.result,isincluded);
-    //printf("\nwr_preprocess_clauselist finished\n");
-    //preprocessed=wr_clausify_clauselist(g,mpool,clvec,pp.result);
-    if (!(g->parse_errflag))
-      pres2=wr_parse_clauselist(g,mpool,clvec,preprocessed); 
+    if (g->sine_parse_input || (wr_pre_sine && !isincluded && !(g->inkb) &&
+        !(dbmemsegh(db)->convert) && (dbmemsegh(db)->tptp))) {
+      // The parser already holds this input in the pool. Nested includes
+      // now open their own input stream through the usual resolver.
+      if (fp) { fclose(fp); fp=NULL; }
+      if (g->sine_parse_input) {
+        if (wr_collect_sine_input(g,mpool,pp.result,isincluded)) pres2=pp.result;
+      } else {
+        pres2=wr_parse_sine_input(g,mpool,clvec,pp.result);
+      }
+    } else {
+      preprocessed=wr_preprocess_clauselist(g,mpool,clvec,pp.result,isincluded);
+      //printf("\nwr_preprocess_clauselist finished\n");
+      //preprocessed=wr_clausify_clauselist(g,mpool,clvec,pp.result);
+      if (!(g->parse_errflag))
+        pres2=wr_parse_clauselist(g,mpool,clvec,preprocessed);
+    }
     //printf("\nwr_parse_clauselist finished\n");
   }
   //printf("\notterparse quitting.\n");

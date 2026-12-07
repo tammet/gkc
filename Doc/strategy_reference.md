@@ -1105,6 +1105,40 @@ Automatic strategies may emit other experimental values. In `-usekb` runs,
 `rmain.c` disables SINE for the local strategy run after detecting the shared KB
 split.
 
+### `sine_v2` and formula-level selection
+
+All of these keys default to `0`. Set `sine_v2` to `1` for hard
+selection or `2` to keep every clause and order its initial age by
+selection depth. The selected mode takes precedence over legacy
+`sine` in that run. It groups clauses by input formula name and
+include status, counting each symbol once per formula. Equality,
+variables, numbers and generated Skolem and definition names
+are excluded from the trigger relation.
+
+- `sine_tol` is the tolerance in tenths. `0` uses 1.5 and `10` uses 1.0.
+- `sine_depth` limits expansion to 1–20 whole breadth-first layers.
+  `0` allows expansion until the frontier is empty.
+- `sine_g` makes every symbol occurring in at most that many formulas a
+  trigger. Other symbols must satisfy the tolerance relative to the
+  rarest symbol and the `sine_max_occ` ceiling. A zero ceiling is unlimited.
+- `sine_scope` chooses seeds. `0` seeds goals, `1` also seeds
+  assumptions and hypotheses, and `2` also seeds all local formulas
+  so that only included axioms can be pruned.
+- `sine_max_clauses` stops expansion between layers. The final complete
+  layer may cross the cap. `0` is unlimited.
+
+Symbol-free formulas stay at depth zero. An input without a relevance
+seed is kept in full. Soft mode puts unselected clauses last in the
+initial age order and preserves weight order within each depth.
+
+### `pre_sine` (experimental)
+
+Set this top-level key to `1` to select formulas from TPTP input,
+including parsed includes, before clausification. It uses goals and
+hypotheses, tolerance 1.5 and three expansion layers. This selection
+affects the input to all runs in the invocation. The default `0` uses
+the full input.
+
 ## Advanced Generation Modes
 
 ### `instgen`
