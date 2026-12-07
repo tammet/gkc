@@ -322,7 +322,7 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       (g->unit_match_equal)=(json_valueint(elem) ? 1 : 0);
     } else if (!strcmp(key,"cnf_naming") || !strcmp(key,"cnf_pure") || !strcmp(key,"cnf_pred_elim") ||
                !strcmp(key,"cnf_eq_res_del") || !strcmp(key,"cnf_neg_eqv") || !strcmp(key,"cnf_def_onedir") ||
-               !strcmp(key,"eqpre_auto") || !strcmp(key,"lpo_auto") || !strcmp(key,"presat") || !strcmp(key,"presat_min_clauses")) {
+               !strcmp(key,"eqpre_auto") || !strcmp(key,"lpo_auto") || !strcmp(key,"back_demod_auto") || !strcmp(key,"presat") || !strcmp(key,"presat_min_clauses")) {
       // read before the input is parsed (wr_set_clausify_keys); no effect here
     } else if (!strcmp(key,"eq_unfold") || !strcmp(key,"flatten_goal")) {
       // run keys (Reasoner/eqpreproc.c): 0, 1 or 2. eq_unfold
@@ -832,7 +832,7 @@ int wr_set_clausify_keys(char* text) {
   cJSON *obj, *it;
   int res=0;
   extern int wr_cnf_naming, wr_cnf_pure, wr_cnf_pred_elim, wr_cnf_eq_res_del, wr_cnf_neg_eqv, wr_cnf_def_onedir, wr_cnf_eq_axioms;
-  extern int wr_eq_unfold, wr_flatten_goal, wr_eqpre_auto, wr_lpo_auto;
+  extern int wr_eq_unfold, wr_flatten_goal, wr_eqpre_auto, wr_lpo_auto, wr_back_demod_auto;
   extern int wr_presat, wr_presat_min_clauses;
   if (!text) return 0;
   obj=cJSON_Parse(text);
@@ -902,6 +902,11 @@ int wr_set_clausify_keys(char* text) {
     if (it) {
       if (cJSON_IsNumber(it) && (it->valueint==0 || it->valueint==1)) wr_lpo_auto=it->valueint;
       else { wr_errprint("the value of lpo_auto must be 0 or 1"); res=-1; }
+    }
+    it=cJSON_GetObjectItem(obj,"back_demod_auto");
+    if (it) {
+      if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=2) wr_back_demod_auto=it->valueint;
+      else { wr_errprint("the value of back_demod_auto must be 0, 1 or 2"); res=-1; }
     }
   }
   cJSON_Delete(obj);

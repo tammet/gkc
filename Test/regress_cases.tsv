@@ -706,3 +706,11 @@ backdemod_ghost_off	-strategytext '{"max_seconds":3,"strategy":["unit"],"back_de
 backdemod_ghost3	-strategytext '{"max_seconds":3,"strategy":["unit"],"back_demod":1,"weight_select_ratio":0}' Test/demod/backdemod_ghost3.p	output:result: proof found	10
 backdemod_diseq_sides	-print 51 -strategytext '{"max_seconds":3,"strategy":["unit"],"back_demod":3}' Test/demod/backdemod_sides.p	output:stat_bd_matches:                          2;;stat_bd_deleted:                          2;;*** given 6: -=(c,e).	10
 backdemod_diseq_goal	-strategytext '{"max_seconds":3,"strategy":["unit"],"back_demod":3}' Test/demod/backdemod_goal.p	output:stat_bd_deleted:                          1;;stat_bd_proofs:                           1;;result: proof found	10
+# back_demod_auto: the unit equality schedule with back_demod (own problems of Test/ordering)
+back_demod_auto_off	-seconds 3 Test/ordering/lpo_auto_ueq.p	output:starts with strategy;;!"back_demod"	10
+back_demod_auto_1_ueq	-seconds 3 -addkeys '{"back_demod_auto":1}' Test/ordering/lpo_auto_ueq.p	output:"back_demod":1;;"back_demod":0	10
+back_demod_auto_2_ueq	-seconds 3 -addkeys '{"back_demod_auto":2}' Test/ordering/lpo_auto_ueq.p	output:"back_demod":1;;!"back_demod":0	10
+back_demod_auto_feq_none	-seconds 3 -addkeys '{"back_demod_auto":1}' Test/ordering/lpo_auto_feq.p	output:starts with strategy;;!"back_demod"	10
+back_demod_auto_fne_none	-seconds 3 -addkeys '{"back_demod_auto":1}' Test/ordering/lpo_auto_fne.p	output:starts with strategy;;!"back_demod"	10
+back_demod_auto_override	-seconds 3 -addkeys '{"back_demod_auto":1,"back_demod":0}' Test/ordering/lpo_auto_ueq.p	output:"back_demod":0;;!"back_demod":1	10
+back_demod_auto_bad	-seconds 3 -addkeys '{"back_demod_auto":3}' Test/ordering/lpo_auto_ueq.p	error:the value of back_demod_auto must be 0, 1 or 2	10

@@ -104,6 +104,51 @@ static int make_guide_lpo_ueq(char* buf, int pos, int bufsize, int iteration, in
   return pos;
 }
 
+/* the key back_demod_auto (read before the input is parsed, Reasoner/guide.c) */
+int wr_back_demod_auto=0;
+
+/* the key back_demod_auto 1, unit equality: the block of runs with
+   back_demod 0 among the runs with back_demod 1, after the runs of lpo_auto.
+   2 runs in every iteration, 6 in the first three. Nothing is written when buf
+   (of the size bufsize) has less than BD_AUTO_UEQ_MAXTEXT bytes left */
+static int make_guide_bd_ueq_backup(char* buf, int pos, int bufsize, int iteration, int dsecs) {
+  const char* lu="\"term_ordering\":\"lpo\", \"term_precedence\":\"unary_first\"";
+  if (pos+BD_AUTO_UEQ_MAXTEXT>=bufsize) return pos;
+  pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1, \"back_demod\": 0},\n",dsecs);
+  pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1, %s, \"back_demod\": 0},\n",dsecs,lu);
+  if (iteration<4) {
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, \"var_weight\": 1, \"weight_select_ratio\":100, \"repeat_var_weight\":1, \"back_demod\": 0},\n",dsecs);
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, \"weight_select_ratio\":20, \"depth_penalty\":100, \"back_demod\": 0},\n",dsecs);
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\",\"prohibit_deep_para\"], \"query_preference\": 1, \"weight_select_ratio\":20, %s, \"back_demod\": 0},\n",dsecs,lu);
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"query_focus\"], \"query_preference\": 1, \"back_demod\": 0},\n",dsecs);
+  }
+  return pos;
+}
+
+/* the key back_demod_auto 2, unit equality: the block of runs with
+   back_demod 1 after the runs of lpo_auto (the other runs as before). 8 runs in
+   the first two iterations, 4 in the third, 2 later. Nothing is written when
+   buf has less than BD_AUTO_UEQ_MAXTEXT bytes left */
+static int make_guide_bd_ueq_block(char* buf, int pos, int bufsize, int iteration, int dsecs) {
+  const char* lu="\"term_ordering\":\"lpo\", \"term_precedence\":\"unary_first\"";
+  const char* lc="\"term_ordering\":\"lpo\", \"term_precedence\":\"invfreqconjmax\"";
+  const char* la="\"term_ordering\":\"lpo\", \"term_precedence\":\"arity\"";
+  if (pos+BD_AUTO_UEQ_MAXTEXT>=bufsize) return pos;
+  pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1, \"back_demod\": 1},\n",dsecs);
+  pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, \"weight_select_ratio\":20, \"depth_penalty\":100, %s, \"back_demod\": 1},\n",dsecs,lu);
+  if (iteration<4) {
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, \"var_weight\": 1, \"weight_select_ratio\":100, \"repeat_var_weight\":1, \"back_demod\": 1},\n",dsecs);
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, \"weight_select_ratio\":20, \"depth_penalty\":100, \"back_demod\": 1},\n",dsecs);
+  }
+  if (iteration<3) {
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\",\"prohibit_unordered_para\"], \"query_preference\": 1, \"back_demod\": 1},\n",dsecs);
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\",\"prohibit_deep_para\"], \"query_preference\": 0, \"weight_select_ratio\":20, \"depth_penalty\":100, \"back_demod\": 1},\n",dsecs);
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\",\"prohibit_unordered_para\"], \"query_preference\": 0, \"weight_select_ratio\":20, \"depth_penalty\":100, %s, \"back_demod\": 1},\n",dsecs,lc);
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, \"weight_select_ratio\":2, %s, \"back_demod\": 1},\n",dsecs,la);
+  }
+  return pos;
+}
+
 /* the key lpo_auto, equality but not unit equality: runs with LPO after the
    first runs of each probsize bucket (not at its start, so that the short
    proofs of the default ordering stay early, and not at its end, so that a run
@@ -169,7 +214,7 @@ static int make_guide_lpo_feq_point(char* buf, int pos, int bufsize, int* seg, i
   return pos;
 }
 
-int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo) {
+int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo, int bd) {
 
 
 if (ueq) {
@@ -235,6 +280,9 @@ if (ueq) {
 #else
   { // the key eqpre_auto: the keys of every run of the schedule (from seg on)
   int seg=pos;
+  // the key back_demod_auto 1: the runs from bd_seg get back_demod 1; keys are
+  // put on only after seg, so that seg stays at the start of its runs
+  int bd_seg=pos;
   const char* ekeys=(eqpre==EQPRE_UEQ_MEDIUM ? ", \"eq_unfold\": 2, \"flatten_goal\": 2" : ", \"eq_unfold\": 2");
   pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1},\n",dsecs);
   pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0},\n",dsecs);
@@ -248,10 +296,21 @@ if (ueq) {
   if (eqpre) {
     pos=make_guide_add_keys(buf,seg,pos,bufsize,ekeys);
     pos=make_guide_eqpre_ueq(buf,pos,bufsize,iteration,dsecs,eqpre);
+    if (bd==1) pos=make_guide_add_keys(buf,bd_seg,pos,bufsize,BD_AUTO_KEYS);
     seg=pos;
+    bd_seg=pos;
   }
   // the key lpo_auto: in the segment from seg on, so the LPO runs get the keys of eqpre at the end
   if (lpo) pos=make_guide_lpo_ueq(buf,pos,bufsize,iteration,dsecs,probsize);
+  // the key back_demod_auto: 1 the runs before get back_demod 1, then the
+  // block with back_demod 0; 2 the block with back_demod 1
+  if (bd==1) {
+    pos=make_guide_add_keys(buf,bd_seg,pos,bufsize,BD_AUTO_KEYS);
+    pos=make_guide_bd_ueq_backup(buf,pos,bufsize,iteration,dsecs);
+    bd_seg=pos;
+  } else if (bd==2) {
+    pos=make_guide_bd_ueq_block(buf,pos,bufsize,iteration,dsecs);
+  }
 
   if (iteration<4) pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\",\"prohibit_unordered_para\"], \"query_preference\": 1},\n",dsecs);
   if (iteration<4) pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\",\"prohibit_unordered_para\"], \"query_preference\": 0},\n",dsecs);
@@ -333,6 +392,7 @@ if (ueq) {
   pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1, \"sine\":1, \"var_weight\": 1, \"weight_select_ratio\":100, \"repeat_var_weight\":1},\n",dsecs);
   pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"var_weight\":70,\"repeat_var_weight\":70,\"query_preference\":1, \"sine\":1},\n",dsecs);
   }
+  if (bd==1) pos=make_guide_add_keys(buf,bd_seg,pos,bufsize,BD_AUTO_KEYS); // back_demod_auto 1: the runs after the block
   if (eqpre) pos=make_guide_add_keys(buf,seg,pos,bufsize,ekeys);
   }
 #endif

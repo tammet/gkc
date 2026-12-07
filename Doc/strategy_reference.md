@@ -635,6 +635,25 @@ With `-addkeys` a key of a run is replaced: `-addkeys '{"term_ordering":"kbo"}'`
 turns the LPO runs into KBO runs that keep their `term_precedence`, which then
 sets the precedence of KBO.
 
+### The key `back_demod_auto`: backward demodulation in the unit equality schedule
+
+`back_demod_auto` (0, 1 or 2; the default 0 turns it off) is read before the
+input is parsed, from the guide or with `-addkeys`; another value is an error.
+It changes only the automatic schedule of unit equality problems (not with a
+KB, not in the LTB mode, not with `ground_block` 2); other schedules stay as
+they are.
+
+* `1`: the runs of the schedule have `"back_demod": 1`, and after the runs of
+  `lpo_auto` comes a block of runs with `"back_demod": 0` (two `unit` runs in
+  every iteration, KBO and LPO `unary_first`; four more in the first three
+  iterations).
+* `2`: the runs of the schedule stay as they are, and after the runs of
+  `lpo_auto` comes a block of runs with `"back_demod": 1` (eight runs in the
+  first two iterations, four in the third, two later).
+
+With `-addkeys` a key of a run is replaced: `-addkeys '{"back_demod":0}'` turns
+every run of the schedule into a run with `back_demod` 0.
+
 ### The input presaturation: `presat`, `presat_min_clauses`
 
 `presat` (0, 1 or 2; when absent 2; 0 turns it off) and `presat_min_clauses` (a
