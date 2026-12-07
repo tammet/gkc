@@ -1380,8 +1380,9 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
   /* At most 29 additional literal-selection entries across all time slices. */
   /* 16384 more for the keys and runs of eqpre_auto, 16384 more for the runs of lpo_auto,
      32768 more for the keys of lpo_auto on every run with 50 input clauses or more,
-     16384 more for the keys and runs of back_demod_auto */
-  bufsize=(wr_ground_block ? 60000 : 50000)+8192+16384+16384+32768+16384;
+     16384 more for the keys and runs of back_demod_auto,
+     16384 more for the runs of sine_auto */
+  bufsize=(wr_ground_block ? 60000 : 50000)+8192+16384+16384+32768+16384+16384;
   buf=(char*)wr_malloc(g,bufsize);
   //buf=(char*)wr_malloc(g,5000000);
 
@@ -1475,6 +1476,10 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
   /* the key back_demod_auto (Reasoner/makeguide.c): unit equality only, without
      a kb, not in the LTB mode, not with the ground block alone */
   int bd=((wr_back_demod_auto && ueq && !kb_g && guideparam!=1 && wr_ground_block!=2) ? wr_back_demod_auto : 0);
+  /* the key sine_auto (Reasoner/makeguide.c): non-unit-equality with 50 input
+     clauses or more, without a kb, not in the LTB mode, not with the ground
+     block alone */
+  int sine_auto=(wr_sine_auto && !ueq && !kb_g && guideparam!=1 && wr_ground_block!=2 && probsize>=50);
   for(i=0;i<iterations;i++) { 
     if (i<min_strat_timeloop_nr) goto BLOCKEND;
     if (i>max_strat_timeloop_nr) break;
@@ -1489,7 +1494,7 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
         pos=append_short_selection_runs(buf,pos,10,eq);
       }
       int itstart=pos;
-      pos=make_guide(buf,pos,bufsize,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok,eqpre,lpo,bd);
+      pos=make_guide(buf,pos,bufsize,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok,eqpre,lpo,bd,sine_auto);
       if (!ueq && !kb_g) {
         int selstart=pos;
         pos=make_selection_block(buf,pos,dsecs,probsize,eq);

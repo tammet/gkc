@@ -64,8 +64,14 @@ extern int wr_lpo_auto;
 #define BD_AUTO_UEQ_MAXTEXT 4096
 #define BD_AUTO_KEYS ", \"back_demod\": 1"
 extern int wr_back_demod_auto;
+/* the key sine_auto (default 0; 1 on): non-unit-equality inputs with 50 input
+   clauses or more. Adds a compact block of formula-level multi-tier sine_v2
+   runs after the early baseline runs while keeping all baseline runs intact.
+   At most 8 runs of under 250 bytes per iteration */
+#define SINE_AUTO_MAXTEXT 4096
+extern int wr_sine_auto;
 
-int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo, int bd);
+int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo, int bd, int sine_auto);
 int make_guide_add_keys(char* buf, int start, int pos, int bufsize, const char* keys);
 
 #endif
