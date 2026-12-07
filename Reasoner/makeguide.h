@@ -57,7 +57,7 @@
    runs of the schedule (the default ordering of these runs is LPO with arity) */
 #define LPO_AUTO_FEQ_LARGE_KEYS ", \"term_ordering\":\"lpo\", \"term_precedence\":\"arity\""
 extern int wr_lpo_auto;
-/* the key back_demod_auto (default 0): unit equality only. 1: the runs of the
+/* the key back_demod_auto (default 1; 0 off): unit equality only. 1: the runs of the
    schedule have back_demod 1, with a block of runs with back_demod 0 after the
    runs of lpo_auto. The space that the block of one iteration needs at most:
    under 10 runs of under 300 bytes */

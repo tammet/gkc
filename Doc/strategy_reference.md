@@ -604,6 +604,8 @@ attached KB and not in the LTB mode.
 top level of a strategy text or of `-addkeys`, like `eqpre_auto`. It changes
 only the automatic schedule (`make_auto_guide` in `Reasoner/analyze.c`,
 `make_guide` in `Reasoner/makeguide.c`); a strategy with runs keeps its runs.
+With `lpo_auto` 0 the unit equality schedule keeps the three LPO runs of the
+block of `back_demod_auto` 1 (the default; see below).
 It applies only with equality, without an attached KB, not in the LTB mode and
 not with `ground_block` 2. For unit equality and under 50 input clauses the
 runs keep the default ordering KBO and runs with `term_ordering` `lpo` (one of
@@ -635,7 +637,7 @@ sets the precedence of KBO.
 
 ### The key `back_demod_auto`: backward demodulation in the unit equality schedule
 
-`back_demod_auto` (0 or 1; the default 0 turns it off) is read before the
+`back_demod_auto` (0 or 1; the default 1; 0 turns it off) is read before the
 input is parsed, from the guide or with `-addkeys`; another value is an error.
 It changes only the automatic schedule of unit equality problems (not with a
 KB, not in the LTB mode, not with `ground_block` 2); other schedules stay as
@@ -648,10 +650,13 @@ the first three iterations it has four more runs: KBO with `var_weight`, LPO
 with `arity` and `weight_select_ratio` 2, LPO with `unary_first` and
 `prohibit_deep_para`, and `query_focus`. The KBO `unit` runs of the block get
 `"flatten_goal": 2` when the keys of `eqpre_auto` do not give it (the small
-and the large problems of `eqpre_auto`).
+and the large problems of `eqpre_auto`). The three LPO runs of the block stay
+with `lpo_auto` 0; a unit equality schedule without LPO runs needs
+`{"lpo_auto":0,"back_demod_auto":0}`.
 
 With `-addkeys` a key of a run is replaced: `-addkeys '{"back_demod":0}'` turns
-every run of the schedule into a run with `back_demod` 0.
+every run of the schedule into a run with `back_demod` 0. The key `back_demod`
+itself keeps the default 0: only this schedule turns it on.
 
 ### The input presaturation: `presat`, `presat_min_clauses`
 

@@ -105,7 +105,7 @@ static int make_guide_lpo_ueq(char* buf, int pos, int bufsize, int iteration, in
 }
 
 /* the key back_demod_auto (read before the input is parsed, Reasoner/guide.c) */
-int wr_back_demod_auto=0;
+int wr_back_demod_auto=1;
 
 /* the key back_demod_auto 1, unit equality: the block of runs with
    back_demod 0 among the runs with back_demod 1, after the runs of lpo_auto.

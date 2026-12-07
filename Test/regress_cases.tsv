@@ -207,7 +207,7 @@ term_precedence_same_value	Test/ordering/o2_kbo_schemes.p -strategytext '{"strat
 term_precedence_conflict	Test/ordering/v2_xa.p -strategytext '{"term_precedence":"arity","kbo_precedence":"freq"}'	error:kbo_precedence and term_precedence with different values	10
 term_precedence_bad_value	Test/ordering/v2_xa.p -strategytext '{"term_precedence":"x"}'	error:unknown value of term_precedence	10
 order_lpo_group	Examples/group.txt -addkeys '{"term_ordering":"lpo"}'	proof	10
-order_lpo_boolean_arity	Examples/boolean.txt -addkeys '{"term_ordering":"lpo","term_precedence":"arity"}'	proof	10
+order_lpo_boolean_arity	Examples/boolean.txt -addkeys '{"term_ordering":"lpo","term_precedence":"arity","back_demod_auto":0}'	proof	10
 order_lpo_u3_assoc_comm	Test/ordering/u3_assoc_comm.p -addkeys '{"term_ordering":"lpo","term_precedence":"unary_first"}'	proof	10
 order_kbo_precw_group	Examples/group.txt -addkeys '{"kbo_scheme":"precedence"}'	proof	10
 # a constant rewritten to a ground compound term, then by a demodulator with a variable (wr_rewrite_constant)
@@ -342,19 +342,19 @@ eqpre_g3_vars_ground_only	-tptp -clausify -strategytext '{"flatten_goal":2}' Tes
 eqpre_g1_flatten_json	-clausify -json -strategytext '{"flatten_goal":1}' Test/eqpre/g1_flatten.p	output:{"@name":"goal","@role":"negated_conjecture";;!% flatten_goal	10
 eqpre_eq_unfold_bad	Test/eqpre/u1_unfold.p -strategytext '{"eq_unfold":3}'	error:the value of eq_unfold must be 0, 1 or 2	10
 eqpre_flatten_goal_bad	Test/eqpre/u1_unfold.p -strategytext '{"flatten_goal":3}'	error:the value of flatten_goal must be 0, 1 or 2	10
-eqpre_auto_ueq_small	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/g2_small.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2},;;{"max_dseconds": 1, "strategy":["unit"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":100, "eq_unfold": 2, "flatten_goal": 2},;;SZS status Unsatisfiable	10
-eqpre_auto_ueq_medium	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/g1_flatten.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2, "flatten_goal": 2},;;{"max_dseconds": 1, "strategy":["unit"], "query_preference": 0, "var_weight": 1, "weight_select_ratio":20, "repeat_var_weight":1, "depth_penalty":100},;;SZS status Unsatisfiable	10
-eqpre_auto_ueq_large	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/u5_ueq_large.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2},;;{"max_dseconds": 1, "strategy":["unit","prohibit_unordered_para"], "query_preference": 1, "eq_unfold": 2, "flatten_goal": 2},;;SZS status Unsatisfiable	10
-eqpre_auto_ueq_noflat	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/u4_ueq_noflat.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2},;;!"flatten_goal";;SZS status Unsatisfiable	10
+eqpre_auto_ueq_small	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/g2_small.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2, "back_demod": 1},;;{"max_dseconds": 1, "strategy":["unit"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":100, "eq_unfold": 2, "flatten_goal": 2, "back_demod": 1},;;SZS status Unsatisfiable	10
+eqpre_auto_ueq_medium	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/g1_flatten.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2, "flatten_goal": 2, "back_demod": 1},;;{"max_dseconds": 1, "strategy":["unit"], "query_preference": 0, "var_weight": 1, "weight_select_ratio":20, "repeat_var_weight":1, "depth_penalty":100, "back_demod": 1},;;SZS status Unsatisfiable	10
+eqpre_auto_ueq_large	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/u5_ueq_large.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2, "back_demod": 1},;;{"max_dseconds": 1, "strategy":["unit","prohibit_unordered_para"], "query_preference": 1, "eq_unfold": 2, "flatten_goal": 2, "back_demod": 1},;;SZS status Unsatisfiable	10
+eqpre_auto_ueq_noflat	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/u4_ueq_noflat.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2, "back_demod": 1},;;!"flatten_goal";;SZS status Unsatisfiable	10
 eqpre_auto_feq_small	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/f1_feq_small.p	output:"query_preference":0, "flatten_goal": 1},;;!"eq_unfold";;SZS status Unsatisfiable	10
 eqpre_auto_feq_large	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/f2_feq_large.p	output:!"flatten_goal";;!"eq_unfold";;SZS status Unsatisfiable	10
 eqpre_auto_feq_noflat	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/g3_vars.p	output:!"flatten_goal";;!"eq_unfold";;SZS status Unsatisfiable	10
 eqpre_auto_off	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":0}' Test/eqpre/g2_small.p	output:!"flatten_goal";;!"eq_unfold";;SZS status Unsatisfiable	10
-eqpre_auto_default_ueq	-tptp -print 13 -seconds 5 Test/eqpre/g2_small.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2},;;{"max_dseconds": 1, "strategy":["unit"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":100, "eq_unfold": 2, "flatten_goal": 2},;;SZS status Unsatisfiable	10
+eqpre_auto_default_ueq	-tptp -print 13 -seconds 5 Test/eqpre/g2_small.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2, "back_demod": 1},;;{"max_dseconds": 1, "strategy":["unit"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":100, "eq_unfold": 2, "flatten_goal": 2, "back_demod": 1},;;SZS status Unsatisfiable	10
 eqpre_auto_default_feq	-tptp -print 13 -seconds 5 Test/eqpre/f1_feq_small.p	output:"query_preference":0, "flatten_goal": 1},;;!"eq_unfold";;SZS status Unsatisfiable	10
 eqpre_auto_off_feq	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":0}' Test/eqpre/f1_feq_small.p	output:!"flatten_goal";;!"eq_unfold";;SZS status Unsatisfiable	10
 eqpre_auto_default_strategytext	-tptp -print 16 -strategytext '{"max_given":200,"strategy":["unit"],"query_preference":1}' Test/eqpre/g2_small.p	output:!% eq_unfold;;!flatten_goal;;SZS status Unsatisfiable	10
-eqpre_auto_ueq_large_end	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/u5_ueq_large.p	output:{"max_dseconds": 1250, "strategy":["unit"], "query_preference": 1, "sine":1, "var_weight": 1, "weight_select_ratio":100, "repeat_var_weight":1, "eq_unfold": 2},;;{"max_dseconds": 1250, "strategy":["unit"], "var_weight":70,"repeat_var_weight":70,"query_preference":1, "sine":1, "eq_unfold": 2} ;;SZS status Unsatisfiable	10
+eqpre_auto_ueq_large_end	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/u5_ueq_large.p	output:{"max_dseconds": 1250, "strategy":["unit"], "query_preference": 1, "sine":1, "var_weight": 1, "weight_select_ratio":100, "repeat_var_weight":1, "back_demod": 1, "eq_unfold": 2},;;{"max_dseconds": 1250, "strategy":["unit"], "var_weight":70,"repeat_var_weight":70,"query_preference":1, "sine":1, "back_demod": 1, "eq_unfold": 2} ;;SZS status Unsatisfiable	10
 eqpre_auto_ueq_proof	-addkeys '{"eqpre_auto":1}' Test/eqpre/u5_ueq_large.p	proof	10
 eqpre_auto_feq_proof	-addkeys '{"eqpre_auto":1}' Test/eqpre/f1_feq_small.p	proof	10
 eqpre_auto_bad	Test/eqpre/u1_unfold.p -addkeys '{"eqpre_auto":2}'	error:the value of eqpre_auto must be 0 or 1	10
@@ -678,7 +678,7 @@ lpo_grow_kbo	-strategytext '{"max_given":20,"strategy":["unit"]}' Test/ordering/
 lpo_grow_pick_overflow	-strategytext '{"max_given":20,"strategy":["unit"],"term_ordering":"lpo","term_precedence":"unary_first","test_rewrite_buffer_words":1000}' Test/ordering/lpo_grow.p	output:stat_pick_rw_overflow: 2;;search finished without proof	20
 rw_buffer_full_derived	-strategytext '{"max_given":40,"strategy":["negative_pref"],"query_preference":0,"test_rewrite_buffer_words":6}' Test/ordering/rw_const_compound.p	output:stat_demod_derived_dropped:               2;;stat_pick_rw_overflow: 21;;search finished without proof	10
 lpo_auto_ueq_runs	-seconds 3 Test/ordering/lpo_auto_ueq.p	output:"term_ordering":"lpo","term_precedence":"unary_first";;"term_ordering":"lpo","term_precedence":"invfreqconjmax"	10
-lpo_auto_ueq_off	-seconds 3 -addkeys '{"lpo_auto":0}' Test/ordering/lpo_auto_ueq.p	output:starts with strategy;;!"lpo"	10
+lpo_auto_ueq_off	-seconds 3 -addkeys '{"lpo_auto":0,"back_demod_auto":0}' Test/ordering/lpo_auto_ueq.p	output:starts with strategy;;!"lpo"	10
 lpo_auto_feq_runs	-seconds 3 Test/ordering/lpo_auto_feq.p	output:"term_ordering":"lpo","term_precedence":"arity";;"term_ordering":"lpo","term_precedence":"invfreqconjmax"	10
 lpo_auto_fne_none	-seconds 3 Test/ordering/lpo_auto_fne.p	output:starts with strategy;;!"lpo"	10
 lpo_auto_addkeys_kbo	-seconds 3 -addkeys '{"term_ordering":"kbo"}' Test/ordering/lpo_auto_ueq.p	output:"term_ordering":"kbo","term_precedence":"unary_first";;!"term_ordering":"lpo","term_precedence"	10
@@ -704,10 +704,11 @@ backdemod_weight_kept	-strategytext '{"max_seconds":3,"strategy":["unit"],"back_
 backdemod_ghost	-strategytext '{"max_seconds":3,"strategy":["unit"],"back_demod":1,"weight_select_ratio":0}' Test/demod/backdemod_ghost.p	output:result: proof found;;stat_bd_deleted:                          1;;stat_bd_requeued:                         1	10
 backdemod_ghost_off	-strategytext '{"max_seconds":3,"strategy":["unit"],"back_demod":0,"weight_select_ratio":0}' Test/demod/backdemod_ghost.p	output:result: proof found	10
 backdemod_ghost3	-strategytext '{"max_seconds":3,"strategy":["unit"],"back_demod":1,"weight_select_ratio":0}' Test/demod/backdemod_ghost3.p	output:result: proof found	10
-# back_demod_auto: the unit equality schedule with back_demod (own problems of Test/ordering)
-back_demod_auto_off	-seconds 3 Test/ordering/lpo_auto_ueq.p	output:starts with strategy;;!"back_demod"	10
-back_demod_auto_1_ueq	-seconds 3 -addkeys '{"back_demod_auto":1}' Test/ordering/lpo_auto_ueq.p	output:"back_demod":1;;"back_demod":0;;"repeat_var_weight":1,"flatten_goal":2,"back_demod":0;;"weight_select_ratio":2,"term_ordering":"lpo","term_precedence":"arity","back_demod":0	10
-back_demod_auto_1_eqpre_off	-seconds 3 -addkeys '{"eqpre_auto":0,"back_demod_auto":1}' Test/ordering/lpo_auto_ueq.p	output:"repeat_var_weight":1,"back_demod":0;;!"flatten_goal":2	10
+# back_demod_auto: the unit equality schedule with back_demod (own problems of Test/ordering); default 1. The rows of
+# the block run 10 s, so that a slow build (ASan) reaches the block (from the 22nd run of the schedule)
+back_demod_auto_off	-seconds 3 -addkeys '{"back_demod_auto":0}' Test/ordering/lpo_auto_ueq.p	output:starts with strategy;;!"back_demod"	10
+back_demod_auto_1_ueq	-seconds 10 Test/ordering/lpo_auto_ueq.p	output:"back_demod":1;;"back_demod":0;;"repeat_var_weight":1,"flatten_goal":2,"back_demod":0;;"weight_select_ratio":2,"term_ordering":"lpo","term_precedence":"arity","back_demod":0	30
+back_demod_auto_1_eqpre_off	-seconds 10 -addkeys '{"eqpre_auto":0}' Test/ordering/lpo_auto_ueq.p	output:"repeat_var_weight":1,"back_demod":0;;!"flatten_goal":2	30
 back_demod_auto_feq_none	-seconds 3 -addkeys '{"back_demod_auto":1}' Test/ordering/lpo_auto_feq.p	output:starts with strategy;;!"back_demod"	10
 back_demod_auto_fne_none	-seconds 3 -addkeys '{"back_demod_auto":1}' Test/ordering/lpo_auto_fne.p	output:starts with strategy;;!"back_demod"	10
 back_demod_auto_override	-seconds 3 -addkeys '{"back_demod_auto":1,"back_demod":0}' Test/ordering/lpo_auto_ueq.p	output:"back_demod":0;;!"back_demod":1	10
