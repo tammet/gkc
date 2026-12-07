@@ -59,9 +59,8 @@
 extern int wr_lpo_auto;
 /* the key back_demod_auto (default 0): unit equality only. 1: the runs of the
    schedule have back_demod 1, with a block of runs with back_demod 0 after the
-   runs of lpo_auto; 2: the schedule as before, with a block of runs with
-   back_demod 1 after the runs of lpo_auto. The space that the block of one
-   iteration needs at most: under 10 runs of under 300 bytes */
+   runs of lpo_auto. The space that the block of one iteration needs at most:
+   under 10 runs of under 300 bytes */
 #define BD_AUTO_UEQ_MAXTEXT 4096
 #define BD_AUTO_KEYS ", \"back_demod\": 1"
 extern int wr_back_demod_auto;

@@ -276,21 +276,7 @@ static int bdi_usable(glb* g) {
   return (g->unify_samelen) && !(g->unify_maxuseterms);
 }
 
-/* is cl one negative equality literal (s!=t): the only clauses that
-   back_demod 3 rewrites */
-
-static int bdi_disequation(glb* g, gptr cl) {
-  void* db=g->db;
-  gint atom;
-  UNUSED(db);
-  if (!wg_rec_is_rule_clause(db,cl) || wg_count_clause_atoms(db,cl)!=1) return 0;
-  if (!wg_atom_meta_is_neg(db,wg_get_rule_clause_atom_meta(db,cl,0))) return 0;
-  atom=wg_get_rule_clause_atom(db,cl,0);
-  return isdatarec(atom) && wr_equality_atom(g,atom);
-}
-
-/* file the terms of the active clause cl (back_demod 3: only a clause of
-   one negative equality literal) */
+/* file the terms of the active clause cl */
 
 void wr_bdi_insert(glb* g, gptr cl) {
   void* db=g->db;
@@ -299,7 +285,6 @@ void wr_bdi_insert(glb* g, gptr cl) {
   gptr ptr;
   int len, i, f, start, end;
   if (!(g->back_demod) || wg_in_attached_kb(cl)) return;
-  if ((g->back_demod)==3 && !bdi_disequation(g,cl)) return;
   if (!x) {
     x=sys_malloc(sizeof(wr_bdi_t));
     if (!x) return;

@@ -359,10 +359,8 @@ and the literal selection) do not drop a rewritten form; when a hard limit
 (a full buffer, the time limit, the hard size and depth limits) drops it,
 the clause is not removed. A negated goal that becomes `s != s` gives a
 proof at once. `2`: also an equation whose sides the ordering does not
-compare, when the instance of `l` is greater than the instance of `r`. `3`:
-as `1`, but only the active clauses of one negative equality literal
-(`s != t`, the negated goals of unit equality) are rewritten. `0` or a
-missing key: off.
+compare, when the instance of `l` is greater than the instance of `r`. `0`
+or a missing key: off. Another value is an error.
 
 The terms of every literal of the active clauses are filed in an index of
 their own (Reasoner/backdemod.c): a term is filed under its ground hash, and
@@ -637,19 +635,20 @@ sets the precedence of KBO.
 
 ### The key `back_demod_auto`: backward demodulation in the unit equality schedule
 
-`back_demod_auto` (0, 1 or 2; the default 0 turns it off) is read before the
+`back_demod_auto` (0 or 1; the default 0 turns it off) is read before the
 input is parsed, from the guide or with `-addkeys`; another value is an error.
 It changes only the automatic schedule of unit equality problems (not with a
 KB, not in the LTB mode, not with `ground_block` 2); other schedules stay as
 they are.
 
-* `1`: the runs of the schedule have `"back_demod": 1`, and after the runs of
-  `lpo_auto` comes a block of runs with `"back_demod": 0` (two `unit` runs in
-  every iteration, KBO and LPO `unary_first`; four more in the first three
-  iterations).
-* `2`: the runs of the schedule stay as they are, and after the runs of
-  `lpo_auto` comes a block of runs with `"back_demod": 1` (eight runs in the
-  first two iterations, four in the third, two later).
+With `1` the runs of the schedule have `"back_demod": 1`, and after the runs
+of `lpo_auto` comes a block of runs with `"back_demod": 0`. In every
+iteration the block has two `unit` runs: KBO, and LPO with `unary_first`. In
+the first three iterations it has four more runs: KBO with `var_weight`, LPO
+with `arity` and `weight_select_ratio` 2, LPO with `unary_first` and
+`prohibit_deep_para`, and `query_focus`. The KBO `unit` runs of the block get
+`"flatten_goal": 2` when the keys of `eqpre_auto` do not give it (the small
+and the large problems of `eqpre_auto`).
 
 With `-addkeys` a key of a run is replaced: `-addkeys '{"back_demod":0}'` turns
 every run of the schedule into a run with `back_demod` 0.
