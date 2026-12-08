@@ -244,17 +244,19 @@ static int make_guide_sine_fne(char* buf, int pos, int bufsize, int iteration, i
 }
 
 /* the key sine_auto, equality but not unit equality, 50 input clauses or more:
-   a block of formula-level sine_v2 runs (deep5, included3, hypos2, hypos3)
-   placed right after make_guide_lpo_feq_point so that the runs inherit the
-   schedule ordering (LPO with arity when lpo_auto is 1, KBO when 0). 4 runs
-   under 100 input clauses (2 from iteration 3 on); 8 runs from 100 clauses on
-   in the first two iterations, 4 in the third, 2 later. Nothing is written
-   when buf has less than SINE_AUTO_MAXTEXT bytes left */
+   a block of formula-level sine_v2 runs (deep5, included3, hypos2, hypos3, and
+   floor16_d3) placed right after make_guide_lpo_feq_point so that the runs
+   inherit the schedule ordering (LPO with arity when lpo_auto is 1, KBO when
+   0). 4 runs under 100 input clauses (2 from iteration 3 on); from 100 clauses
+   on, 11 runs in the first two iterations, 10 in the third, 5 in the fourth,
+   2 later. Nothing is written when buf has less than SINE_AUTO_MAXTEXT bytes
+   left */
 static int make_guide_sine_feq(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize,
                                int queryok, int qp1ok, int qp2ok, int qp3ok) {
   const char* d5="\"sine_v2\":1, \"sine_scope\":1, \"sine_depth\":5, \"sine_tol\":20";
   const char* h2="\"sine_v2\":1, \"sine_scope\":1, \"sine_depth\":2, \"sine_tol\":15";
   const char* h3="\"sine_v2\":1, \"sine_scope\":1, \"sine_depth\":3, \"sine_tol\":15";
+  const char* f16="\"sine_v2\":1, \"sine_scope\":1, \"sine_depth\":3, \"sine_tol\":15, \"sine_g\":16";
   const char* i3="\"sine_v2\":1, \"sine_scope\":2, \"sine_depth\":3, \"sine_tol\":15";
   if (pos+SINE_AUTO_MAXTEXT>=bufsize) return pos;
   if (probsize<100) {
@@ -269,6 +271,7 @@ static int make_guide_sine_feq(char* buf, int pos, int bufsize, int iteration, i
   }
   pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"hardness_pref\", \"posunitpara\"], \"query_preference\":%d, %s},\n",dsecs,(qp1ok ? 1 : 0),d5);
   pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"hardness_pref\", \"posunitpara\"], \"query_preference\":%d, %s},\n",dsecs,(qp1ok ? 1 : 0),i3);
+  if (iteration<4) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"hardness_pref\"], \"query_preference\":0, %s},\n",dsecs,f16);
   if (iteration<4) {
     if (queryok && qp1ok) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"query_focus\", \"unit\"], \"query_preference\":1, %s},\n",dsecs,d5);
     else pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"hardness_pref\", \"prohibit_unordered_para\"], \"query_preference\":%d, %s},\n",dsecs,(qp1ok ? 1 : 0),d5);
@@ -277,6 +280,10 @@ static int make_guide_sine_feq(char* buf, int pos, int bufsize, int iteration, i
   if (iteration<2) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"hardness_pref\", \"prohibit_unordered_para\"], \"query_preference\":%d, %s},\n",dsecs,(qp1ok ? 1 : 0),h3);
   if (iteration<3) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"depth_penalty\":50, \"query_preference\":%d, %s},\n",
                                 dsecs,((probsize>=10000 && qp2ok) ? 2 : (qp1ok ? 1 : 0)),h2);
+  if (iteration<3) {
+    if (queryok && qp1ok) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"query_focus\"], \"query_preference\":1, \"rewrite\":0, %s},\n",dsecs,f16);
+    else pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"query_preference\":0, %s},\n",dsecs,f16);
+  }
   if (iteration<3) {
     if (queryok && qp3ok) pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"query_focus\"], \"query_preference\":3, %s},\n",dsecs,d5);
     else pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"query_preference\":0, %s},\n",dsecs,d5);

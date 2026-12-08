@@ -1245,7 +1245,8 @@ only the automatic schedule of non-unit-equality problems with at least
 50 input clauses (without an attached KB, not in LTB mode, not with
 `ground_block` 2). With `1`, all baseline runs stay intact and a compact
 block of formula-level `sine_v2` runs (`deep5`, `included3`, `hypos2`,
-and for equality with 100 or more clauses `hypos3`) is inserted after
+and for equality with 100 or more clauses `hypos3` and `floor16_d3` with
+`sine_g` 16) is inserted after
 the early baseline runs. Equality runs inherit the schedule's term
 ordering (`lpo` with `arity` when `lpo_auto` is `1`, KBO when `0`).
 Set `sine_auto` to `0` to restore the previous schedule without

@@ -67,7 +67,7 @@ extern int wr_back_demod_auto;
 /* the key sine_auto (default 1; 0 off): non-unit-equality inputs with 50 input
    clauses or more. Adds a compact block of formula-level multi-tier sine_v2
    runs after the early baseline runs while keeping all baseline runs intact.
-   At most 8 runs of under 250 bytes per iteration */
+   At most 11 runs of under 250 bytes per iteration */
 #define SINE_AUTO_MAXTEXT 4096
 extern int wr_sine_auto;
 /* the keys long_auto and gj_auto (default 0; 1 on): unit equality only, after
