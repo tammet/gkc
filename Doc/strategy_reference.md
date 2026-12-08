@@ -425,6 +425,13 @@ budget, the top steps allowed by each of the three conditions, and the time
 of the tests in microseconds. The counters `stat_gj_bound`, `stat_gj_norank`
 and `stat_gj_nontree` count events that must not occur and are 0.
 
+Use the key together with `"demod_unoriented": 1`. Without that key, the
+rewriting of the run does not apply the unorientable equations, but the
+test does. The test then discards equations whose join needs a step by an
+unorientable equation, and the search loses these equations as
+demodulators. In a measurement on unit equality problems, the key alone
+lost more proofs than it gained in the automatic schedule.
+
 ### `demod_source` (experimental)
 
 When a positive unit equation that the term ordering orients becomes a
