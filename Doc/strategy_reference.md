@@ -661,7 +661,8 @@ top level of a strategy text or of `-addkeys`, like `eqpre_auto`. It changes
 only the automatic schedule (`make_auto_guide` in `Reasoner/analyze.c`,
 `make_guide` in `Reasoner/makeguide.c`); a strategy with runs keeps its runs.
 With `lpo_auto` 0 the unit equality schedule keeps the three LPO runs of the
-block of `back_demod_auto` 1 (the default; see below).
+block of `back_demod_auto` 1 (the default; see below) and the two LPO runs of
+`gj_auto` 1 (the default; see below).
 It applies only with equality, without an attached KB, not in the LTB mode and
 not with `ground_block` 2. For unit equality and under 50 input clauses the
 runs keep the default ordering KBO and runs with `term_ordering` `lpo` (one of
@@ -708,7 +709,7 @@ with `arity` and `weight_select_ratio` 2, LPO with `unary_first` and
 `"flatten_goal": 2` when the keys of `eqpre_auto` do not give it (the small
 and the large problems of `eqpre_auto`). The three LPO runs of the block stay
 with `lpo_auto` 0; a unit equality schedule without LPO runs needs
-`{"lpo_auto":0,"back_demod_auto":0}`.
+`{"lpo_auto":0,"back_demod_auto":0,"gj_auto":0}`.
 
 With `-addkeys` a key of a run is replaced: `-addkeys '{"back_demod":0}'` turns
 every run of the schedule into a run with `back_demod` 0. The key `back_demod`
@@ -716,8 +717,8 @@ itself keeps the default 0: only this schedule turns it on.
 
 ### The keys `long_auto` and `gj_auto`: longer runs and runs with `ground_join` in the unit equality schedule
 
-`long_auto` and `gj_auto` (0 or 1; the default 0; another value is an error)
-are read before the input is parsed, from the guide or with `-addkeys`, like
+`long_auto` and `gj_auto` (0 or 1; the default 1; 0 turns a key off; another
+value is an error) are read before the input is parsed, from the guide or with `-addkeys`, like
 `lpo_auto`. They change only the automatic schedule of unit equality problems
 (not with a KB, not in the LTB mode, not with `ground_block` 2), and only its
 second iteration, whose runs have the limit `max_dseconds` 10 (1 s). The new
@@ -741,9 +742,12 @@ put on them.
   3. at five times the limit: the run 2 with `"term_ordering":"lpo",
      "term_precedence":"unary_first"`.
 
-With both keys the second iteration takes up to 16 s more for an input with a
-commutativity axiom, and 5 s more for the others. The later runs of the
-iteration start that much later.
+With both keys (the default) the second iteration takes up to 16 s more for an
+input with a commutativity axiom, and 5 s more for the others. The later runs
+of the iteration start that much later. `{"long_auto":0,"gj_auto":0}` gives
+the schedule without these runs. The keys `ground_join` and
+`demod_unoriented` themselves keep the default 0: only the runs of `gj_auto`
+turn them on.
 
 A commutativity axiom is an input clause of one positive equality literal
 `f(X,Y)=f(Y,X)`: the same binary symbol `f` on both sides, and two different

@@ -130,9 +130,9 @@ static int make_guide_bd_ueq_backup(char* buf, int pos, int bufsize, int iterati
   return pos;
 }
 
-/* the keys long_auto and gj_auto (read before the input is parsed, Reasoner/guide.c) */
-int wr_long_auto=0;
-int wr_gj_auto=0;
+/* the keys long_auto and gj_auto (default 1; 0 off; read before the input is parsed, Reasoner/guide.c) */
+int wr_long_auto=1;
+int wr_gj_auto=1;
 
 /* the keys long_auto and gj_auto, unit equality, the second iteration: the
    long run (longrun 1) and the three runs with demod_unoriented 1 and

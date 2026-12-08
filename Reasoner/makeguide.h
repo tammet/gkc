@@ -70,7 +70,7 @@ extern int wr_back_demod_auto;
    At most 11 runs of under 250 bytes per iteration */
 #define SINE_AUTO_MAXTEXT 4096
 extern int wr_sine_auto;
-/* the keys long_auto and gj_auto (default 0; 1 on): unit equality only, after
+/* the keys long_auto and gj_auto (default 1; 0 off): unit equality only, after
    the block of back_demod_auto (with back_demod_auto 0: after the runs of
    lpo_auto) in the second iteration. long_auto 1: one run at five times the
    limit of the iteration. gj_auto 1, only for an input with a commutativity
