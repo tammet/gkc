@@ -175,11 +175,18 @@ static int wr_dmu_is_perm(glb* g, gint a, gint b) {
   return 1;
 }
 
+/* the slot of a node in the table of permutation equations: the product is
+   unsigned, so it wraps without overflow; its low bits, and so the slot, are
+   those of the signed product of earlier versions */
+static gint wr_dmu_perm_hash(gint node, gint mask) {
+  return (gint)((((size_t)(node>>3))*(size_t)0x9E3779B1)&(size_t)mask);
+}
+
 static int wr_dmu_perm_has(glb* g, gint node) {
   gptr t=(g->dmu_perm); gint m, p;
   if (!t) return 0;
   m=t[0]-1;
-  for(p=((node>>3)*0x9E3779B1)&m; t[1+p]; p=(p+1)&m) if (t[1+p]==node) return 1;
+  for(p=wr_dmu_perm_hash(node,m); t[1+p]; p=(p+1)&m) if (t[1+p]==node) return 1;
   return 0;
 }
 
@@ -193,7 +200,7 @@ static void wr_dmu_perm_add(glb* g, gint node) {
     nt[0]=size;
     if (t) {
       for(i=0;i<t[0];i++) if (t[1+i]) {
-        for(p=((t[1+i]>>3)*0x9E3779B1)&(size-1); nt[1+p]; p=(p+1)&(size-1)) {}
+        for(p=wr_dmu_perm_hash(t[1+i],size-1); nt[1+p]; p=(p+1)&(size-1)) {}
         nt[1+p]=t[1+i];
       }
       sys_free(t);
@@ -201,7 +208,7 @@ static void wr_dmu_perm_add(glb* g, gint node) {
     (g->dmu_perm)=nt; t=nt;
   }
   m=t[0]-1;
-  for(p=((node>>3)*0x9E3779B1)&m; t[1+p]; p=(p+1)&m) if (t[1+p]==node) return;
+  for(p=wr_dmu_perm_hash(node,m); t[1+p]; p=(p+1)&m) if (t[1+p]==node) return;
   t[1+p]=node;
   (g->dmu_perm_n)++;
 }
