@@ -618,6 +618,9 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       // they need) only in the runs 0, k, 2k, ...; the other runs as without them
       (g->instgen_strat)=0; (g->instgen_dismatch)=0; (g->ground_sat)=0;
     }
+    if (g->urr_equality==1 && (!wr_cnf_eq_axioms || kb_g || db!=child_db ||
+                               guideres==10 || !wr_urr_enabled(g)))
+      g->urr_equality=0;
     wr_arithinst_configure(g);
     //printf("\nguideres %d\n",guideres);
     if (dbmemsegh(local_db)->printlevel) (g->print_level_flag)=(dbmemsegh(local_db)->printlevel);
@@ -850,6 +853,10 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
 #ifdef DEBUG       
       wr_printf("\n**** starting to read from the single local db\n");      
 #endif    
+      if (g->urr_equality==1) {
+        g->use_equality=0;
+        g->use_rewrite_terms_strat=0;
+      }
       //printf("\nto call wr_init_active_passive_lists_from_one\n");
       //printf("\n**** starting to read from the single local db\n");      
       clause_count=wr_init_active_passive_lists_from_one(g,db,db);  
@@ -896,6 +903,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
           //out=cJSON_PrintUnformatted(guide);         
 
           seqguideres=wr_parse_guide_section(g,guide,iter,&guidetext1,seqnr); 
+          if (g->urr_equality==1) g->urr_equality=0;
           if (kb_g) (g->conj_sym_weight)=0; // off with an attached kb, as above
           wr_arithinst_configure(g);
           wr_arithinst_reset_run(g);
@@ -1474,7 +1482,7 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
   int sine_k;  
 #endif  
 
-  if (sine_age || !(g->queryfocus_strat) || ((g->sin_clause_count) < 100000)) {
+  if (sine_age || g->urr_equality==1 || !(g->queryfocus_strat) || ((g->sin_clause_count) < 100000)) {
     //printf("\nstarting to build a clause vector:\n");
     vecflag=1;
     cell2=wr_eqp_run_list(g,child_db); // the clause list, or the one of eq_unfold and flatten_goal of this run
@@ -1558,13 +1566,13 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
       cell2=cellptr2->cdr;         
       n++;
     }       
-    if (wr_cnf_eq_axioms && (g->instgen_strat) && (g->db)==child_db) {
-      // the key cnf_eq_axioms: a run with instgen makes the equality axioms in
-      // its own buffer and takes them as input clauses
+    if (wr_cnf_eq_axioms && (g->instgen_strat || g->urr_equality==1) && (g->db)==child_db) {
+      // The equality axioms belong to this run's input and buffer.
       gptr* ax=NULL; gptr savebuf=(g->build_buffer); int na, ai;
       (g->build_buffer)=(g->queue_termbuf);
       na=wr_cnf_make_eq_axioms(g,child_db,wr_cnf_has_equality(g,child_db),&ax);
       (g->build_buffer)=savebuf;
+      if (na<0) return -1;
       if ((g->print_flag) && (g->print_level_flag)>=15) wr_printf("%% cnf_eq_axioms: %d axioms\n",na);
       for(ai=0;ai<na;ai++) {
         j=(n*2)+1;
@@ -2546,6 +2554,12 @@ void wr_show_stats(glb* g, int show_local_complex) {
     wr_printf("stat_dc_miss_usec: %ld\n",g->stat_dc_miss_usec);
 #endif
     wr_printf("stat_dc_filed_rewritten: %ld\n",g->stat_dc_filed_rewritten);
+  }
+  if (g->unit_resulting_resolution) {
+    wr_printf("stat_urr_candidates: %ld\n",g->stat_urr_candidates);
+    wr_printf("stat_urr_unit: %ld\n",g->stat_urr_unit);
+    wr_printf("stat_urr_empty: %ld\n",g->stat_urr_empty);
+    wr_printf("stat_urr_budget: %ld\n",g->stat_urr_budget);
   }
   wr_printf("stat_hyperres_partial_cl: %d\n",g->stat_hyperres_partial_cl);
   wr_printf("stat_made_rewriters: %d\n", g->stat_made_rewriters);

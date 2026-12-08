@@ -467,6 +467,30 @@ gint wr_build_extprop_history(glb* g) {
   }  
 }
 
+gint wr_build_urr_history(glb* g, gptr const* parents, int n, gptr cuts) {
+  void* db=g->db;
+  int nc=0, goal=0, assumption=0;
+  if (!g->store_history) return wg_encode_int(db,1);
+  while (cuts && nc+1<cuts[0] && cuts[nc+1]) nc++;
+  gptr rec=wr_create_raw_history_record(g,HISTORY_PARENT1_POS+n+nc,g->build_buffer);
+  if (!rec) return wg_encode_null(db,NULL);
+  wr_set_history_clid(g,rec);
+  wr_set_history_record_field(g,rec,HISTORY_DERIVATION_TAG_POS,
+      wg_encode_int(db,WR_HISTORY_TAG_URR<<WR_HISTORY_TAG_SHIFT));
+  for (int i=0; i<n+nc; i++) {
+    gptr parent=(i<n ? parents[i] : (gptr)cuts[i-n+1]);
+    int role=wr_decode_priority(g,wr_calc_history_priority2(g,parent,NULL));
+    if (role==WR_HISTORY_FROMGOAL_ROLENR || role==WR_HISTORY_FROMGOALASSUMPTION_ROLENR) goal=1;
+    if (role==WR_HISTORY_FROMASSUMPTION_ROLENR || role==WR_HISTORY_FROMGOALASSUMPTION_ROLENR) assumption=1;
+    wr_set_history_record_field(g,rec,HISTORY_PARENT1_POS+i,wg_encode_record(db,parent));
+  }
+  int role=(goal ? (assumption ? WR_HISTORY_FROMGOALASSUMPTION_ROLENR : WR_HISTORY_FROMGOAL_ROLENR)
+                 : (assumption ? WR_HISTORY_FROMASSUMPTION_ROLENR : WR_HISTORY_FROMAXIOM_ROLENR));
+  wr_set_history_record_field(g,rec,HISTORY_PRIORITY_POS,wr_encode_priority(g,role));
+  wr_set_history_record_derived_order(g,rec);
+  return wg_encode_record(db,rec);
+}
+
 /* the key ground_sat: the empty clause from the ground clauses parents[0..n-1]
    (offsets) of a clausal core of PicoSAT */
 
@@ -978,7 +1002,8 @@ static void wr_flat_frame_init(glb* g, wr_flat_frame* f, gint history) {
              f->tag==WR_HISTORY_TAG_PARA || f->tag==WR_HISTORY_TAG_EQUALITY_REFLEXIVE ||
              f->tag==WR_HISTORY_TAG_SIMPLIFY || f->tag==WR_HISTORY_TAG_PROPAGATE ||
              f->tag==WR_HISTORY_TAG_PROPINST || f->tag==WR_HISTORY_TAG_INSTGEN ||
-             f->tag==WR_HISTORY_TAG_GROUNDSAT || f->tag==WR_HISTORY_TAG_GROUNDSPLIT) {
+             f->tag==WR_HISTORY_TAG_GROUNDSAT || f->tag==WR_HISTORY_TAG_URR ||
+             f->tag==WR_HISTORY_TAG_GROUNDSPLIT) {
     f->kind=3;
     if (f->tag==WR_HISTORY_TAG_PARA) f->i=HISTORY_PARA_PARENT1_POS;
     else f->i=HISTORY_PARENT1_POS;
@@ -1401,9 +1426,9 @@ char* wr_print_one_history
     if (!cl) {
       wr_printf("false");
     } else wr_print_clause(g,cl); 
-  } else if (tag==WR_HISTORY_TAG_GROUNDSAT) {
-    // the key ground_sat: the ground clauses of the clausal core
-    wr_printf("\n %s:%s [sat, ",clns,orderbuf);
+  } else if (tag==WR_HISTORY_TAG_GROUNDSAT || tag==WR_HISTORY_TAG_URR) {
+    const char* rule=(tag==WR_HISTORY_TAG_URR ? "urr" : "sat");
+    wr_printf("\n %s:%s [%s, ",clns,orderbuf,rule);
     for(i=HISTORY_PARENT1_POS;i<len;i++) {
       cl1=wr_get_history_record_field(g,otp(db,history),i);
       tmp1=wg_get_assoc(db,(void *)cl1,*assoc);
@@ -2549,6 +2574,7 @@ int wr_strprint_one_history
       extrastr="[]";
     }
     else if (tag==WR_HISTORY_TAG_GROUNDSAT) { rulestr="cdclpropres"; extrastr="[]"; } // the name of E for its SAT step
+    else if (tag==WR_HISTORY_TAG_URR) { rulestr="unit_resulting_resolution"; extrastr="[]"; }
     else if (tag==WR_HISTORY_TAG_INSTGEN) { rulestr="instgen"; }
     else if (tag==WR_HISTORY_TAG_ARITHINST) { rulestr="arithinst"; extrastr="[]"; }
     else if (tag==WR_HISTORY_TAG_EXTPROP) { rulestr="extprop"; }
@@ -3094,13 +3120,14 @@ int wr_strprint_one_history
     bpos=wr_strprint_clause(g,cl,buf,blen,bpos); 
     if (bpos<0) return bpos;
       
-  } else if (tag==WR_HISTORY_TAG_GROUNDSAT) {
+  } else if (tag==WR_HISTORY_TAG_GROUNDSAT || tag==WR_HISTORY_TAG_URR) {
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
+    const char* rule=(tag==WR_HISTORY_TAG_URR ? "urr" : "sat");
     if (g->print_json) {
-      bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"sat\", ",clns,orderbuf);  
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"%s\", ",clns,orderbuf,rule);
     } else {
-      bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [sat, ",clns,orderbuf);
-    }          
+      bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [%s, ",clns,orderbuf,rule);
+    }
     for(i=HISTORY_PARENT1_POS;i<len;i++) {
       cl1=wr_get_history_record_field(g,otp(db,history),i);
       tmp1=wg_get_assoc(db,(void *)cl1,*assoc);

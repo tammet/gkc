@@ -386,6 +386,14 @@ typedef struct glb {
   int eqp_flatten; // the run key flatten_goal: 0 off, 1 the goal definitions added, 2 also the goal clauses folded (Reasoner/eqpreproc.c)
   int queryfocus_strat;
   int queryfocusneg_strat;
+  int unit_resulting_resolution;
+  int urr_suppress; // 1 without binary resolution, 2 also without paramodulation
+  int urr_search; // 1 Horn and dual-Horn heads, 2 one match when bindings cannot differ
+  int urr_equality; // 1 syntactic equality axioms, 2 native symmetric matching
+  int urr_budget; // 0 uses the standard per-activation candidate bound
+  int urr_width; // 0 uses the standard nucleus width bound
+  vec urr_index[2][2];  // unit or nucleus, then polarity
+
   int hyperres_strat;
   int relaxed_hyperres_strat;
   int goalweight_normal_strat; // if 1, normal initial weights are applied, else special low weights
@@ -655,6 +663,10 @@ typedef struct glb {
   int stat_kept_cl;
   int stat_made_rewriters;
   
+  long stat_urr_candidates;
+  long stat_urr_unit;
+  long stat_urr_empty;
+  long stat_urr_budget;
   int stat_hyperres_partial_cl;
   int stat_tautologies_discarded;
   int stat_weight_discarded_building;

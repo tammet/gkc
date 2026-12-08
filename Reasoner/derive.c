@@ -708,6 +708,74 @@ void wr_process_resolve_result
 }  
 
 
+/* Only completed UR inferences reach the usual derived-unit checks. The
+   resolution search has cleared its bindings and owns the input atom. */
+void wr_urr_derive(glb* g, gint atom, gint meta, gptr const* parents, int n) {
+  void* db=g->db;
+  int rpos=0, cuts=0;
+  gint history, first;
+  gptr result, rptr=NULL;
+  gptr cut_parents=NULL;
+  UNUSED(db);
+
+  g->stat_derived_cl++;
+  if (atom) g->stat_urr_unit++;
+  else g->stat_urr_empty++;
+  if (atom) {
+    CVEC_NEXT(g->derived_termbuf)=2;
+    wr_derived_build_begin(g);
+    rptr=wr_alloc_from_cvec(g,g->derived_termbuf,LIT_WIDTH);
+    wr_process_given_cl_setupsubst(g,g->derived_termbuf,3,0);
+    g->use_comp_funs=0;
+    if (rptr) atom=wr_build_calc_term(g,atom);
+    wr_clear_varstack(g,g->varstack);
+    wr_derived_build_end(g);
+    if (!rptr || atom==WG_ILLEGAL) return;
+    rptr[LIT_META_POS]=meta;
+    rptr[LIT_ATOM_POS]=atom;
+    rpos=1;
+#ifdef USE_DEMOD_INDEX
+    g->demod_this_clause=0;
+    if (g->demod_derived) {
+      if (wr_demod_derived(g,rptr,rpos)<0) return;
+      if (g->demod_this_clause && wr_demod_repair(g,rptr,&rpos)<0) return;
+    }
+#endif
+    if (rpos) {
+      cuts=wr_derived_cl_cut_and_subsume(g,rptr,rpos,NULL);
+      if (cuts<0) return;
+      if (g->use_strong_unit_cutoff) cuts+=wr_derived_cl_strong_cut(g,rptr,rpos,cuts);
+      if (cuts) {
+        wr_process_resolve_result_remove_cuts(g,rptr,&rpos,cuts);
+        g->stat_derived_cut++;
+      }
+    }
+#ifdef USE_DEMOD_INDEX
+    if (g->demod_this_clause) {
+      wr_demod_add_rewriters(g,cuts);
+      cut_parents=g->cut_clvec;
+    }
+#endif
+    if (cuts) cut_parents=g->cut_clvec;
+  }
+  wr_process_resolve_result_setupquecopy(g);
+  first=CVEC_NEXT(g->build_buffer);
+  history=wr_build_urr_history(g,parents,n,cut_parents);
+  if (!history) return;
+  if (!rpos) {
+    g->proof_found=1;
+    g->proof_history=history;
+    wr_register_answer(g,NULL,history);
+    return;
+  }
+  int rule=wr_process_resolve_result_isrulecl(g,rptr,rpos);
+  result=wr_derived_build_cl_from_initial_cl(g,rptr,rpos,rule,history);
+  if (!result) return;
+  wr_process_derived_final(g,result,wr_lithash_final(g,rptr,rpos),history,
+    first,parents[0],0,0,0,1,wg_count_clause_atoms(db,parents[0]),1,0,0,0,1,
+    "\n+ unit by UR: ","\n+ derived by UR: ",NULL);
+}
+
 /* ======== the key instgen_dismatch: dismatching constraints (as iProver) ========
    When the instance of a clause C under a substitution s is made, C gets the
    constraint s; a later unifier t for C is not used when t is an instance of a

@@ -198,6 +198,9 @@ static int make_guide_lpo_feq_point(char* buf, int pos, int bufsize, int* seg, i
 /* the key sine_auto (read before the input is parsed, Reasoner/guide.c) */
 int wr_sine_auto=1;
 
+/* the key urr_auto, read before the input is parsed */
+int wr_urr_auto=0;
+
 /* the key sine_auto, no equality, 50 input clauses or more: a lean block of
    formula-level sine_v2 runs (deep5, hypos2, included3) after the early
    baseline runs. 4 runs in the first two iterations, 2 later. Nothing is

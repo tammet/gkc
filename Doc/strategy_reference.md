@@ -1211,6 +1211,50 @@ Set `sine_auto` to `0` to restore the previous schedule without
 
 ## Advanced Generation Modes
 
+### `unit_resulting_resolution` and `urr_auto`
+
+`unit_resulting_resolution` defaults to `0`. Set it to `1` for direct
+refutations or `2` to generate both units and empty clauses. The run
+resolves the literals of an active two- to sixteen-literal clause against
+active units using a shared substitution. It can start with either a
+newly activated nucleus or a newly activated unit. The smallest indexed
+candidate set determines which literal to try next. Only finished
+inferences enter the ordinary derived-clause pipeline.
+
+The rule supplements binary resolution and equality inferences. Each
+activation has a bound on candidate visits. The rule skips clauses with
+answer or special comparison literals and is inactive in legacy
+`hyper`, model-guided instantiation, and attached-KB runs.
+
+The opt-in controls for UR runs default to `0`:
+
+- `urr_suppress:1` skips ordinary binary resolution. `2` also skips
+  both directions of paramodulation. Factoring, equality resolution with
+  reflexivity, and simplification have their own controls.
+- `urr_search:1` allows a unit conclusion only at the unique positive or
+  unique negative literal of the nucleus. It still searches for empty
+  clauses. `2` keeps every survivor eligible and stops after the first
+  successful match when the continuation is ground, the shortcut used
+  by Vampire's `urr=on` without split conditions.
+- `urr_equality:1` with top-level `cnf_eq_axioms:1` adds the existing
+  equality axioms to a standalone UR run. The run treats equality
+  syntactically and disables native equality inferences, evaluation, and
+  demodulation during the run. Congruence combines all arguments of a
+  symbol in one nucleus when it fits the UR width limit.
+  `urr_equality:2` keeps native equality
+  handling and matches either argument orientation in UR. It probes the
+  existing prefix index for both orientations.
+- `urr_budget` overrides the per-activation candidate limit. `0` uses
+  512 visits. Explicit limits from 1 to 65536 are accepted.
+- `urr_width` sets the largest nucleus eligible for UR. `0` uses 16.
+  Explicit limits from 2 to 256 are accepted.
+
+`urr_auto` defaults to `0`. Set it to `1` to add one two-second UR run
+after the first iteration of the automatic guide on FNE and FEQ inputs
+with units and a non-unit clause. The run uses
+`query_focus` when the auto guide identifies a suitable goal and
+`negative_pref` otherwise. It inherits the automatic equality settings.
+
 ### `instgen`
 
 Instance generation (Inst-Gen without a model), for experiments. When two

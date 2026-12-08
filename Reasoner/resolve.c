@@ -100,7 +100,333 @@ static int wr_instgen_changes_atom(glb* g, gint t, gint bot) {
   return 0;
 }
 
+/* Unit-resulting resolution. The index includes all ordinary literals of
+   eligible nuclei. The binary-resolution selection mask is independent. */
+enum {
+  URR_UNIT, URR_NUCLEUS,
+  URR_MAX_LITS = WR_URR_MAX_LITS,
+  URR_MAX_KEYS = 2 * ATOM_PREFHASH_MAXLEN,
+  URR_BUCKETS = 16381, URR_INDEX_SIZE = URR_BUCKETS * ATOM_PREFHASH_MAXLEN + 2,
+  URR_BUDGET = 512
+};
+
+typedef struct {
+  gint atom;
+  gint meta;
+} wr_urr_literal;
+
+typedef struct {
+  uint64_t words[URR_MAX_LITS/64];
+} wr_urr_mask;
+
+typedef struct {
+  glb* g;
+  gptr parents[URR_MAX_LITS+1]; // nucleus, then the units in resolution order
+  wr_urr_mask survivors;
+  int budget;
+} wr_urr_search;
+
+static inline int wr_urr_has(wr_urr_mask mask, int i) {
+  return (mask.words[i/64]>>(i%64)) & 1;
+}
+
+static inline void wr_urr_set(wr_urr_mask* mask, int i) {
+  mask->words[i/64]|=UINT64_C(1)<<(i%64);
+}
+
+static inline void wr_urr_remove(wr_urr_mask* mask, int i) {
+  mask->words[i/64]&=~(UINT64_C(1)<<(i%64));
+}
+
+int wr_urr_enabled(glb* g) {
+  return g->unit_resulting_resolution && !g->hyperres_strat &&
+    g->instgen_strat<2 && !g->inkb && !r_kb_g(g);
+}
+
+static int wr_urr_symmetric_atom(glb* g, gint atom) {
+  return get_record_len(rotp(g,atom))>g->unify_funarg2pos && wr_equality_atom(g,atom);
+}
+
+/* A native equality lookup can query the reversed atom without copying it. */
+static int wr_urr_reversed_prefixes(glb* g, gint atom, gint* prefixes) {
+  gptr ap=rotp(g,atom);
+  int n=0;
+  if (wr_atom_calc_prefhashes_aux(g,ap[RECORD_HEADER_GINTS+g->unify_funpos],&n,prefixes) &&
+      wr_atom_calc_prefhashes_aux(g,ap[RECORD_HEADER_GINTS+g->unify_funarg2pos],&n,prefixes)) {
+    wr_atom_calc_prefhashes_aux(g,ap[RECORD_HEADER_GINTS+g->unify_funarg1pos],&n,prefixes);
+  }
+  return n;
+}
+
+/* Use disjoint ranges for the possible indexed prefix lengths. A term with
+   a longer prefix is filed under each of its shorter prefix hashes too. */
+static int wr_urr_keys(glb* g, gint atom, int storing, gint* keys) {
+  gint prefixes[ATOM_PREFHASH_MAXLEN+1];
+  int prefix=wr_atom_calc_prefhashes(g,atom,prefixes);
+  int n=0;
+
+  if (storing) {
+    for (int i=0; i<prefix; i++) {
+      gint key=1+(prefix-1)*URR_BUCKETS+(size_t)prefixes[i]%URR_BUCKETS;
+      int duplicate=0;
+      for (int j=0; j<n; j++) if (keys[j]==key) duplicate=1;
+      if (!duplicate) keys[n++]=key;
+    }
+  } else {
+    int orientations=1+(g->urr_equality==2 && wr_urr_symmetric_atom(g,atom));
+    for (int swapped=0; swapped<orientations; swapped++) {
+      if (swapped) prefix=wr_urr_reversed_prefixes(g,atom,prefixes);
+      for (int i=0; i<ATOM_PREFHASH_MAXLEN && prefix; i++) {
+        int common=(i<prefix ? i : prefix-1);
+        gint key=1+i*URR_BUCKETS+(size_t)prefixes[common]%URR_BUCKETS;
+        int duplicate=0;
+        if (swapped) for (int j=0; j<n; j++) if (keys[j]==key) duplicate=1;
+        if (!duplicate) keys[n++]=key;
+      }
+    }
+  }
+  return n;
+}
+
+static int wr_urr_literals(glb* g, gptr cl, wr_urr_literal* lits) {
+  void* db=g->db;
+  int rule=wg_rec_is_rule_clause(db,cl);
+  int n=(rule ? wg_count_clause_atoms(db,cl) : 1);
+  if (n<1 || n>(g->urr_width ? g->urr_width : WR_URR_DEFAULT_LITS)) return 0;
+  for (int i=0; i<n; i++) {
+    gint atom=(rule ? wg_get_rule_clause_atom(db,cl,i) : encode_record(db,cl));
+    if (!isdatarec(atom) || wr_answer_lit(g,atom) || wr_specialcomp_lit(g,atom)) return 0;
+    lits[i].atom=atom;
+    lits[i].meta=(rule ? wg_get_rule_clause_atom_meta(db,cl,i) : 0);
+  }
+  return n;
+}
+
+void wr_urr_index_clause(glb* g, gptr cl) {
+  wr_urr_literal lits[URR_MAX_LITS];
+  if (!wr_urr_enabled(g)) return;
+  int n=wr_urr_literals(g,cl,lits);
+  int kind=(n==1 ? URR_UNIT : URR_NUCLEUS);
+  for (int i=0; i<n; i++) {
+    int neg=!!wg_atom_meta_is_neg(g->db,lits[i].meta);
+    vec* table=&g->urr_index[kind][neg];
+    if (!*table) {
+      *table=wr_vec_new_zero(g,URR_INDEX_SIZE);
+      if (!*table) return;
+    }
+    gint keys[ATOM_PREFHASH_MAXLEN];
+    int count=wr_urr_keys(g,lits[i].atom,1,keys);
+    for (int j=0; j<count; j++) {
+      if (wr_clterm_add_hashlist_withpath(g,*table,keys[j],lits[i].atom,cl,i)) {
+        wr_alloc_err(g,"could not file a UR-resolution literal");
+        return;
+      }
+    }
+  }
+}
+
+static int wr_urr_usable(glb* g, gptr cl) {
+  return !WR_BD_DEAD(g,cl) && (!g->up_index || !wr_up_unusable(g,cl)) &&
+    (!g->back_subsume || !wr_get_cl_backsubsumed(g,cl));
+}
+
+static int wr_urr_unify(glb* g, gint a, gint b, int swapped) {
+  if (!swapped) return wr_unify_term(g,a,b,1);
+  if (!wr_urr_symmetric_atom(g,b)) return 0;
+  gptr ap=rotp(g,a), bp=rotp(g,b);
+  int left=RECORD_HEADER_GINTS+g->unify_funarg1pos;
+  int right=RECORD_HEADER_GINTS+g->unify_funarg2pos;
+  return wr_unify_term(g,ap[left],bp[right],1) && wr_unify_term_aux(g,ap[right],bp[left],1);
+}
+
+static int wr_urr_visit(wr_urr_search* search) {
+  glb* g=search->g;
+  if (!search->budget || g->alloc_err || (g->proof_found && wr_enough_answers(g))) return 0;
+  if (search->budget%32==0 && wr_time_limit_reached(g)) {
+    g->derived_overflow_timeout=1;
+    search->budget=0;
+    return 0;
+  }
+  search->budget--;
+  g->stat_urr_candidates++;
+  return 1;
+}
+
+/* Within a single match the nucleus uses bank 1 and the unit bank 2.
+   Materialize the remaining tuple with its variables in bank 1 before the
+   next match, allowing even the same unit to be used with fresh variables. */
+static int wr_urr_apply(glb* g, wr_urr_literal* lits, int n, wr_urr_mask mask) {
+  wr_process_given_cl_setupsubst(g,g->hyper_termbuf,1,0);
+  g->build_subst=1;
+  g->use_comp_funs=0;
+  int i;
+  for (i=0; i<n; i++) {
+    if (!wr_urr_has(mask,i) || wr_ground_term(g,lits[i].atom)) continue;
+    lits[i].atom=wr_build_calc_term_copyground(g,lits[i].atom);
+    if (lits[i].atom==WG_ILLEGAL) break;
+  }
+  wr_clear_varstack(g,g->varstack);
+  return i==n;
+}
+
+/* Bound work per activation, including rejected hash entries. At each depth
+   choose the literal with the smallest indexed candidate set under the
+   current substitution. Prefer a ground literal on a tie. */
+static void wr_urr_extend(wr_urr_search* search, const wr_urr_literal* lits, int width,
+                         wr_urr_mask pending, int remaining, int kept, int nparents) {
+  glb* g=search->g;
+  if (!search->budget || g->alloc_err || (g->proof_found && wr_enough_answers(g))) return;
+  if (!remaining) {
+    wr_urr_derive(g,(kept<0 ? 0 : lits[kept].atom),(kept<0 ? 0 : lits[kept].meta),
+                  search->parents,nparents);
+    return;
+  }
+
+  int best=-1, bestcount=0, bestground=0, keycount=0;
+  gint bestkeys[URR_MAX_KEYS];
+  vec table=NULL;
+  for (int i=0; i<width; i++) {
+    if (!wr_urr_has(pending,i)) continue;
+    vec curr=g->urr_index[URR_UNIT][!wg_atom_meta_is_neg(g->db,lits[i].meta)];
+    gint keys[URR_MAX_KEYS];
+    int count=0;
+    int n=(curr ? wr_urr_keys(g,lits[i].atom,0,keys) : 0);
+    for (int j=0; j<n; j++) count+=wr_clterm_hashlist_len(g,curr,keys[j]);
+    int ground=wr_ground_term(g,lits[i].atom);
+    if (best>=0 && (count>bestcount || (count==bestcount && ground<=bestground))) continue;
+    best=i;
+    bestcount=count;
+    bestground=ground;
+    table=curr;
+    keycount=n;
+    memcpy(bestkeys,keys,n*sizeof(*keys));
+    if (!count) break;
+  }
+  wr_urr_remove(&pending,best);
+
+  if (g->unit_resulting_resolution==2 && kept<0 && wr_urr_has(search->survivors,best)) {
+    wr_urr_extend(search,lits,width,pending,remaining-1,best,nparents);
+  }
+  wr_urr_mask need=pending;
+  if (kept>=0) wr_urr_set(&need,kept);
+  int orientations=1+(g->urr_equality==2 && wr_urr_symmetric_atom(g,lits[best].atom));
+  int single_match=bestground;
+  if (g->urr_search==2 && !single_match) {
+    // A ground continuation is identical under all matches of this literal.
+    single_match=1;
+    for (int i=0; i<width; i++) {
+      if (wr_urr_has(need,i) && !wr_ground_term(g,lits[i].atom)) {
+        single_match=0;
+        break;
+      }
+    }
+  }
+  for (int j=0; j<keycount; j++) {
+    for (gint node=wr_clterm_hashlist_start(g,table,bestkeys[j]); node;
+         node=wr_clterm_hashlist_next(g,table,node)) {
+      if (!wr_urr_visit(search)) return;
+      gptr entry=rotp(g,node);
+      gptr unit=rotp(g,entry[CLTERM_HASHNODE_CL_POS]);
+      if (!wr_urr_usable(g,unit)) continue;
+      for (int swapped=0; swapped<orientations; swapped++) {
+        if (swapped && !wr_urr_visit(search)) return;
+        if (!wr_urr_unify(g,lits[best].atom,entry[CLTERM_HASHNODE_TERM_POS],swapped)) {
+          wr_clear_varstack(g,g->varstack);
+          continue;
+        }
+        gint scratch=CVEC_NEXT(g->hyper_termbuf);
+        wr_urr_literal* next=(wr_urr_literal*)wr_alloc_from_cvec(g,g->hyper_termbuf,
+                                      width*sizeof(wr_urr_literal)/sizeof(gint));
+        if (!next) {
+          wr_clear_varstack(g,g->varstack);
+          return;
+        }
+        memcpy(next,lits,width*sizeof(*next));
+        search->parents[nparents]=unit;
+        if (wr_urr_apply(g,next,width,need))
+          wr_urr_extend(search,next,width,pending,remaining-1,kept,nparents+1);
+        CVEC_NEXT(g->hyper_termbuf)=scratch;
+        if (single_match) return;
+      }
+    }
+  }
+}
+
+static void wr_urr_start(wr_urr_search* search, gptr nucleus, wr_urr_literal* lits,
+                         int n, int fixed, gptr unit, gint atom) {
+  glb* g=search->g;
+  wr_urr_mask pending={0};
+  for (int i=0; i<n; i++) wr_urr_set(&pending,i);
+  search->survivors=pending;
+  if (g->urr_search==1) {
+    int counts[2]={0}, head[2]={0};
+    for (int i=0; i<n; i++) {
+      int sign=!!wg_atom_meta_is_neg(g->db,lits[i].meta);
+      counts[sign]++;
+      head[sign]=i;
+    }
+    search->survivors=(wr_urr_mask){0};
+    for (int sign=0; sign<2; sign++)
+      if (counts[sign]==1) wr_urr_set(&search->survivors,head[sign]);
+  }
+  gint scratch=CVEC_NEXT(g->hyper_termbuf);
+  search->parents[0]=nucleus;
+  if (wr_urr_apply(g,lits,n,pending)) {
+    if (fixed<0) {
+      wr_urr_extend(search,lits,n,pending,n,-1,1);
+    } else {
+      wr_urr_remove(&pending,fixed);
+      search->parents[1]=unit;
+      int orientations=1+(g->urr_equality==2 && wr_urr_symmetric_atom(g,atom));
+      gint branch=CVEC_NEXT(g->hyper_termbuf);
+      for (int swapped=0; swapped<orientations; swapped++) {
+        if (swapped && !wr_urr_visit(search)) break;
+        if (!wr_urr_unify(g,lits[fixed].atom,atom,swapped)) {
+          wr_clear_varstack(g,g->varstack);
+          continue;
+        }
+        wr_urr_literal next[URR_MAX_LITS];
+        memcpy(next,lits,n*sizeof(*next));
+        if (wr_urr_apply(g,next,n,pending)) wr_urr_extend(search,next,n,pending,n-1,-1,2);
+        CVEC_NEXT(g->hyper_termbuf)=branch;
+      }
+    }
+  }
+  CVEC_NEXT(g->hyper_termbuf)=scratch;
+}
+
+void wr_urr_generate(glb* g, gptr cl) {
+  wr_urr_literal lits[URR_MAX_LITS]={0};
+  if (!wr_urr_enabled(g) || !wr_urr_usable(g,cl)) return;
+  int n=wr_urr_literals(g,cl,lits);
+  if (!n) return;
+  wr_urr_search search={.g=g,.budget=(g->urr_budget ? g->urr_budget : URR_BUDGET)};
+  if (n>1) {
+    wr_urr_start(&search,cl,lits,n,-1,NULL,0);
+  } else {
+    gint atom=lits[0].atom;
+    vec table=g->urr_index[URR_NUCLEUS][!wg_atom_meta_is_neg(g->db,lits[0].meta)];
+    if (!table) return;
+    gint keys[URR_MAX_KEYS];
+    int count=wr_urr_keys(g,atom,0,keys);
+    for (int j=0; j<count && search.budget; j++) {
+      for (gint node=wr_clterm_hashlist_start(g,table,keys[j]); node;
+           node=wr_clterm_hashlist_next(g,table,node)) {
+        if (!wr_urr_visit(&search)) break;
+        gptr entry=rotp(g,node);
+        gptr nucleus=rotp(g,entry[CLTERM_HASHNODE_CL_POS]);
+        if (!wr_urr_usable(g,nucleus)) continue;
+        int pos=wg_decode_int(g->db,entry[CLTERM_HASHNODE_PATH_POS]);
+        n=wr_urr_literals(g,nucleus,lits);
+        if (n) wr_urr_start(&search,nucleus,lits,n,pos,cl,atom);
+      }
+    }
+  }
+  if (!search.budget && !g->derived_overflow_timeout) g->stat_urr_budget++;
+}
+
 void wr_resolve_binary_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resolvability) {
+  if (g->urr_suppress && wr_urr_enabled(g)) return;
   int upon; // unit propagation is on and its table exists 
   gint bdprev=0, bdcur=0; // back_demod: the walk of a local list unlinks the nodes of removed clauses
   void* db=g->db;
@@ -738,6 +1064,7 @@ static int wr_para_varsides_into(glb* g, gptr xcl, gptr cl_as_active, gint xatom
 }
 
 void wr_paramodulate_from_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resolvability) {
+  if (g->urr_suppress==2 && wr_urr_enabled(g)) return;
   int upon; // unit propagation is on and its table exists 
   gint bdprev=0, bdcur=0; // back_demod: the walk of a local list unlinks the nodes of removed clauses
   void* db=g->db;
@@ -1155,6 +1482,7 @@ void wr_paramodulate_from_all_active(glb* g, gptr cl, gptr cl_as_active, cvec re
 
 
 void wr_paramodulate_into_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resolvability) { 
+  if (g->urr_suppress==2 && wr_urr_enabled(g)) return;
   void* db=g->db;
   int i;
   int len;      

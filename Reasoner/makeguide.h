@@ -70,6 +70,7 @@ extern int wr_back_demod_auto;
    At most 8 runs of under 250 bytes per iteration */
 #define SINE_AUTO_MAXTEXT 4096
 extern int wr_sine_auto;
+extern int wr_urr_auto;
 
 int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo, int bd, int sine_auto);
 int make_guide_add_keys(char* buf, int start, int pos, int bufsize, const char* keys);

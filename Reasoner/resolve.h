@@ -35,6 +35,11 @@
 
 #define ATOM_PREFHASH_MAXLEN 3
 
+void wr_urr_index_clause(glb* g, gptr cl);
+#define WR_URR_MAX_LITS 256
+#define WR_URR_DEFAULT_LITS 16
+int wr_urr_enabled(glb* g);
+void wr_urr_generate(glb* g, gptr cl);
 void wr_resolve_binary_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resolvability);
 void wr_paramodulate_from_all_active(glb* g, gptr cl, gptr cl_as_active, cvec resolvability);
 void wr_factor(glb* g, gptr cl, gptr cl_as_active);

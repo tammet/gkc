@@ -334,7 +334,7 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       (g->unit_match_equal)=(json_valueint(elem) ? 1 : 0);
     } else if (!strcmp(key,"cnf_naming") || !strcmp(key,"cnf_pure") || !strcmp(key,"cnf_pred_elim") ||
                !strcmp(key,"cnf_eq_res_del") || !strcmp(key,"cnf_neg_eqv") || !strcmp(key,"cnf_def_onedir") ||
-               !strcmp(key,"eqpre_auto") || !strcmp(key,"lpo_auto") || !strcmp(key,"back_demod_auto") || !strcmp(key,"sine_auto") || !strcmp(key,"presat") || !strcmp(key,"presat_min_clauses")) {
+               !strcmp(key,"eqpre_auto") || !strcmp(key,"lpo_auto") || !strcmp(key,"back_demod_auto") || !strcmp(key,"sine_auto") || !strcmp(key,"urr_auto") || !strcmp(key,"presat") || !strcmp(key,"presat_min_clauses") || !strcmp(key,"cnf_eq_axioms")) {
       // read before the input is parsed (wr_set_clausify_keys); no effect here
     } else if (!strcmp(key,"eq_unfold") || !strcmp(key,"flatten_goal")) {
       // run keys (Reasoner/eqpreproc.c): 0, 1 or 2. eq_unfold
@@ -464,6 +464,28 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       // substitution (the "from" side, for an unorientable equation); 2: also the
       // test of the "into" literal, in both directions (the default); 0: none of them
       (g->para_into_ordered)=(json_valueint(elem)==2 ? 2 : (json_valueint(elem) ? 1 : 0));
+    } else if (!strcmp(key,"unit_resulting_resolution")) {
+      if (!json_isnumber(elem) || json_valueint(elem)<0 || json_valueint(elem)>2 ||
+          elem->valuedouble!=json_valueint(elem)) {
+        wr_errprint2("the value must be 0, 1 or 2 for the key ",key);
+        return -1;
+      }
+      g->unit_resulting_resolution=json_valueint(elem);
+    } else if (!strcmp(key,"urr_suppress") || !strcmp(key,"urr_search") ||
+               !strcmp(key,"urr_equality") || !strcmp(key,"urr_budget") || !strcmp(key,"urr_width")) {
+      int width=!strcmp(key,"urr_width");
+      int max=(width ? WR_URR_MAX_LITS : (!strcmp(key,"urr_budget") ? 65536 : 2));
+      int value=json_valueint(elem);
+      if (!json_isnumber(elem) || value<0 || value>max || (width && value==1) ||
+          elem->valuedouble!=value) {
+        wr_errprint2("invalid integer value for ",key);
+        return -1;
+      }
+      if (!strcmp(key,"urr_suppress")) g->urr_suppress=value;
+      else if (!strcmp(key,"urr_search")) g->urr_search=value;
+      else if (!strcmp(key,"urr_equality")) g->urr_equality=value;
+      else if (width) g->urr_width=value;
+      else g->urr_budget=value;
     } else if (!strcmp(key,"unit_propagate")) {
       // unit propagation: 0 off, 1 cut two-literal clauses, 2 cut all clauses
       (g->unit_propagate)=json_valueint(elem);
@@ -864,7 +886,7 @@ int wr_set_clausify_keys(char* text) {
   cJSON *obj, *it;
   int res=0;
   extern int wr_cnf_naming, wr_cnf_pure, wr_cnf_pred_elim, wr_cnf_eq_res_del, wr_cnf_neg_eqv, wr_cnf_def_onedir, wr_cnf_eq_axioms;
-  extern int wr_eq_unfold, wr_flatten_goal, wr_eqpre_auto, wr_lpo_auto, wr_back_demod_auto, wr_sine_auto;
+  extern int wr_eq_unfold, wr_flatten_goal, wr_eqpre_auto, wr_lpo_auto, wr_back_demod_auto, wr_sine_auto, wr_urr_auto;
   extern int wr_presat, wr_presat_min_clauses;
   if (!text) return 0;
   obj=cJSON_Parse(text);
@@ -949,6 +971,11 @@ int wr_set_clausify_keys(char* text) {
     if (it) {
       if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_sine_auto=it->valueint;
       else { wr_errprint("the value of sine_auto must be 0 or 1"); res=-1; }
+    }
+    it=cJSON_GetObjectItem(obj,"urr_auto");
+    if (it) {
+      if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_urr_auto=it->valueint;
+      else { wr_errprint("the value of urr_auto must be 0 or 1"); res=-1; }
     }
   }
   cJSON_Delete(obj);
