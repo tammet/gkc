@@ -1021,6 +1021,8 @@ typedef struct glb {
   gint rw_watch_rew0;      // tmp_rewrites at the start of the rewriting in work
   gint rw_watch_word0;     // the position of its build buffer at its start
   gint rw_work;            // the work of rewritings since the last time test (words plus 64 per rewrite)
+  int sine_v2, sine_tol, sine_depth, sine_g, sine_max_occ, sine_scope, sine_max_clauses;
+  void* sine_parse_input; // temporary collector of raw formulas for pre_sine
 } glb;
 
 enum wr_literal_selection {

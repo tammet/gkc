@@ -1,0 +1,3 @@
+cnf(a2,axiom,(p1 | ~p2)).
+cnf(a3,axiom,p2).
+fof(unrelated,axiom,(unrelated_c & unrelated_d)).

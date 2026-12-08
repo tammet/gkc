@@ -61,6 +61,7 @@
 
 
 #include "rincludes.h"  
+#include "sine.h"
 #include "groundsat.h"
 #include "conjweight.h"
 #include "eqpreproc.h"
@@ -1407,6 +1408,7 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
   gint cell2,lastcell;
   int n=0;
   int size,depth,length,tmp,subsflag;
+  int reverse, sine_age=0;
   int vecflag=0; // set to 1 if clauses sorted into vector
 
   //printf("\n ** wr_init_active_passive_lists_from_one called ** \n");
@@ -1426,29 +1428,39 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
 
   // perform sine analysis
   //printf("\n(g->sin_clause_count)%d\n",(g->sin_clause_count));
-  if (!(g->sine_order_strat)) {
-    //if ((g->sin_clause_count) < 1000) {
-    //  (g->sine_order_strat)=1;
-    //}
-    // NB! june 2020
-    if (((g->sin_clause_count) < 10000) && ((g->sin_clause_count) > 100) &&
-        ((g->sin_goal_count)*2 < (g->sin_clause_count)) ) {
-      (g->sine_order_strat)=1;
+  if (g->sine_v2) {
+    g->sine_strat_used=0;
+    g->sine_order_strat=0;
+    if (wr_sine_select_clauses(g,child_db)) {
+      g->sine_strat_used=(g->sine_v2==1);
+      sine_age=g->sine_order_strat=(g->sine_v2==2);
     }
-  }  
-  //printf("\n (g->sine_strat): %d  (g->sine_order_strat) %d\n",(g->sine_strat), (g->sine_order_strat));
-
-  if (g->sine_strat) {
-    (g->sine_strat_used)=1;
-    wr_analyze_sine(g,db,child_db); // this may turn off use_sine_strat
   } else {
-#ifdef SINEORDER    
-    if (g->sine_order_strat) {
-      wr_analyze_sine(g,db,child_db); // this may turn off use_sine_strat // !!! EXPERIMENT 6
-    }  
-#endif    
-    (g->sine_strat_used)=0;
-  }  
+    if (!(g->sine_order_strat)) {
+      //if ((g->sin_clause_count) < 1000) {
+      //  (g->sine_order_strat)=1;
+      //}
+      // NB! june 2020
+      if (((g->sin_clause_count) < 10000) && ((g->sin_clause_count) > 100) &&
+          ((g->sin_goal_count)*2 < (g->sin_clause_count)) ) {
+        (g->sine_order_strat)=1;
+      }
+    }
+    //printf("\n (g->sine_strat): %d  (g->sine_order_strat) %d\n",(g->sine_strat), (g->sine_order_strat));
+
+    if (g->sine_strat) {
+      (g->sine_strat_used)=1;
+      wr_analyze_sine(g,db,child_db); // this may turn off use_sine_strat
+    } else {
+#ifdef SINEORDER
+      if (g->sine_order_strat && !sine_age) {
+        wr_analyze_sine(g,db,child_db); // this may turn off use_sine_strat // !!! EXPERIMENT 6
+      }
+#endif
+      (g->sine_strat_used)=0;
+    }
+  }
+  reverse=g->reverse_clauselist_strat && !sine_age;
 
   if (g->conj_sym_weight) {
     // the key conj_sym_weight: the table of query symbols (once per process) and
@@ -1462,7 +1474,7 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
   int sine_k;  
 #endif  
 
-  if (!(g->queryfocus_strat) || ((g->sin_clause_count) < 100000)) {
+  if (sine_age || !(g->queryfocus_strat) || ((g->sin_clause_count) < 100000)) {
     //printf("\nstarting to build a clause vector:\n");
     vecflag=1;
     cell2=wr_eqp_run_list(g,child_db); // the clause list, or the one of eq_unfold and flatten_goal of this run
@@ -1486,7 +1498,7 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
         else weight=weight*10000;
   #else
   #ifdef SINEORDER 
-        if (g->sine_order_strat) {
+        if (g->sine_order_strat && !sine_age) {
           sine_k=wr_get_cl_sine_k(g,rec); 
           //if (sine_k==121) sine_k=4;        
           //else if (!sine_k) sine_k=200; 
@@ -1500,7 +1512,7 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
           //wr_print_clause(g,rec);
           //printf(" weight %d sine_k %d\n",weight,sine_k);
   #ifdef SINEORDER         
-          if (g->sine_order_strat) {
+          if (g->sine_order_strat && !sine_age) {
             weight=weight+(sine_k*10);          
           }  
   #endif        
@@ -1524,7 +1536,7 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
           //printf(" weight %d sine_k %d\n",weight,sine_k);
 
     #ifdef SINEORDER       
-          if (g->sine_order_strat) {
+          if (g->sine_order_strat && !sine_age) {
             weight=weight+(sine_k*10*10);
           }  
     #endif    
@@ -1559,25 +1571,27 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
         weight=2*wr_calc_clause_weight(g,ax[ai],&size,&depth,&length);
         (g->tmp_sort_vec)=wr_vec_store(g,g->tmp_sort_vec,j,(gint)weight);
         (g->tmp_sort_vec)=wr_vec_store(g,g->tmp_sort_vec,j+1,(gint)(ax[ai]));
+        if (g->sine_v2 && (g->sine_strat_used || sine_age)) wr_set_cl_sine_k(g,ax[ai],1);
         n++;
       }
     }
     // sort    
-    if (!(g->reverse_clauselist_strat)) {
+    if (!reverse) {
       wr_qsort_metaclvec(g,(g->tmp_sort_vec),0,n-1);
+      if (sine_age) wr_sine_order_initial(g,g->tmp_sort_vec,n);
     }      
   } else {
     lastcell=wr_eqp_run_list(g,child_db);
   }  
   
   if (!vecflag) cell=lastcell;
-  else if (g->reverse_clauselist_strat) i=n-1;
+  else if (reverse) i=n-1;
   else i=0;
 
   while(1) { 
     // take rec
     if (vecflag) {
-      if (g->reverse_clauselist_strat) {
+      if (reverse) {
         if (i<0) break;
       } else {
         if (i>=n) break;      
@@ -1603,7 +1617,7 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
       //printf("\n");
       goto LOOPEND;
       if (vecflag) {
-        if (g->reverse_clauselist_strat) i--;
+        if (reverse) i--;
         else i++;
       } else {      
         cell=cellptr->cdr;
@@ -1661,7 +1675,7 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
         if (wr_count_cl_nonans_atoms(g,rec) > 1) {
           goto LOOPEND;
           if (vecflag) {
-            if (g->reverse_clauselist_strat) i--;
+            if (reverse) i--;
             else i++;
           } else {      
             cell=cellptr->cdr;
@@ -1802,7 +1816,7 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
     // take next element
 LOOPEND:    
     if (vecflag) {
-      if (g->reverse_clauselist_strat) i--;
+      if (reverse) i--;
       else i++;
     } else {      
       cell=cellptr->cdr;
