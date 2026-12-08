@@ -64,7 +64,7 @@ extern int wr_lpo_auto;
 #define BD_AUTO_UEQ_MAXTEXT 4096
 #define BD_AUTO_KEYS ", \"back_demod\": 1"
 extern int wr_back_demod_auto;
-/* the key sine_auto (default 0; 1 on): non-unit-equality inputs with 50 input
+/* the key sine_auto (default 1; 0 off): non-unit-equality inputs with 50 input
    clauses or more. Adds a compact block of formula-level multi-tier sine_v2
    runs after the early baseline runs while keeping all baseline runs intact.
    At most 8 runs of under 250 bytes per iteration */

@@ -754,8 +754,8 @@ sine_bad_sine_g	-tptp -strategytext '{"presat":0,"cnf_eq_res_del":0,"cnf_pure":0
 sine_bad_sine_max_occ	-tptp -strategytext '{"presat":0,"cnf_eq_res_del":0,"cnf_pure":0,"cnf_pred_elim":0,"query_preference":0,"strategy":["negative_pref"],"sine_v2":1,"sine_max_occ":-1}' Test/sine/depth.p	error:invalid integer value for sine_max_occ	10
 sine_bad_sine_max_clauses	-tptp -strategytext '{"presat":0,"cnf_eq_res_del":0,"cnf_pure":0,"cnf_pred_elim":0,"query_preference":0,"strategy":["negative_pref"],"sine_v2":1,"sine_max_clauses":"two"}' Test/sine/depth.p	error:invalid integer value for sine_max_clauses	10
 sine_bad_pre_sine	-tptp -strategytext '{"presat":0,"cnf_eq_res_del":0,"cnf_pure":0,"cnf_pred_elim":0,"query_preference":0,"strategy":["negative_pref"],"sine_v2":1,"pre_sine":2}' Test/sine/depth.p	error:the value of pre_sine must be 0 or 1	10
-sine_auto_feq50	-seconds 3 -print 13 -addkeys '{"sine_auto":1}' Test/ordering/lpo_auto_feq50.p	output:"sine_v2":1, "sine_scope":1, "sine_depth":5, "sine_tol":20, "term_ordering":"lpo", "term_precedence":"arity"};;"sine_v2":1, "sine_scope":2, "sine_depth":3, "sine_tol":15, "term_ordering":"lpo", "term_precedence":"arity"	15
+sine_auto_feq50	-seconds 3 -print 13 Test/ordering/lpo_auto_feq50.p	output:"sine_v2":1, "sine_scope":1, "sine_depth":5, "sine_tol":20, "term_ordering":"lpo", "term_precedence":"arity"};;"sine_v2":1, "sine_scope":2, "sine_depth":3, "sine_tol":15, "term_ordering":"lpo", "term_precedence":"arity"	15
 sine_auto_feq50_off	-seconds 3 -print 13 -addkeys '{"sine_auto":0}' Test/ordering/lpo_auto_feq50.p	output:auto guide:;;!"sine_v2"	10
-sine_auto_feq49_none	-seconds 3 -print 13 -addkeys '{"sine_auto":1}' Test/ordering/lpo_auto_feq49.p	output:auto guide:;;!"sine_v2"	10
-sine_auto_ueq_none	-seconds 3 -print 13 -addkeys '{"sine_auto":1}' Test/ordering/lpo_auto_ueq.p	output:auto guide:;;!"sine_v2"	10
+sine_auto_feq49_none	-seconds 3 -print 13 Test/ordering/lpo_auto_feq49.p	output:auto guide:;;!"sine_v2"	10
+sine_auto_ueq_none	-seconds 3 -print 13 Test/ordering/lpo_auto_ueq.p	output:auto guide:;;!"sine_v2"	10
 sine_auto_bad	-seconds 3 -addkeys '{"sine_auto":2}' Test/ordering/lpo_auto_feq50.p	error:the value of sine_auto must be 0 or 1	10
