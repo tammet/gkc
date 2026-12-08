@@ -1480,7 +1480,7 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
      clauses or more, without a kb, not in the LTB mode, not with the ground
      block alone */
   int sine_auto=(wr_sine_auto && !ueq && !kb_g && guideparam!=1 && wr_ground_block!=2 && probsize>=50);
-  int urr_auto=wr_urr_auto && ordinary_fo && wr_ground_block!=2 &&
+  int urr_auto=wr_urr_auto && eq && ordinary_fo && wr_ground_block!=2 &&
     g->sin_unit_clause_count>0 && g->sin_max_length>=2;
   for(i=0;i<iterations;i++) { 
     if (i<min_strat_timeloop_nr) goto BLOCKEND;
