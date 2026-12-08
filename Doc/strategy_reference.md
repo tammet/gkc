@@ -1249,11 +1249,15 @@ The opt-in controls for UR runs default to `0`:
 - `urr_width` sets the largest nucleus eligible for UR. `0` uses 16.
   Explicit limits from 2 to 256 are accepted.
 
-`urr_auto` defaults to `0`. Set it to `1` to add one two-second UR run
-after the first iteration of the automatic guide on FNE and FEQ inputs
-with units and a non-unit clause. The run uses
-`query_focus` when the auto guide identifies a suitable goal and
-`negative_pref` otherwise. It inherits the automatic equality settings.
+`urr_auto` defaults to `0`. Set it to `1` to add three runs to each of
+the first two iterations of the automatic guide on non-unit-equality inputs
+with units and a non-unit clause. The first iteration allows 0.1 s per UR run.
+The second gives 0.4 s to query-focused pure UR with formula SInE, 0.9 s to
+negative-preference pure UR, and 1.5 s to empty-clause-only UR with ordinary
+inferences and LPO with `strong_cut:0`. The last two use formula SInE on
+inputs of 100 or more clauses. The formula SInE settings are scope 1, depth
+3, tolerance 1.5, and generality floor 16. The original runs retain their
+order and settings.
 
 ### `instgen`
 

@@ -1495,6 +1495,7 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
         pos=append_short_selection_runs(buf,pos,1,eq);
         pos=append_short_selection_runs(buf,pos,10,eq);
       }
+      if (urr_auto && i<2) pos=make_guide_urr(buf,pos,bufsize,iteration,probsize);
       int itstart=pos;
       pos=make_guide(buf,pos,bufsize,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok,eqpre,lpo,bd,sine_auto);
       if (!ueq && !kb_g) {
@@ -1503,13 +1504,6 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
         if (ordinary_fo) pos=append_short_selection_runs(buf,pos,dsecs,eq);
         // the key lpo_auto, 50 input clauses or more: these runs also have LPO with arity
         if (lpo && probsize>=50) pos=make_guide_add_keys(buf,selstart,pos,bufsize,LPO_AUTO_FEQ_LARGE_KEYS);
-      }
-      if (urr_auto && i==0 && bufsize-pos>=512) {
-        const char* strategy=(queryok && qp1ok ? "query_focus" : "negative_pref");
-        int start=pos;
-        pos+=sprintf(buf+pos,"{\"max_dseconds\":20,\"strategy\":[\"%s\"],"
-          "\"query_preference\":%d,\"unit_resulting_resolution\":2},\n",strategy,qp1ok ? 1 : 0);
-        if (lpo && probsize>=50) pos=make_guide_add_keys(buf,start,pos,bufsize,LPO_AUTO_FEQ_LARGE_KEYS);
       }
       if (eqpre_feq) pos=make_guide_add_keys(buf,itstart,pos,bufsize,", \"flatten_goal\": 1");
     }

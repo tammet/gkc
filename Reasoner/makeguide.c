@@ -201,6 +201,27 @@ int wr_sine_auto=1;
 /* the key urr_auto, read before the input is parsed */
 int wr_urr_auto=0;
 
+/* The two early UR blocks use fixed limits separate from the main template. */
+int make_guide_urr(char* buf, int pos, int bufsize, int iteration, int probsize) {
+  const char* common="\"urr_equality\":2,\"urr_budget\":4096,\"urr_width\":32";
+  const char* pure="\"unit_resulting_resolution\":2,\"urr_suppress\":2,\"urr_search\":2";
+  const char* sine=",\"sine_v2\":1,\"sine_scope\":1,\"sine_depth\":3,\"sine_tol\":15,\"sine_g\":16";
+  const char* axiom_sine=(probsize>=100 ? sine : "");
+  int short_slice=(iteration==1);
+  /* At most three lines shorter than 320 bytes each. */
+  if (bufsize-pos<1024) return pos;
+  pos+=sprintf(buf+pos,"{\"max_dseconds\":%d,\"strategy\":[\"query_focus\"],"
+    "\"query_preference\":1,%s,%s%s},\n",short_slice ? 1 : 4,pure,common,sine);
+  pos+=sprintf(buf+pos,"{\"max_dseconds\":%d,\"strategy\":[\"negative_pref\"],"
+    "\"query_preference\":0,%s,%s%s},\n",short_slice ? 1 : 9,pure,common,axiom_sine);
+  /* Keep the longer LPO run on the strong-cut setting of the five-second guide. */
+  pos+=sprintf(buf+pos,"{\"max_dseconds\":%d,\"strategy\":[\"hardness_pref\"],"
+    "\"query_preference\":0,\"unit_resulting_resolution\":1,\"urr_suppress\":0,"
+    "\"term_ordering\":\"lpo\",\"term_precedence\":\"arity\",%s%s%s},\n",
+    short_slice ? 1 : 15,common,axiom_sine,(short_slice ? "" : ",\"strong_cut\":0"));
+  return pos;
+}
+
 /* the key sine_auto, no equality, 50 input clauses or more: a lean block of
    formula-level sine_v2 runs (deep5, hypos2, included3) after the early
    baseline runs. 4 runs in the first two iterations, 2 later. Nothing is
