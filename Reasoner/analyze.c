@@ -1490,7 +1490,7 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
   int longrun=(wr_long_auto && ueqauto);
   int gjrun=(wr_gj_auto && ueqauto && comm>0);
   int urr_auto=wr_urr_auto && eq && ordinary_fo && wr_ground_block!=2 &&
-    g->sin_unit_clause_count>0 && g->sin_max_length>=2;
+    !g->sin_answer_clause_count && g->sin_unit_clause_count>0 && g->sin_max_length>=2;
   for(i=0;i<iterations;i++) { 
     if (i<min_strat_timeloop_nr) goto BLOCKEND;
     if (i>max_strat_timeloop_nr) break;

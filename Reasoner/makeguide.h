@@ -81,6 +81,8 @@ extern int wr_sine_auto;
 extern int wr_long_auto;
 extern int wr_gj_auto;
 
+/* urr_auto (default 1; 0 off): four short UR runs on eligible FEQ inputs
+   without answer literals. */
 extern int wr_urr_auto;
 int make_guide_urr(char* buf, int pos, int bufsize, int iteration, int probsize);
 

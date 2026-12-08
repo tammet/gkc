@@ -1296,8 +1296,9 @@ The opt-in controls for UR runs default to `0`:
 - `urr_width` sets the largest nucleus eligible for UR. `0` uses 16.
   Explicit limits from 2 to 256 are accepted.
 
-`urr_auto` defaults to `0`. Set it to `1` on equality inputs with both unit
-and non-unit clauses. The first iteration adds three 0.1 s runs: query-focused
+`urr_auto` defaults to `1` on equality inputs with both unit and non-unit
+clauses and no answer literals. Use `-addkeys '{"urr_auto":0}'` to disable
+these runs. The first iteration adds three 0.1 s runs: query-focused
 pure UR with formula SInE, negative-preference pure UR, and empty-clause-only
 UR with ordinary inferences and LPO. The last two first-iteration runs use
 formula SInE on inputs of 100 or more clauses. The second iteration adds one

@@ -223,7 +223,7 @@ static int make_guide_lpo_feq_point(char* buf, int pos, int bufsize, int* seg, i
 int wr_sine_auto=1;
 
 /* the key urr_auto, read before the input is parsed */
-int wr_urr_auto=0;
+int wr_urr_auto=1;
 
 /* The two early UR blocks use fixed limits separate from the main template. */
 int make_guide_urr(char* buf, int pos, int bufsize, int iteration, int probsize) {
