@@ -70,8 +70,18 @@ extern int wr_back_demod_auto;
    At most 8 runs of under 250 bytes per iteration */
 #define SINE_AUTO_MAXTEXT 4096
 extern int wr_sine_auto;
+/* the keys long_auto and gj_auto (default 0; 1 on): unit equality only, after
+   the block of back_demod_auto (with back_demod_auto 0: after the runs of
+   lpo_auto) in the second iteration. long_auto 1: one run at five times the
+   limit of the iteration. gj_auto 1, only for an input with a commutativity
+   axiom f(X,Y)=f(Y,X): three runs with demod_unoriented 1 and ground_join 1,
+   the first at the limit of the iteration, the other two at five times the
+   limit. The space that these runs need at most: 4 runs of under 300 bytes */
+#define LONG_GJ_AUTO_MAXTEXT 2048
+extern int wr_long_auto;
+extern int wr_gj_auto;
 
-int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo, int bd, int sine_auto);
+int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo, int bd, int sine_auto, int longrun, int gjrun);
 int make_guide_add_keys(char* buf, int start, int pos, int bufsize, const char* keys);
 
 #endif

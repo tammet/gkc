@@ -83,6 +83,7 @@ extern int wr_cnf_eq_axioms;
 void wr_cnf_eq_axioms_prepare(glb* g, void* db);
 int wr_cnf_make_eq_axioms(glb* g, void* db, gint eqsymb, gptr** out);
 int wr_cnf_has_arith(glb* g, void* db);
+int wr_cnf_comm_count(glb* g, void* db);
 /* the key presat (0, 1, 2, default 2; read before the input is parsed): the input
    presaturation of the clause list (Reasoner/analyze.c) */
 extern int wr_presat;

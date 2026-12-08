@@ -21,7 +21,9 @@ For every proof the script checks that the proof output is complete:
 
 The case kind "output:T1;;T2" needs every text Ti in the output and no
 error text; the self tests of the term index (Test/termindex/, strategy
-key ti_selftest) use it.
+key ti_selftest) use it. A text Ti that starts with "!" must not occur. The
+two characters \n in a text Ti stand for a line end, so that a text can
+check two lines that follow each other.
 
 The case kind "kbcheck" builds a shared KB with -readkb, computes a sha256
 checksum of the shared memory segment, runs the query with -usekb, computes
@@ -263,6 +265,7 @@ def run_case(binary, case):
       return False, f"error text in output: {m.group(0)!r} (class {got})", secs
   if exp.startswith("output:"):
     for text in exp[len("output:"):].split(";;"):
+      text = text.replace("\\n", "\n")
       if text.startswith("!"):
         # a text that must not occur
         if text[1:] in out:

@@ -130,6 +130,30 @@ static int make_guide_bd_ueq_backup(char* buf, int pos, int bufsize, int iterati
   return pos;
 }
 
+/* the keys long_auto and gj_auto (read before the input is parsed, Reasoner/guide.c) */
+int wr_long_auto=0;
+int wr_gj_auto=0;
+
+/* the keys long_auto and gj_auto, unit equality, the second iteration: the
+   long run (longrun 1) and the three runs with demod_unoriented 1 and
+   ground_join 1 (gjrun 1, only for an input with a commutativity axiom). The
+   texts are fixed: the calls that put keys on the runs of an iteration do not
+   change them. Nothing is written when buf (of the size bufsize) has less
+   than LONG_GJ_AUTO_MAXTEXT bytes left */
+static int make_guide_long_gj_ueq(char* buf, int pos, int bufsize, int dsecs, int longrun, int gjrun) {
+  const char* gj="\"demod_unoriented\": 1, \"ground_join\": 1";
+  if (pos+LONG_GJ_AUTO_MAXTEXT>=bufsize) return pos;
+  if (longrun) {
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, \"var_weight\": 1, \"weight_select_ratio\":20, \"repeat_var_weight\":1, \"depth_penalty\":100, \"eq_unfold\": 2, \"flatten_goal\": 2, \"back_demod\": 1},\n",dsecs*5);
+  }
+  if (gjrun) {
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1, \"eq_unfold\": 2, \"flatten_goal\": 0, \"term_ordering\":\"lpo\", \"term_precedence\":\"freq\", \"back_demod\": 2, %s},\n",dsecs,gj);
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1, \"eq_unfold\": 2, \"flatten_goal\": 2, \"back_demod\": 1, %s},\n",dsecs*5,gj);
+    pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 1, \"eq_unfold\": 2, \"flatten_goal\": 2, \"term_ordering\":\"lpo\", \"term_precedence\":\"unary_first\", \"back_demod\": 1, %s},\n",dsecs*5,gj);
+  }
+  return pos;
+}
+
 /* the key lpo_auto, equality but not unit equality: runs with LPO after the
    first runs of each probsize bucket (not at its start, so that the short
    proofs of the default ordering stay early, and not at its end, so that a run
@@ -265,7 +289,7 @@ static int make_guide_sine_feq(char* buf, int pos, int bufsize, int iteration, i
   return pos;
 }
 
-int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo, int bd, int sine_auto) {
+int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo, int bd, int sine_auto, int longrun, int gjrun) {
 
 
 if (ueq) {
@@ -358,6 +382,16 @@ if (ueq) {
   if (bd==1) {
     pos=make_guide_add_keys(buf,bd_seg,pos,bufsize,BD_AUTO_KEYS);
     pos=make_guide_bd_ueq_backup(buf,pos,bufsize,iteration,dsecs,eqpre);
+    bd_seg=pos;
+  }
+  // the keys long_auto and gj_auto, the second iteration: the runs before get
+  // their keys first (in the order of the calls at the end), then the new runs
+  // follow with their fixed texts
+  if (iteration==2 && (longrun || gjrun)) {
+    if (bd==1) pos=make_guide_add_keys(buf,bd_seg,pos,bufsize,BD_AUTO_KEYS);
+    if (eqpre) pos=make_guide_add_keys(buf,seg,pos,bufsize,ekeys);
+    pos=make_guide_long_gj_ueq(buf,pos,bufsize,dsecs,longrun,gjrun);
+    seg=pos;
     bd_seg=pos;
   }
 

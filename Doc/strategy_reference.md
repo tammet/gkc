@@ -714,6 +714,48 @@ With `-addkeys` a key of a run is replaced: `-addkeys '{"back_demod":0}'` turns
 every run of the schedule into a run with `back_demod` 0. The key `back_demod`
 itself keeps the default 0: only this schedule turns it on.
 
+### The keys `long_auto` and `gj_auto`: longer runs and runs with `ground_join` in the unit equality schedule
+
+`long_auto` and `gj_auto` (0 or 1; the default 0; another value is an error)
+are read before the input is parsed, from the guide or with `-addkeys`, like
+`lpo_auto`. They change only the automatic schedule of unit equality problems
+(not with a KB, not in the LTB mode, not with `ground_block` 2), and only its
+second iteration, whose runs have the limit `max_dseconds` 10 (1 s). The new
+runs come after the block of `back_demod_auto` (with `back_demod_auto` 0:
+after the runs of `lpo_auto`) and before the other runs of the iteration.
+Their texts are fixed: the keys of `eqpre_auto` and `back_demod_auto` are not
+put on them.
+
+* `long_auto` 1: one run at five times the limit of the iteration:
+  `{"strategy":["unit"], "query_preference": 0, "var_weight": 1,
+  "weight_select_ratio":20, "repeat_var_weight":1, "depth_penalty":100,
+  "eq_unfold": 2, "flatten_goal": 2, "back_demod": 1}`.
+* `gj_auto` 1, only when the input has a commutativity axiom (see below):
+  three runs with `"demod_unoriented": 1, "ground_join": 1`, after the run of
+  `long_auto`:
+  1. at the limit of the iteration: `{"strategy":["unit"],
+     "query_preference": 1, "eq_unfold": 2, "flatten_goal": 0,
+     "term_ordering":"lpo", "term_precedence":"freq", "back_demod": 2}`;
+  2. at five times the limit: `{"strategy":["unit"], "query_preference": 1,
+     "eq_unfold": 2, "flatten_goal": 2, "back_demod": 1}`;
+  3. at five times the limit: the run 2 with `"term_ordering":"lpo",
+     "term_precedence":"unary_first"`.
+
+With both keys the second iteration takes up to 16 s more for an input with a
+commutativity axiom, and 5 s more for the others. The later runs of the
+iteration start that much later.
+
+A commutativity axiom is an input clause of one positive equality literal
+`f(X,Y)=f(Y,X)`: the same binary symbol `f` on both sides, and two different
+variables. The check reads the clauses after clausification, so an axiom in a
+`fof` formula or in an included file counts. With `-print 13` or more the
+schedule print starts with the line `commutativity axioms: N`, for every
+problem.
+
+With `-addkeys` a key of a run is replaced also in these runs:
+`-addkeys '{"back_demod":1}'` turns the first run of `gj_auto` into a run with
+`back_demod` 1.
+
 ### The input presaturation: `presat`, `presat_min_clauses`
 
 `presat` (0, 1 or 2; when absent 2; 0 turns it off) and `presat_min_clauses` (a

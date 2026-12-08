@@ -1381,8 +1381,8 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
   /* 16384 more for the keys and runs of eqpre_auto, 16384 more for the runs of lpo_auto,
      32768 more for the keys of lpo_auto on every run with 50 input clauses or more,
      16384 more for the keys and runs of back_demod_auto,
-     16384 more for the runs of sine_auto */
-  bufsize=(wr_ground_block ? 60000 : 50000)+8192+16384+16384+32768+16384+16384;
+     16384 more for the runs of sine_auto, 4096 more for the runs of long_auto and gj_auto */
+  bufsize=(wr_ground_block ? 60000 : 50000)+8192+16384+16384+32768+16384+16384+4096;
   buf=(char*)wr_malloc(g,bufsize);
   //buf=(char*)wr_malloc(g,5000000);
 
@@ -1480,6 +1480,15 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
      clauses or more, without a kb, not in the LTB mode, not with the ground
      block alone */
   int sine_auto=(wr_sine_auto && !ueq && !kb_g && guideparam!=1 && wr_ground_block!=2 && probsize>=50);
+  /* the keys long_auto and gj_auto (Reasoner/makeguide.c): unit equality only,
+     without a kb, not in the LTB mode, not with the ground block alone; gj_auto
+     only for an input with a commutativity axiom. The count of these axioms is
+     printed with the schedule (also for other problems) */
+  int ueqauto=(ueq && !kb_g && guideparam!=1 && wr_ground_block!=2);
+  int commprint=(!(g->outfilename) && guideparam!=1 && ((dbmemsegh(db)->printlevel)>12));
+  int comm=((commprint || (wr_gj_auto && ueqauto)) ? wr_cnf_comm_count(g,db) : 0);
+  int longrun=(wr_long_auto && ueqauto);
+  int gjrun=(wr_gj_auto && ueqauto && comm>0);
   for(i=0;i<iterations;i++) { 
     if (i<min_strat_timeloop_nr) goto BLOCKEND;
     if (i>max_strat_timeloop_nr) break;
@@ -1494,7 +1503,7 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
         pos=append_short_selection_runs(buf,pos,10,eq);
       }
       int itstart=pos;
-      pos=make_guide(buf,pos,bufsize,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok,eqpre,lpo,bd,sine_auto);
+      pos=make_guide(buf,pos,bufsize,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok,eqpre,lpo,bd,sine_auto,longrun,gjrun);
       if (!ueq && !kb_g) {
         int selstart=pos;
         pos=make_selection_block(buf,pos,dsecs,probsize,eq);
@@ -1546,6 +1555,7 @@ BLOCKEND:
   //exit(0);
   
   if (!(g->outfilename) && guideparam!=1 && ((dbmemsegh(db)->printlevel)>12)) {
+    wr_printf("\ncommutativity axioms: %d\n",comm);
     wr_printf("\nauto guide:\n-----------\n%s\n",buf);
   }     
 
@@ -2606,6 +2616,33 @@ static int wr_cnf_term_arith(glb* g, gint t) {
   for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm); i<RECORD_HEADER_GINTS+len; i++)
     if (wr_cnf_term_arith(g,tp[i])) return 1;
   return 0;
+}
+
+/* the number of commutativity axioms of the clause list of the database: a
+   clause of one positive equality literal f(X,Y)=f(Y,X), with f the same
+   binary symbol and X, Y two different variables. No allocation. */
+int wr_cnf_comm_count(glb* g, void* db) {
+  gint cell, atom, a, b; gcell* cellptr; gptr rec, ap, sa, sb; int n=0, pos=(g->unify_funarg1pos);
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    rec=offsettoptr(db,cellptr->car);
+    if (pe_nlits(db,rec)!=1 || pe_isneg(db,rec,0)) continue;
+    atom=pe_atom(db,rec,0);
+    if (!isdatarec(atom) || !wr_equality_atom(g,atom)) continue;
+    ap=decode_record(db,atom);
+    if (get_record_len(ap)!=pos+2) continue;
+    a=ap[RECORD_HEADER_GINTS+pos]; b=ap[RECORD_HEADER_GINTS+pos+1];
+    if (!isdatarec(a) || !isdatarec(b)) continue;
+    sa=decode_record(db,a); sb=decode_record(db,b);
+    if (get_record_len(sa)!=pos+2 || get_record_len(sb)!=pos+2) continue;
+    if (sa[RECORD_HEADER_GINTS+(g->unify_funpos)]!=sb[RECORD_HEADER_GINTS+(g->unify_funpos)]) continue;
+    a=sa[RECORD_HEADER_GINTS+pos]; b=sa[RECORD_HEADER_GINTS+pos+1];
+    if (!isvar(a) || !isvar(b) || a==b) continue;
+    if (sb[RECORD_HEADER_GINTS+pos]!=b || sb[RECORD_HEADER_GINTS+pos+1]!=a) continue;
+    n++;
+  }
+  return n;
 }
 
 int wr_cnf_has_arith(glb* g, void* db) {
