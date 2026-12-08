@@ -1489,6 +1489,8 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
   int comm=((commprint || (wr_gj_auto && ueqauto)) ? wr_cnf_comm_count(g,db) : 0);
   int longrun=(wr_long_auto && ueqauto);
   int gjrun=(wr_gj_auto && ueqauto && comm>0);
+  int urr_auto=wr_urr_auto && eq && ordinary_fo && wr_ground_block!=2 &&
+    g->sin_unit_clause_count>0 && g->sin_max_length>=2;
   for(i=0;i<iterations;i++) { 
     if (i<min_strat_timeloop_nr) goto BLOCKEND;
     if (i>max_strat_timeloop_nr) break;
@@ -1502,6 +1504,7 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
         pos=append_short_selection_runs(buf,pos,1,eq);
         pos=append_short_selection_runs(buf,pos,10,eq);
       }
+      if (urr_auto && i<2) pos=make_guide_urr(buf,pos,bufsize,iteration,probsize);
       int itstart=pos;
       pos=make_guide(buf,pos,bufsize,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok,eqpre,lpo,bd,sine_auto,longrun,gjrun);
       if (!ueq && !kb_g) {
@@ -2730,14 +2733,14 @@ static gint eqax_eq(glb* g, gint eqsymb, gint a, gint b) {
   return encode_record(g->db,ap);
 }
 
-// sym(X0,...,Xn-1), with the variable Xn at the place i when other is 1
+// With other=1, replace one argument by Xn or all arguments by Xn,...,X2n-1.
 static gint eqax_app(glb* g, gint sym, int ar, int place, int other, int isatom) {
   gptr rp=(isatom ? wr_create_atom(g,ar+1) : wr_create_term(g,ar+1)); int k;
   if (!rp) return WG_ILLEGAL;
   rp[RECORD_HEADER_GINTS+TERM_META_POS]=0;
   if (isatom) wr_set_atom_subterm(g,rp,0,sym); else wr_set_term_subterm(g,rp,0,sym);
   for(k=0;k<ar;k++) {
-    gint v=encode_var((k==place && other) ? ar : k);
+    gint v=encode_var(other && place<0 ? ar+k : (k==place && other ? ar : k));
     if (isatom) wr_set_atom_subterm(g,rp,k+1,v); else wr_set_term_subterm(g,rp,k+1,v);
   }
   return encode_record(g->db,rp);
@@ -2776,6 +2779,28 @@ static int eqax_add(glb* g, gint* atoms, int* negs, int n, int nameidx) {
   return 1;
 }
 
+/* A single congruence nucleus lets UR resolve all the changed arguments and
+   the original predicate fact in one inference. */
+static int eqax_add_joint_congruence(glb* g, gint eqsymb, eqax_entry e) {
+  gint atoms[WR_URR_MAX_LITS];
+  int negs[WR_URR_MAX_LITS];
+  int n=e.ar;
+  for (int k=0; k<n; k++) {
+    atoms[k]=eqax_eq(g,eqsymb,encode_var(k),encode_var(n+k));
+    negs[k]=1;
+  }
+  gint original=eqax_app(g,e.sym,n,-1,0,e.pred);
+  gint replacement=eqax_app(g,e.sym,n,-1,1,e.pred);
+  if (e.pred) {
+    atoms[n]=original; negs[n++]=1;
+    atoms[n]=replacement;
+  } else {
+    atoms[n]=eqax_eq(g,eqsymb,original,replacement);
+  }
+  negs[n++]=0;
+  return eqax_add(g,atoms,negs,n,3);
+}
+
 /* the axioms for the input clauses of db, built in g->build_buffer; *out gets
    the array of the clauses. Returns their number, -1 on an error. */
 int wr_cnf_make_eq_axioms(glb* g, void* db, gint eqsymb, gptr** out) {
@@ -2805,6 +2830,11 @@ int wr_cnf_make_eq_axioms(glb* g, void* db, gint eqsymb, gptr** out) {
   for(i=0;i<eqax_n;i=j) {
     eqax_entry e=eqax_e[i];
     for(j=i+1;j<eqax_n && eqax_e[j].pred==e.pred && eqax_e[j].sym==e.sym && eqax_e[j].ar==e.ar;j++);
+    int urr_width=(g->urr_width ? g->urr_width : WR_URR_DEFAULT_LITS);
+    if (g->urr_equality==1 && e.ar>1 && e.ar+(e.pred ? 2 : 1)<=urr_width) {
+      if (eqax_add_joint_congruence(g,eqsymb,e)<0) return -1;
+      continue;
+    }
     for(k=0;k<e.ar;k++) {
       at[0]=eqax_eq(g,eqsymb,encode_var(k),encode_var(e.ar)); ng[0]=1;
       if (e.pred) {

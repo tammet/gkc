@@ -234,6 +234,12 @@ int wr_glb_init_simple(glb* g) {
   (g->queryfocus_strat)=0;
   (g->queryfocusneg_strat)=0;  
 
+  g->unit_resulting_resolution=0;
+  g->urr_suppress=0;
+  g->urr_search=0;
+  g->urr_equality=0;
+  g->urr_budget=0;
+  g->urr_width=0;
   (g->hyperres_strat)=0;
   (g->relaxed_hyperres_strat)=1;
   (g->goalweight_normal_strat)=0; // normal 0: if 1, normal initial weights are applied, else special low weights
@@ -708,6 +714,10 @@ int wr_glb_init_simple(glb* g) {
   (g->stat_kept_cl)=0;
   (g->stat_made_rewriters)=0;
   (g->stat_tautologies_discarded)=0;
+  g->stat_urr_candidates=0;
+  g->stat_urr_unit=0;
+  g->stat_urr_empty=0;
+  g->stat_urr_budget=0;
   (g->stat_hyperres_partial_cl)=0;
   (g->stat_weight_discarded_building)=0;
   (g->stat_weight_discarded_cl)=0;
@@ -1192,6 +1202,7 @@ int wr_glb_init_local_complex(glb* g) {
   (g->simplified_termbuf)=NULL;
   (g->derived_termbuf)=NULL;
   (g->queue_termbuf)=NULL;
+  memset(g->urr_index,0,sizeof(g->urr_index));
   (g->hyper_termbuf)=NULL;
   (g->active_termbuf)=NULL;
   (g->cut_clvec)=NULL;
@@ -1359,6 +1370,7 @@ int wr_glb_init_seq_local_complex(glb* g) {
   (g->simplified_termbuf)=NULL;
   (g->derived_termbuf)=NULL;
   (g->queue_termbuf)=NULL;
+  memset(g->urr_index,0,sizeof(g->urr_index));
   (g->hyper_termbuf)=NULL;
   (g->active_termbuf)=NULL;
   (g->cut_clvec)=NULL;
@@ -1609,6 +1621,11 @@ int wr_glb_free_local_complex(glb* g) {
   wr_str_free(g,(g->filename));
 
   wr_vec_free(g,g->queue_termbuf);
+  for (int kind=0; kind<2; kind++) {
+    for (int neg=0; neg<2; neg++) {
+      if (g->urr_index[kind][neg]) wr_clterm_hashlist_free(g,g->urr_index[kind][neg]);
+    }
+  }
   wr_vec_free(g,g->hyper_termbuf);
   wr_vec_free(g,g->active_termbuf);  
   wr_vec_free(g,g->cut_clvec); 

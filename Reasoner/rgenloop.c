@@ -878,6 +878,11 @@ int wr_genloop(glb* g) {
       if ((g->proof_found) && wr_enough_answers(g)) return 0;
       if (g->alloc_err) return -1;
     }
+    if (g->unit_resulting_resolution) {
+      wr_urr_generate(g,given_cl_as_active);
+      if (g->alloc_err) return -1;
+      if (g->proof_found && wr_enough_answers(g)) return 0;
+    }
     // do factorizations with the given clause
     // instgen 3: no factoring (the ground solver takes the place of the factors)
     if (((g->instgen_strat)<3 || (g->instgen_strat)==5) && (!(g->hyperres_strat) || (g->relaxed_hyperres_strat) || wr_hyperres_satellite_cl(g,given_cl))) {
@@ -1126,7 +1131,8 @@ gptr wr_add_given_cl_active_list(glb* g, gptr given_cl, gptr given_cl_metablock,
   //wr_show_clactivesubsume(g);
 
   //  store neg and pos preds to hash_neg/pos_atoms and store para terms 
-  wr_cl_store_res_terms(g,active_cl,resolvability);  
+  wr_cl_store_res_terms(g,active_cl,resolvability);
+  if (g->unit_resulting_resolution) wr_urr_index_clause(g,active_cl);
   if (!(g->endgame_mode) && (g->use_equality) && (g->use_equality_strat)) {   
     wr_cl_store_para_terms(g,active_cl,resolvability);
   } 

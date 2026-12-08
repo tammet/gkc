@@ -1047,7 +1047,7 @@ int wr_computable_termptr(glb* g, gptr tptr) {
     } else {
       if (str[0]=='\0' || str[1]!='\0' || str[0]<42 || str[0]>62) return 0;
       if (wg_decode_uri_prefix(g->db,fun)!=NULL) return 0;
-      if (str[0]=='=' && str[1]=='\0') return COMP_FUN_EQUAL;
+      if (str[0]=='=' && str[1]=='\0') return g->urr_equality==1 ? 0 : COMP_FUN_EQUAL;
       if (g->use_comp_arithmetic) {
         //if (str[0]=='<') return COMP_FUN_LESS;
         if (str[0]=='+') return COMP_FUN_PLUS;

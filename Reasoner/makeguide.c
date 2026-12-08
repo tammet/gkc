@@ -222,6 +222,32 @@ static int make_guide_lpo_feq_point(char* buf, int pos, int bufsize, int* seg, i
 /* the key sine_auto (read before the input is parsed, Reasoner/guide.c) */
 int wr_sine_auto=1;
 
+/* the key urr_auto, read before the input is parsed */
+int wr_urr_auto=0;
+
+/* The two early UR blocks use fixed limits separate from the main template. */
+int make_guide_urr(char* buf, int pos, int bufsize, int iteration, int probsize) {
+  const char* common="\"urr_equality\":2,\"urr_budget\":4096,\"urr_width\":32";
+  const char* pure="\"unit_resulting_resolution\":2,\"urr_suppress\":2,\"urr_search\":2";
+  const char* sine=",\"sine_v2\":1,\"sine_scope\":1,\"sine_depth\":3,\"sine_tol\":15,\"sine_g\":16";
+  int first=(iteration==1);
+  const char* axiom_sine=(!first || probsize>=100 ? sine : "");
+  /* At most three lines shorter than 320 bytes each. */
+  if (bufsize-pos<1024) return pos;
+  if (first) {
+    pos+=sprintf(buf+pos,"{\"max_dseconds\":1,\"strategy\":[\"query_focus\"],"
+      "\"query_preference\":1,%s,%s%s},\n",pure,common,sine);
+  }
+  pos+=sprintf(buf+pos,"{\"max_dseconds\":%d,\"strategy\":[\"negative_pref\"],"
+    "\"query_preference\":0,%s,%s%s},\n",first ? 1 : 8,pure,common,axiom_sine);
+  if (first) {
+    pos+=sprintf(buf+pos,"{\"max_dseconds\":1,\"strategy\":[\"hardness_pref\"],"
+      "\"query_preference\":0,\"unit_resulting_resolution\":1,\"urr_suppress\":0,"
+      "\"term_ordering\":\"lpo\",\"term_precedence\":\"arity\",%s%s},\n",common,axiom_sine);
+  }
+  return pos;
+}
+
 /* the key sine_auto, no equality, 50 input clauses or more: a lean block of
    formula-level sine_v2 runs (deep5, hypos2, included3) after the early
    baseline runs. 4 runs in the first two iterations, 2 later. Nothing is

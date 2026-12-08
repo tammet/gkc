@@ -123,7 +123,8 @@ where
 #define WR_HISTORY_TAG_SHIFT 20
 #define WR_HISTORY_EXTRA_SHIFT 16
 #define WR_HISTORY_POS1_SHIFT 8
-#define WR_HISTORY_TAG_BITS 15
+#define WR_HISTORY_TAG_URR 16
+#define WR_HISTORY_TAG_BITS 31
 #define WR_HISTORY_POS_BITS 255 // a resolved position: the encoders clamp pos1 and pos2 to 8 bits
 #define WR_HISTORY_EXTRA_BITS 15
 
@@ -153,6 +154,7 @@ gint wr_build_propagate_history(glb* g, gptr cl1, gptr cl2, int pos1, int pos2);
 gint wr_build_factorial_history(glb* g, gptr cl, int pos1, int pos2, gptr cut_clvec);
 gint wr_build_propinst_history(glb* g, gptr cl1, gint term, gptr cut_clvec);
 gint wr_build_extprop_history(glb* g);
+gint wr_build_urr_history(glb* g, gptr const* parents, int n, gptr cuts);
 gint wr_build_groundsat_history(glb* g, gptr parents, int n);
 gint wr_build_groundsplit_history(glb* g, gptr cl, gptr defcl);
 gint wr_build_groundsplitdef_history(glb* g, gptr c2cl, gptr parentcl);
