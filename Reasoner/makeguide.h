@@ -82,20 +82,22 @@ extern int wr_long_auto;
 extern int wr_gj_auto;
 extern int wr_eqw_auto;
 #define EQW_AUTO_MAXTEXT 4096
-/* the largest iteration time limit (max_dseconds) of each run of eqw_auto: the
-   smallest limit of the schedule (0.1, 1, 5, 25, 125 s) above the longest proof
-   that the run found in the screen (6.1 s for the first run, 1.8 s for the
-   second; the other two get 5 s); EQW_AUTO_MAX_DSECS: the largest of them */
-#define EQW_AUTO_RUN_MAX_DSECS 250, 50, 50, 50
+/* the largest iteration time limit (max_dseconds) of each run of eqw_auto: runs
+   1 to 3 go into the iterations of 0.1, 1, 5 and 25 s, runs 4 to 6 into those of
+   0.1, 1 and 5 s; none into the 125 s iteration. EQW_AUTO_MAX_DSECS: the largest
+   of them */
+#define EQW_AUTO_RUN_MAX_DSECS 250, 250, 250, 50, 50, 50
 #define EQW_AUTO_MAX_DSECS 250
-/* the runs of eqw_auto: the keys after {"max_dseconds": D, "strategy":["unit"],
-   "query_preference": 0, "eq_unfold": 2, "back_demod": 1 (each text starts with
-   a comma), D the time limit of the iteration. The first two runs prove unit
-   equality problems of CASC-J13 that the schedule without them did not prove
-   in 180 s on 4 cores; the other two are the strongest general settings of the
-   same screen */
+/* the runs of eqw_auto, in their order in an iteration: the keys after
+   {"max_dseconds": D, "strategy":["unit"], "query_preference": 0, "eq_unfold": 2,
+   "back_demod": 1 (each text starts with a comma), D the time limit of the
+   iteration. Runs 1 to 3 together prove ten unit equality problems of CASC-J13
+   that the schedule without them did not prove in 180 s on 4 cores (each in a
+   10 s run); runs 4 to 6 are settings of the same screens with short proofs */
 #define EQW_AUTO_RUNS \
   ", \"flatten_goal\": 2, \"term_precedence\": \"invfreq\", \"kbo_weights\": \"invfreqrank\", \"eq_side_weight\": 9, \"eq_rule_div\": 1", \
+  ", \"flatten_goal\": 2, \"term_precedence\": \"invfreq\", \"kbo_weights\": \"invfreqrank\", \"deriv_depth_weight\": 20", \
+  ", \"weight_select_ratio\": 1000000, \"eq_side_weight\": 4, \"eq_rule_div\": 1, \"deriv_depth_weight\": 20", \
   ", \"flatten_goal\": 2, \"term_precedence\": \"invfreq\", \"kbo_weights\": \"invfreqrank\", \"eq_side_weight\": 1, \"eq_rule_div\": 1", \
   ", \"weight_select_ratio\": 1000000, \"eq_side_weight\": 2, \"eq_rule_div\": 1", \
   ", \"flatten_goal\": 2, \"term_precedence\": \"invfreq\", \"kbo_weights\": \"invfreqrank\""

@@ -1382,7 +1382,7 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
      32768 more for the keys of lpo_auto on every run with 50 input clauses or more,
      16384 more for the keys and runs of back_demod_auto,
      16384 more for the runs of sine_auto, 4096 more for the runs of long_auto and gj_auto,
-     8192 more for the runs of eqw_auto (13 runs) */
+     8192 more for the runs of eqw_auto (21 runs) */
   bufsize=(wr_ground_block ? 60000 : 50000)+8192+16384+16384+32768+16384+16384+4096+8192;
   buf=(char*)wr_malloc(g,bufsize);
   //buf=(char*)wr_malloc(g,5000000);
@@ -1508,8 +1508,7 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
       }
       if (urr_auto && i<2) pos=make_guide_urr(buf,pos,bufsize,iteration,probsize);
       // the key eqw_auto: runs at the time limit of the iteration before its other
-      // runs, each up to its own largest limit (Reasoner/makeguide.h); four in the
-      // iterations up to 5 s, so that with 4 forks every later run keeps its fork
+      // runs, each up to its own largest limit (Reasoner/makeguide.h)
       if (eqwrun && dsecs<=EQW_AUTO_MAX_DSECS) pos=make_guide_eqw_ueq(buf,pos,bufsize,dsecs);
       int itstart=pos;
       pos=make_guide(buf,pos,bufsize,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok,eqpre,lpo,bd,sine_auto,longrun,gjrun);
