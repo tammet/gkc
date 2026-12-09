@@ -130,6 +130,13 @@ where
 #define WR_HISTORY_EXTRA_BITS 15
 
 #define WR_HISTORY_USED_BIT_POS  8                // if this bit is set (after decoding!) cl is marked used / given
+// the key deriv_depth_weight: the derivation depth of a clause in the bits 16 to 23 of the
+// decoded priority (the role uses the bits 0 to 3, the used bit is bit 8); written only when
+// the key is above 0, so with the key 0 the field is as without it
+#define WR_HISTORY_DEPTH_SHIFT 16
+#define WR_HISTORY_DEPTH_MAX 255
+#define WR_HISTORY_DEPTH_OF(decprio) ((int)(((decprio)>>WR_HISTORY_DEPTH_SHIFT)&WR_HISTORY_DEPTH_MAX))
+#define WR_HISTORY_NODEPTH(decprio) ((decprio)&((((gint)1)<<WR_HISTORY_DEPTH_SHIFT)-1))
 #define WR_HISTORY_GOAL_ROLENR 1                  // original goal
 #define WR_HISTORY_ASSUMPTION_ROLENR 2            // original assumption
 #define WR_HISTORY_FROMGOALASSUMPTION_ROLENR 3    // parents are both from goals and assumptions
@@ -156,6 +163,7 @@ gint wr_build_factorial_history(glb* g, gptr cl, int pos1, int pos2, gptr cut_cl
 gint wr_build_propinst_history(glb* g, gptr cl1, gint term, gptr cut_clvec);
 gint wr_build_extprop_history(glb* g);
 gint wr_build_urr_history(glb* g, gptr const* parents, int n, gptr cuts);
+int wr_history_depth(glb* g, gint history);
 gint wr_build_groundsat_history(glb* g, gptr parents, int n);
 gint wr_build_groundsplit_history(glb* g, gptr cl, gptr defcl);
 gint wr_build_groundsplitdef_history(glb* g, gptr c2cl, gptr parentcl);

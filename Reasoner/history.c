@@ -250,6 +250,7 @@ gint wr_decode_priority(glb* g, gint encpriority) {
   
   res=wg_decode_int(g->db,encpriority);
   res=res & ~((gint)(1<<WR_HISTORY_USED_BIT_POS)); // mask used bit
+  res=WR_HISTORY_NODEPTH(res); // mask the derivation depth (deriv_depth_weight)
   return res;
 }
 
@@ -273,7 +274,18 @@ gint wr_decode_used_priority(glb* g, gint encpriority) {
   
   res=wg_decode_int(g->db,encpriority);
   res=res & ~((gint)(1<<WR_HISTORY_USED_BIT_POS)); // mask used bit
+  res=WR_HISTORY_NODEPTH(res); // mask the derivation depth (deriv_depth_weight)
   return res;
+}
+
+/* deriv_depth_weight: the derivation depth stored in the priority field of the
+   history record history (0 for none) */
+int wr_history_depth(glb* g, gint history) {
+  gint prio;
+  if (!history || !isdatarec(history)) return 0;
+  prio=wr_get_history_record_field(g,rotp(g,history),HISTORY_PRIORITY_POS);
+  if (!prio) return 0;
+  return WR_HISTORY_DEPTH_OF(wg_decode_int(g->db,prio));
 }
 
 
@@ -284,6 +296,7 @@ gint wr_calc_history_priority2(glb* g, gptr cl1, gptr cl2) {
   gint prior1=0, prior2=0;
   gint decprior1=WR_HISTORY_FROMAXIOM_ROLENR, decprior2=WR_HISTORY_FROMAXIOM_ROLENR;
   gint resprior=WR_HISTORY_FROMAXIOM_ROLENR;
+  int depth1=0, depth2=0, resdepth;
 
   if (cl1!=NULL) {  
     hist1=wr_get_history(g,cl1);
@@ -291,6 +304,7 @@ gint wr_calc_history_priority2(glb* g, gptr cl1, gptr cl2) {
       hist1ptr=rotp(g,hist1);
       prior1=wr_get_history_record_field(g,hist1ptr,HISTORY_PRIORITY_POS);
       if (prior1) decprior1=wr_decode_priority(g,prior1);
+      if (prior1 && (g->deriv_depth_weight)) depth1=WR_HISTORY_DEPTH_OF(wg_decode_int(g->db,prior1));
     }
   } else decprior1=0;
 
@@ -300,6 +314,7 @@ gint wr_calc_history_priority2(glb* g, gptr cl1, gptr cl2) {
       hist2ptr=rotp(g,hist2);
       prior2=wr_get_history_record_field(g,hist2ptr,HISTORY_PRIORITY_POS);
       if (prior2) decprior2=wr_decode_priority(g,prior2);
+      if (prior2 && (g->deriv_depth_weight)) depth2=WR_HISTORY_DEPTH_OF(wg_decode_int(g->db,prior2));
     }
   } else decprior2=0;
 
@@ -351,6 +366,12 @@ gint wr_calc_history_priority2(glb* g, gptr cl1, gptr cl2) {
   }
   
   //printf("\n wr_calc_history_priority2 got %d and %d and res %d\n",(int)decprior1,(int)decprior2,(int)resprior);
+  if (g->deriv_depth_weight) {
+    // deriv_depth_weight: one more than the deeper parent, at most WR_HISTORY_DEPTH_MAX
+    resdepth=(depth1>depth2 ? depth1 : depth2)+1;
+    if (resdepth>WR_HISTORY_DEPTH_MAX) resdepth=WR_HISTORY_DEPTH_MAX;
+    resprior|=((gint)resdepth)<<WR_HISTORY_DEPTH_SHIFT;
+  }
   return wr_encode_priority(g,resprior);
 }
 
@@ -477,16 +498,21 @@ gint wr_build_urr_history(glb* g, gptr const* parents, int n, gptr cuts) {
   wr_set_history_clid(g,rec);
   wr_set_history_record_field(g,rec,HISTORY_DERIVATION_TAG_POS,
       wg_encode_int(db,WR_HISTORY_TAG_URR<<WR_HISTORY_TAG_SHIFT));
+  int urrdepth=0; // deriv_depth_weight: one more than the deepest parent
   for (int i=0; i<n+nc; i++) {
     gptr parent=(i<n ? parents[i] : (gptr)cuts[i-n+1]);
-    int role=wr_decode_priority(g,wr_calc_history_priority2(g,parent,NULL));
+    gint pprio=wr_calc_history_priority2(g,parent,NULL);
+    int role=wr_decode_priority(g,pprio);
+    if ((g->deriv_depth_weight) && WR_HISTORY_DEPTH_OF(wg_decode_int(db,pprio))>urrdepth)
+      urrdepth=WR_HISTORY_DEPTH_OF(wg_decode_int(db,pprio));
     if (role==WR_HISTORY_FROMGOAL_ROLENR || role==WR_HISTORY_FROMGOALASSUMPTION_ROLENR) goal=1;
     if (role==WR_HISTORY_FROMASSUMPTION_ROLENR || role==WR_HISTORY_FROMGOALASSUMPTION_ROLENR) assumption=1;
     wr_set_history_record_field(g,rec,HISTORY_PARENT1_POS+i,wg_encode_record(db,parent));
   }
   int role=(goal ? (assumption ? WR_HISTORY_FROMGOALASSUMPTION_ROLENR : WR_HISTORY_FROMGOAL_ROLENR)
                  : (assumption ? WR_HISTORY_FROMASSUMPTION_ROLENR : WR_HISTORY_FROMAXIOM_ROLENR));
-  wr_set_history_record_field(g,rec,HISTORY_PRIORITY_POS,wr_encode_priority(g,role));
+  wr_set_history_record_field(g,rec,HISTORY_PRIORITY_POS,
+    wr_encode_priority(g,role|(((gint)urrdepth)<<WR_HISTORY_DEPTH_SHIFT)));
   wr_set_history_record_derived_order(g,rec);
   return wg_encode_record(db,rec);
 }
@@ -649,7 +675,15 @@ gint wr_build_simplify_history(glb* g, gptr cl1, gptr cut_clvec, gptr rewrite_cl
     wr_set_history_clid(g,rec);
     wr_set_history_record_field(g,rec,HISTORY_DERIVATION_TAG_POS,tag);
     wr_set_history_record_field(g,rec,HISTORY_PARENT1_POS,wg_encode_record(db,cl1));
-    wr_set_history_record_field(g,rec,HISTORY_PRIORITY_POS,wr_calc_history_priority2(g,cl1,NULL));
+    {
+      gint sprio=wr_calc_history_priority2(g,cl1,NULL);
+      if ((g->deriv_depth_weight) && sprio) {
+        // deriv_depth_weight: a simplification keeps the depth of the clause it simplifies
+        gint d=WR_HISTORY_NODEPTH(wg_decode_int(db,sprio));
+        sprio=wg_encode_int(db,d|(((gint)wr_history_depth(g,wr_get_history(g,cl1)))<<WR_HISTORY_DEPTH_SHIFT));
+      }
+      wr_set_history_record_field(g,rec,HISTORY_PRIORITY_POS,sprio);
+    }
     for(i=0; i<cutn; i++) {
       wr_set_history_record_field(g,rec,datalen+i,wg_encode_record(db,(gptr)(cut_clvec[i+1])));
     }

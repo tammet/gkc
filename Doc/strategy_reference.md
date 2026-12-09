@@ -1240,6 +1240,27 @@ stays a lower bound, but an absolute limit such as `max_weight` drops more
 clauses, and more clauses reach the largest weight class (10000) of the
 priority queue. The weight of an atom is at most 1000000000.
 
+### `deriv_depth_weight`
+
+`deriv_depth_weight` W (a number from 0 to 1000; the default 0, off) adds W
+times the derivation depth of a derived clause to the weight with which the
+clause enters the pick queues. The derivation depth is 0 for an input clause
+and one more than the depth of the deepest parent for a clause made by an
+inference (resolution, paramodulation, factoring, unit-resulting resolution
+and the others). A simplification keeps the depth of the clause it
+simplifies. The depth is at most 255.
+
+Only the pick weight changes. The weight checks of a derived clause (the
+limits of the weight and the queue limits) and the mean kept weight use the
+weight without the depth term. With W 20, one level of depth costs as much as
+about two symbols of the default weight.
+
+The depth is stored in the history of the clause (the bits 16 to 23 of its
+priority field) only when W is above 0; with W 0 nothing is stored and the
+search is as without the key. With W above 0 the statistics print
+`stat_deriv_depth_sum` and `stat_deriv_depth_max`: the sum and the largest
+value of the depths of the kept derived clauses.
+
 ### `eq_rule_div`
 
 Default `4`; the accepted values are `4`, `2` and `1`, and another value

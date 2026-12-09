@@ -1199,7 +1199,7 @@ int wr_clpick_queue_start(glb* g, gptr cl) {
   history=wr_get_history(g,cl); 
   historyptr=otp(db,history);
   priority=wr_get_history_record_field(db,historyptr,HISTORY_PRIORITY_POS);
-  decprior=wg_decode_int(db,priority);
+  decprior=WR_HISTORY_NODEPTH(wg_decode_int(db,priority)); // the role and the used bit, without the depth of deriv_depth_weight
    
   // modify decpriors according to strat
 
@@ -1642,7 +1642,7 @@ int wr_qwl_block_from_parents(glb* g, gptr h1, gptr h2) {
 
   if (!(g->cl_pick_queue_strategy) || (g->cl_pick_queue_strategy)==4) return AXIOMS_QUEUE_POS;
   if ((g->cl_pick_queue_strategy)==2 || (g->cl_pick_queue_strategy)==3) return -1;
-  decprior=wg_decode_int(g->db,wr_calc_history_priority2(g,h1,h2));
+  decprior=wr_decode_priority(g,wr_calc_history_priority2(g,h1,h2)); // the role: the used bit is 0 in a new priority
   if (decprior==WR_HISTORY_GOAL_ROLENR) return GOAL_QUEUE_POS;
   if (decprior==WR_HISTORY_ASSUMPTION_ROLENR) return ASSUMPTIONS_QUEUE_POS;
   if (decprior==WR_HISTORY_FROMGOAL_ROLENR) return GOAL_QUEUE_POS;

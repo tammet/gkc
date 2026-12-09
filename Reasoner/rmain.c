@@ -2701,6 +2701,10 @@ void wr_show_stats(glb* g, int show_local_complex) {
   }
   if (g->eqp_ineq_split)
     wr_printf("stat_ineq_split:              %13d\n",wr_eqp_variant_split(g)); // ineq_split: 1 when the goal of this run was split
+  if (g->deriv_depth_weight) {
+    wr_printf("stat_deriv_depth_sum:         %13ld\n",g->stat_deriv_depth_sum);
+    wr_printf("stat_deriv_depth_max:         %13ld\n",g->stat_deriv_depth_max);
+  }
   if ((g->para_into_ordered)==3) {
     wr_printf("stat_ground_neg_unit_eq_kept: %13ld\n",g->stat_ground_neg_unit_eq_kept);
     wr_printf("stat_para_lit_exempt:         %13ld\n",g->stat_para_lit_exempt);

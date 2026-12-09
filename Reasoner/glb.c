@@ -396,6 +396,9 @@ int wr_glb_init_simple(glb* g) {
   (g->stat_ground_neg_unit_eq_kept)=0;
   (g->stat_para_lit_exempt)=0;
   (g->stat_para_lit_exempt_new)=0;
+  (g->deriv_depth_weight)=0; // strategy key deriv_depth_weight W, default 0 (off)
+  (g->stat_deriv_depth_sum)=0;
+  (g->stat_deriv_depth_max)=0;
   (g->rewrite_guard)=0;
   (g->rewrite_self)=NULL;
   (g->ti_selftest)=0;

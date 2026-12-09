@@ -253,7 +253,7 @@ int wr_initial_select_active_cl(glb* g, gptr cl) {
   }
 
   priority=wr_get_history_record_field(g,otp(db,history),HISTORY_PRIORITY_POS);
-  decpriority=wg_decode_int(db,priority);
+  decpriority=WR_HISTORY_NODEPTH(wg_decode_int(db,priority)); // without the depth of deriv_depth_weight
 
   if ((g->cl_pick_queue_strategy)==2) {
       // make non-included axioms assumptions and positive conjecture part assumptions

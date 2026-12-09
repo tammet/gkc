@@ -868,6 +868,9 @@ typedef struct glb {
   long stat_ground_neg_unit_eq_kept; // para_into_ordered 3: kept derived clauses that are ground negative unit equations
   long stat_para_lit_exempt; // para_into_ordered 3: steps into a ground negative unit equation made without the test of the "into" literal
   long stat_para_lit_exempt_new; // para_into_ordered 3: of these, the steps that the test would have left out
+  int deriv_depth_weight; // strategy key deriv_depth_weight W: the pick weight of a derived clause gets W times its derivation depth; 0 off
+  long stat_deriv_depth_sum; // deriv_depth_weight: the sum of the derivation depths of the kept derived clauses
+  long stat_deriv_depth_max; // deriv_depth_weight: the largest derivation depth of a kept derived clause
   void* dmi_index;         // index of the demodulators of hash_rewrite_terms, NULL, or 1 after a failed allocation
   int demod_unoriented;    // strategy key demod_unoriented: 1 unorientable unit equations rewrite with their oriented instances
   gint hash_rewrite_terms_u; // demod_unoriented: the hash list of the sides of unorientable equations (the nodes of the tree), or 0

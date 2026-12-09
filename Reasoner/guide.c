@@ -358,6 +358,16 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
         return -1;
       }
       (g->eqp_ineq_split)=json_valueint(elem);
+    } else if (!strcmp(key,"deriv_depth_weight")) {
+      // W from 0 to 1000: the pick weight of a derived clause gets W times its
+      // derivation depth (0 for an input clause, one more than the deepest
+      // parent; a simplification keeps the depth; at most 255); 0 off (the default)
+      if (!json_isnumber(elem) || json_valueint(elem)<0 || json_valueint(elem)>1000 ||
+          elem->valuedouble!=json_valueint(elem)) {
+        wr_errprint2("the value must be a number from 0 to 1000 for the key ",key);
+        return -1;
+      }
+      (g->deriv_depth_weight)=json_valueint(elem);
     } else if (!strcmp(key,"kbo_scheme")) {
       // a short form of kbo_weights and kbo_precedence: "equal" (equal,
       // fields_gint; the default), "invfreq" (invfreqrank, invfreq: the main

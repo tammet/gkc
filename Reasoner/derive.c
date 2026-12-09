@@ -434,6 +434,14 @@ static void wr_process_derived_final(glb* g, gptr res, gint* lithash, gint histo
 #endif
     }
     if (g->use_strong_unit_cutoff) wr_cl_store_res_units(g,res);
+    if (g->deriv_depth_weight) {
+      // deriv_depth_weight W: the pick weight gets W times the derivation depth;
+      // the weight checks above and the mean kept weight use the weight without it
+      int ddepth=wr_history_depth(g,history);
+      weight+=(g->deriv_depth_weight)*ddepth;
+      (g->stat_deriv_depth_sum)+=ddepth;
+      if (ddepth>(g->stat_deriv_depth_max)) (g->stat_deriv_depth_max)=ddepth;
+    }
     if ((g->bd_open) && wr_bd_queue_push(g,res)) {
       // back_demod: the rewritten form of an active clause is picked next
     } else if ((g->instgen_strat)==5 && (g->ig5_clpick_queues) && wr_get_cl_history_tag(g,res)!=WR_HISTORY_TAG_INSTGEN) {
