@@ -787,6 +787,28 @@ With `-addkeys` a key of a run is replaced also in these runs:
 `-addkeys '{"back_demod":1}'` turns the first run of `gj_auto` into a run with
 `back_demod` 1.
 
+### The key `eqw_auto`: a block of runs with the weight keys of an equation in the unit equality schedule
+
+`eqw_auto` (0 or 1; the default 0; another value is an error) is read before
+the input is parsed, from the guide or with `-addkeys`, like `long_auto`. With
+1, the automatic schedule of unit equality problems gets a block of four runs
+in its first iteration, after the runs of `back_demod_auto` and before the
+runs of the next iteration. Each run has `max_dseconds` 100 (10 s) and starts
+with `{"strategy":["unit"], "query_preference": 0, "eq_unfold": 2,
+"back_demod": 1`; the rest of the four texts:
+
+1. `"flatten_goal": 2, "term_precedence": "invfreq", "kbo_weights":
+   "invfreqrank", "eq_side_weight": 9, "eq_rule_div": 1`;
+2. the same with `"eq_side_weight": 1`;
+3. `"weight_select_ratio": 1000000, "eq_side_weight": 2, "eq_rule_div": 1`;
+4. `"flatten_goal": 2, "term_precedence": "invfreq", "kbo_weights":
+   "invfreqrank"`.
+
+The texts are fixed: the keys of `eqpre_auto` and `back_demod_auto` are not
+put on them. In a run of gkc on one core the block starts after about 3 to 6
+seconds and takes up to 40 s, so every later run of the schedule starts up to
+40 s later.
+
 ### The input presaturation: `presat`, `presat_min_clauses`
 
 `presat` (0, 1 or 2; when absent 2; 0 turns it off) and `presat_min_clauses` (a

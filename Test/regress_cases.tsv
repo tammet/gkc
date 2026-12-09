@@ -728,6 +728,13 @@ gj_auto_comm_fof	-tptp -print 13 -seconds 1 -addkeys '{"gj_auto":1}' Test/orderi
 gj_auto_comm_feq	-tptp -print 13 -seconds 1 -addkeys '{"long_auto":1,"gj_auto":1}' Test/ordering/comm_feq.p	output:commutativity axioms: 1;;!"ground_join";;!"var_weight": 1, "weight_select_ratio":20, "repeat_var_weight":1, "depth_penalty":100, "eq_unfold": 2, "flatten_goal": 2;;SZS status Theorem	10
 gj_auto_comm_not	-tptp -print 13 -seconds 1 -addkeys '{"gj_auto":1}' Test/ordering/comm_not.p	output:commutativity axioms: 0;;!"ground_join";;SZS status Unsatisfiable	10
 long_gj_auto_proof	-addkeys '{"long_auto":1,"gj_auto":1}' Test/ordering/comm_fof_ueq.p	proof	10
+# eqw_auto: the block of four runs of 10 s after the runs of the first iteration of the unit equality schedule;
+# default 0 (no block)
+eqw_auto_on	-tptp -print 13 -seconds 1 -addkeys '{"eqw_auto":1}' Test/ordering/lpo_auto_ueq.p	output:{"max_dseconds": 1, "strategy":["query_focus"], "query_preference": 1, "back_demod": 0, "eq_unfold": 2},\n{"max_dseconds": 100, "strategy":["unit"], "query_preference": 0, "eq_unfold": 2, "back_demod": 1, "flatten_goal": 2, "term_precedence": "invfreq", "kbo_weights": "invfreqrank", "eq_side_weight": 9, "eq_rule_div": 1},;;"weight_select_ratio": 1000000, "eq_side_weight": 2, "eq_rule_div": 1},;;{"max_dseconds": 100, "strategy":["unit"], "query_preference": 0, "eq_unfold": 2, "back_demod": 1, "flatten_goal": 2, "term_precedence": "invfreq", "kbo_weights": "invfreqrank"},\n{"max_dseconds": 1, "strategy":["unit","prohibit_unordered_para"], "query_preference": 1, "back_demod": 1, "eq_unfold": 2},	10
+eqw_auto_default	-tptp -print 13 -seconds 1 Test/ordering/lpo_auto_ueq.p	output:starts with strategy;;!"eq_side_weight"	10
+eqw_auto_off	-tptp -print 13 -seconds 1 -addkeys '{"eqw_auto":0}' Test/ordering/lpo_auto_ueq.p	output:starts with strategy;;!"eq_side_weight"	10
+eqw_auto_bad_value	-tptp -addkeys '{"eqw_auto":2}' Test/ordering/lpo_auto_ueq.p	error:the value of eqw_auto must be 0 or 1	10
+eqw_auto_proof	-tptp -seconds 10 -addkeys '{"eqw_auto":1}' Test/paraorder/ac_ground_goal.p	proof	20
 long_auto_bad	-seconds 3 -addkeys '{"long_auto":2}' Test/ordering/lpo_auto_ueq.p	error:the value of long_auto must be 0 or 1	10
 gj_auto_bad	-seconds 3 -addkeys '{"gj_auto":0.5}' Test/ordering/lpo_auto_ueq.p	error:the value of gj_auto must be 0 or 1	10
 backdemod_bad	-strategytext '{"max_seconds":3,"strategy":["unit"],"back_demod":3}' Test/demod/backdemod_goal.p	error:the value must be 0, 1 or 2 for the key  back_demod	10

@@ -80,13 +80,23 @@ extern int wr_sine_auto;
 #define LONG_GJ_AUTO_MAXTEXT 2048
 extern int wr_long_auto;
 extern int wr_gj_auto;
+extern int wr_eqw_auto;
+#define EQW_AUTO_MAXTEXT 4096
+/* the runs of eqw_auto: the keys after {"max_dseconds": 100, "strategy":["unit"],
+   "query_preference": 0, "eq_unfold": 2, "back_demod": 1 (each text starts with
+   a comma or is empty) */
+#define EQW_AUTO_RUNS \
+  ", \"flatten_goal\": 2, \"term_precedence\": \"invfreq\", \"kbo_weights\": \"invfreqrank\", \"eq_side_weight\": 9, \"eq_rule_div\": 1", \
+  ", \"flatten_goal\": 2, \"term_precedence\": \"invfreq\", \"kbo_weights\": \"invfreqrank\", \"eq_side_weight\": 1, \"eq_rule_div\": 1", \
+  ", \"weight_select_ratio\": 1000000, \"eq_side_weight\": 2, \"eq_rule_div\": 1", \
+  ", \"flatten_goal\": 2, \"term_precedence\": \"invfreq\", \"kbo_weights\": \"invfreqrank\""
 
 /* urr_auto (default 1; 0 off): four short UR runs on eligible FEQ inputs
    without answer literals. */
 extern int wr_urr_auto;
 int make_guide_urr(char* buf, int pos, int bufsize, int iteration, int probsize);
 
-int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo, int bd, int sine_auto, int longrun, int gjrun);
+int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo, int bd, int sine_auto, int longrun, int gjrun, int eqwrun);
 int make_guide_add_keys(char* buf, int start, int pos, int bufsize, const char* keys);
 
 #endif

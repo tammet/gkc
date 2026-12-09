@@ -980,11 +980,13 @@ void wr_eqp_preprocess(glb* g, void* db, int print) {
 typedef struct { int u, f, s; gint list; gint* syms; int nsyms; wr_eqp_stats st; } eqp_variant; // s: ineq_split
 static eqp_variant eqp_vars_tab[EQP_MAXVAR];
 static int eqp_nvar=0;
+static int eqp_nover=0; // the triples over EQP_MAXVAR: their runs take the clause list
 
 void wr_eqp_reset(void) {
   int i;
   for(i=0;i<eqp_nvar;i++) if (eqp_vars_tab[i].syms) sys_free(eqp_vars_tab[i].syms);
   eqp_nvar=0;
+  eqp_nover=0;
 }
 
 static int eqp_keyval(cJSON* obj, char* key, int dflt) {
@@ -1006,6 +1008,7 @@ static void eqp_add_pair(int u, int f, int sp, int* pairs, int* np) {
   if (!u && !f && !sp) return;
   for(i=0;i<*np;i++) if (pairs[3*i]==u && pairs[3*i+1]==f && pairs[3*i+2]==sp) return;
   if (*np<EQP_MAXVAR) { pairs[3*(*np)]=u; pairs[3*(*np)+1]=f; pairs[3*(*np)+2]=sp; (*np)++; }
+  else eqp_nover++;
 }
 
 static void eqp_run_pairs(cJSON* run, int tu, int tf, int ts, int* pairs, int* np) {
@@ -1070,6 +1073,9 @@ int wr_eqp_prepare(glb* g, void* db, cJSON* guide, int print) {
     if (print && v->s) printf("%% ineq_split %d: goal split %d\n",v->s,v->st.isplit);
   }
   (dbmemsegh(db)->clauselist)=head; (dbmemsegh(db)->cl_count)=count;
+  if (print && (eqp_nover || eqp_nvar<np))
+    printf("%% eq_unfold, flatten_goal, ineq_split: %d triples get no list (limit %d, %d lists made); "
+           "their runs take the clause list\n",eqp_nover+np-eqp_nvar,EQP_MAXVAR,eqp_nvar);
   return eqp_nvar;
 }
 

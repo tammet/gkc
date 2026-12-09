@@ -1381,8 +1381,9 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
   /* 16384 more for the keys and runs of eqpre_auto, 16384 more for the runs of lpo_auto,
      32768 more for the keys of lpo_auto on every run with 50 input clauses or more,
      16384 more for the keys and runs of back_demod_auto,
-     16384 more for the runs of sine_auto, 4096 more for the runs of long_auto and gj_auto */
-  bufsize=(wr_ground_block ? 60000 : 50000)+8192+16384+16384+32768+16384+16384+4096;
+     16384 more for the runs of sine_auto, 4096 more for the runs of long_auto and gj_auto,
+     4096 more for the runs of eqw_auto */
+  bufsize=(wr_ground_block ? 60000 : 50000)+8192+16384+16384+32768+16384+16384+4096+4096;
   buf=(char*)wr_malloc(g,bufsize);
   //buf=(char*)wr_malloc(g,5000000);
 
@@ -1489,6 +1490,7 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
   int comm=((commprint || (wr_gj_auto && ueqauto)) ? wr_cnf_comm_count(g,db) : 0);
   int longrun=(wr_long_auto && ueqauto);
   int gjrun=(wr_gj_auto && ueqauto && comm>0);
+  int eqwrun=(wr_eqw_auto && ueqauto); // the key eqw_auto (Reasoner/makeguide.c), off by default
   int urr_auto=wr_urr_auto && eq && ordinary_fo && wr_ground_block!=2 &&
     !g->sin_answer_clause_count && g->sin_unit_clause_count>0 && g->sin_max_length>=2;
   for(i=0;i<iterations;i++) { 
@@ -1506,7 +1508,7 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
       }
       if (urr_auto && i<2) pos=make_guide_urr(buf,pos,bufsize,iteration,probsize);
       int itstart=pos;
-      pos=make_guide(buf,pos,bufsize,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok,eqpre,lpo,bd,sine_auto,longrun,gjrun);
+      pos=make_guide(buf,pos,bufsize,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok,eqpre,lpo,bd,sine_auto,longrun,gjrun,eqwrun);
       if (!ueq && !kb_g) {
         int selstart=pos;
         pos=make_selection_block(buf,pos,dsecs,probsize,eq);
