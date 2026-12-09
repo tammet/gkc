@@ -82,9 +82,18 @@ extern int wr_long_auto;
 extern int wr_gj_auto;
 extern int wr_eqw_auto;
 #define EQW_AUTO_MAXTEXT 4096
-/* the runs of eqw_auto: the keys after {"max_dseconds": 100, "strategy":["unit"],
+/* the largest iteration time limit (max_dseconds) of each run of eqw_auto: the
+   smallest limit of the schedule (0.1, 1, 5, 25, 125 s) above the longest proof
+   that the run found in the screen (6.1 s for the first run, 1.8 s for the
+   second; the other two get 5 s); EQW_AUTO_MAX_DSECS: the largest of them */
+#define EQW_AUTO_RUN_MAX_DSECS 250, 50, 50, 50
+#define EQW_AUTO_MAX_DSECS 250
+/* the runs of eqw_auto: the keys after {"max_dseconds": D, "strategy":["unit"],
    "query_preference": 0, "eq_unfold": 2, "back_demod": 1 (each text starts with
-   a comma or is empty) */
+   a comma), D the time limit of the iteration. The first two runs prove unit
+   equality problems of CASC-J13 that the schedule without them did not prove
+   in 180 s on 4 cores; the other two are the strongest general settings of the
+   same screen */
 #define EQW_AUTO_RUNS \
   ", \"flatten_goal\": 2, \"term_precedence\": \"invfreq\", \"kbo_weights\": \"invfreqrank\", \"eq_side_weight\": 9, \"eq_rule_div\": 1", \
   ", \"flatten_goal\": 2, \"term_precedence\": \"invfreq\", \"kbo_weights\": \"invfreqrank\", \"eq_side_weight\": 1, \"eq_rule_div\": 1", \
@@ -96,7 +105,8 @@ extern int wr_eqw_auto;
 extern int wr_urr_auto;
 int make_guide_urr(char* buf, int pos, int bufsize, int iteration, int probsize);
 
-int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo, int bd, int sine_auto, int longrun, int gjrun, int eqwrun);
+int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo, int bd, int sine_auto, int longrun, int gjrun);
+int make_guide_eqw_ueq(char* buf, int pos, int bufsize, int dsecs);
 int make_guide_add_keys(char* buf, int start, int pos, int bufsize, const char* keys);
 
 #endif

@@ -133,11 +133,13 @@ static int make_guide_bd_ueq_backup(char* buf, int pos, int bufsize, int iterati
 /* the keys long_auto and gj_auto (default 1; 0 off; read before the input is parsed, Reasoner/guide.c) */
 int wr_long_auto=1;
 int wr_gj_auto=1;
-/* the key eqw_auto (default 0; 1 on; read before the input is parsed, Reasoner/guide.c) */
-int wr_eqw_auto=0;
+/* the key eqw_auto (default 1; 0 off; read before the input is parsed, Reasoner/guide.c) */
+int wr_eqw_auto=1;
 
-/* the key eqw_auto, unit equality, the first iteration: a block of runs of
-   10 s each with the weight keys of an equation and the goal forms chosen by
+/* the key eqw_auto, unit equality: at the start of an iteration with the time
+   limit dsecs, the runs whose largest limit (EQW_AUTO_RUN_MAX_DSECS) is at
+   least dsecs, at that limit, before the other runs, with the weight keys of
+   an equation and the goal forms chosen by
    a screen of unit-equality problems. The texts are fixed: the calls that
    put keys on the runs of an iteration do not change them. Nothing is
    written when buf (of the size bufsize) has less than EQW_AUTO_MAXTEXT
@@ -145,12 +147,15 @@ int wr_eqw_auto=0;
 static const char* eqw_auto_runs[]={
   EQW_AUTO_RUNS
 };
+static const int eqw_auto_run_max_dsecs[]={
+  EQW_AUTO_RUN_MAX_DSECS
+};
 
-static int make_guide_eqw_ueq(char* buf, int pos, int bufsize) {
+int make_guide_eqw_ueq(char* buf, int pos, int bufsize, int dsecs) {
   int i;
   if (pos+EQW_AUTO_MAXTEXT>=bufsize) return pos;
   for(i=0;i<(int)(sizeof(eqw_auto_runs)/sizeof(eqw_auto_runs[0]));i++)
-    pos+=sprintf(buf+pos, "{\"max_dseconds\": 100, \"strategy\":[\"unit\"], \"query_preference\": 0, \"eq_unfold\": 2, \"back_demod\": 1%s},\n",eqw_auto_runs[i]);
+    if (dsecs<=eqw_auto_run_max_dsecs[i]) pos+=sprintf(buf+pos, "{\"max_dseconds\": %d, \"strategy\":[\"unit\"], \"query_preference\": 0, \"eq_unfold\": 2, \"back_demod\": 1%s},\n",dsecs,eqw_auto_runs[i]);
   return pos;
 }
 
@@ -342,7 +347,7 @@ static int make_guide_sine_feq(char* buf, int pos, int bufsize, int iteration, i
   return pos;
 }
 
-int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo, int bd, int sine_auto, int longrun, int gjrun, int eqwrun) {
+int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo, int bd, int sine_auto, int longrun, int gjrun) {
 
 
 if (ueq) {
@@ -435,15 +440,6 @@ if (ueq) {
   if (bd==1) {
     pos=make_guide_add_keys(buf,bd_seg,pos,bufsize,BD_AUTO_KEYS);
     pos=make_guide_bd_ueq_backup(buf,pos,bufsize,iteration,dsecs,eqpre);
-    bd_seg=pos;
-  }
-  // the key eqw_auto, the first iteration: the runs before get their keys
-  // first, then the block follows with its fixed texts
-  if (iteration==1 && eqwrun) {
-    if (bd==1) pos=make_guide_add_keys(buf,bd_seg,pos,bufsize,BD_AUTO_KEYS);
-    if (eqpre) pos=make_guide_add_keys(buf,seg,pos,bufsize,ekeys);
-    pos=make_guide_eqw_ueq(buf,pos,bufsize);
-    seg=pos;
     bd_seg=pos;
   }
   // the keys long_auto and gj_auto, the second iteration: the runs before get

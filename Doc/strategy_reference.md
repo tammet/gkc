@@ -787,27 +787,39 @@ With `-addkeys` a key of a run is replaced also in these runs:
 `-addkeys '{"back_demod":1}'` turns the first run of `gj_auto` into a run with
 `back_demod` 1.
 
-### The key `eqw_auto`: a block of runs with the weight keys of an equation in the unit equality schedule
+### The key `eqw_auto`: runs with the weight keys of an equation in the short iterations of the unit equality schedule
 
-`eqw_auto` (0 or 1; the default 0; another value is an error) is read before
-the input is parsed, from the guide or with `-addkeys`, like `long_auto`. With
-1, the automatic schedule of unit equality problems gets a block of four runs
-in its first iteration, after the runs of `back_demod_auto` and before the
-runs of the next iteration. Each run has `max_dseconds` 100 (10 s) and starts
-with `{"strategy":["unit"], "query_preference": 0, "eq_unfold": 2,
-"back_demod": 1`; the rest of the four texts:
+`eqw_auto` (0 or 1; the default 1; 0 turns it off; another value is an error)
+is read before the input is parsed, from the guide or with `-addkeys`, like
+`long_auto`. It changes only the automatic schedule of unit equality
+problems. The iterations of that schedule have the time limits 0.1, 1, 5, 25
+and 125 s per run (`max_dseconds` 1, 10, 50, 250, 1250; for a very large input
+they start at 5 s). An iteration starts with the runs below whose largest
+limit is at least its own, each at the limit of the iteration: runs 2 to 4 up
+to 5 s, run 1 up to 25 s. The largest limit of a run is the smallest limit of
+the schedule above the longest proof that the run gave in the screen (run 1:
+6.1 s, run 2: 1.8 s). So the iterations of 0.1, 1 and 5 s get all four runs,
+the iteration of 25 s gets run 1, and the iteration of 125 s gets none. Each starts with `{"strategy":["unit"], "query_preference": 0,
+"eq_unfold": 2, "back_demod": 1`; the rest of the four texts:
 
 1. `"flatten_goal": 2, "term_precedence": "invfreq", "kbo_weights":
-   "invfreqrank", "eq_side_weight": 9, "eq_rule_div": 1`;
+   "invfreqrank", "eq_side_weight": 9, "eq_rule_div": 1` (see `eq_side_weight`
+   and `eq_rule_div`);
 2. the same with `"eq_side_weight": 1`;
 3. `"weight_select_ratio": 1000000, "eq_side_weight": 2, "eq_rule_div": 1`;
 4. `"flatten_goal": 2, "term_precedence": "invfreq", "kbo_weights":
    "invfreqrank"`.
 
 The texts are fixed: the keys of `eqpre_auto` and `back_demod_auto` are not
-put on them. In a run of gkc on one core the block starts after about 3 to 6
-seconds and takes up to 40 s, so every later run of the schedule starts up to
-40 s later.
+put on them. The first two runs proved unit equality problems of CASC-J13
+that the schedule without them did not prove in 180 s on 4 cores
+(ARI765-2, COL003-10, COL042-10, in runs of 10 s); the other two are general
+settings that proved the most problems of the same screen. With 4 forks the
+runs of the schedule go to the forks in turn, so the four new runs of an
+iteration up to 5 s take one run of each fork, and every other run of these
+iterations keeps its fork; from the run 1 of the 25 s iteration on, the later
+runs move to the next fork.
+`{"eqw_auto":0}` gives the schedule without these runs.
 
 ### The input presaturation: `presat`, `presat_min_clauses`
 
