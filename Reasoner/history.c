@@ -580,6 +580,22 @@ gint wr_build_goaldef_history(glb* g) {
   return wg_encode_record(db,rec);
 }
 
+/* the key ineq_split: a definition clause of the new predicate p has no
+   parents (an introduced definition); its role is axiom. It is printed in a
+   proof only, it is not in the search. */
+gint wr_build_ineqdef_history(glb* g) {
+  void* db=g->db;
+  gptr rec;
+  if (!(g->store_history)) return wg_encode_int(g->db,1);
+  rec=wr_create_raw_history_record(g,HISTORY_PREFIX_LEN+3,g->build_buffer);
+  if (rec==NULL) return wg_encode_null(db,NULL);
+  wr_set_history_clid(g,rec);
+  wr_set_history_record_field(g,rec,HISTORY_DERIVATION_TAG_POS,wg_encode_int(db,WR_HISTORY_TAG_INEQDEF<<WR_HISTORY_TAG_SHIFT));
+  wr_set_history_record_field(g,rec,HISTORY_PRIORITY_POS,wr_encode_priority(g,WR_HISTORY_AXIOM_ROLENR));
+  wr_set_history_record_derived_order(g,rec);
+  return wg_encode_record(db,rec);
+}
+
 gint wr_build_para_history(glb* g, gptr cl1, gptr cl2, int pos1, int pos2, gptr cut_clvec,
                           gint path, int leftflag, int fromflag) {  
   void* db=g->db;
@@ -1461,6 +1477,9 @@ char* wr_print_one_history
     wr_print_clause(g,cl);
   } else if (tag==WR_HISTORY_TAG_GOALDEF) {
     wr_printf("\n %s:%s [goaldef] ",clns,orderbuf);
+    wr_print_clause(g,cl);
+  } else if (tag==WR_HISTORY_TAG_INEQDEF) {
+    wr_printf("\n %s:%s [ineqdef] ",clns,orderbuf);
     wr_print_clause(g,cl);
   }
   return clns;
@@ -2685,6 +2704,20 @@ int wr_strprint_one_history
       bpos=wr_hprintf(g,buf,blen,bpos,",\n  introduced(definition,[new_symbols(definition,[%s])])).",(sname ? sname : "$gf"));
       return bpos;
     }
+    if (tag==WR_HISTORY_TAG_INEQDEF) {
+      // the key ineq_split: a definition clause of the new predicate p (the
+      // predicate of its first literal), an introduced definition
+      gint datom=(wg_rec_is_rule_clause(db,cl) ? wg_get_rule_clause_atom(db,cl,0) : encode_record(db,cl));
+      gint psym=(isdatarec(datom) ? ((gptr)rotp(g,datom))[RECORD_HEADER_GINTS+(g->unify_funpos)] : datom);
+      char* pname=(wg_get_encoded_type(db,psym)==WG_URITYPE ? wg_decode_uri(db,psym) : NULL);
+      if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
+      bpos=wr_hprintf(g,buf,blen,bpos,"\ncnf('%s', definition, ",clns);
+      bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
+      if (bpos<0) return bpos;
+      if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
+      bpos=wr_hprintf(g,buf,blen,bpos,",\n  introduced(definition,[new_symbols(definition,[%s])])).",(pname ? pname : "p"));
+      return bpos;
+    }
     if (tag==WR_HISTORY_TAG_GROUNDCC) {
       // the key ground_cc: a conflict clause, valid in logic with equality
       if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
@@ -3181,6 +3214,13 @@ int wr_strprint_one_history
     if (!wr_str_guarantee_space(g,buf,blen,bpos+200)) return -1;
     if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"goaldef\"], ",clns,orderbuf);
     else bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [goaldef] ",clns,orderbuf);
+    bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
+    if (bpos<0) return bpos;
+  } else if (tag==WR_HISTORY_TAG_INEQDEF) {
+    // the key ineq_split: a definition clause of the new predicate p
+    if (!wr_str_guarantee_space(g,buf,blen,bpos+200)) return -1;
+    if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,"\n[%s,%s [\"ineqdef\"], ",clns,orderbuf);
+    else bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:%s [ineqdef] ",clns,orderbuf);
     bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
     if (bpos<0) return bpos;
   }

@@ -2699,6 +2699,8 @@ void wr_show_stats(glb* g, int show_local_complex) {
     wr_printf("stat_para_from_order_skip:    %13ld\n",g->stat_para_from_order_skip);
     wr_printf("stat_para_lit_order_skip:     %13ld\n",g->stat_para_lit_order_skip);
   }
+  if (g->eqp_ineq_split)
+    wr_printf("stat_ineq_split:              %13d\n",wr_eqp_variant_split(g)); // ineq_split: 1 when the goal of this run was split
   if ((g->para_into_ordered)==3) {
     wr_printf("stat_ground_neg_unit_eq_kept: %13ld\n",g->stat_ground_neg_unit_eq_kept);
     wr_printf("stat_para_lit_exempt:         %13ld\n",g->stat_para_lit_exempt);

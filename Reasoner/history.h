@@ -111,6 +111,7 @@ where
 #define WR_HISTORY_TAG_GROUNDSPLITDEF 13 // the key ground_split: the definition clause ~S(V) | C2 of a new predicate S
 #define WR_HISTORY_TAG_GROUNDCC 14 // the key ground_cc: a conflict clause of the congruence closure (valid in logic with equality)
 #define WR_HISTORY_TAG_GOALDEF 15 // the key flatten_goal: the definition t = $gfK of a new symbol (Reasoner/eqpreproc.c)
+#define WR_HISTORY_TAG_INEQDEF 17 // the key ineq_split: a definition clause -p(X) | X = t or p(X) | X != t of a new predicate p (Reasoner/eqpreproc.c)
 
 #define HISTORY_ARITH_PARENT_POS (HISTORY_PREFIX_LEN+1)
 #define HISTORY_ARITH_SUBST_COUNT_POS (HISTORY_PREFIX_LEN+2)
@@ -123,7 +124,7 @@ where
 #define WR_HISTORY_TAG_SHIFT 20
 #define WR_HISTORY_EXTRA_SHIFT 16
 #define WR_HISTORY_POS1_SHIFT 8
-#define WR_HISTORY_TAG_URR 16
+#define WR_HISTORY_TAG_URR 16 // the tags 1 to 17 are in use (see the list above); a new tag takes 18 or more, at most WR_HISTORY_TAG_BITS
 #define WR_HISTORY_TAG_BITS 31
 #define WR_HISTORY_POS_BITS 255 // a resolved position: the encoders clamp pos1 and pos2 to 8 bits
 #define WR_HISTORY_EXTRA_BITS 15
@@ -160,6 +161,7 @@ gint wr_build_groundsplit_history(glb* g, gptr cl, gptr defcl);
 gint wr_build_groundsplitdef_history(glb* g, gptr c2cl, gptr parentcl);
 gint wr_build_groundcc_history(glb* g);
 gint wr_build_goaldef_history(glb* g);
+gint wr_build_ineqdef_history(glb* g);
 void wr_groundsplit_vars(glb* g, gint t, int* w, int* wn, int* v, int nv);
 gint wr_build_para_history(glb* g, gptr cl1, gptr cl2, int pos1, int pos2, gptr cut_clvec,
                            gint path, int leftflag, int fromflag);

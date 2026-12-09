@@ -58,6 +58,18 @@
  *  2: they are also replaced by the folded ones (Twee's flattened goal), each
  *  with the history of a simplification from the goal clause and the
  *  definitions it uses, keeping its role.
+ *
+ *  ineq_split K (K at least 1): when the goal is one unit clause s != t (a
+ *  negated conjecture, the only goal clause) and a side is ground with at
+ *  least K symbols, the goal is replaced by two units p(t) and -p(s) with a
+ *  new predicate p (the name ineq_splitN). t is the ground side; when both
+ *  sides are ground, the larger by symbol count (the first side at a tie).
+ *  Both units keep the role of the goal. A proof prints the definition of p
+ *  as two clauses -p(X) | X = t and p(X) | X != t with the role definition;
+ *  p(t) is derived from the second and -p(s) from the goal and the first.
+ *  The two definition clauses are not in the search. The split runs after
+ *  eq_unfold and before flatten_goal: with flatten_goal the ground compound
+ *  subterms of p(t) and -p(s) are folded as those of any goal clause.
  */
 
 #include "rincludes.h"
@@ -822,11 +834,121 @@ int wr_cnf_flatten_goal(glb* g, void* db, gint eqsymb, int mode, wr_eqp_stats* s
   return st->gfolded;
 }
 
+/* ---- ineq_split ---- */
+
+/* the number after ineq_split of the existing symbols ineq_splitN, so that a new one is new */
+static long eqp_is_next(void* db) {
+  gint cell, uri; gcell* cellptr; long next=0, k; char* s;
+  for(cell=(dbmemsegh(db)->urilist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    uri=cellptr->car;
+    s=wg_decode_uri(db,uri);
+    if (s && !strncmp(s,"ineq_split",10) && s[10]>='0' && s[10]<='9') {
+      k=atol(s+10);
+      if (k>=next) next=k+1;
+    }
+  }
+  return next;
+}
+
+/* an atom psym(arg), a new record */
+static gint eqp_patom(glb* g, gint psym, gint arg) {
+  gptr ap=eqp_newrec(g,NULL,2,1);
+  if (!ap) return WG_ILLEGAL;
+  eqp_setsub(g,ap,0,psym,1);
+  eqp_setsub(g,ap,1,arg,1);
+  return encode_record(g->db,ap);
+}
+
+/* an atom x = y, a new record */
+static gint eqp_eqatom(glb* g, gint eqsymb, gint x, gint y) {
+  gptr ap=eqp_newrec(g,NULL,3,1);
+  if (!ap) return WG_ILLEGAL;
+  eqp_setsub(g,ap,0,eqsymb,1);
+  eqp_setsub(g,ap,1,x,1);
+  eqp_setsub(g,ap,2,y,1);
+  return encode_record(g->db,ap);
+}
+
+/* a rule clause of n literals (n 1 or 2): the atoms a[i], negative when neg[i] */
+static gptr eqp_ruleclause(glb* g, int n, gint* a, int* neg) {
+  gptr cl; int i;
+  for(i=0;i<n;i++) if (a[i]==WG_ILLEGAL) return NULL;
+  cl=wr_create_rule_clause(g,n);
+  if (!cl) return NULL;
+  for(i=0;i<n;i++) {
+    wr_set_rule_clause_atom_meta(g,cl,i,(neg[i] ? ATOM_META_NEG : 0));
+    wr_set_rule_clause_atom(g,cl,i,a[i]);
+  }
+  return cl;
+}
+
+/* the split of the goal (see the top of the file); 1 when the goal was split,
+   0 when not, -1 when there is no memory */
+int wr_cnf_ineq_split(glb* g, void* db, gint eqsymb, int k, wr_eqp_stats* st) {
+  gint cell, goalcell=0, atom, s, t, psym, var, a[2];
+  gcell* cellptr;
+  gptr cl, goal=NULL, ap, def1, def2, upos, uneg;
+  int ngoals=0, sg, tg, neg[2];
+  long ss, ts;
+  char name[40];
+  if (k<1) return 0;
+  for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell*)offsettoptr(db,cell);
+    if (!(cellptr->car)) continue;
+    cl=offsettoptr(db,cellptr->car);
+    if (!wr_cl_is_goal(g,cl)) continue;
+    ngoals++; goal=cl; goalcell=cell;
+  }
+  if (ngoals!=1 || !goal) return 0;
+  if (eqp_nlits(db,goal)!=1 || !eqp_isneg(db,goal,0)) return 0;
+  atom=eqp_atom(db,goal,0);
+  if (!isdatarec(atom) || wr_answer_lit(g,atom)) return 0;
+  ap=decode_record(db,atom);
+  if (eqp_nsub(g,ap)!=3 || eqp_sub(g,ap,0)!=eqsymb) return 0;
+  s=eqp_sub(g,ap,1); t=eqp_sub(g,ap,2);
+  sg=!eqp_hasvar(g,s); tg=!eqp_hasvar(g,t);
+  ss=eqp_size(g,s); ts=eqp_size(g,t);
+  // t: the ground side; both ground: the larger, the first side at a tie
+  if (sg && (!tg || ss>=ts)) { gint x=s; s=t; t=x; ts=ss; }
+  else if (!tg) return 0;
+  if (ts<k) return 0;
+  snprintf(name,39,"ineq_split%ld",eqp_is_next(db));
+  psym=wg_encode_uri(db,name,NULL);
+  if (!psym) return -1;
+  var=wg_encode_var(db,0);
+  // the definition clauses -p(X) | X = t and p(X) | X != t: for the proof print only
+  a[0]=eqp_patom(g,psym,var); a[1]=eqp_eqatom(g,eqsymb,var,eqp_copy(g,t,0)); neg[0]=1; neg[1]=0;
+  def1=eqp_ruleclause(g,2,a,neg);
+  if (!def1) return -1;
+  wr_set_history(g,def1,wr_build_ineqdef_history(g));
+  a[0]=eqp_patom(g,psym,var); a[1]=eqp_eqatom(g,eqsymb,var,eqp_copy(g,t,0)); neg[0]=0; neg[1]=1;
+  def2=eqp_ruleclause(g,2,a,neg);
+  if (!def2) return -1;
+  wr_set_history(g,def2,wr_build_ineqdef_history(g));
+  // p(t) from the second definition clause, with the role of the goal
+  a[0]=eqp_patom(g,psym,eqp_copy(g,t,0)); neg[0]=0;
+  upos=eqp_ruleclause(g,1,a,neg);
+  if (!upos) return -1;
+  { gint h=eqp_simp_history(g,def2,NULL,0), prio=eqp_priority(g,goal);
+    if (h && isdatarec(h) && prio) wr_set_history_record_field(g,rotp(g,h),HISTORY_PRIORITY_POS,prio);
+    wr_set_history(g,upos,h); }
+  // -p(s) from the goal and the first definition clause
+  a[0]=eqp_patom(g,psym,eqp_copy(g,s,0)); neg[0]=1;
+  uneg=eqp_ruleclause(g,1,a,neg);
+  if (!uneg) return -1;
+  wr_set_history(g,uneg,eqp_simp_history(g,goal,&def1,1));
+  ((gcell*)offsettoptr(db,goalcell))->car=ptrtooffset(db,uneg);
+  if (!eqp_push(db,upos)) return -1;
+  st->isplit=1;
+  return 1;
+}
+
 /* ---- -clausify: the keys of the top level, on the clause list ---- */
 
 void wr_eqp_preprocess(glb* g, void* db, int print) {
   gint eqsymb;
-  wr_eqp_stats st={0,0,0,0,0,0};
+  wr_eqp_stats st={0,0,0,0,0,0,0};
   if (!wr_eq_unfold && !wr_flatten_goal) return;
   eqsymb=wr_cnf_has_equality(g,db);
   if (!eqsymb || wr_cnf_has_arith(g,db)) return;
@@ -855,7 +977,7 @@ void wr_eqp_preprocess(glb* g, void* db, int print) {
    then every run takes the clause list. */
 
 #define EQP_MAXVAR 9
-typedef struct { int u, f; gint list; gint* syms; int nsyms; wr_eqp_stats st; } eqp_variant;
+typedef struct { int u, f, s; gint list; gint* syms; int nsyms; wr_eqp_stats st; } eqp_variant; // s: ineq_split
 static eqp_variant eqp_vars_tab[EQP_MAXVAR];
 static int eqp_nvar=0;
 
@@ -871,31 +993,40 @@ static int eqp_keyval(cJSON* obj, char* key, int dflt) {
   return dflt;
 }
 
-static void eqp_add_pair(int u, int f, int* pairs, int* np) {
-  int i;
-  if (!u && !f) return;
-  for(i=0;i<*np;i++) if (pairs[2*i]==u && pairs[2*i+1]==f) return;
-  if (*np<EQP_MAXVAR) { pairs[2*(*np)]=u; pairs[2*(*np)+1]=f; (*np)++; }
+/* the key ineq_split: a number K, at least 0 */
+static int eqp_splitval(cJSON* obj, int dflt) {
+  cJSON* it=cJSON_GetObjectItem(obj,"ineq_split");
+  if (it && cJSON_IsNumber(it) && it->valueint>=0) return it->valueint;
+  return dflt;
 }
 
-static void eqp_run_pairs(cJSON* run, int tu, int tf, int* pairs, int* np) {
+/* the triples (eq_unfold, flatten_goal, ineq_split) of the runs, each once */
+static void eqp_add_pair(int u, int f, int sp, int* pairs, int* np) {
+  int i;
+  if (!u && !f && !sp) return;
+  for(i=0;i<*np;i++) if (pairs[3*i]==u && pairs[3*i+1]==f && pairs[3*i+2]==sp) return;
+  if (*np<EQP_MAXVAR) { pairs[3*(*np)]=u; pairs[3*(*np)+1]=f; pairs[3*(*np)+2]=sp; (*np)++; }
+}
+
+static void eqp_run_pairs(cJSON* run, int tu, int tf, int ts, int* pairs, int* np) {
   cJSON* s;
-  if (cJSON_IsObject(run)) eqp_add_pair(eqp_keyval(run,"eq_unfold",tu),eqp_keyval(run,"flatten_goal",tf),pairs,np);
-  else if (cJSON_IsArray(run)) for(s=run->child; s; s=s->next) eqp_run_pairs(s,tu,tf,pairs,np);
+  if (cJSON_IsObject(run)) eqp_add_pair(eqp_keyval(run,"eq_unfold",tu),eqp_keyval(run,"flatten_goal",tf),
+                                        eqp_splitval(run,ts),pairs,np);
+  else if (cJSON_IsArray(run)) for(s=run->child; s; s=s->next) eqp_run_pairs(s,tu,tf,ts,pairs,np);
 }
 
 int wr_eqp_prepare(glb* g, void* db, cJSON* guide, int print) {
-  int pairs[2*EQP_MAXVAR], np=0, k, tu, tf;
+  int pairs[3*EQP_MAXVAR], np=0, k, tu, tf, ts;
   cJSON *runs, *r;
   gint eqsymb, head, cell, nc, last;
   gcell *cp, *lp;
   long count;
   wr_eqp_reset();
   if (!guide || !cJSON_IsObject(guide)) return 0;
-  tu=eqp_keyval(guide,"eq_unfold",0); tf=eqp_keyval(guide,"flatten_goal",0);
+  tu=eqp_keyval(guide,"eq_unfold",0); tf=eqp_keyval(guide,"flatten_goal",0); ts=eqp_splitval(guide,0);
   runs=cJSON_GetObjectItem(guide,"runs");
-  if (runs && cJSON_IsArray(runs)) { for(r=runs->child; r; r=r->next) eqp_run_pairs(r,tu,tf,pairs,&np); }
-  else eqp_add_pair(tu,tf,pairs,&np);
+  if (runs && cJSON_IsArray(runs)) { for(r=runs->child; r; r=r->next) eqp_run_pairs(r,tu,tf,ts,pairs,&np); }
+  else eqp_add_pair(tu,tf,ts,pairs,&np);
   if (!np) return 0;
   eqsymb=wr_cnf_has_equality(g,db);
   if (!eqsymb || wr_cnf_has_arith(g,db)) return 0;
@@ -914,7 +1045,7 @@ int wr_eqp_prepare(glb* g, void* db, cJSON* guide, int print) {
   for(k=0;k<np;k++) {
     eqp_variant* v=&eqp_vars_tab[eqp_nvar];
     memset(v,0,sizeof(eqp_variant));
-    v->u=pairs[2*k]; v->f=pairs[2*k+1];
+    v->u=pairs[3*k]; v->f=pairs[3*k+1]; v->s=pairs[3*k+2];
     // a copy of the list of cells, in the same order
     last=0; (dbmemsegh(db)->clauselist)=0;
     for(cell=head; cell; cell=cp->cdr) {
@@ -929,12 +1060,14 @@ int wr_eqp_prepare(glb* g, void* db, cJSON* guide, int print) {
     }
     if (cell) break; // no memory: no more lists
     if (v->u) wr_cnf_eq_unfold(g,db,eqsymb,v->u,&(v->st));
+    if (v->s) wr_cnf_ineq_split(g,db,eqsymb,v->s,&(v->st)); // after eq_unfold, before flatten_goal
     if (v->f) wr_cnf_flatten_goal(g,db,eqsymb,v->f,&(v->st),&(v->syms),&(v->nsyms));
     v->list=(dbmemsegh(db)->clauselist);
     eqp_nvar++;
     if (print) printf("%% eq_unfold %d flatten_goal %d: eq_unfold %d defs (%d unused), %d clauses rewritten, "
                       "%d tautologies removed; flatten_goal %d defs, %d goal clauses\n",v->u,v->f,
                       v->st.defs+v->st.unused,v->st.unused,v->st.rewritten,v->st.tautologies,v->st.gdefs,v->st.gfolded);
+    if (print && v->s) printf("%% ineq_split %d: goal split %d\n",v->s,v->st.isplit);
   }
   (dbmemsegh(db)->clauselist)=head; (dbmemsegh(db)->cl_count)=count;
   return eqp_nvar;
@@ -943,14 +1076,21 @@ int wr_eqp_prepare(glb* g, void* db, cJSON* guide, int print) {
 /* the index of the list of the run g (1..), 0 for the clause list of the database */
 int wr_eqp_variant(glb* g) {
   int i;
-  if (!(g->eqp_unfold) && !(g->eqp_flatten)) return 0;
-  for(i=0;i<eqp_nvar;i++) if (eqp_vars_tab[i].u==(g->eqp_unfold) && eqp_vars_tab[i].f==(g->eqp_flatten)) return i+1;
+  if (!(g->eqp_unfold) && !(g->eqp_flatten) && !(g->eqp_ineq_split)) return 0;
+  for(i=0;i<eqp_nvar;i++)
+    if (eqp_vars_tab[i].u==(g->eqp_unfold) && eqp_vars_tab[i].f==(g->eqp_flatten) && eqp_vars_tab[i].s==(g->eqp_ineq_split)) return i+1;
   return 0;
 }
 
 gint wr_eqp_run_list(glb* g, void* db) {
   int k=wr_eqp_variant(g);
   return k ? eqp_vars_tab[k-1].list : (dbmemsegh(db)->clauselist);
+}
+
+/* ineq_split: 1 when the goal of the list of the run g was split */
+int wr_eqp_variant_split(glb* g) {
+  int k=wr_eqp_variant(g);
+  return k ? eqp_vars_tab[k-1].st.isplit : 0;
 }
 
 /* the list and the new symbols of list k (1..) */
@@ -991,6 +1131,8 @@ void wr_eqp_sine_inherit(glb* g, void* db) {
     rec=offsettoptr(db,cellptr->car);
     if (wr_get_cl_sine_k(g,rec)) continue;
     if (wr_cl_is_goaldef(g,rec)) { wr_set_cl_sine_k(g,rec,1); continue; }
+    // ineq_split: the units p(t) and -p(s) are goal clauses
+    if ((g->eqp_ineq_split) && wr_cl_is_goal(g,rec)) { wr_set_cl_sine_k(g,rec,1); continue; }
     k=0; src=rec;
     for(steps=0; steps<1000 && !k; steps++) {
       h=wr_get_history(g,src);

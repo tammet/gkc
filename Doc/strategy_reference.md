@@ -587,13 +587,13 @@ read no strategy, and they keep `cnf_naming` and `cnf_eq_res_del` at 0.
   `reflexivity` step from the clause before it, with the role of the input
   clause.
 
-### The goal and equality run keys: `eq_unfold`, `flatten_goal`
+### The goal and equality run keys: `eq_unfold`, `flatten_goal`, `ineq_split`
 
 Run keys, off when absent (0): a key of a run, else of the top level, else 0
 (`-addkeys` puts a key into every run). With an attached KB, without an
-equality atom, or with arithmetic (`wr_cnf_has_arith`), `eq_unfold` and
-`flatten_goal` do nothing. Before the forks, gkc makes once, for each pair
-(`eq_unfold`, `flatten_goal`) of the runs, a clause list of its own (a copy of
+equality atom, or with arithmetic (`wr_cnf_has_arith`), `eq_unfold`,
+`flatten_goal` and `ineq_split` do nothing. Before the forks, gkc makes once, for each
+triple (`eq_unfold`, `flatten_goal`, `ineq_split`) of the runs, a clause list of its own (a copy of
 the clause list, unfolded, then flattened); a run takes the list of its pair,
 the other runs the clause list of the database, which stays as it was
 (`Reasoner/eqpreproc.c`). The analysis of the clauses and the automatic
@@ -637,6 +637,26 @@ printed clauses (not with `-json`, a line gives the counts).
   stays axiom). With `conj_sym_weight`, the query symbols of such a run are
   those of the clause list, those of the goal and assumption clauses of its
   list, and the new `$gfK`.
+* `ineq_split` K (a number, 0 or more; 0 off): when the goal is one unit
+  clause `s != t` (a negated conjecture, the only goal clause, no answer
+  literal) and a side is ground with at least K symbols (a symbol, a constant
+  and a variable count one each), the goal is replaced by two units `p(t)` and
+  `-p(s)` with a new predicate `p` (named `ineq_splitN`, N the first number
+  not in use). `t` is the ground side; when both sides are ground, `t` is the
+  larger by symbol count, the first side at a tie. Both units keep the role of
+  the goal, so `query_preference`, `conj_sym_weight` and the set of support
+  treat them as the goal, and SInE gives them the value 1. A proof prints the
+  definition of `p` as two clauses with the role `definition`,
+  `-p(X) | X = t` and `p(X) | X != t`, each with
+  `introduced(definition,[new_symbols(definition,[p])])`; `p(t)` prints as a
+  `simplify` step from the second, `-p(s)` as one from the goal and the first.
+  The two definition clauses are not in the search. The split runs after
+  `eq_unfold` and before `flatten_goal`: with `flatten_goal` the ground
+  compound subterms of `p(t)` and `-p(s)` are folded as those of any goal
+  clause. The test of the "into" literal of `para_into_ordered` does not apply
+  to `p(t)` and `-p(s)` (no equation), so paramodulation may rewrite both. The
+  statistics print `stat_ineq_split`: 1 when the goal of the run was split.
+  Not read by `-clausify`.
 
 ### The key `eqpre_auto`: `eq_unfold` and `flatten_goal` in the automatic schedule
 

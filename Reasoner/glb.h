@@ -386,6 +386,7 @@ typedef struct glb {
   int conj_sym_weight; // >10: a query symbol weighs 100/conj_sym_weight in place of 10 (Reasoner/conjweight.c)
   int eqp_unfold; // the run key eq_unfold: 0 off, 1 or 2 the clause list unfolded before the forks (Reasoner/eqpreproc.c)
   int eqp_flatten; // the run key flatten_goal: 0 off, 1 the goal definitions added, 2 also the goal clauses folded (Reasoner/eqpreproc.c)
+  int eqp_ineq_split; // the run key ineq_split: 0 off, K>0 a ground goal s != t with a side of at least K symbols split into p(t) and -p(s) (Reasoner/eqpreproc.c)
   int queryfocus_strat;
   int queryfocusneg_strat;
   int unit_resulting_resolution;

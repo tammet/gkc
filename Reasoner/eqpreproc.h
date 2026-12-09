@@ -44,6 +44,7 @@ typedef struct {
   int tautologies; // eq_unfold: rewritten clauses removed as tautologies
   int gdefs;       // flatten_goal: definitions made
   int gfolded;     // flatten_goal: goal clauses folded
+  int isplit;      // ineq_split: goal clauses split (0 or 1)
 } wr_eqp_stats;
 
 int wr_cnf_eq_unfold(glb* g, void* db, gint eqsymb, int mode, wr_eqp_stats* st);
@@ -58,5 +59,7 @@ gint* wr_eqp_variant_syms(int k, int* n);
 int wr_cl_is_goaldef(glb* g, gptr cl);
 void wr_eqp_sine_inherit(glb* g, void* db);
 int wr_eqp_has_flat_cand(glb* g, void* db);
+int wr_cnf_ineq_split(glb* g, void* db, gint eqsymb, int k, wr_eqp_stats* st);
+int wr_eqp_variant_split(glb* g);
 
 #endif

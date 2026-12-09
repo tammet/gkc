@@ -348,6 +348,15 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       }
       if (!strcmp(key,"eq_unfold")) (g->eqp_unfold)=json_valueint(elem);
       else (g->eqp_flatten)=json_valueint(elem);
+    } else if (!strcmp(key,"ineq_split")) {
+      // run key (Reasoner/eqpreproc.c): K at least 0; with K>0 a goal s != t
+      // with a ground side of at least K symbols is split into p(t) and -p(s)
+      // in a clause list made before the forks; 0 off (the default)
+      if (!json_isnumber(elem) || json_valueint(elem)<0) {
+        wr_errprint2("the value must be a number 0 or more for the key ",key);
+        return -1;
+      }
+      (g->eqp_ineq_split)=json_valueint(elem);
     } else if (!strcmp(key,"kbo_scheme")) {
       // a short form of kbo_weights and kbo_precedence: "equal" (equal,
       // fields_gint; the default), "invfreq" (invfreqrank, invfreq: the main
