@@ -392,7 +392,11 @@ int wr_genloop(glb* g) {
   }  
 
   if (g->queue_weight_limit) wr_qwl_reset(g);
-  for(;;) {     
+  for(;;) {
+    if (WR_AVATAR(g) && wr_avatar_pending(g)) {
+      int branch=wr_avatar_update(g);
+      if (branch) return branch>0 ? 0 : 2;
+    }
     /*
     if (g->hardnesspref_strat) {
       (g->print_initial_given_cl)=1;
@@ -502,7 +506,7 @@ int wr_genloop(glb* g) {
       // unit propagation of the units kept since the last pick
       wr_up_run(g);
       if (g->alloc_err) return -1;
-      if ((g->proof_found) && wr_enough_answers(g)) return 0;
+      if ((g->proof_found) && wr_enough_answers(g)) { if (WR_AVATAR(g) && wr_avatar_pending(g)) continue; return 0; }
     }
     given_from_hyperqueue_flag=0;  
     if ((g->instgen_strat)>=3 && (g->ground_sat)) {
@@ -580,6 +584,7 @@ int wr_genloop(glb* g) {
       }
       return 1;
     }
+    if (WR_AVATAR(g) && !wr_avatar_pick(g,picked_given_cl_cand)) continue;
     if ((g->res_arglen_limit) && (wg_rec_is_rule_clause(db,picked_given_cl_cand))) {
       if (wr_count_cl_nonans_atoms(g,picked_given_cl_cand) > (g->res_arglen_limit)) {
         continue;
@@ -672,7 +677,7 @@ int wr_genloop(glb* g) {
 #ifdef DEBUG
         wr_printf("\nproof found, returning 0\n");
 #endif         
-        if (wr_enough_answers(g)) { return 0; }
+        if (wr_enough_answers(g)) { if (WR_AVATAR(g) && wr_avatar_pending(g)) continue; return 0; }
         else { continue; }
       }
       // otherwise the candidate was subsumed or otherwise useless
@@ -701,11 +706,12 @@ int wr_genloop(glb* g) {
       g->proof_found=1;
       g->proof_history=wr_get_history(g,given_cl_cand);
       wr_register_answer(g,NULL,g->proof_history);
-      if (wr_enough_answers(g)) { return 0; }
+      if (wr_enough_answers(g)) { if (WR_AVATAR(g) && wr_avatar_pending(g)) continue; return 0; }
       else { continue; }  
     }     
     // -- check part 1 ends ---
 
+    if (WR_AVATAR(g)) wr_avatar_context(g,given_cl_cand,NULL);
     // instgen 3: no subsumption of the picked clause (as iProver: inst_subs_given false)
     if (!(g->endgame_mode) && (g->instgen_strat)<3 && wr_given_cl_subsumed(g,given_cl_cand,given_cl_metablock)) {      
 #ifdef DEBUG
@@ -713,6 +719,11 @@ int wr_genloop(glb* g) {
 #endif    
       (g->stat_given_subsumed)++;
       continue;
+    }
+    if (WR_AVATAR(g)) {
+      int split=wr_avatar_split(g,given_cl_cand);
+      if (split<0) return 2;
+      if (split>0) continue;
     }
     // ground_join: a picked positive unit equation whose sides join in every
     // order of its variables (Reasoner/gjoin.c) is redundant
@@ -725,7 +736,7 @@ int wr_genloop(glb* g) {
         g->stat_arithinst_probes < g->arith_inst_global_limit) {
       wr_generate_arith_instances(g,given_cl_cand);
       if (g->alloc_err) return -1;
-      if (g->proof_found && wr_enough_answers(g)) return 0;
+      if (g->proof_found && wr_enough_answers(g)) { if (WR_AVATAR(g) && wr_avatar_pending(g)) continue; return 0; }
     }
     given_cl=wr_process_given_cl(g,given_cl_cand,g->given_termbuf); 
     if (given_cl==NULL) {
@@ -847,7 +858,7 @@ int wr_genloop(glb* g) {
       (g->ground_kind)=GROUND_KIND_ACTIVE;
       gres=wr_cl_create_propinst(g,given_cl_as_active);
       (g->ground_kind)=-1;
-      if (gres==2 && (g->proof_found) && wr_enough_answers(g)) return 0;
+      if (gres==2 && (g->proof_found) && wr_enough_answers(g)) { if (WR_AVATAR(g) && wr_avatar_pending(g)) continue; return 0; }
     }
     if ((g->unit_propagate) || (g->unit_backsubsume)) {
       // the picked clause leaves the queues; its active copy can be cut
@@ -872,16 +883,16 @@ int wr_genloop(glb* g) {
     if ((g->back_demod) && (g->use_equality) && !(g->endgame_mode) && !(g->sel_counting) &&
         !given_from_hyperqueue_flag) {
       if (wr_back_demod_given(g,given_cl,given_cl_as_active)) {
-        if ((g->proof_found) && wr_enough_answers(g)) return 0;
+        if ((g->proof_found) && wr_enough_answers(g)) { if (WR_AVATAR(g) && wr_avatar_pending(g)) continue; return 0; }
         if (g->alloc_err) return -1;
       }
-      if ((g->proof_found) && wr_enough_answers(g)) return 0;
+      if ((g->proof_found) && wr_enough_answers(g)) { if (WR_AVATAR(g) && wr_avatar_pending(g)) continue; return 0; }
       if (g->alloc_err) return -1;
     }
     if (g->unit_resulting_resolution) {
       wr_urr_generate(g,given_cl_as_active);
       if (g->alloc_err) return -1;
-      if (g->proof_found && wr_enough_answers(g)) return 0;
+      if (g->proof_found && wr_enough_answers(g)) { if (WR_AVATAR(g) && wr_avatar_pending(g)) continue; return 0; }
     }
     // do factorizations with the given clause
     // instgen 3: no factoring (the ground solver takes the place of the factors)
@@ -889,12 +900,13 @@ int wr_genloop(glb* g) {
       wr_factor(g,given_cl,given_cl_as_active);
     }  
     if (g->alloc_err) return -1;
+    if (WR_AVATAR(g) && wr_avatar_pending(g)) continue;
     // resolve with equality reflexive atom X=X
 
     if (g->use_equality) {
       wr_resolve_equality_reflexive(g,given_cl,given_cl_as_active); 
     }      
-    if ((g->proof_found) && wr_enough_answers(g)) return 0;
+    if ((g->proof_found) && wr_enough_answers(g)) { if (WR_AVATAR(g) && wr_avatar_pending(g)) continue; return 0; }
     if (g->alloc_err) return -1;  
 
     // do all resolutions with the given clause
@@ -907,7 +919,7 @@ int wr_genloop(glb* g) {
     }
     */
     wr_resolve_binary_all_active(g,given_cl,given_cl_as_active,(g->tmp_resolvability_vec)); 
-    if ((g->proof_found) && wr_enough_answers(g)) return 0;
+    if ((g->proof_found) && wr_enough_answers(g)) { if (WR_AVATAR(g) && wr_avatar_pending(g)) continue; return 0; }
     if (g->alloc_err) return -1;        
     // next one blocks para for endgame
     //
@@ -934,7 +946,7 @@ int wr_genloop(glb* g) {
         }  
         if (g->alloc_err) return -1;                  
         wr_paramodulate_into_all_active(g,given_cl,given_cl_as_active,(g->tmp_resolvability_vec));    
-        if ((g->proof_found) && wr_enough_answers(g)) return 0;
+        if ((g->proof_found) && wr_enough_answers(g)) { if (WR_AVATAR(g) && wr_avatar_pending(g)) continue; return 0; }
         if (g->alloc_err) return -1;          
       }      
     }       
@@ -1088,6 +1100,7 @@ gptr wr_add_given_cl_active_list(glb* g, gptr given_cl, gptr given_cl_metablock,
   if (!active_cl) return NULL;
   wr_process_given_cl_cleanupsubst(g); 
   if (active_cl==NULL) return NULL; // could be memory err
+  if (WR_AVATAR(g)) wr_avatar_active(g,active_cl);
 #ifdef DEBUG
   wr_printf("\nwr_add_given_cl_active_list generated for storage \n");
   wr_printf("int %d type %d\n",(int)given_cl,(int)(wg_get_encoded_type(db,active_cl)));

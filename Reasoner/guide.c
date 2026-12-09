@@ -274,6 +274,10 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       // rewritten with the demodulators before the cuts; 0: only the picked
       // clause is rewritten
       (g->demod_derived)=(json_valueint(elem) ? 1 : 0);
+    } else if (!strcmp(key,"avatar")) {
+      if (!cJSON_IsNumber(elem) || (json_valueint(elem)!=0 && json_valueint(elem)!=1))
+        wr_errprint("avatar requires 0 or 1");
+      else g->avatar=json_valueint(elem);
     } else if (!strcmp(key,"demod_unoriented")) {
       // 1: an unorientable positive unit equation is filed with both sides,
       // and a side rewrites a term when the instance is oriented under the

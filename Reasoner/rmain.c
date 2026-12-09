@@ -692,6 +692,38 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     (g->cl_keep_sizelimit)=(g->cl_maxkeep_sizelimit);
     (g->cl_keep_depthlimit)=(g->cl_maxkeep_depthlimit);
     (g->cl_keep_lengthlimit)=(g->cl_maxkeep_lengthlimit);   
+    if (WR_AVATAR(g)) {
+      if (kb_g || db!=child_db || guideres==10 || g->in_answer_clause_count ||
+          !g->store_history || !g->print_proof_tptp || g->print_json) {
+        g->avatar=0;
+      } else {
+        g->ground_sat=0;
+        g->ground_check_run=0;
+        g->ground_sat_input_only=0;
+        g->ground_join=0;
+        g->propagate=0;
+        g->propgen_strat=0;
+        g->instgen_strat=0;
+        g->arith_instantiation=0;
+        g->unit_propagate=0;
+        g->unit_backsubsume=0;
+        g->unit_resulting_resolution=0;
+        g->use_strong_unit_cutoff=0;
+        g->double_cut_exact=0;
+        g->double_cut_pick_match=0;
+        g->demod_unoriented=0;
+        g->unit_cut_match=0;
+        g->unit_subsume_match=0;
+        g->demod_source=0;
+        g->hyperres_strat=0;
+        g->relaxed_hyperres_strat=0;
+        if (!wr_avatar_init(g)) {
+          wr_glb_free_local_simple(g);
+          sys_free(g);
+          return -1;
+        }
+      }
+    }
     tmp=wr_glb_init_shared_complex(g); // creates and fills in shared tables, substructures, etc: 0.03 secs
     if (tmp) {
       wr_errprint("cannot init shared complex datastructures");
@@ -904,6 +936,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
 
           seqguideres=wr_parse_guide_section(g,guide,iter,&guidetext1,seqnr); 
           if (g->urr_equality==1) g->urr_equality=0;
+          if (!g->avatar_state) g->avatar=0;
           if (kb_g) (g->conj_sym_weight)=0; // off with an attached kb, as above
           wr_arithinst_configure(g);
           wr_arithinst_reset_run(g);
@@ -1042,6 +1075,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       res=0-2;
     }
 
+    if (WR_AVATAR(g)) wr_avatar_stats(g);
     //printf("\nwr_genloop exited, showing database details\n");
     //wr_show_database_details(g,NULL,"local g");
     //printf("\n res is %d\n",res);
@@ -1691,7 +1725,7 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
         }
       }
 
-      if (g->queryfocus_strat && wr_initial_select_active_cl(g,(gptr)rec)) {   
+      if (g->queryfocus_strat && !WR_AVATAR(g) && wr_initial_select_active_cl(g,(gptr)rec)) {
         // calculate resolvability: (g->tmp_resolvability_vec)       
         wr_calc_clause_resolvability(g,rec,1,0);      
         given_cl=wr_process_given_cl(g,(gptr)rec, g->given_termbuf);
@@ -1768,7 +1802,7 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
       wr_printf("\nhash_pos_groundunits\n");
       wr_print_termhash(g,rotp(g,g->hash_pos_groundunits));
 #endif      
-      if (g->queryfocus_strat && wr_initial_select_active_cl(g,(gptr)rec)) {
+      if (g->queryfocus_strat && !WR_AVATAR(g) && wr_initial_select_active_cl(g,(gptr)rec)) {
         wr_calc_clause_resolvability(g,rec,1,0);
         given_cl=wr_process_given_cl(g,(gptr)rec,g->given_termbuf);
         if ( ((gint)given_cl==ACONST_FALSE) || ((gint)given_cl==ACONST_TRUE) ||

@@ -348,6 +348,22 @@ literal in full (the one-pass form looks only at the oriented ones). `0` or
 a missing key: such an equation is not used for rewriting. No effect with
 `query_focus`, in a 32-bit build, or for a constant.
 
+### `avatar` (experimental, default 0)
+
+Set `avatar` to `1` in an explicit standalone TPTP proof-search guide.
+gkc splits eligible given clauses into variable-disjoint components and uses
+an incremental PicoSAT model to select components. Simplification requires
+the simplifier's branch assumptions to be a subset of the target's. Search
+retires clauses whose assumptions cease to hold and keeps unconditional
+clauses available across model changes. The TPTP proof includes component
+definitions, guarded first-order inferences and the reconstructed
+propositional refutation.
+
+This mode uses core resolution, factoring, paramodulation, subsumption,
+demodulation and basic unit cuts. Unit-resulting resolution, strong cut,
+double cut, unoriented demodulation, propagation and ground-SAT extensions
+are disabled for the AVATAR run. Use `-tptp` to enable proof output.
+
 ### `back_demod` (experimental)
 
 Backward demodulation. `1`: a picked positive unit equation `l = r` with

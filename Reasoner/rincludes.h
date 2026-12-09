@@ -52,6 +52,7 @@
 #include "clstore.h"
 #include "clmeta.h"
 #include "history.h"
+#include "avatar.h"
 #include "prob.h"
 #include "hash.h"
 #include "termindex.h"

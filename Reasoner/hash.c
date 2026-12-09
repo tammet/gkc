@@ -1134,6 +1134,7 @@ gint* wr_find_termhash_unit(glb* g, gint* hasharr, gptr term, int hash) {
   bucket_asp=rotp(g,bucket);
   for(j=2;j<bucket_asp[0] && j<bucket_asp[1]; j=j+2) {
     if (WR_BD_DEAD(g,rotp(g,bucket_asp[j+1]))) continue; // removed by back_demod
+    if (WR_AVATAR(g) && !wr_avatar_reducer(g,rotp(g,bucket_asp[j+1]))) continue;
     if (wr_variant_term(g,oterm,bucket_asp[j])) {
       (g->stat_lit_hash_match_found)++;
       return rotp(g,bucket_asp[j+1]);
@@ -1188,6 +1189,7 @@ gint* wr_find_offset_termhash(glb* g, gint* hasharr, gptr term, int hash) {
     wr_printf("\n");
     */
     if (WR_BD_DEAD(g,rotp(g,bucket_asp[j+1]))) continue; // removed by back_demod
+    if (WR_AVATAR(g) && !wr_avatar_reducer(g,rotp(g,bucket_asp[j+1]))) continue;
     (g->tmp4)++;
     if (wr_equal_term(g,oterm,bucket_asp[j],1)) {
       //printf("equal term found in  wr_find_termhash !\n");

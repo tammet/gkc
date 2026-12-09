@@ -454,6 +454,8 @@ int wr_glb_init_simple(glb* g) {
   (g->rw_base)=0;
   (g->demod_oldform)=0;
   (g->dmi_rhsbuf)=NULL;
+  g->avatar=0;
+  g->avatar_state=NULL;
   (g->demod_unoriented)=0;
   (g->back_demod)=0; // strategy key back_demod
   (g->bd_set)=NULL;
@@ -1539,6 +1541,7 @@ int wr_glb_free_shared_simple(glb* g) {
 */  
 
 int wr_glb_free_local_simple(glb* g) {
+  if (g->avatar_state) wr_avatar_free(g);
   
   //str_freeref(g,&(g->info)); 
   if (g->tmp_printbuf) wr_free(g,g->tmp_printbuf);

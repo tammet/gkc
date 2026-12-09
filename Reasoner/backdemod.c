@@ -388,7 +388,8 @@ static int bd_rewrite(glb* g, bd_ctx* c, gint path) {
   // the removal stays when the rewritten form was kept, redundant (a
   // tautology, a true literal such as s=s, subsumed by an active clause) or
   // a proof; a hard limit (buffer, time) undoes it
-  if (r==WR_BD_R_KEPT || r==WR_BD_R_REDUNDANT || r==WR_BD_R_PROOF || ((g->proof_found) && !proof0)) {
+  if (!(WR_AVATAR(g) && wr_avatar_pending(g)) &&
+      (r==WR_BD_R_KEPT || r==WR_BD_R_REDUNDANT || r==WR_BD_R_PROOF || ((g->proof_found) && !proof0))) {
     (g->stat_bd_deleted)++;
     if ((g->proof_found) && !proof0) (g->stat_bd_proofs)++;
   } else {
@@ -529,6 +530,7 @@ static int bd_side(glb* g, bd_ctx* c) {
     }
     if ((lsymm & ~(x->cls[e.idx].sym)) || (ledge & ~(x->cls[e.idx].edge)) || (ltrip & ~(x->cls[e.idx].trip))) continue;
     if (ycl==c->xcl_as_active || wr_get_history(g,ycl)==xh) continue;
+    if (WR_AVATAR(g) && !wr_avatar_subsumes(g,c->xcl_as_active,ycl)) continue;
     if ((g->up_index) && wr_up_unusable(g,ycl)) continue;
     if ((g->back_subsume) && wr_get_cl_backsubsumed(g,ycl)) continue;
     (g->stat_bd_candidates)++;

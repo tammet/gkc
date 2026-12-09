@@ -148,6 +148,7 @@ gptr wr_simplify_cl(glb* g, gptr cl, gptr cl_metablock) {
   wr_printf("\n"); 
 #endif
 
+  if (WR_AVATAR(g)) wr_avatar_context(g,cl,NULL);
   (g->tmp_rewrites)=0;
   (g->ucm_pick_self)=cl; // the unit trees leave the picked clause out
   // do not process non-rule clauses for now
@@ -328,7 +329,7 @@ gptr wr_simplify_cl(glb* g, gptr cl, gptr cl_metablock) {
     wr_printf("\ntmp returned by wr_atom_cut_and_subsume: %d\n",tmp); 
 #endif
     //printf("\ntmp %d len %d\n",tmp,len);
-    if (tmp==0 && !doublecut_found && len>1) {
+    if (tmp==0 && !doublecut_found && len>1 && !WR_AVATAR(g)) {
       // attempt double cut
 #ifdef USE_LIT_HASH64
       // the literal hashes of xcl for the pair table; the cut position uses

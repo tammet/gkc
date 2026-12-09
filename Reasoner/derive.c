@@ -303,7 +303,7 @@ static void wr_process_derived_final(glb* g, gptr res, gint* lithash, gint histo
     WR_BD_REASON(g,WR_BD_R_PROOF);
     return;
   }
-  if (doublecutflag) {
+  if (doublecutflag && !WR_AVATAR(g)) {
     gptr simp2=NULL;
     gint cl_metablock2[CLMETABLOCK_ELS];
     int savecurrent=(g->dc_current);
@@ -527,6 +527,7 @@ void wr_process_resolve_result
   }
   if (g->sel_counting) { wr_sel_count_hit(g); return; } // fewest_inferences: a count, no clause
   if (g->derived_overflow_timeout) return; // time limit passed at a drop
+  if (WR_AVATAR(g)) wr_avatar_context(g,xcl_as_active,ycl);
   ++(g->stat_derived_cl);
   ++(g->stat_binres_derived_cl);  
   // get basic info about clauses
@@ -1320,6 +1321,7 @@ void wr_process_factor_result
 
   if (g->sel_counting) { wr_sel_count_hit(g); return; } // fewest_inferences: a count, no clause
   if (g->derived_overflow_timeout) return; // time limit passed at a drop
+  if (WR_AVATAR(g)) wr_avatar_context(g,xcl_as_active,NULL);
   ++(g->stat_derived_cl);
   ++(g->stat_factor_derived_cl);
   // reserve sufficient space in derived_termbuf for simple sequential store of atoms:
@@ -1533,6 +1535,7 @@ void wr_process_paramodulate_result
   }
   if (g->sel_counting) { wr_sel_count_hit(g); return; } // fewest_inferences: a count, no clause
   if (g->derived_overflow_timeout) { WR_BD_REASON(g,WR_BD_R_TIME); return; } // time limit passed at a drop
+  if (WR_AVATAR(g)) wr_avatar_context(g,xcl_as_active,fromflag ? ycl : xcl);
   ++(g->stat_derived_cl);
   ++(g->stat_para_derived_cl);
   // get basic info about clauses

@@ -827,3 +827,10 @@ ineqsplit_nonground_k1	Test/ineqsplit/split_nonground.p -strategytext '{"strateg
 ineqsplit_constant_side_k2	Test/ineqsplit/split_constant_side.p -strategytext '{"strategy":["unit"],"query_preference":0,"ineq_split":2}'	output:result: proof found;;stat_ineq_split:                          0\n	10
 ineqsplit_constant_side_k1	Test/ineqsplit/split_constant_side.p -strategytext '{"strategy":["unit"],"query_preference":0,"ineq_split":1}'	output:result: proof found;;stat_given_used: 3\n;;stat_ineq_split:                          1\n	10
 ineqsplit_bad_value	Test/ineqsplit/split_proof.p -strategytext '{"strategy":["unit"],"query_preference":0,"ineq_split":-1}'	error:the value must be a number 0 or more for the key	10
+avatar_ground	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/ground.p	proof	10
+avatar_equality	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/equality.p	proof	10
+avatar_nonground	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/nonground.p	proof	10
+avatar_conditional	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/conditional.p	proof	10
+avatar_fof	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/fof.p	proof	10
+avatar_model_sat	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/model_sat.p	output:flips 1;;!SZS status Theorem;;!SZS status Unsatisfiable	10
+avatar_subset_sat	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/subset_sat.p	output:flips 1;;subset rejected 4;;!SZS status Theorem;;!SZS status Unsatisfiable	10

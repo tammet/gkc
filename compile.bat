@@ -20,7 +20,7 @@ cl /O2 /W2 /w34005 /wd4477 /wd4311 /wd4133 /Fegkc ^
   Reasoner/simp.c Reasoner/strat.c Reasoner/rewrite.c Reasoner/gjoin.c Reasoner/history.c Reasoner/prob.c ^
   Reasoner/hash.c Reasoner/clmeta.c Reasoner/guide.c  Reasoner/propagate.c Reasoner/backdemod.c ^
   Reasoner/analyze.c Reasoner/sine.c Reasoner/chains.c Reasoner/prop.c Reasoner/makeguide.c ^
-  Reasoner/satsolver.c Reasoner/groundsat.c Reasoner/conjweight.c Reasoner/eqpreproc.c Picosat/picosat.obj ^
+  Reasoner/avatar.c Reasoner/avatarproof.c Reasoner/satsolver.c Reasoner/groundsat.c Reasoner/conjweight.c Reasoner/eqpreproc.c Picosat/picosat.obj ^
   Reasoner/init.c ^
   Printer/dbotterprint.c ^
   Builtparser/dbotter.tab.c  Builtparser/dbotter.yy.c  Builtparser/dbparse.c ^

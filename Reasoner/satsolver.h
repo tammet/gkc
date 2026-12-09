@@ -29,6 +29,8 @@
 #ifndef DEFINED_SATSOLVER_H
 #define DEFINED_SATSOLVER_H
 
+#include <stdio.h>
+
 #define WR_SAT_UNKNOWN 0        // the decision limit was reached
 #define WR_SAT_SATISFIABLE 10
 #define WR_SAT_UNSATISFIABLE 20
@@ -57,6 +59,9 @@ int wr_sat_value(wr_satsolver* s, int var);
    clause with this index is in the clausal core (a set of the added clauses
    that is unsatisfiable by itself), else 0; -1 when the solver has no trace */
 int wr_sat_in_core(wr_satsolver* s, int clause_index);
+
+/* The final UNSAT certificate, with its RUP header and learned rows. */
+int wr_sat_write_rup(wr_satsolver* s, FILE* trace);
 
 /* the number of clauses added and of variables used */
 int wr_sat_clause_count(wr_satsolver* s);
