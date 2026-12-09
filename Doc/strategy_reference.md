@@ -1171,6 +1171,42 @@ run are a table by symbol (`Reasoner/conjweight.c`). The statistics print
 `stat_conj_symbols` (the query symbols) and `stat_conj_input_symbols` (the
 symbols of the input clauses, equality and the answer predicate left out).
 
+### `eq_side_weight`
+
+Default `1`; a value below 1 counts as 1. With a value M above 1, every
+equality atom, positive or negative, in a unit clause or not, weighs
+
+`w(=) + M * max(wl, wr) + min(wl, wr)`
+
+in place of `w(=) + wl + wr`. Here `w(=)` is the weight of the equality
+symbol, and `wl` and `wr` are the weights of the left and the right side,
+all as `wr_calc_term_weight` computes them (variables, `conj_sym_weight`
+and the other weight keys included). The larger side is the side with the
+larger weight; the term ordering is not used. The size, the depth and the
+other parts of the clause weight do not change. With `1` the weight is
+computed as without the key. A larger M makes an equation with one large
+side heavier than an equation of the same size with two sides of similar
+weight. Since weights only grow, the lower bound of `queue_weight_bound`
+stays a lower bound, but an absolute limit such as `max_weight` drops more
+clauses, and more clauses reach the largest weight class (10000) of the
+priority queue. The weight of an atom is at most 1000000000.
+
+### `eq_rule_div`
+
+Default `4`; the accepted values are `4`, `2` and `1`, and another value
+counts as `4`. It is the divisor of the weight of a positive unit equation
+whose larger side, by `wr_order_eqterms`, is not a variable (a rewrite
+rule):
+
+* `4`: the sum of the literal weights is halved, and the weight with the
+  length and depth penalties is halved again (with `max_weight` or
+  `max_ground_weight` in the strategy list only the second halving acts,
+  since that weight starts from the largest atom weight);
+* `2`: only the halving after the penalties;
+* `1`: no halving.
+
+Whether the equation is a rewrite rule does not depend on the key.
+
 ## Equality and Rewriting
 
 ### `equality`
@@ -1978,6 +2014,8 @@ total_dseconds
 max_given
 queue_weight_limit
 queue_weight_bound
+eq_side_weight
+eq_rule_div
 given_queue_ratio
 weight_select_ratio
 sine

@@ -375,6 +375,8 @@ typedef struct glb {
   int max_given; // stop a run after this many given clauses, 0: no limit
   int queue_weight_bound; // experimental: with queue_weight_limit, drop a clause before its build by a lower bound of its weight
   int queue_weight_limit; // experimental weight limit per queue block: 0 off, 1 estimate from all picks, 2 from the recent picks, 3 as 2 but no unit is dropped, 4 as 3 and no two-literal clause, limit drops count in avg_kept_weight
+  int eq_side_weight; // strategy key eq_side_weight M: an equality atom weighs w(=) + M*max(wl,wr) + min(wl,wr); 1: the sum of the sides, the default
+  int eq_rule_div; // strategy key eq_rule_div: the divisor of the weight of an oriented positive unit equation: 4 (two halvings, the default), 2 (one halving after the penalties) or 1 (none)
   int cl_keep_weightlimit;
   int cl_keep_sizelimit;
   int cl_keep_depthlimit;

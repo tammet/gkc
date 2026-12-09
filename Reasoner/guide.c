@@ -502,6 +502,14 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       // 0: no strong cut, 1: strong cut; absent: the rule of max_seconds and max_dseconds
       (g->strong_cut_strat)=(json_valueint(elem) ? 1 : 0);
       (g->use_strong_unit_cutoff)=(g->strong_cut_strat);
+    } else if (!strcmp(key,"eq_side_weight")) {
+      // an equality atom weighs w(=) + M*max(wl,wr) + min(wl,wr); a value below 1 counts as 1
+      tmp=json_valueint(elem);
+      (g->eq_side_weight)=(tmp<1 ? 1 : tmp);
+    } else if (!strcmp(key,"eq_rule_div")) {
+      // the divisor of the weight of an oriented positive unit equation: 4, 2 or 1; another value counts as 4
+      tmp=json_valueint(elem);
+      (g->eq_rule_div)=((tmp==1 || tmp==2) ? tmp : 4);
     } else if (!strcmp(key,"queue_weight_limit")) {
       // experimental: drop a new clause that its queue block would not reach
       (g->queue_weight_limit)=json_valueint(elem);

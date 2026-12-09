@@ -217,6 +217,8 @@ int wr_glb_init_simple(glb* g) {
   (g->max_given)=0;        // max given clauses of one run, 0: no limit
   (g->queue_weight_limit)=0; // experimental, off
   (g->queue_weight_bound)=0; // experimental, off
+  (g->eq_side_weight)=1; // the weight of an equality atom: the sum of its sides
+  (g->eq_rule_div)=4; // an oriented positive unit equation: two halvings
   (g->cl_maxkeep_weightlimit)=0;
   (g->cl_maxkeep_sizelimit)=0;
   (g->cl_maxkeep_depthlimit)=0; // !! EXPERIMENT

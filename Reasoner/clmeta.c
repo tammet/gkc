@@ -91,6 +91,37 @@ int  wr_calc_clause_weight(glb* g, gptr xptr, int* size, int* depth, int* length
 }
 
 /*
+  The weight of an equality atom with the strategy key eq_side_weight M above 1:
+  w(=) + M*max(wl,wr) + min(wl,wr), where w(=), wl and wr are the weights that
+  wr_calc_term_weight gives the equality symbol, the left side and the right
+  side, walked in the same order, so the marks of the variables are the same.
+  The larger side is the one with the larger weight. The size, the depth and
+  hasvars are as for wr_calc_term_weight of the atom. The result is at most
+  WR_EQ_SIDE_WEIGHT_CAP.
+*/
+
+#define WR_EQ_SIDE_WEIGHT_CAP 1000000000L
+
+static int wr_calc_eqatom_weight(glb* g, gint atom, int* size, int* maxdepth, int* hasvars) {
+  gptr xptr;
+  int start, end, we, wl, wr;
+  long w;
+
+  xptr=decode_record(g->db,atom);
+  start=wr_term_unify_startpos(g);
+  end=wr_term_unify_endpos(g,xptr);
+  if (end-start!=3) return wr_calc_term_weight(g,atom,0,size,maxdepth,0,hasvars);
+  if (1>(*maxdepth)) *maxdepth=1;
+  we=wr_calc_term_weight(g,xptr[start],1,size,maxdepth,0,hasvars);
+  wl=wr_calc_term_weight(g,xptr[start+1],1,size,maxdepth,1,hasvars);
+  wr=wr_calc_term_weight(g,xptr[start+2],1,size,maxdepth,2,hasvars);
+  if (wl>=wr) w=(long)we+(long)(g->eq_side_weight)*(long)wl+(long)wr;
+  else w=(long)we+(long)(g->eq_side_weight)*(long)wr+(long)wl;
+  if (w>WR_EQ_SIDE_WEIGHT_CAP) w=WR_EQ_SIDE_WEIGHT_CAP;
+  return (int)w;
+}
+
+/*
   The weight of a clause given by its literals: lits holds nlits (meta, atom)
   pairs in the layout of a clause record (and of a half-built derived
   clause). For a fact clause (ruleflag 0), factatom is the atom and lits is
@@ -130,6 +161,8 @@ int wr_calc_lits_weight(glb* g, int ruleflag, gint factatom, gptr lits, int nlit
     xatom=factatom;
     hasvars=0;
     if (wr_answer_lit(g,xatom)) w=1; // !! special answer-lit weight
+    else if ((g->eq_side_weight)>1 && wr_equality_atom(g,xatom))
+      w=wr_calc_eqatom_weight(g,xatom,size,depth,&hasvars);
     else w=wr_calc_term_weight(g,xatom,0,size,depth,0,&hasvars);    
     weight=w;   
     
@@ -155,7 +188,10 @@ int wr_calc_lits_weight(glb* g, int ruleflag, gint factatom, gptr lits, int nlit
       else {
         atomdepth=0;
         hasvars=0;
-        weight=wr_calc_term_weight(g,xatom,0,size,&atomdepth,0,&hasvars);
+        if ((g->eq_side_weight)>1 && wr_equality_atom(g,xatom))
+          weight=wr_calc_eqatom_weight(g,xatom,size,&atomdepth,&hasvars);
+        else
+          weight=wr_calc_term_weight(g,xatom,0,size,&atomdepth,0,&hasvars);
         if (!wg_atom_meta_is_neg(db,xmeta)) posatoms++;
 
         /*
@@ -213,7 +249,9 @@ int wr_calc_lits_weight(glb* g, int ruleflag, gint factatom, gptr lits, int nlit
         //printf("\nfound rewrite rule\n");
         //wr_print_clause(g,xptr);
         is_rewrite=1;
-        w=(int)((float)w/2.0); // NORMAL /2.0 TESTING *0.8
+        // eq_rule_div 4: this halving and the one after the penalties; 2: only
+        // the one after the penalties; 1: none
+        if ((g->eq_rule_div)==4) w=(int)((float)w/2.0); // NORMAL /2.0 TESTING *0.8
         //w=(int)((float)w*0.9);
       }
     }
@@ -223,13 +261,13 @@ int wr_calc_lits_weight(glb* g, int ruleflag, gint factatom, gptr lits, int nlit
   //  if (is_rewrite) w=(int)((float)w/2.0); // NORMAL /2.0 TESTING *0.8
   if ((g->use_max_ground_weight) && max_weight) {
     w=max_weight+(((*length)-1)*(g->cl_length_penalty))+(((*depth)-1)*(g->cl_depth_penalty));
-    if (is_rewrite) w=(int)((float)w/2.0); // NORMAL /2.0 TESTING *0.8  
+    if (is_rewrite && (g->eq_rule_div)>=2) w=(int)((float)w/2.0); // NORMAL /2.0 TESTING *0.8  
   } else if (g->use_max_weight) {
     w=max_weight+(((*length)-1)*(g->cl_length_penalty))+(((*depth)-1)*(g->cl_depth_penalty));
-    if (is_rewrite) w=(int)((float)w/2.0); // NORMAL /2.0 TESTING *0.8   // june 2020
+    if (is_rewrite && (g->eq_rule_div)>=2) w=(int)((float)w/2.0); // NORMAL /2.0 TESTING *0.8   // june 2020
   } else {
     w=w+(((*length)-1)*(g->cl_length_penalty))+(((*depth)-1)*(g->cl_depth_penalty));
-    if (is_rewrite) w=(int)((float)w/2.0); // NORMAL /2.0 TESTING *0.8   // june 2020
+    if (is_rewrite && (g->eq_rule_div)>=2) w=(int)((float)w/2.0); // NORMAL /2.0 TESTING *0.8   // june 2020
   }  
 
   
