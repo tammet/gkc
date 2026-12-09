@@ -57,7 +57,10 @@
 #define MAXHASHPOS 30
 
 
-#define WR_HASH_ADD(toadd,orig) ((toadd) + ((orig) << 6) + ((orig) << 16) - (orig))
+// computed in the unsigned type of the size of gint and converted back, so that
+// the shifts of a large hash do not overflow a signed type; the bits of the
+// result are those of the signed computation of before
+#define WR_HASH_ADD(toadd,orig) ((gint)((size_t)(toadd) + ((size_t)(orig) << 6) + ((size_t)(orig) << 16) - (size_t)(orig)))
 #define WR_HASH_NORM(tonorm,maxsize) (1+((abs((int)tonorm)) % ((maxsize)-2)))
 
 /* ==== Protos ==== */
