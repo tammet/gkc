@@ -2699,6 +2699,11 @@ void wr_show_stats(glb* g, int show_local_complex) {
     wr_printf("stat_para_from_order_skip:    %13ld\n",g->stat_para_from_order_skip);
     wr_printf("stat_para_lit_order_skip:     %13ld\n",g->stat_para_lit_order_skip);
   }
+  if ((g->para_into_ordered)==3) {
+    wr_printf("stat_ground_neg_unit_eq_kept: %13ld\n",g->stat_ground_neg_unit_eq_kept);
+    wr_printf("stat_para_lit_exempt:         %13ld\n",g->stat_para_lit_exempt);
+    wr_printf("stat_para_lit_exempt_new:     %13ld\n",g->stat_para_lit_exempt_new);
+  }
   if ((g->stat_varside_filed) || (g->stat_varside_given) || (g->stat_varside_skip_lit)) {
     // paramodulation with a variable side of an equation
     wr_printf("stat_varside_filed:           %13ld\n",g->stat_varside_filed);

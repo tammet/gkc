@@ -916,15 +916,49 @@ static int wr_para_into_lit_ok(glb* g, gint atom, int pos) {
   return 0;
 }
 
+/* para_into_ordered 3: the test of the "into" literal is left out when that
+   literal is a ground negative equation of a unit clause (the goal of a
+   unit-equality problem and the clauses derived from it). cl is the clause of
+   the literal, litnr its number. 1: leave the test out. */
+
+static int wr_para_into_lit_exempt(glb* g, gptr cl, int litnr, gint atom) {
+  void* db=g->db;
+  (void)db; // the clause macros do not use it
+  if ((g->para_into_ordered)!=3) return 0;
+  if (!wg_rec_is_rule_clause(db,cl)) return 0; // a fact clause is a positive atom
+  if (wg_count_clause_atoms(db,cl)!=1) return 0;
+  if (!wg_atom_meta_is_neg(db,wg_get_rule_clause_atom_meta(db,cl,litnr))) return 0;
+  if (!wr_equality_atom(g,atom)) return 0; // only an equation has the test of the "into" literal
+  if (!wr_ground_term(g,atom)) return 0;
+  (g->stat_para_lit_exempt)++;
+  return 1;
+}
+
+/* the exemption of para_into_ordered 3 for the literal atom at the position pos;
+   also counts the steps that the test of value 2 would have left out (the
+   bindings of the unification are still on) */
+
+static int wr_para_into_lit_exempt_pos(glb* g, gptr cl, int litnr, gint atom, int pos) {
+  long skip;
+  if (!wr_para_into_lit_exempt(g,cl,litnr,atom)) return 0;
+  skip=(g->stat_para_lit_order_skip);
+  if (!wr_para_into_lit_ok(g,atom,pos)) {
+    (g->stat_para_lit_order_skip)=skip; // the step is made: not a skip
+    (g->stat_para_lit_exempt_new)++;
+  }
+  return 1;
+}
+
 /* the test of the "into" literal for a step from the given clause into the
    stored term with the path path of the active clause ycl */
 
 static int wr_para_into_active_lit_ok(glb* g, gptr ycl, gint path) {
   void* db=g->db; gint yatom; int litnr;
-  if ((g->para_into_ordered)!=2 || WR_QF_FORCE3(g)) return 1;
+  if ((g->para_into_ordered)<2 || WR_QF_FORCE3(g)) return 1;
   litnr=wr_decode_para_termpath_litnr(g,path);
   if (wg_rec_is_rule_clause(db,ycl)) yatom=wg_get_rule_clause_atom(db,ycl,litnr);
   else yatom=encode_record(db,ycl);
+  if (wr_para_into_lit_exempt_pos(g,ycl,litnr,yatom,wr_decode_para_termpath_pos(g,path))) return 1;
   return wr_para_into_lit_ok(g,yatom,wr_decode_para_termpath_pos(g,path));
 }
 
@@ -1051,7 +1085,8 @@ static int wr_para_varsides_into(glb* g, gptr xcl, gptr cl_as_active, gint xatom
       else b=((gint *)(otp(db,yatom)))[RECORD_HEADER_GINTS+(g->unify_funarg1pos)];
       if (!WR_QF_NONE(g) && wr_order_eqterms(g,yterm,b,(g->varbanks))==2) {
         (g->stat_varside_skip_order)++;
-      } else if ((g->para_into_ordered)!=2 || WR_QF_FORCE3(g) || wr_para_into_lit_ok(g,xatom,origtermpath)) {
+      } else if ((g->para_into_ordered)<2 || WR_QF_FORCE3(g) || wr_para_into_lit_exempt_pos(g,xcl,litnr,xatom,origtermpath) ||
+                 wr_para_into_lit_ok(g,xatom,origtermpath)) {
         (g->stat_varside_steps)++;
         wr_process_paramodulate_result(g,yatom,ycl,xatom,xcl,cl_as_active,yterm,b,
                                        wr_encode_para_termpath(g,litnr,origtermpath),eqleftflag,0);
@@ -1851,13 +1886,15 @@ int wr_paramodulate_into_subterms_all_active(glb* g, gptr cl, gptr cl_as_active,
         // step when the replaced side is the smaller one (not with query_focus,
         // where the ordering is off)
         // the side of an oriented equation is left out of the test: it always passes.
-        // With para_into_ordered 2 also the test of the "into" literal.
+        // With para_into_ordered 2 also the test of the "into" literal; 3 as 2,
+        // but not for a ground negative equation of a unit clause.
         { int ok=1;
           if ((g->para_into_ordered) && !WR_QF_FORCE3(g)) {
             if (!(eqpath & PARA_TERMPATH_ORIENTEDMASK) && wr_order_eqterms(g,yterm,b,(g->varbanks))==2) {
               ok=0; (g->stat_para_from_order_skip)++;
             }
-            if (ok && (g->para_into_ordered)==2) ok=wr_para_into_lit_ok(g,xatom,origtermpath);
+            if (ok && (g->para_into_ordered)>=2 && !wr_para_into_lit_exempt_pos(g,xcl,litnr,xatom,origtermpath))
+              ok=wr_para_into_lit_ok(g,xatom,origtermpath);
           }
           if (ok) wr_process_paramodulate_result(g,yatom,ycl,xatom,xcl,cl_as_active,yterm,b,replpath,eqleftflag,0); // new part: commented out
         }

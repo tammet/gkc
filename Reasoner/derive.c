@@ -401,6 +401,10 @@ static void wr_process_derived_final(glb* g, gptr res, gint* lithash, gint histo
       return;
     }
     ++(g->stat_kept_cl);
+    if ((g->para_into_ordered)==3 && wg_rec_is_rule_clause(db,res) && wg_count_clause_atoms(db,res)==1 &&
+        wg_atom_meta_is_neg(db,wg_get_rule_clause_atom_meta(db,res,0)) &&
+        wr_equality_atom(g,wg_get_rule_clause_atom(db,res,0)) && wr_ground_term(g,wg_get_rule_clause_atom(db,res,0)))
+      (g->stat_ground_neg_unit_eq_kept)++; // para_into_ordered 3: the kept ground negative unit equations
     WR_BD_REASON(g,WR_BD_R_KEPT);
     if ((g->queue_weight_limit)==4) avg+=(weight-avg)/((g->stat_kept_cl)+(g->stat_queue_limit_dropped)+1);
     else avg+=(weight-avg)/((g->stat_kept_cl)+1);

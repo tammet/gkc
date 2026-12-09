@@ -308,8 +308,15 @@ literal, that side must not be the smaller one after the unification. The
 counters `stat_para_from_order_skip` and `stat_para_lit_order_skip` give the
 steps left out by the two tests. `0`: neither test; the "into" direction
 tests the ordering only before the unification (the default of gkc until
-2026-11-29). The key has no effect with `query_focus`, where the ordering is
-off (see `sos_ordering`).
+2026-11-29). `3`: as `2`, but the test of the "into" literal is left out when
+that literal is a ground negative equation of a unit clause (in a
+unit-equality problem: the goal and the clauses derived from it), so that
+both sides of such a goal can be rewritten by paramodulation. With `3` the
+statistics print `stat_ground_neg_unit_eq_kept`, the kept derived clauses that
+are ground negative unit equations, and `stat_para_lit_exempt`, the steps into
+such a literal made without the test; `stat_para_lit_exempt_new` counts those of
+them that the test of `2` would have left out. The key has no effect with `query_focus`,
+where the ordering is off (see `sos_ordering`).
 
 ### `demod_derived`
 

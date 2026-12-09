@@ -392,6 +392,9 @@ int wr_glb_init_simple(glb* g) {
   (g->para_into_ordered)=2; // strategy key para_into_ordered, default 2: the ordering tests after the substitution also into the given clause (1) and of the "into" literal (2); 0 off
   (g->stat_para_from_order_skip)=0;
   (g->stat_para_lit_order_skip)=0;
+  (g->stat_ground_neg_unit_eq_kept)=0;
+  (g->stat_para_lit_exempt)=0;
+  (g->stat_para_lit_exempt_new)=0;
   (g->rewrite_guard)=0;
   (g->rewrite_self)=NULL;
   (g->ti_selftest)=0;
