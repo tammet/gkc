@@ -230,9 +230,14 @@ static int wr_urr_usable(glb* g, gptr cl) {
     (!g->back_subsume || !wr_get_cl_backsubsumed(g,cl));
 }
 
+/* a: the literal of the nucleus, b: the atom of the unit. The straight try unifies the
+   whole atoms, the predicate symbol included. The swapped try crosses the two arguments
+   and compares no predicate symbol: it is for two equality atoms only. A caller that
+   counts the orientations from the unit alone (wr_urr_start) can pass a nucleus literal
+   with another predicate here, which the index returns for a shared prefix hash. */
 static int wr_urr_unify(glb* g, gint a, gint b, int swapped) {
   if (!swapped) return wr_unify_term(g,a,b,1);
-  if (!wr_urr_symmetric_atom(g,b)) return 0;
+  if (!wr_urr_symmetric_atom(g,a) || !wr_urr_symmetric_atom(g,b)) return 0;
   gptr ap=rotp(g,a), bp=rotp(g,b);
   int left=RECORD_HEADER_GINTS+g->unify_funarg1pos;
   int right=RECORD_HEADER_GINTS+g->unify_funarg2pos;
