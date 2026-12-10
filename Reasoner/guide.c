@@ -371,7 +371,7 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
                !strcmp(key,"cnf_eq_res_del") || !strcmp(key,"cnf_neg_eqv") || !strcmp(key,"cnf_def_onedir") ||
                !strcmp(key,"eqpre_auto") || !strcmp(key,"lpo_auto") || !strcmp(key,"back_demod_auto") ||
                !strcmp(key,"sine_auto") || !strcmp(key,"long_auto") || !strcmp(key,"gj_auto") || !strcmp(key,"urr_auto") ||
-               !strcmp(key,"eqw_auto") ||
+               !strcmp(key,"eqw_auto") || !strcmp(key,"avatar_auto") ||
                !strcmp(key,"presat") || !strcmp(key,"presat_min_clauses") || !strcmp(key,"cnf_eq_axioms")) {
       // read before the input is parsed (wr_set_clausify_keys); no effect here
     } else if (!strcmp(key,"eq_unfold") || !strcmp(key,"flatten_goal")) {
@@ -609,7 +609,8 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       else if (!strcmp(key,"sine_max_occ")) g->sine_max_occ=value;
       else if (!strcmp(key,"sine_scope")) g->sine_scope=value;
       else g->sine_max_clauses=value;
-    } else if (!strcmp(key,"pre_sine")) {
+    } else if (!strcmp(key,"pre_sine") || !strcmp(key,"pre_sine_tol") || !strcmp(key,"pre_sine_depth") ||
+               !strcmp(key,"pre_sine_g") || !strcmp(key,"pre_sine_scope")) {
       // Input-wide selection was configured before parsing.
     }
 
@@ -954,7 +955,7 @@ int wr_set_clausify_keys(char* text) {
   cJSON *obj, *it;
   int res=0;
   extern int wr_cnf_naming, wr_cnf_pure, wr_cnf_pred_elim, wr_cnf_eq_res_del, wr_cnf_neg_eqv, wr_cnf_def_onedir, wr_cnf_eq_axioms;
-  extern int wr_eq_unfold, wr_flatten_goal, wr_eqpre_auto, wr_lpo_auto, wr_back_demod_auto, wr_sine_auto, wr_long_auto, wr_gj_auto, wr_urr_auto, wr_eqw_auto;
+  extern int wr_eq_unfold, wr_flatten_goal, wr_eqpre_auto, wr_lpo_auto, wr_back_demod_auto, wr_sine_auto, wr_long_auto, wr_gj_auto, wr_urr_auto, wr_eqw_auto, wr_avatar_auto;
   extern int wr_presat, wr_presat_min_clauses;
   if (!text) return 0;
   obj=cJSON_Parse(text);
@@ -1035,6 +1036,17 @@ int wr_set_clausify_keys(char* text) {
       if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_pre_sine=it->valueint;
       else { wr_errprint("the value of pre_sine must be 0 or 1"); res=-1; }
     }
+    {
+      const char* pk[4]={"pre_sine_tol","pre_sine_depth","pre_sine_g","pre_sine_scope"};
+      int* pv[4]={&wr_pre_sine_tol,&wr_pre_sine_depth,&wr_pre_sine_g,&wr_pre_sine_scope};
+      int pmax[4]={1000,20,1000,2}, pmin[4]={1,0,0,1}, k;
+      for(k=0;k<4;k++) {
+        it=cJSON_GetObjectItem(obj,pk[k]);
+        if (!it) continue;
+        if (cJSON_IsNumber(it) && it->valueint>=pmin[k] && it->valueint<=pmax[k]) *(pv[k])=it->valueint;
+        else { wr_errprint("the value of a pre_sine key is out of range"); res=-1; }
+      }
+    }
     it=cJSON_GetObjectItem(obj,"sine_auto");
     if (it) {
       if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_sine_auto=it->valueint;
@@ -1059,6 +1071,11 @@ int wr_set_clausify_keys(char* text) {
     if (it) {
       if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_urr_auto=it->valueint;
       else { wr_errprint("the value of urr_auto must be 0 or 1"); res=-1; }
+    }
+    it=cJSON_GetObjectItem(obj,"avatar_auto");
+    if (it) {
+      if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_avatar_auto=it->valueint;
+      else { wr_errprint("the value of avatar_auto must be 0 or 1"); res=-1; }
     }
   }
   cJSON_Delete(obj);

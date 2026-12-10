@@ -35,6 +35,11 @@
 #define SINE_MAX_RANK 120
 
 int wr_pre_sine=0;
+/* the keys pre_sine_tol (tenths, default 15), pre_sine_depth (default 3, 0
+   unbounded), pre_sine_g (default 0) and pre_sine_scope (1, the default: the
+   conjectures, hypotheses and assumptions are the seeds; 2: also every formula
+   not read from an included file) of the selection of pre_sine */
+int wr_pre_sine_tol=15, wr_pre_sine_depth=3, wr_pre_sine_g=0, wr_pre_sine_scope=1;
 
 struct sine_formula {
   size_t first, end, clauses;
@@ -420,8 +425,9 @@ void wr_sine_order_initial(glb* g, gptr vec, size_t count) {
   free(ordered);
 }
 
-/* This input-wide option uses a depth-three, tolerance-1.5 hypothesis cone.
-   It is independent of every per-run SInE profile. */
+/* This input-wide option uses a hypothesis cone of the keys pre_sine_tol,
+   pre_sine_depth, pre_sine_g and pre_sine_scope (by default depth three,
+   tolerance 1.5). It is independent of every per-run SInE profile. */
 int wr_sine_select_input(glb* g, const struct wr_sine_input_formula* input,
                          size_t count, unsigned char* keep) {
   struct sine_graph graph={0};
@@ -440,7 +446,8 @@ int wr_sine_select_input(glb* g, const struct wr_sine_input_formula* input,
     if (wg_islog_uri(db,kind,"fof") || wg_islog_uri(db,kind,"cnf")) {
       void* role=wg_nth(db,item,2);
       f->seed=wg_islog_uri(db,role,"conjecture") || wg_islog_uri(db,role,"negated_conjecture") ||
-              wg_islog_uri(db,role,"hypothesis") || wg_islog_uri(db,role,"assumption");
+              wg_islog_uri(db,role,"hypothesis") || wg_islog_uri(db,role,"assumption") ||
+              (wr_pre_sine_scope==2 && !input[i].included);
       body=wg_nth(db,item,3);
     } else {
       f->seed=1;
@@ -448,7 +455,7 @@ int wr_sine_select_input(glb* g, const struct wr_sine_input_formula* input,
     if (!sine_walk_input(g,&graph,body)) goto done;
     f->end=graph.nocc;
   }
-  if (!sine_select(&graph,15,3,0,0,0)) goto done;
+  if (!sine_select(&graph,wr_pre_sine_tol,wr_pre_sine_depth,wr_pre_sine_g,0,0)) goto done;
   for (i=0;i<count;i++) keep[i]=(graph.formulas[i].depth>=0);
   if (g->print_flag && (dbmemsegh(db)->printlevel)>=15 && !(dbmemsegh(db)->json))
     wr_printf("%% pre_sine: %ld of %ld input formulas kept\n",(long)graph.kept_formulas,(long)count);

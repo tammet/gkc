@@ -1383,7 +1383,7 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
      16384 more for the keys and runs of back_demod_auto,
      16384 more for the runs of sine_auto, 4096 more for the runs of long_auto and gj_auto,
      8192 more for the runs of eqw_auto (21 runs) */
-  bufsize=(wr_ground_block ? 60000 : 50000)+8192+16384+16384+32768+16384+16384+4096+8192;
+  bufsize=(wr_ground_block ? 60000 : 50000)+8192+16384+16384+32768+16384+16384+4096+8192+8*AVATAR_AUTO_MAXTEXT;
   buf=(char*)wr_malloc(g,bufsize);
   //buf=(char*)wr_malloc(g,5000000);
 
@@ -1507,6 +1507,8 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
         pos=append_short_selection_runs(buf,pos,10,eq);
       }
       if (urr_auto && i<2) pos=make_guide_urr(buf,pos,bufsize,iteration,probsize);
+      // the key avatar_auto (Reasoner/makeguide.h): off by default
+      if (wr_avatar_auto && ordinary_fo && wr_ground_block!=2) pos=make_guide_avatar(buf,pos,bufsize,dsecs,probsize,i==0);
       // the key eqw_auto: runs at the time limit of the iteration before its other
       // runs, each up to its own largest limit (Reasoner/makeguide.h)
       if (eqwrun && dsecs<=EQW_AUTO_MAX_DSECS) pos=make_guide_eqw_ueq(buf,pos,bufsize,dsecs);

@@ -33,6 +33,7 @@ struct wr_sine_input_formula {
 };
 
 extern int wr_pre_sine;
+extern int wr_pre_sine_tol, wr_pre_sine_depth, wr_pre_sine_g, wr_pre_sine_scope;
 int wr_sine_select_clauses(glb* g, void* db);
 const char* wr_sine_input_name(glb* g, gptr clause);
 void wr_sine_order_initial(glb* g, gptr vec, size_t count);
