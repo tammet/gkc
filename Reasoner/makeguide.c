@@ -288,7 +288,7 @@ int make_guide_avatar(char* buf, int pos, int bufsize, int dsecs, int probsize, 
   for(i=0;i<(int)(sizeof(avatar_auto_runs)/sizeof(avatar_auto_runs[0]));i++) {
     if (avatar_auto_runs[i].sine && probsize<50) continue;
     lim=avatar_auto_runs[i].max_dsecs;
-    if (lim>50) {
+    if (lim>=50) {
       // the long run: at the block limit in the block of 0.1 s; once, at its
       // own limit, at the start of the block of 1 s (or of the first block
       // when the schedule starts at 5 s), so that it ends early in a run of

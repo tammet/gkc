@@ -110,8 +110,8 @@ int make_guide_urr(char* buf, int pos, int bufsize, int iteration, int probsize)
 /* avatar_auto (default 0; 1 on): runs with the key avatar or with SInE settings
    that proved CASC problems which the schedule without them did not prove in
    180 s on 4 cores. Each run has a largest limit; it is written in every block
-   whose limit is at most that largest limit. A run whose largest limit is above
-   5 s is written in the block of 0.1 s and once at that limit, at the start of
+   whose limit is at most that largest limit. A run whose largest limit is 5 s or
+   more is written in the block of 0.1 s and once at that limit, at the start of
    the block of 1 s */
 extern int wr_avatar_auto;
 #define AVATAR_AUTO_MAXTEXT 4096
