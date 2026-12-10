@@ -829,6 +829,7 @@ ineqsplit_constant_side_k1	Test/ineqsplit/split_constant_side.p -strategytext '{
 ineqsplit_bad_value	Test/ineqsplit/split_proof.p -strategytext '{"strategy":["unit"],"query_preference":0,"ineq_split":-1}'	error:the value must be a number 0 or more for the key	10
 avatar_ground	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/ground.p	proof	10
 avatar_equality	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/equality.p	proof	10
+avatar_paramodulation	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/paramodulation.p	proof	10
 avatar_nonground	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/nonground.p	proof	10
 avatar_conditional	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/conditional.p	proof	10
 avatar_fof	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/fof.p	proof	10
