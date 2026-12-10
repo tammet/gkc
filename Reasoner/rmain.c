@@ -1663,6 +1663,11 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
       return 0;
     }     
     
+    if ((g->print_flag) && (g->print_level_flag)>15 && (g->sine_strat_used) && (g->sine_k_values) && (g->sine_k_bytes)) {
+      // above the default level of -tptp: the input formula of each input clause, kept or cut by SInE
+      const char* sname=wr_sine_input_name(g,rec);
+      wr_printf("%% sine_input %s %s\n",sname ? sname : "-",wr_get_cl_sine_k(g,rec) ? "kept" : "cut");
+    }
     if ((g->sine_strat_used) && (g->sine_k_values) && (g->sine_k_bytes) 
         && !wr_get_cl_sine_k(g,rec)) {
       // take next element

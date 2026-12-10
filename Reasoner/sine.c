@@ -298,6 +298,13 @@ static const char* sine_formula_name(glb* g, gptr clause, int* included, int* se
   return 0;
 }
 
+/* the name of the input formula of a clause, or NULL (for the print of
+   print_level above 15 in rmain.c) */
+const char* wr_sine_input_name(glb* g, gptr clause) {
+  int included=0, seed=0;
+  return sine_formula_name(g,clause,&included,&seed);
+}
+
 static int sine_compare_clauses(const void* left, const void* right) {
   const struct sine_input_clause *a=left, *b=right;
   int cmp;
