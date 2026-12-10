@@ -59,6 +59,7 @@ struct wr_avatar_state {
   int cut;       /* a cut or rewrite lookup is open: avatar_cond_reduce may accept a reducer outside the support */
   int conflict;  /* an empty clause with a support was given to the SAT solver since the last update */
   long joins, kept_splits, unasserted;
+  int late_proofs; /* a refutation without a support found by the update after a conflict or split of the same pick */
 };
 
 static uint64_t key_hash(const gint *words, int count) {
@@ -346,9 +347,9 @@ void wr_avatar_stats(glb *g) {
   if (!s || !g->print_flag) return;
   printf("\n%% AVATAR splits %d components %d reused %d conflicts %d SAT calls %d flips %d activated %d stale %d limited %d subset rejected %d failed %d\n",
             s->splits,s->nvars,s->reused,s->conflicts,s->solves,s->flips,s->born,s->stale,s->limited,s->subset_rejected,s->failed);
-  printf("%% AVATAR options split_keep %d cond_reduce %d kept_reduce %d simp %d min_model %d: kept splits %ld joins %ld unasserted %ld rows %d\n",
+  printf("%% AVATAR options split_keep %d cond_reduce %d kept_reduce %d simp %d min_model %d: kept splits %ld joins %ld unasserted %ld rows %d late proofs %d\n",
             g->avatar_split_keep,g->avatar_cond_reduce,g->avatar_kept_reduce,g->avatar_simp,g->avatar_min_model,
-            s->kept_splits,s->joins,s->unasserted,s->nrows);
+            s->kept_splits,s->joins,s->unasserted,s->nrows,s->late_proofs);
 }
 
 static gint add_history(glb *g, enum avatar_node_kind kind, gptr *parents, int count) {
@@ -822,9 +823,13 @@ int wr_avatar_update(glb *g) {
   if (s->failed) goto stop;
   if (!s->dirty) return 0;
   if (have_real_answer(g)) {
-    /* an empty clause without a support came in the same pick as a split or a conflict */
+    /* an empty clause without a support came in the same pick as a split or
+       a conflict; a later conflict overwrote proof_history, so the proof is
+       the stored copy of the first answer */
     s->final=1;
+    s->late_proofs++;
     g->proof_found=1;
+    g->proof_history=(g->answers)[3];
     return 1;
   }
   s->conflict=0;
