@@ -818,7 +818,7 @@ static int cs_component(glb *g, gptr clause, const avatar_key *key, int *fresh) 
 static int csplit(glb *g, gptr clause, gptr *out) {
   struct wr_avatar_state *s=g->avatar_state;
   avatar_partition p={0};
-  int len,nonground=0,ground_lits=0,count=0,budget=AV_MAX_PERMUTATIONS;
+  int len,nonground=0,ground_lits=0,ground_other=0,count=0,budget=AV_MAX_PERMUTATIONS;
   int roots[AV_MAX_LITS], hasvar[AV_MAX_LITS]={0};
   gint atoms[AV_MAX_LITS];
   gptr parents[AV_MAX_LITS+1];
@@ -833,12 +833,17 @@ static int csplit(glb *g, gptr clause, gptr *out) {
   }
   for(int i=0;i<p.nvars;i++) hasvar[root(&p,p.owner[i])]=1;
   for(int i=0;i<len;i++) {
-    if (!hasvar[root(&p,i)]) ground_lits++;
+    if (!hasvar[root(&p,i)]) {
+      ground_lits++;
+      if (!wr_csplit_name(g,wg_get_rule_clause_atom(g->db,clause,i))) ground_other++;
+    }
     else if (root(&p,i)==i) roots[nonground++]=i;
   }
   // clause_split_ground: one part that is not ground and at least one ground
-  // literal also split, into n | L and ~n | (the ground literals)
-  if (nonground<2 && !(nonground==1 && ground_lits && (g->clause_split_ground))) return 0;
+  // literal that is not a name also split, into n | L and ~n | (the ground
+  // literals). A name does not count: a clause of names and one part, such as
+  // a definition clause n | L, already has the form of the split
+  if (nonground<2 && !(nonground==1 && ground_other && (g->clause_split_ground))) return 0;
   avatar_key *keys=sys_malloc((size_t)nonground*sizeof(*keys));
   if (!keys) return 0;
   for(int c=0;c<nonground;c++) {
