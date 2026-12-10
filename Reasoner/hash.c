@@ -1133,9 +1133,11 @@ gint* wr_find_termhash_unit(glb* g, gint* hasharr, gptr term, int hash) {
   oterm=rpto(g,term);
   bucket_asp=rotp(g,bucket);
   for(j=2;j<bucket_asp[0] && j<bucket_asp[1]; j=j+2) {
-    if (WR_BD_DEAD(g,rotp(g,bucket_asp[j+1]))) continue; // removed by back_demod
-    if (WR_AVATAR(g) && !wr_avatar_reducer(g,rotp(g,bucket_asp[j+1]))) continue;
+    // removed by back_demod; the avatar dead test comes after the compare, in wr_avatar_reducer
+    if (WR_AVATAR(g) ? ((g->bd_n) && wr_bd_dead(g,rotp(g,bucket_asp[j+1]))) : WR_BD_DEAD(g,rotp(g,bucket_asp[j+1]))) continue;
     if (wr_variant_term(g,oterm,bucket_asp[j])) {
+      // the key avatar: the support test only for a matching unit (the test is slower than the compare)
+      if (WR_AVATAR(g) && !wr_avatar_reducer(g,rotp(g,bucket_asp[j+1]))) continue;
       (g->stat_lit_hash_match_found)++;
       return rotp(g,bucket_asp[j+1]);
     }
@@ -1188,10 +1190,12 @@ gint* wr_find_offset_termhash(glb* g, gint* hasharr, gptr term, int hash) {
     wr_print_clause(g,bucket[j+1]);
     wr_printf("\n");
     */
-    if (WR_BD_DEAD(g,rotp(g,bucket_asp[j+1]))) continue; // removed by back_demod
-    if (WR_AVATAR(g) && !wr_avatar_reducer(g,rotp(g,bucket_asp[j+1]))) continue;
+    // removed by back_demod; the avatar dead test comes after the compare, in wr_avatar_reducer
+    if (WR_AVATAR(g) ? ((g->bd_n) && wr_bd_dead(g,rotp(g,bucket_asp[j+1]))) : WR_BD_DEAD(g,rotp(g,bucket_asp[j+1]))) continue;
     (g->tmp4)++;
     if (wr_equal_term(g,oterm,bucket_asp[j],1)) {
+      // the key avatar: the support test only for an equal term (the test is slower than the compare)
+      if (WR_AVATAR(g) && !wr_avatar_reducer(g,rotp(g,bucket_asp[j+1]))) continue;
       //printf("equal term found in  wr_find_termhash !\n");
       (g->stat_lit_hash_match_found)++;
       return rotp(g,bucket_asp[j+1]);

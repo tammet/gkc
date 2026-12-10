@@ -516,6 +516,7 @@ gint wr_build_urr_history(glb* g, gptr const* parents, int n, gptr cuts) {
   wr_set_history_record_field(g,rec,HISTORY_PRIORITY_POS,
     wr_encode_priority(g,role|(((gint)urrdepth)<<WR_HISTORY_DEPTH_SHIFT)));
   wr_set_history_record_derived_order(g,rec);
+  if (WR_AVATAR(g)) wr_avatar_history(g,rec);
   return wg_encode_record(db,rec);
 }
 
@@ -3423,7 +3424,7 @@ int wr_register_answer(glb* g, gptr cl, gint history) {
 }
 
 int wr_enough_answers(glb* g) {
-  if (WR_AVATAR(g) && wr_avatar_pending(g)) return 1;
+  if (WR_AVATAR(g) && wr_avatar_conflicted(g)) return 1;
   if (!(g->store_history)) return 1;
   if (!(g->answers)) return 1;
   //printf("\n answer count %ld\n",((((g->answers)[1])-2)/2));

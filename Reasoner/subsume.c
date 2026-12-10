@@ -1519,7 +1519,7 @@ int wr_derived_cl_cut_and_subsume(glb* g, gptr rptr, int rpos, gptr clhashptr) {
         (g->stat_forward_subsumed)++;
         return -1;
       }
-      bucket=(cutrep ? NULL : wr_find_termhash_unit(g,rotp(g,posunits),xatomptr,uhash));
+      bucket=(cutrep ? NULL : WR_AVATAR_CUT(g,wr_find_termhash_unit(g,rotp(g,posunits),xatomptr,uhash)));
       if (bucket!=NULL) {         
 #ifdef DEBUG        
         wr_printf("\ncutoff by ground hash as neg!\n"); 
@@ -1560,7 +1560,7 @@ int wr_derived_cl_cut_and_subsume(glb* g, gptr rptr, int rpos, gptr clhashptr) {
       }
 
       // unit_cut_match: a positive unit that matches the literal
-      if (ucmok && (g->unit_cut_match) && rptr[tmp+LIT_META_POS] && (bucket=wr_ucm_find(g,xatom,0))!=NULL) {
+      if (ucmok && (g->unit_cut_match) && rptr[tmp+LIT_META_POS] && (bucket=WR_AVATAR_CUT(g,wr_ucm_find(g,xatom,0)))!=NULL) {
         cuts++;
         rptr[tmp+LIT_META_POS]=0; // mark cutoff lit metas as 0
         if ((g->cut_clvec)[0]>cuts+1) {
@@ -1615,7 +1615,7 @@ int wr_derived_cl_cut_and_subsume(glb* g, gptr rptr, int rpos, gptr clhashptr) {
         (g->stat_forward_subsumed)++;
         return -1;
       }
-      bucket=(cutrep ? NULL : wr_find_termhash_unit(g,rotp(g,negunits),xatomptr,uhash));
+      bucket=(cutrep ? NULL : WR_AVATAR_CUT(g,wr_find_termhash_unit(g,rotp(g,negunits),xatomptr,uhash)));
       if (bucket!=NULL) {            
 #ifdef DEBUG        
         wr_printf("\ncutoff by ground hash as pos!\n"); 
@@ -1656,7 +1656,7 @@ int wr_derived_cl_cut_and_subsume(glb* g, gptr rptr, int rpos, gptr clhashptr) {
       }  
     } 
     if (!wg_atom_meta_is_neg(db,xatommeta) && ucmok && (g->unit_cut_match) && rptr[tmp+LIT_META_POS] &&
-        (bucket=wr_ucm_find(g,xatom,1))!=NULL) {
+        (bucket=WR_AVATAR_CUT(g,wr_ucm_find(g,xatom,1)))!=NULL) {
       // unit_cut_match: a negative unit that matches the positive literal
       cuts++;
       rptr[tmp+LIT_META_POS]=0; // mark cutoff lit metas as 0
@@ -1769,8 +1769,8 @@ int wr_atom_cut_and_subsume(glb* g, gint xatom, gint xatommeta, cvec* foundbucke
         }
       }                   
     }  
-    bucket=(cutrep ? wr_ucm_pick(g,xatom,0,0) : wr_find_termhash_unit(g,rotp(g,g->hash_pos_groundunits),xatomptr,uhash));
-      if (bucket==NULL && cutaft) bucket=wr_ucm_pick(g,xatom,0,0);      
+    bucket=WR_AVATAR_CUT(g,(cutrep ? wr_ucm_pick(g,xatom,0,0) : wr_find_termhash_unit(g,rotp(g,g->hash_pos_groundunits),xatomptr,uhash)));
+      if (bucket==NULL && cutaft) bucket=WR_AVATAR_CUT(g,wr_ucm_pick(g,xatom,0,0));      
     if (bucket!=NULL) {         
 #ifdef DEBUG            
       wr_printf("\ncutoff by ground hash as neg!\n"); 
@@ -1823,8 +1823,8 @@ int wr_atom_cut_and_subsume(glb* g, gint xatom, gint xatommeta, cvec* foundbucke
         }
       }       
     }  
-    bucket=(cutrep ? wr_ucm_pick(g,xatom,1,0) : wr_find_termhash_unit(g,rotp(g,g->hash_neg_groundunits),xatomptr,uhash));
-      if (bucket==NULL && cutaft) bucket=wr_ucm_pick(g,xatom,1,0);      
+    bucket=WR_AVATAR_CUT(g,(cutrep ? wr_ucm_pick(g,xatom,1,0) : wr_find_termhash_unit(g,rotp(g,g->hash_neg_groundunits),xatomptr,uhash)));
+      if (bucket==NULL && cutaft) bucket=WR_AVATAR_CUT(g,wr_ucm_pick(g,xatom,1,0));      
     if (bucket!=NULL) {            
 #ifdef DEBUG       
       wr_printf("\ncutoff by ground hash as pos!\n"); 
@@ -2160,6 +2160,9 @@ int wr_atom_doublecut_aux(glb* g, gint xatom, gint xatommeta, gptr xcl, int pos,
   jused=-1;
   ycl=bucket; 
   if (WR_BD_DEAD(g,ycl)) return 0; // removed by back_demod
+  // avatar_simp 2: the double clause cuts when its support is inside the
+  // context, or with avatar_cond_reduce any; the caller joins its support
+  if (WR_AVATAR(g) && !wr_avatar_rewriter(g,ycl)) return 0;
   xcllen=wg_count_clause_atoms(db,xcl);
   for(i=0;i<2;i++) {
     yclmeta=wg_get_rule_clause_atom_meta(db,ycl,i);

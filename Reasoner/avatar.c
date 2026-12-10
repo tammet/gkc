@@ -10,9 +10,9 @@
 #define AV_MAX_VARS 8
 #define AV_MAX_WORDS 2048
 #define AV_MAX_PERMUTATIONS 4096
-#define AV_MAX_SWITCHES 4096
+#define AV_MAX_SWITCHES 100000
 #define AV_MAX_VARIABLES 65536
-#define AV_MAX_ROWS 100000
+#define AV_MAX_ROWS 1000000
 #define AV_MAX_CLAUSES 4000000
 #define AV_MAX_BYTES (256L*1024L*1024L)
 #define AV_KEY_BUCKETS 4096
@@ -56,6 +56,9 @@ struct wr_avatar_state {
   int epoch, dirty, failed, final, name_counter;
   long bytes;
   int splits, conflicts, solves, flips, born, stale, limited, reused, subset_rejected;
+  int cut;       /* a cut or rewrite lookup is open: avatar_cond_reduce may accept a reducer outside the support */
+  int conflict;  /* an empty clause with a support was given to the SAT solver since the last update */
+  long joins, kept_splits, unasserted;
 };
 
 static uint64_t key_hash(const gint *words, int count) {
@@ -169,24 +172,59 @@ static int subset(const avatar_set *a, const avatar_set *b) {
   return i==a->count;
 }
 
-void wr_avatar_context(glb *g, gptr first, gptr second) {
-  struct wr_avatar_state *s=g->avatar_state;
-  avatar_set *a=support(g,first),*b=support(g,second);
+/* the union of two supports, interned; NULL is the empty support */
+static avatar_set *join_sets(struct wr_avatar_state *s, avatar_set *a, avatar_set *b) {
   int i=0,j=0,n=0;
   int local[32],*lits=local;
-  if (subset(a,b)) { s->context=b; return; }
-  if (subset(b,a)) { s->context=a; return; }
+  avatar_set *result;
+  if (subset(a,b)) return b;
+  if (subset(b,a)) return a;
   if (a->count+b->count>(int)(sizeof(local)/sizeof(*local))) {
     lits=sys_malloc((size_t)(a->count+b->count)*sizeof(int));
-    if (!lits) { s->failed=1; return; }
+    if (!lits) { s->failed=1; return a; }
   }
   while (i<a->count || j<b->count) {
     if (j>=b->count || (i<a->count && a->lits[i]<b->lits[j])) lits[n++]=a->lits[i++];
     else if (i>=a->count || b->lits[j]<a->lits[i]) lits[n++]=b->lits[j++];
     else { lits[n++]=a->lits[i++]; j++; }
   }
-  s->context=intern(s,lits,n);
+  result=intern(s,lits,n);
   if (lits!=local) sys_free(lits);
+  return result;
+}
+
+void wr_avatar_context(glb *g, gptr first, gptr second) {
+  struct wr_avatar_state *s=g->avatar_state;
+  s->context=join_sets(s,support(g,first),support(g,second));
+}
+
+/* the context of an inference with n parents (unit-resulting resolution) */
+void wr_avatar_context_n(glb *g, gptr const *parents, int n) {
+  struct wr_avatar_state *s=g->avatar_state;
+  s->context=NULL;
+  for(int i=0;i<n;i++) s->context=join_sets(s,s->context,support(g,parents[i]));
+}
+
+/* avatar_cond_reduce: a reducer outside the support was used; the result of
+   the reduction depends on its support too */
+void wr_avatar_join(glb *g, gptr clause) {
+  struct wr_avatar_state *s=g->avatar_state;
+  avatar_set *a=support(g,clause);
+  if (subset(a,s->context)) return;
+  s->context=join_sets(s,s->context,a);
+  s->joins++;
+}
+
+/* a cut lookup opens with wr_avatar_cut(g,1) and closes with
+   wr_avatar_cut_used(g,found), which joins the support of a found reducer */
+void wr_avatar_cut(glb *g, int on) {
+  g->avatar_state->cut=on;
+}
+
+gptr wr_avatar_cut_used(glb *g, gptr clause) {
+  g->avatar_state->cut=0;
+  if (clause) wr_avatar_join(g,clause);
+  return clause;
 }
 
 void wr_avatar_history(glb *g, gptr history) {
@@ -208,9 +246,9 @@ void wr_avatar_history(glb *g, gptr history) {
   }
 }
 
-int wr_avatar_dead(glb *g, gptr clause) {
+/* wr_avatar_dead with the entry of the clause found already */
+static int dead_slot(glb *g, gptr clause, avatar_history *h) {
   struct wr_avatar_state *s=g->avatar_state;
-  avatar_history *h=clause_slot(g,clause);
   if (clause && g->back_subsume && wr_get_cl_backsubsumed(g,clause)) return 1;
   if (!h || !h->support) return 0;
   for(int i=0;i<h->support->count;i++) {
@@ -225,22 +263,45 @@ int wr_avatar_dead(glb *g, gptr clause) {
   return 0;
 }
 
+int wr_avatar_dead(glb *g, gptr clause) {
+  return dead_slot(g,clause,clause_slot(g,clause));
+}
+
+/* a clause that may cut or rewrite the clause of the context: alive; active,
+   or with avatar_kept_reduce also a kept clause (an input clause before its
+   pick has no entry and no support); its support inside the context, or
+   with avatar_cond_reduce in a cut or rewrite lookup any support, which the
+   caller joins to the context when the reduction is made */
 int wr_avatar_reducer(glb *g, gptr clause) {
+  struct wr_avatar_state *s=g->avatar_state;
   avatar_history *h=clause_slot(g,clause);
-  if (!h || !h->active || wr_avatar_dead(g,clause)) return 0;
-  if (subset(h->support,g->avatar_state->context)) return 1;
-  g->avatar_state->subset_rejected++;
+  if (!h) return g->avatar_kept_reduce && !dead_slot(g,clause,NULL);
+  if ((!h->active && !g->avatar_kept_reduce) || dead_slot(g,clause,h)) return 0;
+  if (subset(h->support,s->context)) return 1;
+  if (g->avatar_cond_reduce && s->cut) return 1;
+  s->subset_rejected++;
   return 0;
 }
 
+/* a demodulator: as a reducer in a cut lookup (the rewrite joins its support) */
+int wr_avatar_rewriter(glb *g, gptr clause) {
+  struct wr_avatar_state *s=g->avatar_state;
+  int saved=s->cut, result;
+  s->cut=1;
+  result=wr_avatar_reducer(g,clause);
+  s->cut=saved;
+  return result;
+}
+
 int wr_avatar_subsumes(glb *g, gptr first, gptr second) {
-  return !wr_avatar_dead(g,first) && subset(support(g,first),support(g,second));
+  avatar_history *h=clause_slot(g,first);
+  return !dead_slot(g,first,h) && subset(h ? h->support : NULL,support(g,second));
 }
 
 int wr_avatar_pick(glb *g, gptr clause) {
   avatar_history *h=history_slot(g,wr_get_history(g,clause),1);
   if (!h) return 0;
-  if (h->picked || wr_avatar_dead(g,clause)) return 0;
+  if (h->picked || dead_slot(g,clause,h)) return 0;
   h->picked=1;
   return 1;
 }
@@ -285,6 +346,9 @@ void wr_avatar_stats(glb *g) {
   if (!s || !g->print_flag) return;
   printf("\n%% AVATAR splits %d components %d reused %d conflicts %d SAT calls %d flips %d activated %d stale %d limited %d subset rejected %d failed %d\n",
             s->splits,s->nvars,s->reused,s->conflicts,s->solves,s->flips,s->born,s->stale,s->limited,s->subset_rejected,s->failed);
+  printf("%% AVATAR options split_keep %d cond_reduce %d kept_reduce %d simp %d min_model %d: kept splits %ld joins %ld unasserted %ld rows %d\n",
+            g->avatar_split_keep,g->avatar_cond_reduce,g->avatar_kept_reduce,g->avatar_simp,g->avatar_min_model,
+            s->kept_splits,s->joins,s->unasserted,s->nrows);
 }
 
 static gint add_history(glb *g, enum avatar_node_kind kind, gptr *parents, int count) {
@@ -616,6 +680,13 @@ int wr_avatar_split(glb *g, gptr clause) {
   return s->failed ? -1 : 1;
 }
 
+/* avatar_split_keep: the split of a clause that is kept (or of an input clause) */
+int wr_avatar_split_kept(glb *g, gptr clause) {
+  int split=wr_avatar_split(g,clause);
+  if (split>0) g->avatar_state->kept_splits++;
+  return split;
+}
+
 int wr_avatar_conflict(glb *g, gint history) {
   struct wr_avatar_state *s=g->avatar_state;
   avatar_history *h=history_slot(g,history,0);
@@ -631,7 +702,7 @@ int wr_avatar_conflict(glb *g, gint history) {
   if (!lits) { s->failed=1; return 1; }
   for(int i=0;i<set->count;i++) lits[i]=-set->lits[set->count-1-i];
   if (!row || !add_sat_clause(g,row,lits,set->count)) s->failed=1;
-  else s->conflicts++;
+  else { s->conflicts++; s->conflict=1; }
   sys_free(lits);
   return 1;
 }
@@ -639,6 +710,18 @@ int wr_avatar_conflict(glb *g, gint history) {
 int wr_avatar_pending(glb *g) {
   struct wr_avatar_state *s=g->avatar_state;
   return s && (s->dirty || s->failed) && !s->final;
+}
+
+/* an empty clause with a support since the last update, or a failure: the
+   inferences of the picked clause stop and the loop updates the model */
+int wr_avatar_conflicted(glb *g) {
+  struct wr_avatar_state *s=g->avatar_state;
+  return s && (s->conflict || s->failed) && !s->final;
+}
+
+/* a refutation without a support is registered as an answer */
+static int have_real_answer(glb *g) {
+  return g->answers && (((g->answers)[1]-2)/2)>=1;
 }
 
 static int activate(glb *g, int lit) {
@@ -685,10 +768,66 @@ static long deadline(glb *g) {
   return result;
 }
 
+/* avatar_min_model: a component whose value the model changes is asserted
+   only when a SAT clause needs it; a component that keeps its value stays
+   (its clauses stay alive). A component not asserted gives no clause. */
+static int minimise(struct wr_avatar_state *s) {
+  int n=s->nvars, total=0, ok=1;
+  int *start=NULL, *occ=NULL, *count=NULL, *fill=NULL;
+  for(int i=0;i<s->nrows;i++) total+=s->rows[i].count;
+  start=sys_malloc((size_t)(n+1)*sizeof(int));
+  fill=sys_malloc((size_t)(n+1)*sizeof(int));
+  occ=sys_malloc((size_t)(total ? total : 1)*sizeof(int));
+  count=sys_malloc((size_t)(s->nrows ? s->nrows : 1)*sizeof(int));
+  if (!start || !fill || !occ || !count) { ok=0; goto done; }
+  memset(start,0,(size_t)(n+1)*sizeof(int));
+  /* the rows where a literal of each variable is true, and the number of true literals of each row */
+  for(int i=0;i<s->nrows;i++) {
+    const wr_rup_clause *row=&s->rows[i];
+    count[i]=0;
+    for(int j=0;j<row->count;j++) {
+      int l=row->lits[j], v=abs(l)-1;
+      if (s->vars[v].next_value==(l>0 ? 1 : -1)) { count[i]++; start[v+1]++; }
+    }
+  }
+  for(int v=0;v<n;v++) start[v+1]+=start[v];
+  memcpy(fill,start,(size_t)(n+1)*sizeof(int));
+  for(int i=0;i<s->nrows;i++) {
+    const wr_rup_clause *row=&s->rows[i];
+    for(int j=0;j<row->count;j++) {
+      int l=row->lits[j], v=abs(l)-1;
+      if (s->vars[v].next_value==(l>0 ? 1 : -1)) occ[fill[v]++]=i;
+    }
+  }
+  for(int v=0;v<n;v++) {
+    avatar_component *c=&s->vars[v];
+    int k;
+    if (!c->next_value || c->next_value==c->value) continue;
+    for(k=start[v];k<start[v+1];k++) if (count[occ[k]]<2) break;
+    if (k<start[v+1]) continue; /* a row has no other true literal */
+    for(k=start[v];k<start[v+1];k++) count[occ[k]]--;
+    c->next_value=0;
+    s->unasserted++;
+  }
+done:
+  if (start) sys_free(start);
+  if (fill) sys_free(fill);
+  if (occ) sys_free(occ);
+  if (count) sys_free(count);
+  return ok;
+}
+
 int wr_avatar_update(glb *g) {
   struct wr_avatar_state *s=g->avatar_state;
   if (s->failed) goto stop;
   if (!s->dirty) return 0;
+  if (have_real_answer(g)) {
+    /* an empty clause without a support came in the same pick as a split or a conflict */
+    s->final=1;
+    g->proof_found=1;
+    return 1;
+  }
+  s->conflict=0;
   g->proof_found=0;
   g->proof_history=0;
   if (s->flips>=AV_MAX_SWITCHES || wr_sat_bytes(s->sat)>AV_MAX_BYTES) goto stop;
@@ -727,6 +866,7 @@ int wr_avatar_update(glb *g) {
     }
     if (j==row->count) goto stop;
   }
+  if (g->avatar_min_model && !minimise(s)) goto stop;
   s->epoch++;
   int flipped=0;
   for(int i=0;i<s->nvars;i++) {

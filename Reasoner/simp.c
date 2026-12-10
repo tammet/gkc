@@ -329,7 +329,7 @@ gptr wr_simplify_cl(glb* g, gptr cl, gptr cl_metablock) {
     wr_printf("\ntmp returned by wr_atom_cut_and_subsume: %d\n",tmp); 
 #endif
     //printf("\ntmp %d len %d\n",tmp,len);
-    if (tmp==0 && !doublecut_found && len>1 && !WR_AVATAR(g)) {
+    if (tmp==0 && !doublecut_found && len>1 && (!WR_AVATAR(g) || ((g->avatar_simp)&2))) {
       // attempt double cut
 #ifdef USE_LIT_HASH64
       // the literal hashes of xcl for the pair table; the cut position uses
@@ -382,6 +382,7 @@ gptr wr_simplify_cl(glb* g, gptr cl, gptr cl_metablock) {
       */
       //printf("\n double cut found (g->cut_clvec)[0] is %d, cuts is %d \n",(g->cut_clvec)[0],cuts);
       doublecut_found=1;
+      if (WR_AVATAR(g)) wr_avatar_join(g,foundbucket2); // the result depends on the support of the double clause
       cuts++;
       if ((int)((g->cut_clvec)[0])>cuts+2) {
         (g->cut_clvec)[cuts]=(gint)foundbucket2;
@@ -604,6 +605,7 @@ gptr wr_simplify_doublecut_cl(glb* g, gptr cl, gptr cl_metablock, gint* lithash)
       printf("\n");
       */
       doublecut_found=1;
+      if (WR_AVATAR(g)) wr_avatar_join(g,foundbucket2); // the result depends on the support of the double clause
       cuts++;
       if ((int)((g->cut_clvec)[0])>cuts+2) {
         (g->cut_clvec)[cuts]=(gint)foundbucket2;

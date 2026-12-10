@@ -278,6 +278,25 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       if (!cJSON_IsNumber(elem) || (json_valueint(elem)!=0 && json_valueint(elem)!=1))
         wr_errprint("avatar requires 0 or 1");
       else g->avatar=json_valueint(elem);
+    } else if (!strcmp(key,"avatar_split_keep") || !strcmp(key,"avatar_cond_reduce") ||
+               !strcmp(key,"avatar_kept_reduce") || !strcmp(key,"avatar_min_model")) {
+      // the options of the key avatar, each 0 or 1 (Doc/strategy_reference.md)
+      if (!cJSON_IsNumber(elem) || (json_valueint(elem)!=0 && json_valueint(elem)!=1)) {
+        wr_errprint2("the value must be 0 or 1 for the key",key);
+      } else if (!strcmp(key,"avatar_split_keep")) {
+        g->avatar_split_keep=json_valueint(elem);
+      } else if (!strcmp(key,"avatar_cond_reduce")) {
+        g->avatar_cond_reduce=json_valueint(elem);
+      } else if (!strcmp(key,"avatar_kept_reduce")) {
+        g->avatar_kept_reduce=json_valueint(elem);
+      } else {
+        g->avatar_min_model=json_valueint(elem);
+      }
+    } else if (!strcmp(key,"avatar_simp")) {
+      // bits: 1 matched unit cut and unit subsumption, 2 double cut, 4 unit-resulting resolution
+      if (!cJSON_IsNumber(elem) || json_valueint(elem)<0 || json_valueint(elem)>7)
+        wr_errprint("avatar_simp requires a number from 0 to 7");
+      else g->avatar_simp=json_valueint(elem);
     } else if (!strcmp(key,"demod_unoriented")) {
       // 1: an unorientable positive unit equation is filed with both sides,
       // and a side rewrites a term when the instance is oriented under the

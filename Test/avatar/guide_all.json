@@ -1,0 +1,1 @@
+{"max_dseconds":30,"strategy":["negative_pref"],"query_preference":0,"back_demod":1,"avatar":1,"avatar_split_keep":1,"avatar_cond_reduce":1,"avatar_kept_reduce":1,"avatar_simp":7,"avatar_min_model":1}

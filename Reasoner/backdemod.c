@@ -388,7 +388,7 @@ static int bd_rewrite(glb* g, bd_ctx* c, gint path) {
   // the removal stays when the rewritten form was kept, redundant (a
   // tautology, a true literal such as s=s, subsumed by an active clause) or
   // a proof; a hard limit (buffer, time) undoes it
-  if (!(WR_AVATAR(g) && wr_avatar_pending(g)) &&
+  if (!(WR_AVATAR(g) && wr_avatar_conflicted(g)) &&
       (r==WR_BD_R_KEPT || r==WR_BD_R_REDUNDANT || r==WR_BD_R_PROOF || ((g->proof_found) && !proof0))) {
     (g->stat_bd_deleted)++;
     if ((g->proof_found) && !proof0) (g->stat_bd_proofs)++;

@@ -364,6 +364,30 @@ demodulation and basic unit cuts. Unit-resulting resolution, strong cut,
 double cut, unoriented demodulation, propagation and ground-SAT extensions
 are disabled for the AVATAR run. Use `-tptp` to enable proof output.
 
+The following keys change the AVATAR run. Each is `0` (default) or `1`,
+except `avatar_simp`. Without the key `avatar` they have no effect. The
+line `% AVATAR options` at the end of a run shows their values and counts.
+
+* `avatar_split_keep`: a clause is split when it is kept (an input clause
+  when it is stored), not only when it is picked. The count is `kept splits`.
+* `avatar_cond_reduce`: a unit cut, a double cut or a rewrite may use a
+  clause whose branch assumptions are not a subset of the target's. The
+  result gets the union of both assumption sets (count `joins`). The
+  unreduced clause is not kept. This loses completeness: when the model
+  drops an assumption of the reducer, the result is retired and the
+  original is gone. Subsumption keeps the subset test.
+* `avatar_kept_reduce`: a kept clause that is not yet picked may cut,
+  rewrite and subsume. Without the key only a picked clause may.
+* `avatar_simp`: bits of simplifications that the key `avatar` switches
+  off, switched on again under the assumption test. `1`: the matched unit
+  cut and unit subsumption (`unit_cut_match`, `unit_subsume_match`). `2`:
+  the double cut. `4`: unit-resulting resolution (`unit_resulting_resolution`
+  as set by the guide); the result gets the union of the assumption sets of
+  all its parents. The value is `0` to `7`.
+* `avatar_min_model`: after each SAT call a component whose value the model
+  would change is asserted only when a SAT clause has no other true
+  literal. An unasserted component gives no clause (count `unasserted`).
+
 ### `back_demod` (experimental)
 
 Backward demodulation. `1`: a picked positive unit equation `l = r` with

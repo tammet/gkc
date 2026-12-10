@@ -21,6 +21,17 @@ int wr_avatar_dead(glb *g, gptr clause);
 int wr_avatar_pick(glb *g, gptr clause);
 void wr_avatar_active(glb *g, gptr clause);
 int wr_avatar_split(glb *g, gptr clause);
+int wr_avatar_split_kept(glb *g, gptr clause);
+void wr_avatar_context_n(glb *g, gptr const *parents, int n);
+void wr_avatar_join(glb *g, gptr clause);
+void wr_avatar_cut(glb *g, int on);
+gptr wr_avatar_cut_used(glb *g, gptr clause);
+int wr_avatar_rewriter(glb *g, gptr clause);
+int wr_avatar_conflicted(glb *g);
+
+/* a lookup of a unit that cuts a literal: with avatar_cond_reduce the found
+   unit may lie outside the support; its support then joins the context */
+#define WR_AVATAR_CUT(g,call) (WR_AVATAR(g) ? (wr_avatar_cut((g),1),wr_avatar_cut_used((g),(gptr)(call))) : (call))
 int wr_avatar_pending(glb *g);
 int wr_avatar_conflict(glb *g, gint history);
 /* 0 continue search, 1 proved, -1 slice exhausted or inconsistent state. */

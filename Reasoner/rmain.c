@@ -707,13 +707,17 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
         g->arith_instantiation=0;
         g->unit_propagate=0;
         g->unit_backsubsume=0;
-        g->unit_resulting_resolution=0;
+        // avatar_simp bit 4: unit-resulting resolution stays, with the joined support of its parents
+        if (!((g->avatar_simp)&4)) g->unit_resulting_resolution=0;
         g->use_strong_unit_cutoff=0;
         g->double_cut_exact=0;
         g->double_cut_pick_match=0;
         g->demod_unoriented=0;
-        g->unit_cut_match=0;
-        g->unit_subsume_match=0;
+        // avatar_simp bit 1: the matched unit cut and unit subsumption stay, under the support test
+        if (!((g->avatar_simp)&1)) {
+          g->unit_cut_match=0;
+          g->unit_subsume_match=0;
+        }
         g->demod_source=0;
         g->hyperres_strat=0;
         g->relaxed_hyperres_strat=0;
@@ -1159,7 +1163,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       break;
     }
     // no proof found here
-    if (g->arith_instantiation && g->print_flag) wr_show_stats(g,1);
+    if ((g->arith_instantiation || WR_AVATAR(g)) && g->print_flag) wr_show_stats(g,1);
     if (local_db) (dbmemsegh(local_db)->local_g)=NULL;
     wr_glb_free(g);        
     if ((iter+1)>=guideres) break;      
@@ -1770,6 +1774,10 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
           wr_cl_is_goal(g,rec));
         wr_print_clause(g,rec);          
 #endif
+        // avatar_split_keep: an input clause with parts that share no variable
+        // becomes a SAT clause over the components of the parts
+        // (a failed split stops the run at the first update of the model)
+        if (WR_AVATAR(g) && (g->avatar_split_keep) && wr_avatar_split_kept(g,rec)>0) goto LOOPEND;
         if (g->use_strong_unit_cutoff) wr_cl_store_res_units(g,rec);
         wr_push_cl_clpick_queues(g,(g->clpick_queues),rec,weight); // -1 means we do not know weight
         if ((g->demod_source)==2) wr_demod_file_kept(g,rec); // an input equation is a demodulator now

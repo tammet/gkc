@@ -874,6 +874,11 @@ typedef struct glb {
   void* dmi_index;         // index of the demodulators of hash_rewrite_terms, NULL, or 1 after a failed allocation
   int avatar;
   struct wr_avatar_state* avatar_state;
+  int avatar_split_keep;   // strategy key avatar_split_keep: 1 a clause is split when it is kept (input clauses too), not only at its pick
+  int avatar_cond_reduce;  // strategy key avatar_cond_reduce: 1 a cut or rewrite by a clause outside the support gives the result the joined support
+  int avatar_kept_reduce;  // strategy key avatar_kept_reduce: 1 a kept clause reduces before its pick
+  int avatar_simp;         // strategy key avatar_simp: bits 1 matched unit cut and unit subsumption, 2 double cut, 4 unit-resulting resolution
+  int avatar_min_model;    // strategy key avatar_min_model: 1 a component that the SAT model makes true is asserted only when a SAT clause needs it
   int demod_unoriented;    // strategy key demod_unoriented: 1 unorientable unit equations rewrite with their oriented instances
   gint hash_rewrite_terms_u; // demod_unoriented: the hash list of the sides of unorientable equations (the nodes of the tree), or 0
   void* dmu_index;         // demod_unoriented: the tree of the sides of unorientable equations, NULL, or 1 after a failure
