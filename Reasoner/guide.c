@@ -292,6 +292,12 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       } else {
         g->avatar_min_model=json_valueint(elem);
       }
+    } else if (!strcmp(key,"clause_split")) {
+      // 1 input clauses, 2 also kept derived clauses: the parts that share no
+      // variable get names (avatar.c, Doc/strategy_reference.md)
+      if (!cJSON_IsNumber(elem) || json_valueint(elem)<0 || json_valueint(elem)>2)
+        wr_errprint("clause_split requires 0, 1 or 2");
+      else g->clause_split=json_valueint(elem);
     } else if (!strcmp(key,"avatar_simp")) {
       // bits: 1 matched unit cut and unit subsumption, 2 double cut, 4 unit-resulting resolution
       if (!cJSON_IsNumber(elem) || json_valueint(elem)<0 || json_valueint(elem)>7)

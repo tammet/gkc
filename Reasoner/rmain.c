@@ -728,6 +728,13 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
         }
       }
     }
+    // clause_split: without the key avatar; the names are kept in the state of the key avatar
+    if (g->clause_split) {
+      if (WR_AVATAR(g) || kb_g || db!=child_db || guideres==10 || g->in_answer_clause_count ||
+          !g->store_history || !g->print_proof_tptp || g->print_json || !wr_csplit_init(g)) {
+        g->clause_split=0;
+      }
+    }
     tmp=wr_glb_init_shared_complex(g); // creates and fills in shared tables, substructures, etc: 0.03 secs
     if (tmp) {
       wr_errprint("cannot init shared complex datastructures");
@@ -1080,6 +1087,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     }
 
     if (WR_AVATAR(g)) wr_avatar_stats(g);
+    else if (g->clause_split) wr_csplit_stats(g);
     //printf("\nwr_genloop exited, showing database details\n");
     //wr_show_database_details(g,NULL,"local g");
     //printf("\n res is %d\n",res);
@@ -1778,6 +1786,8 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
         // becomes a SAT clause over the components of the parts
         // (a failed split stops the run at the first update of the model)
         if (WR_AVATAR(g) && (g->avatar_split_keep) && wr_avatar_split_kept(g,rec)>0) goto LOOPEND;
+        // clause_split: the clause of names and the definition clauses replace the input clause
+        if ((g->clause_split) && wr_csplit_store(g,rec)) goto LOOPEND;
         if (g->use_strong_unit_cutoff) wr_cl_store_res_units(g,rec);
         wr_push_cl_clpick_queues(g,(g->clpick_queues),rec,weight); // -1 means we do not know weight
         if ((g->demod_source)==2) wr_demod_file_kept(g,rec); // an input equation is a demodulator now

@@ -329,7 +329,16 @@ int wr_initial_select_active_cl(glb* g, gptr cl) {
 
 static int wr_select_ordered_literals(glb* g, gptr cl, int len);
 
+static int wr_calc_clause_resolvability_base(glb* g, gptr cl, int allowall, int hyperpartial);
+
 int wr_calc_clause_resolvability(glb* g, gptr cl, int allowall, int hyperpartial) {
+  int res=wr_calc_clause_resolvability_base(g,cl,allowall,hyperpartial);
+  // clause_split: no inference on a positive name while a literal that is not a name is left
+  if ((g->clause_split) && res) wr_csplit_select(g,cl);
+  return res;
+}
+
+static int wr_calc_clause_resolvability_base(glb* g, gptr cl, int allowall, int hyperpartial) {
   void* db=g->db;
   int atomnr,i, polarity, hardness; 
   int max_hardness=MIN_HARDNESS;   

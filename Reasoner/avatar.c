@@ -24,7 +24,9 @@ typedef struct avatar_set {
   int lits[];
 } avatar_set;
 
-enum avatar_node_kind { AV_FO, AV_DEFINITION, AV_PROJECTION, AV_SPLIT, AV_RESOLUTION, AV_WEAKEN };
+/* AV_CSPLIT and AV_CSDEF (the key clause_split) stand before AV_SPLIT: the
+   print of a clause takes the kinds from AV_SPLIT on as SAT clauses */
+enum avatar_node_kind { AV_FO, AV_DEFINITION, AV_PROJECTION, AV_CSPLIT, AV_CSDEF, AV_SPLIT, AV_RESOLUTION, AV_WEAKEN };
 typedef struct {
   gint key;
   avatar_set *support;
@@ -42,6 +44,8 @@ typedef struct {
   int positive_since, negative_since;
   gint vars[AV_MAX_VARS];
   int nvars;
+  gint csatom;   /* clause_split: the atom of the name, 0 for an AVATAR component */
+  gptr csdef;    /* clause_split: the definition clause (name | part) */
 } avatar_component;
 
 struct wr_avatar_state {
@@ -60,6 +64,10 @@ struct wr_avatar_state {
   int conflict;  /* an empty clause with a support was given to the SAT solver since the last update */
   long joins, kept_splits, unasserted;
   int late_proofs; /* a refutation without a support found by the update after a conflict or split of the same pick */
+  /* clause_split: the symbols of the names in an open-address table, and the symbol $pr */
+  gint *csnames, prsymbol;
+  int csnames_capacity, csnames_count;
+  long cs_splits, cs_reused;
 };
 
 static uint64_t key_hash(const gint *words, int count) {
@@ -337,6 +345,7 @@ void wr_avatar_free(glb *g) {
   if (s->history) sys_free(s->history);
   if (s->vars) sys_free(s->vars);
   if (s->rows) sys_free(s->rows);
+  if (s->csnames) sys_free(s->csnames);
   wr_sat_free(s->sat);
   sys_free(s);
   g->avatar_state=NULL;
@@ -688,6 +697,230 @@ int wr_avatar_split_kept(glb *g, gptr clause) {
   return split;
 }
 
+/* ---- clause_split: splitting by new predicates, without a SAT solver ----
+
+   A clause whose literals fall into two or more parts that share no variable,
+   at least two of them not ground, becomes the clause of names
+   ~n1 | ... | ~nk | (the ground literals) and, for each part named for the
+   first time, the definition clause n | (the part). The name n is a new
+   propositional atom $pr(gkc_split_K), defined as the negation of the
+   universal closure of its part. A part equal to an earlier one up to the
+   names of its variables (the key of canonical) gets the earlier name. */
+
+static unsigned csname_slot(struct wr_avatar_state *s, gint symbol) {
+  unsigned mask=(unsigned)s->csnames_capacity-1;
+  unsigned i=(unsigned)key_hash(&symbol,1)&mask;
+  while (s->csnames[i] && s->csnames[i]!=symbol) i=(i+1)&mask;
+  return i;
+}
+
+static int csname_add(struct wr_avatar_state *s, gint symbol) {
+  if (2*(s->csnames_count+1)>s->csnames_capacity) {
+    int size=(s->csnames_capacity ? 2*s->csnames_capacity : 256), old_size=s->csnames_capacity;
+    gint *old=s->csnames, *table=room(s,NULL,(size_t)size*sizeof(gint));
+    if (!table) return 0;
+    memset(table,0,(size_t)size*sizeof(gint));
+    s->csnames=table; s->csnames_capacity=size;
+    for(int i=0;i<old_size;i++) if (old[i]) s->csnames[csname_slot(s,old[i])]=old[i];
+    if (old) sys_free(old);
+  }
+  s->csnames[csname_slot(s,symbol)]=symbol;
+  s->csnames_count++;
+  return 1;
+}
+
+/* the state of the key avatar without its use by the search: the table of the
+   parts and the history slots; 0 for a failure */
+int wr_csplit_init(glb *g) {
+  if (!wr_avatar_init(g)) return 0;
+  g->avatar_state->prsymbol=wg_encode_uri(g->db,"$pr",NULL);
+  if (!g->avatar_state->prsymbol) { wr_avatar_free(g); return 0; }
+  return 1;
+}
+
+/* 1 when the atom is a name of clause_split */
+int wr_csplit_name(glb *g, gint atom) {
+  struct wr_avatar_state *s=g->avatar_state;
+  if (!s || !s->csnames_count || !isdatarec(atom)) return 0;
+  gptr r=rotp(g,atom);
+  int start=wr_term_unify_startpos(g);
+  if (wr_term_unify_endpos(g,r)-start!=2 || r[start]!=s->prsymbol) return 0;
+  return s->csnames[csname_slot(s,r[start+1])]==r[start+1];
+}
+
+/* the name of a part: an earlier one, or a new name with its definition
+   (a record of the part, for the proof) and its definition clause;
+   *fresh is 1 for a new name; 0 for a failure */
+static int cs_component(glb *g, gptr clause, const avatar_key *key, int *fresh) {
+  struct wr_avatar_state *s=g->avatar_state;
+  unsigned bucket=(unsigned)(key_hash(key->key,key->length)%AV_KEY_BUCKETS);
+  int id;
+  *fresh=0;
+  for(id=s->components[bucket];id;id=s->vars[id-1].next) {
+    avatar_component *c=&s->vars[id-1];
+    if (c->words==key->length && !memcmp(c->key,key->key,(size_t)key->length*sizeof(gint))) {
+      s->cs_reused++;
+      return id;
+    }
+  }
+  if (s->nvars==s->var_capacity) {
+    int size=(s->var_capacity ? s->var_capacity*2 : 64);
+    avatar_component *vars=room(s,s->vars,(size_t)size*sizeof(*vars));
+    if (!vars) return 0;
+    s->vars=vars; s->var_capacity=size;
+  }
+  id=s->nvars+1;
+  avatar_component *c=&s->vars[id-1];
+  memset(c,0,sizeof(*c));
+  c->key=room(s,NULL,(size_t)key->length*sizeof(gint));
+  if (!c->key) return 0;
+  s->nvars++;
+  memcpy(c->key,key->key,(size_t)key->length*sizeof(gint));
+  c->words=key->length; c->nvars=key->nvars;
+  memcpy(c->vars,key->vars,(size_t)key->nvars*sizeof(gint));
+  do {
+    snprintf(c->name,sizeof(c->name),"gkc_split_%d",++s->name_counter);
+  } while (existing_symbol(g,c->name));
+  gint symbol=wg_encode_uri(g->db,c->name,NULL);
+  gptr atom=wr_create_atom(g,2);
+  if (!symbol || !atom || !csname_add(s,symbol)) { s->failed=1; return 0; }
+  wr_set_atom_subterm(g,atom,0,s->prsymbol);
+  wr_set_atom_subterm(g,atom,1,symbol);
+  c->csatom=wg_encode_record(g->db,atom);
+  gint history=add_history(g,AV_DEFINITION,NULL,0);
+  if (!history) return 0;
+  history_slot(g,history,0)->component=id;
+  c->definition=copy_component(g,clause,key,0,history);
+  if (!c->definition) return 0;
+  // the definition clause n | (the part), with the priority of the clause
+  history=add_history(g,AV_CSDEF,&c->definition,1);
+  if (!history) return 0;
+  wr_set_history_record_field(g,rotp(g,history),HISTORY_PRIORITY_POS,wr_calc_history_priority2(g,clause,NULL));
+  c->csdef=new_clause(g,key->count+1,history);
+  if (!c->csdef) return 0;
+  wg_set_rule_clause_atom_meta(g->db,c->csdef,0,encode_smallint(0));
+  wg_set_rule_clause_atom(g->db,c->csdef,0,c->csatom);
+  for(int i=0;i<key->count;i++) {
+    int j=key->members[i];
+    wg_set_rule_clause_atom_meta(g->db,c->csdef,i+1,wg_get_rule_clause_atom_meta(g->db,clause,j));
+    wg_set_rule_clause_atom(g->db,c->csdef,i+1,wg_get_rule_clause_atom(g->db,clause,j));
+  }
+  c->next=s->components[bucket];
+  s->components[bucket]=id;
+  *fresh=1;
+  return id;
+}
+
+/* the new clauses of the split of a clause in out: the definition clauses of
+   new names, then the clause of names; the count, or 0 without a split */
+static int csplit(glb *g, gptr clause, gptr *out) {
+  struct wr_avatar_state *s=g->avatar_state;
+  avatar_partition p={0};
+  int len,nonground=0,ground_lits=0,count=0,budget=AV_MAX_PERMUTATIONS;
+  int roots[AV_MAX_LITS], hasvar[AV_MAX_LITS]={0};
+  gint atoms[AV_MAX_LITS];
+  gptr parents[AV_MAX_LITS+1];
+  if (!s || s->failed || !wg_rec_is_rule_clause(g->db,clause)) return 0;
+  len=wg_count_clause_atoms(g->db,clause);
+  if (len<2 || len>AV_MAX_LITS || s->nvars+len>AV_MAX_VARIABLES) return 0;
+  for(int i=0;i<len;i++) p.root[i]=i;
+  for(int i=0;i<len;i++) {
+    gint atom=wg_get_rule_clause_atom(g->db,clause,i);
+    if (wr_specialcomp_lit(g,atom) || wr_answer_lit(g,atom) ||
+        !walk_variables(g,atom,&p,i,0)) return 0;
+  }
+  for(int i=0;i<p.nvars;i++) hasvar[root(&p,p.owner[i])]=1;
+  for(int i=0;i<len;i++) {
+    if (!hasvar[root(&p,i)]) ground_lits++;
+    else if (root(&p,i)==i) roots[nonground++]=i;
+  }
+  if (nonground<2) return 0;
+  avatar_key *keys=sys_malloc((size_t)nonground*sizeof(*keys));
+  if (!keys) return 0;
+  for(int c=0;c<nonground;c++) {
+    avatar_key *k=&keys[c];
+    k->length=k->count=k->nvars=0;
+    for(int i=0;i<len;i++) if (root(&p,i)==roots[c]) k->members[k->count++]=i;
+    for(int i=0;i<p.nvars;i++) if (root(&p,p.owner[i])==roots[c]) {
+      if (k->nvars==AV_MAX_VARS) { sys_free(keys); s->limited++; return 0; }
+      k->vars[k->nvars++]=p.variables[i];
+    }
+    if (!canonical(g,clause,k,&budget)) { sys_free(keys); s->limited++; return 0; }
+  }
+  for(int c=0;c<nonground;c++) {
+    int fresh, id=cs_component(g,clause,&keys[c],&fresh);
+    if (!id) { sys_free(keys); s->failed=1; return 0; }
+    atoms[c]=s->vars[id-1].csatom;
+    parents[c+1]=s->vars[id-1].definition;
+    if (fresh) out[count++]=s->vars[id-1].csdef;
+  }
+  sys_free(keys);
+  parents[0]=clause;
+  gint history=add_history(g,AV_CSPLIT,parents,nonground+1);
+  gptr names=history ? new_clause(g,nonground+ground_lits,history) : NULL;
+  if (!names) { s->failed=1; return 0; }
+  for(int c=0;c<nonground;c++) {
+    wg_set_rule_clause_atom_meta(g->db,names,c,ATOM_META_NEG);
+    wg_set_rule_clause_atom(g->db,names,c,atoms[c]);
+  }
+  for(int i=0,j=nonground;i<len;i++) if (!hasvar[root(&p,i)]) {
+    wg_set_rule_clause_atom_meta(g->db,names,j,wg_get_rule_clause_atom_meta(g->db,clause,i));
+    wg_set_rule_clause_atom(g->db,names,j++,wg_get_rule_clause_atom(g->db,clause,i));
+  }
+  out[count++]=names;
+  s->cs_splits++;
+  return count;
+}
+
+/* clause_split: the new clauses of the split go to the pick queues in place
+   of the clause; 1 when the clause was split */
+int wr_csplit_store(glb *g, gptr clause) {
+  gptr out[AV_MAX_LITS+1];
+  int n=csplit(g,clause,out);
+  for(int i=0;i<n;i++) {
+    int size,depth,length;
+    int weight=wr_calc_clause_weight(g,out[i],&size,&depth,&length);
+    if (g->use_strong_unit_cutoff) wr_cl_store_res_units(g,out[i]);
+    wr_push_cl_clpick_queues(g,(g->clpick_queues),out[i],weight);
+  }
+  return n>0;
+}
+
+/* clause_split: after the literal selection of a clause, a positive name is
+   not resolvable while the clause has a literal that is not a name; when no
+   literal is left resolvable, every literal that is not a name becomes
+   resolvable */
+void wr_csplit_select(glb *g, gptr cl) {
+  struct wr_avatar_state *s=g->avatar_state;
+  int len,names=0,other=0,open=0;
+  unsigned char isname[AV_MAX_LITS];
+  if (!s || !s->csnames_count || !wg_rec_is_rule_clause(g->db,cl)) return;
+  len=wg_count_clause_atoms(g->db,cl);
+  if (len<2 || len>AV_MAX_LITS) return;
+  for(int i=0;i<len;i++) {
+    isname[i]=(unsigned char)wr_csplit_name(g,wg_get_rule_clause_atom(g->db,cl,i));
+    if (!isname[i]) other++;
+    else if (!wg_atom_meta_is_neg(g->db,wg_get_rule_clause_atom_meta(g->db,cl,i))) names++;
+  }
+  if (!names || !other) return;
+  for(int i=0;i<len;i++) {
+    if (isname[i] && !wg_atom_meta_is_neg(g->db,wg_get_rule_clause_atom_meta(g->db,cl,i)))
+      (g->tmp_resolvability_vec)=wr_vec_store(g,g->tmp_resolvability_vec,i+1,0);
+    else if ((g->tmp_resolvability_vec)[i+1]) open++;
+  }
+  if (!open) {
+    for(int i=0;i<len;i++) if (!isname[i])
+      (g->tmp_resolvability_vec)=wr_vec_store(g,g->tmp_resolvability_vec,i+1,1);
+  }
+}
+
+void wr_csplit_stats(glb *g) {
+  struct wr_avatar_state *s=g->avatar_state;
+  if (!s || !g->print_flag) return;
+  printf("\n%% clause_split %d: splits %ld names %d reused %ld limited %d failed %d\n",
+         g->clause_split,s->cs_splits,s->nvars,s->cs_reused,s->limited,s->failed);
+}
+
 int wr_avatar_conflict(glb *g, gint history) {
   struct wr_avatar_state *s=g->avatar_state;
   avatar_history *h=history_slot(g,history,0);
@@ -955,7 +1188,7 @@ int wr_avatar_print_node(glb *g, char **buf, int *len, int pos,
   if (!h || !h->kind) return -1;
   if (h->kind==AV_DEFINITION) {
     avatar_component *c=&g->avatar_state->vars[h->component-1];
-    pos=print_text(g,buf,len,pos,"\nfof('%s',definition,(%s <=> ",name,c->name);
+    pos=print_text(g,buf,len,pos,"\nfof('%s',definition,(%s <=> %s",name,c->name,c->csatom ? "~(" : "");
     if (c->nvars) {
       pos=print_text(g,buf,len,pos,"(! [");
       for(int i=0;i<c->nvars;i++) {
@@ -966,9 +1199,11 @@ int wr_avatar_print_node(glb *g, char **buf, int *len, int pos,
     }
     if (pos>=0) pos=wr_strprint_clause(g,clause,buf,len,pos);
     if (c->nvars) pos=print_text(g,buf,len,pos,")");
+    if (c->csatom) pos=print_text(g,buf,len,pos,")");
     return print_text(g,buf,len,pos,"),introduced(definition,[new_symbols(naming,[%s])])).",c->name);
   }
   const char *rule=h->kind==AV_PROJECTION ? "avatar_component" :
+      h->kind==AV_CSPLIT ? "split_clause" : h->kind==AV_CSDEF ? "split_definition" :
       h->kind==AV_SPLIT ? "avatar_split" : h->kind==AV_WEAKEN ? "weakening" : "resolution";
   gptr record=rotp(g,history);
   int end=wg_get_record_len(db,record);

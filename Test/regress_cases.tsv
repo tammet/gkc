@@ -854,3 +854,13 @@ avatar_all_min_model	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide_al
 avatar_all_conflict_continue	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide_all.json -addkeys '{"presat":0}' Test/avatar/conflict_continue.p	proof	10
 avatar_all_model_sat	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide_all.json -addkeys '{"presat":0}' Test/avatar/model_sat.p	output:!SZS status Theorem;;!SZS status Unsatisfiable	10
 avatar_all_subset_sat	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide_all.json -addkeys '{"presat":0}' Test/avatar/subset_sat.p	output:!SZS status Theorem;;!SZS status Unsatisfiable	10
+# clause_split: splitting by new predicates (Test/csplit)
+csplit_two_parts	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide.json -addkeys '{"presat":0}' Test/csplit/two_parts.p	output:SZS output end;;split_clause;;split_definition	10
+csplit_three_parts	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide.json -addkeys '{"presat":0}' Test/csplit/three_parts.p	output:SZS output end;;split_clause;;split_definition	10
+csplit_reused	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide.json -addkeys '{"presat":0}' Test/csplit/reused.p	output:SZS output end;;split_clause;;split_definition	10
+csplit_ground_lits	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide.json -addkeys '{"presat":0}' Test/csplit/ground_lits.p	output:SZS output end;;split_clause;;split_definition	10
+csplit_equality	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide.json -addkeys '{"presat":0}' Test/csplit/equality.p	output:SZS output end;;split_clause;;split_definition	10
+csplit_fof	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide.json -addkeys '{"presat":0}' Test/csplit/fof.p	output:SZS output end;;split_clause;;split_definition	10
+csplit_kept_off	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide.json -addkeys '{"presat":0}' Test/csplit/kept.p	output:SZS output end;;clause_split 1: splits 0 	10
+csplit_kept	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide_kept.json -addkeys '{"presat":0}' Test/csplit/kept.p	output:SZS output end;;split_clause;;clause_split 2: splits 1 	10
+csplit_with_avatar	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide.json -addkeys '{"presat":0,"avatar":1}' Test/csplit/two_parts.p	output:SZS output end;;!split_clause;;!clause_split	10

@@ -2784,7 +2784,7 @@ int wr_strprint_one_history
       bpos=wr_hprintf(g,buf,blen,bpos,",\n  introduced(tautology,[congruence])).");
       return bpos;
     }
-    if (WR_AVATAR(g) && tag==WR_HISTORY_TAG_AVATAR)
+    if ((WR_AVATAR(g) || (g->clause_split)) && tag==WR_HISTORY_TAG_AVATAR)
       return wr_avatar_print_node(g,buf,blen,bpos,history,cl,clns,*assoc);
     // print out
     bpos=wr_hprintf(g,buf,blen,bpos,"\ncnf('%s', plain, ",clns);

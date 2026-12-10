@@ -403,6 +403,9 @@ static void wr_process_derived_final(glb* g, gptr res, gint* lithash, gint histo
     // avatar_split_keep: a clause with parts that share no variable becomes a
     // SAT clause over the components of the parts and is not stored
     if (WR_AVATAR(g) && (g->avatar_split_keep) && !(g->bd_open) && wr_avatar_split_kept(g,res)) return;
+    // clause_split 2: a kept clause with two or more parts that are not ground
+    // gives the clause of names and the definition clauses of new names
+    if ((g->clause_split)==2 && !(g->bd_open) && wr_csplit_store(g,res)) return;
     ++(g->stat_kept_cl);
     if ((g->para_into_ordered)==3 && wg_rec_is_rule_clause(db,res) && wg_count_clause_atoms(db,res)==1 &&
         wg_atom_meta_is_neg(db,wg_get_rule_clause_atom_meta(db,res,0)) &&

@@ -461,6 +461,7 @@ int wr_glb_init_simple(glb* g) {
   g->avatar_kept_reduce=0;
   g->avatar_simp=0;
   g->avatar_min_model=0;
+  g->clause_split=0;
   (g->demod_unoriented)=0;
   (g->back_demod)=0; // strategy key back_demod
   (g->bd_set)=NULL;

@@ -36,6 +36,12 @@ int wr_avatar_pending(glb *g);
 int wr_avatar_conflict(glb *g, gint history);
 /* 0 continue search, 1 proved, -1 slice exhausted or inconsistent state. */
 int wr_avatar_update(glb *g);
+/* clause_split (no SAT solver; the state of the key avatar holds the names) */
+int wr_csplit_init(glb *g);
+int wr_csplit_name(glb *g, gint atom);
+int wr_csplit_store(glb *g, gptr clause);
+void wr_csplit_select(glb *g, gptr cl);
+void wr_csplit_stats(glb *g);
 int wr_avatar_print_node(glb *g, char **buf, int *len, int pos,
                          gint history, gptr clause, const char *name, void *assoc);
 int wr_avatar_print_clause(glb *g, gptr clause, gint history,

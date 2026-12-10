@@ -388,6 +388,31 @@ line `% AVATAR options` at the end of a run shows their values and counts.
   would change is asserted only when a SAT clause has no other true
   literal. An unasserted component gives no clause (count `unasserted`).
 
+### `clause_split` (experimental, default 0)
+
+Splitting by new predicates, without a SAT solver. A clause whose literals
+fall into two or more parts that share no variable, at least two of them
+not ground, is replaced by new clauses:
+
+* the clause of names `~n1 | ... | ~nk | G`, where `G` holds the ground
+  literals of the clause;
+* for each part `L` named for the first time, the definition clause
+  `n | L`.
+
+A name `n` is a new propositional symbol `gkc_split_K`, defined as
+`n <=> ~(! [X] : L)`. A part equal to an earlier part up to the names of
+its variables gets the earlier name; its definition clause is not added
+again. A positive name is not resolvable while its clause has a literal
+that is not a name; when this leaves no resolvable literal, every literal
+that is not a name is resolvable.
+
+`1` splits the input clauses, `2` also the kept derived clauses. The key
+needs `avatar` `0` (otherwise it is set to `0`) and a TPTP proof print. It
+switches no other key off. The proof prints each definition as an
+introduced definition and the steps `split_definition` and
+`split_clause`. The statistics line `% clause_split` gives the count of
+splits, names and reused names.
+
 ### `back_demod` (experimental)
 
 Backward demodulation. `1`: a picked positive unit equation `l = r` with
