@@ -873,6 +873,11 @@ static int csplit(glb *g, gptr clause, gptr *out) {
   }
   out[count++]=names;
   s->cs_splits++;
+  // debug print: the length, parts, ground literals, new names and derivation depth (stored
+  // only with deriv_depth_weight above 0) of each split clause
+  if ((g->print_flag) && (g->print_level_flag)>15)
+    wr_printf("%% csplit len %d parts %d ground %d new %d depth %d\n",len,nonground,ground_lits,
+              count-1,wr_history_depth(g,wr_get_history(g,clause)));
   return count;
 }
 
