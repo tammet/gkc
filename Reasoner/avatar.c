@@ -703,7 +703,18 @@ int wr_avatar_conflict(glb *g, gint history) {
   if (!lits) { s->failed=1; return 1; }
   for(int i=0;i<set->count;i++) lits[i]=-set->lits[set->count-1-i];
   if (!row || !add_sat_clause(g,row,lits,set->count)) s->failed=1;
-  else { s->conflicts++; s->conflict=1; }
+  else {
+    s->conflicts++;
+    s->conflict=1;
+    /* the inferences of the picked clause go on: the caller set
+       proof_found for this empty clause before the call; without a
+       registered refutation the flag goes back to 0, and the model is
+       updated at the next pick */
+    if (!(g->answers && (((g->answers)[1]-2)/2)>=1)) {
+      g->proof_found=0;
+      g->proof_history=0;
+    }
+  }
   sys_free(lits);
   return 1;
 }

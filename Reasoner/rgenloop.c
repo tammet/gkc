@@ -900,7 +900,6 @@ int wr_genloop(glb* g) {
       wr_factor(g,given_cl,given_cl_as_active);
     }  
     if (g->alloc_err) return -1;
-    if (WR_AVATAR(g) && wr_avatar_conflicted(g)) continue;
     // resolve with equality reflexive atom X=X
 
     if (g->use_equality) {

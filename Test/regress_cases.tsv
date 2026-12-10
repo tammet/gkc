@@ -836,6 +836,7 @@ avatar_fof	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkey
 avatar_model_sat	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/model_sat.p	output:flips 1;;!SZS status Theorem;;!SZS status Unsatisfiable	10
 avatar_subset_sat	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/subset_sat.p	output:flips 1;;subset rejected 4;;!SZS status Theorem;;!SZS status Unsatisfiable	10
 avatar_min_model	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/min_model.p	proof	10
+avatar_conflict_continue	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/conflict_continue.p	proof	10
 avatar_cond_reduce	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/cond_reduce.p	proof	10
 avatar_keep_split	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/keep_split.p	proof	10
 avatar_opt_split_keep	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0,"avatar_split_keep":1}' Test/avatar/keep_split.p	output:SZS status Unsatisfiable;;SZS output end;;!kept splits 0 	10
@@ -850,5 +851,6 @@ avatar_all_fof	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide_all.json
 avatar_all_keep_split	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide_all.json -addkeys '{"presat":0}' Test/avatar/keep_split.p	proof	10
 avatar_all_cond_reduce	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide_all.json -addkeys '{"presat":0}' Test/avatar/cond_reduce.p	proof	10
 avatar_all_min_model	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide_all.json -addkeys '{"presat":0}' Test/avatar/min_model.p	proof	10
+avatar_all_conflict_continue	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide_all.json -addkeys '{"presat":0}' Test/avatar/conflict_continue.p	proof	10
 avatar_all_model_sat	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide_all.json -addkeys '{"presat":0}' Test/avatar/model_sat.p	output:!SZS status Theorem;;!SZS status Unsatisfiable	10
 avatar_all_subset_sat	-tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide_all.json -addkeys '{"presat":0}' Test/avatar/subset_sat.p	output:!SZS status Theorem;;!SZS status Unsatisfiable	10
