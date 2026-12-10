@@ -406,8 +406,13 @@ again. A positive name is not resolvable while its clause has a literal
 that is not a name; when this leaves no resolvable literal, every literal
 that is not a name is resolvable.
 
-`1` splits the input clauses, `2` also the kept derived clauses. The key
-needs `avatar` `0` (otherwise it is set to `0`) and a TPTP proof print. It
+`1` splits the input clauses, `2` also the kept derived clauses, `3` the
+input clauses and the picked clause. With `3` a picked clause is split after
+its simplification and subsumption check and before its inferences. It makes
+no inferences itself, and the new clauses go to the pick queues. When E has
+splitting on, it splits in the same place; E's option `--split-aggressive`
+also splits new clauses, as `2` does. The key needs `avatar` `0` (otherwise
+it is set to `0`) and a TPTP proof print. It
 switches no other key off. The proof prints each definition as an
 introduced definition and the steps `split_definition` and
 `split_clause`. The statistics line `% clause_split` gives the count of

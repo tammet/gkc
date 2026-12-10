@@ -725,6 +725,9 @@ int wr_genloop(glb* g) {
       if (split<0) return 2;
       if (split>0) continue;
     }
+    // clause_split 3: a picked clause with two or more parts is replaced by the clause of
+    // names and the definition clauses of new names, which go to the pick queues
+    if ((g->clause_split)==3 && wr_csplit_store(g,given_cl_cand)) continue;
     // ground_join: a picked positive unit equation whose sides join in every
     // order of its variables (Reasoner/gjoin.c) is redundant
     if (g->ground_join) {

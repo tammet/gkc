@@ -868,3 +868,7 @@ csplit_ground_one_part	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide_
 csplit_ground_off	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide.json -addkeys '{"presat":0}' Test/csplit/one_part_ground.p	output:SZS output end;;!split_clause;;splits 0 	10
 csplit_ground_only	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide_ground.json -addkeys '{"presat":0}' Test/csplit/ground_only.p	output:SZS output end;;splits 0 	10
 csplit_ground_three_parts	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide_ground.json -addkeys '{"presat":0}' Test/csplit/three_parts.p	output:SZS output end;;split_clause;;split_definition	10
+csplit_picked	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide_pick.json -addkeys '{"presat":0}' Test/csplit/picked.p	output:SZS output end;;split_clause;;clause_split 3: splits 1 	10
+csplit_picked_off	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide.json -addkeys '{"presat":0}' Test/csplit/picked.p	output:SZS output end;;clause_split 1: splits 0 	10
+csplit_picked_ground	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide_pick_ground.json -addkeys '{"presat":0}' Test/csplit/picked_ground.p	output:SZS output end;;clause_split 3: splits 2 names 1 	10
+csplit_picked_ground_off	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide_pick.json -addkeys '{"presat":0}' Test/csplit/picked_ground.p	output:SZS output end;;clause_split 3: splits 0 	10

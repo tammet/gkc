@@ -293,10 +293,11 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
         g->avatar_min_model=json_valueint(elem);
       }
     } else if (!strcmp(key,"clause_split")) {
-      // 1 input clauses, 2 also kept derived clauses: the parts that share no
-      // variable get names (avatar.c, Doc/strategy_reference.md)
-      if (!cJSON_IsNumber(elem) || json_valueint(elem)<0 || json_valueint(elem)>2)
-        wr_errprint("clause_split requires 0, 1 or 2");
+      // 1 input clauses, 2 also kept derived clauses, 3 input clauses and the
+      // picked clause: the parts that share no variable get names (avatar.c,
+      // Doc/strategy_reference.md)
+      if (!cJSON_IsNumber(elem) || json_valueint(elem)<0 || json_valueint(elem)>3)
+        wr_errprint("clause_split requires 0, 1, 2 or 3");
       else g->clause_split=json_valueint(elem);
     } else if (!strcmp(key,"clause_split_ground")) {
       // 1: with clause_split, one part that is not ground and ground literals also split
