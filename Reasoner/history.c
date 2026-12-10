@@ -2072,6 +2072,7 @@ char** wr_collect_inputs(glb* g,void **assoc, int* inputcountptr) {
 
 #define DF_MAXUSED 10000
 static char* df_used[DF_MAXUSED];
+static char df_printed[DF_MAXUSED]; // 1: the definition df_used[k] is printed
 static int df_nused=0;
 
 /* the entry of the input formulas with this name, NULL when none */
@@ -2204,16 +2205,46 @@ static int df_names_clause(glb* g, gptr cl, char** out, int n, int max) {
   return n;
 }
 
-/* adds the definition entries <prefix>_<name> that exist, to the used list */
-static void df_use(void* child_db, char* prefix, char** names, int n) {
-  char buf[1000]; int i, k; void* e; char* s;
-  for(i=0;i<n;i++) {
-    snprintf(buf,999,"%s_%s",prefix,names[i]);
-    for(k=0;k<df_nused;k++) if (!strcmp(df_used[k],buf)) break;
-    if (k<df_nused || df_nused>=DF_MAXUSED) continue;
-    e=df_entry(child_db,buf);
-    if (e && (s=wg_atomstr1(child_db,wg_nth(child_db,e,1)))) df_used[df_nused++]=s;
+/* the entry of the definition dname ($dfK) and its name: <prefix>_<dname> when the
+   formula prefix introduced it; otherwise the entry <other formula>_<dname> of the
+   formula that introduced it first. A definition of cnf_naming is shared by equal
+   parts of several formulas and stored once, under the first of them; the number K
+   is unique, so the suffix _<dname> names one entry. NULL when there is none. */
+static char* df_entry_name(void* child_db, char* prefix, char* dname, void** entry) {
+  char buf[1000]; gint cell; gcell* cellptr; void* frm; char* s;
+  size_t dl=strlen(dname), sl;
+  snprintf(buf,999,"%s_%s",prefix,dname);
+  frm=df_entry(child_db,buf);
+  if (frm && (s=wg_atomstr1(child_db,wg_nth(child_db,frm,1)))) { if (entry) *entry=frm; return s; }
+  for(cell=(dbmemsegh(child_db)->infrmlist); cell; cell=cellptr->cdr) {
+    cellptr=(gcell *) offsettoptr(child_db, cell);
+    frm=(void*)((gcell *)cellptr->car);
+    if (!frm) continue;
+    s=wg_atomstr1(child_db,wg_nth(child_db,frm,1));
+    if (!s || (sl=strlen(s))<=dl+1) continue;
+    if (s[sl-dl-1]=='_' && !strcmp(s+sl-dl,dname)) { if (entry) *entry=frm; return s; }
   }
+  return NULL;
+}
+
+/* adds the definition entries of the names (df_entry_name) to the used list */
+static void df_use(void* child_db, char* prefix, char** names, int n) {
+  int i, k; char* s;
+  for(i=0;i<n;i++) {
+    s=df_entry_name(child_db,prefix,names[i],NULL);
+    if (!s) continue;
+    for(k=0;k<df_nused;k++) if (!strcmp(df_used[k],s)) break;
+    if (k<df_nused || df_nused>=DF_MAXUSED) continue;
+    df_printed[df_nused]=0;
+    df_used[df_nused++]=s;
+  }
+}
+
+/* marks the used definition name as printed; 1 when it was printed before */
+static int df_mark_printed(char* name) {
+  int k, was;
+  for(k=0;k<df_nused;k++) if (!strcmp(df_used[k],name)) { was=df_printed[k]; df_printed[k]=1; return was; }
+  return 0;
 }
 
 static int df_is_used(char* name) {
@@ -2256,24 +2287,44 @@ static void df_collect_used(glb* g, void* child_db, void** assoc, int inputcount
   }
 }
 
-/* the citations ,'prefix_$dfK' of the used definitions among names, and of
+/* the citations ,'<formula>_$dfK' of the used definitions among names, and of
    the definitions that these mention (a nested definition is needed to
-   derive the step too) */
+   derive the step too), each under the name of its entry (df_entry_name: a
+   shared definition has the name of the formula that introduced it) */
 static int df_print_cites(glb* g, char* prefix, char** names, int n, char** buf, int* blen, int bpos) {
-  char nb[1000]; int i;
+  int i;
+  char* s;
   void* child_db=g->db;
   for(i=0;i<n;i++) {
     // the closure: the names in the definitions of the names
-    void* e;
-    snprintf(nb,999,"%s_%s",prefix,names[i]);
-    e=df_entry(child_db,nb);
-    if (e) n=df_names_frm(child_db,wg_nth(child_db,e,3),names,n,200);
+    void* e=NULL;
+    if (df_entry_name(child_db,prefix,names[i],&e) && e) n=df_names_frm(child_db,wg_nth(child_db,e,3),names,n,200);
   }
   for(i=0;i<n;i++) {
-    snprintf(nb,999,"%s_%s",prefix,names[i]);
-    if (!df_is_used(nb)) continue;
-    if (!wr_str_guarantee_space(g,buf,blen,bpos+strlen(nb)+10)) return -1;
-    bpos=wr_hprintf(g,buf,blen,bpos,",'%s'",nb);
+    s=df_entry_name(child_db,prefix,names[i],NULL);
+    if (!s || !df_is_used(s)) continue;
+    if (!wr_str_guarantee_space(g,buf,blen,bpos+strlen(s)+10)) return -1;
+    bpos=wr_hprintf(g,buf,blen,bpos,",'%s'",s);
+  }
+  return bpos;
+}
+
+/* prints a definition entry frm with the name atomstr (as in wr_strprint_inputs) */
+static int df_print_definition(glb* g, void* child_db, void* frm, char* atomstr, char** buf, int* blen, int bpos) {
+  char* dn=strstr(atomstr,"_$df"), *q;
+  while(dn && (q=strstr(dn+1,"_$df"))) dn=q;
+  if (g->print_proof_tptp) {
+    if (!wr_str_guarantee_space(g,buf,blen,bpos+2*strlen(atomstr)+200)) return -1;
+    bpos=wr_hprintf(g,buf,blen,bpos,"\nfof('%s', definition, ",atomstr);
+    if (bpos<0) return bpos;
+    bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
+    if (bpos<0) return bpos;
+    bpos=wr_hprintf(g,buf,blen,bpos,",\n  introduced(definition,[new_symbols(definition,[%s])])).",
+                   (dn ? dn+1 : atomstr));
+  } else {
+    bpos=wr_hprintf(g,buf,blen,bpos,"\n %s: [definition] ",atomstr);
+    if (bpos<0) return bpos;
+    bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
   }
   return bpos;
 }
@@ -2349,19 +2400,11 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
           n++;
         } else if (!pass && !strncmp(atomstr,inputstr,inpslen) && !strncmp(atomstr+inpslen,"_$df",4)) {
           // a definition, stored as an equivalence: printed when the proof uses it
-          if (!df_is_used(atomstr)) {
-            // not used by this proof
-          } else if (g->print_proof_tptp) {
-            if (!wr_str_guarantee_space(g,buf,blen,bpos+2*strlen(atomstr)+200)) return -1;
-            bpos=wr_hprintf(g,buf,blen,bpos,"\nfof('%s', definition, ",atomstr);
-            if (bpos<0) return bpos;
-            bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
-            bpos=wr_hprintf(g,buf,blen,bpos,",\n  introduced(definition,[new_symbols(definition,[%s])])).",
-                           atomstr+inpslen+1);
+          if (!df_is_used(atomstr) || df_mark_printed(atomstr)) {
+            // not used by this proof, or printed already
           } else {
-            bpos=wr_hprintf(g,buf,blen,bpos,"\n %s: [definition] ",atomstr);
+            bpos=df_print_definition(g,child_db,frm,atomstr,buf,blen,bpos);
             if (bpos<0) return bpos;
-            bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
           }
           // not counted: the loop ends after the input and its skolem step (n>1),
           // and the definitions come between them in the list
@@ -2426,6 +2469,16 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
       if (n>1) break;
     }
     }
+  }
+  // the used definitions that the loop did not print: a shared definition of a
+  // formula that is not an input of the proof (its entry has the name of that formula)
+  for(i=0;i<df_nused;i++) {
+    if (df_printed[i]) continue;
+    frm=df_entry(child_db,df_used[i]);
+    df_printed[i]=1;
+    if (!frm) continue;
+    bpos=df_print_definition(g,child_db,frm,df_used[i],buf,blen,bpos);
+    if (bpos<0) return bpos;
   }
   return bpos;  
 }

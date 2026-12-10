@@ -256,6 +256,11 @@ ord_v6_xfy_unit	-strategytext '{"strategy":["unit"],"query_preference":0}' Test/
 cnf_f1_nested_eqv_count	-tptp -clausify -strategytext '{"cnf_naming":0}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 47 literals 127 definitions 10	10
 cnf_f1_nested_eqv_count_default	-tptp -clausify Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
 cnf_f1_nested_eqv_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
+# the proof print of shared definitions of cnf_naming: a step cites each definition it uses under the name of the formula that introduced it, and every cited definition is printed
+cnf_shared_def_cited	-tptp -parallel 0 -seconds 3 -strategytext '{"cnf_naming":2,"max_dseconds":50,"strategy":["negative_pref"],"query_preference":0}' Test/cnf/shared_def_cited.p	output:SZS output end;;['fa','fa_$df6','fb_$df1','fb_$df2','fa_$df5']	10
+cnf_shared_def_other_formula	-tptp -parallel 0 -seconds 3 -strategytext '{"cnf_naming":2,"max_dseconds":50,"strategy":["negative_pref"],"query_preference":0}' Test/cnf/shared_def_other_formula.p	output:SZS output end;;['fa','fa_$df6','fb_$df1','fb_$df2','fa_$df5'];;fof('fb_$df1', definition;;fof('fb_$df2', definition	10
+cnf_shared_def_chain	-tptp -parallel 0 -seconds 3 -strategytext '{"cnf_naming":4,"max_dseconds":50,"strategy":["negative_pref"],"query_preference":0}' Test/cnf/shared_def_chain.p	output:SZS output end;;['fa','fa_$df3','fb_$df2','fc_$df1'];;fof('fb_$df2', definition;;fof('fc_$df1', definition	10
+cnf_shared_def_in_step	-tptp -parallel 0 -seconds 3 -strategytext '{"cnf_naming":8,"max_dseconds":50,"strategy":["negative_pref"],"query_preference":0}' Test/cnf/shared_def_chain.p	output:SZS output end;;['fa','fb_$df1'];;fof('fb_$df1', definition	10
 cnf_f1_nested_eqv_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f1_nested_eqv_unsat.p	proof	10
 cnf_f2_xor_count	-tptp -clausify -strategytext '{"cnf_naming":0}' Test/cnf/f2_xor_unsat.p	output:% clausified: clauses 12 literals 24 definitions 0	10
 cnf_f2_xor_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f2_xor_unsat.p	output:% clausified: clauses 6 literals 12 definitions 0	10
