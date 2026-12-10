@@ -864,3 +864,7 @@ csplit_fof	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide.json -addkey
 csplit_kept_off	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide.json -addkeys '{"presat":0}' Test/csplit/kept.p	output:SZS output end;;clause_split 1: splits 0 	10
 csplit_kept	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide_kept.json -addkeys '{"presat":0}' Test/csplit/kept.p	output:SZS output end;;split_clause;;clause_split 2: splits 1 	10
 csplit_with_avatar	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide.json -addkeys '{"presat":0,"avatar":1}' Test/csplit/two_parts.p	output:SZS output end;;!split_clause;;!clause_split	10
+csplit_ground_one_part	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide_ground.json -addkeys '{"presat":0}' Test/csplit/one_part_ground.p	output:SZS output end;;split_clause;;splits 1 names 1 	10
+csplit_ground_off	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide.json -addkeys '{"presat":0}' Test/csplit/one_part_ground.p	output:SZS output end;;!split_clause;;splits 0 	10
+csplit_ground_only	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide_ground.json -addkeys '{"presat":0}' Test/csplit/ground_only.p	output:SZS output end;;splits 0 	10
+csplit_ground_three_parts	-tptp -parallel 0 -seconds 3 -strategy Test/csplit/guide_ground.json -addkeys '{"presat":0}' Test/csplit/three_parts.p	output:SZS output end;;split_clause;;split_definition	10

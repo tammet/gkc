@@ -705,7 +705,9 @@ int wr_avatar_split_kept(glb *g, gptr clause) {
    first time, the definition clause n | (the part). The name n is a new
    propositional atom $pr(gkc_split_K), defined as the negation of the
    universal closure of its part. A part equal to an earlier one up to the
-   names of its variables (the key of canonical) gets the earlier name. */
+   names of its variables (the key of canonical) gets the earlier name.
+   With clause_split_ground, a clause with one part that is not ground and
+   at least one ground literal also splits. */
 
 static unsigned csname_slot(struct wr_avatar_state *s, gint symbol) {
   unsigned mask=(unsigned)s->csnames_capacity-1;
@@ -834,7 +836,9 @@ static int csplit(glb *g, gptr clause, gptr *out) {
     if (!hasvar[root(&p,i)]) ground_lits++;
     else if (root(&p,i)==i) roots[nonground++]=i;
   }
-  if (nonground<2) return 0;
+  // clause_split_ground: one part that is not ground and at least one ground
+  // literal also split, into n | L and ~n | (the ground literals)
+  if (nonground<2 && !(nonground==1 && ground_lits && (g->clause_split_ground))) return 0;
   avatar_key *keys=sys_malloc((size_t)nonground*sizeof(*keys));
   if (!keys) return 0;
   for(int c=0;c<nonground;c++) {
@@ -917,8 +921,8 @@ void wr_csplit_select(glb *g, gptr cl) {
 void wr_csplit_stats(glb *g) {
   struct wr_avatar_state *s=g->avatar_state;
   if (!s || !g->print_flag) return;
-  printf("\n%% clause_split %d: splits %ld names %d reused %ld limited %d failed %d\n",
-         g->clause_split,s->cs_splits,s->nvars,s->cs_reused,s->limited,s->failed);
+  printf("\n%% clause_split %d: splits %ld names %d reused %ld limited %d failed %d ground %d\n",
+         g->clause_split,s->cs_splits,s->nvars,s->cs_reused,s->limited,s->failed,g->clause_split_ground);
 }
 
 int wr_avatar_conflict(glb *g, gint history) {

@@ -413,6 +413,11 @@ introduced definition and the steps `split_definition` and
 `split_clause`. The statistics line `% clause_split` gives the count of
 splits, names and reused names.
 
+`clause_split_ground` (default 0): with `1` and `clause_split`, a clause
+with exactly one part that is not ground and at least one ground literal
+also splits, into `n | L` and `~n | G`. A clause of ground literals only
+never splits.
+
 ### `back_demod` (experimental)
 
 Backward demodulation. `1`: a picked positive unit equation `l = r` with

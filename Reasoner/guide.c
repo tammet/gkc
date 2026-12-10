@@ -298,6 +298,11 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       if (!cJSON_IsNumber(elem) || json_valueint(elem)<0 || json_valueint(elem)>2)
         wr_errprint("clause_split requires 0, 1 or 2");
       else g->clause_split=json_valueint(elem);
+    } else if (!strcmp(key,"clause_split_ground")) {
+      // 1: with clause_split, one part that is not ground and ground literals also split
+      if (!cJSON_IsNumber(elem) || (json_valueint(elem)!=0 && json_valueint(elem)!=1))
+        wr_errprint("clause_split_ground requires 0 or 1");
+      else g->clause_split_ground=json_valueint(elem);
     } else if (!strcmp(key,"avatar_simp")) {
       // bits: 1 matched unit cut and unit subsumption, 2 double cut, 4 unit-resulting resolution
       if (!cJSON_IsNumber(elem) || json_valueint(elem)<0 || json_valueint(elem)>7)

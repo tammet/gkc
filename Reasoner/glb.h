@@ -879,6 +879,7 @@ typedef struct glb {
   int avatar_kept_reduce;  // strategy key avatar_kept_reduce: 1 a kept clause reduces before its pick
   int avatar_simp;         // strategy key avatar_simp: bits 1 matched unit cut and unit subsumption, 2 double cut, 4 unit-resulting resolution
   int avatar_min_model;    // strategy key avatar_min_model: 1 a component that the SAT model makes true is asserted only when a SAT clause needs it
+  int clause_split_ground; // strategy key clause_split_ground: 1 with clause_split, a clause with one part that is not ground and at least one ground literal also splits
   int clause_split;        // strategy key clause_split: 1 an input clause with two or more parts that share no variable becomes a clause of names and the definitions of the parts, 2 also a kept derived clause
   int demod_unoriented;    // strategy key demod_unoriented: 1 unorientable unit equations rewrite with their oriented instances
   gint hash_rewrite_terms_u; // demod_unoriented: the hash list of the sides of unorientable equations (the nodes of the tree), or 0
