@@ -1,7 +1,7 @@
 # Tests of the term ordering
 
 gkc orders the two sides of an equation with `wr_order_eqterms`
-(Reasoner/strat.c). The result decides which side may rewrite and which
+(Reasoner/order.c). The result decides which side may rewrite and which
 sides paramodulation uses.
 
 o1_cases.p is the input of the self test of the ordering (strategy key
