@@ -704,6 +704,25 @@ static int wr_skinput_found(char* namestr, int skinputcount, char** skinputs) {
   return 0;
 }
 
+/*
+  The end of a derived step: the extra history text (print_history_extra) or
+  the bracket that closes the list of parents, then the clause.
+  Returns the new bpos, or a negative value on an error.
+*/
+
+static int wr_strprint_step_end(glb* g, char** buf, int* blen, int bpos, gint history, gptr cl) {
+  if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
+  if (g->print_history_extra) {
+    bpos=wr_strprint_history_extra(g,buf,blen,bpos,history);
+    if (bpos<0) return bpos;
+  } else {
+    // json: a comma before the clause
+    bpos=wr_hprintf(g,buf,blen,bpos,(g->print_json) ? "], " : "] ");
+  }
+  if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
+  return wr_strprint_clause(g,cl,buf,blen,bpos);
+}
+
 int wr_strprint_one_history
         (glb* g, void* mpool, char** buf, int* blen, int bpos, 
          gint history, gptr cl, char* clns, int maxclnr, void **assoc,
@@ -1224,18 +1243,7 @@ int wr_strprint_one_history
       if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
       if (i<len-1) bpos=wr_hprintf(g,buf,blen,bpos,", ");
     }    
-    if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
-    if (g->print_history_extra) {
-      bpos=wr_strprint_history_extra(g,buf,blen,bpos,history);
-      if (bpos<0) return bpos;
-    } else {
-      if (g->print_json) {
-        bpos=wr_hprintf(g,buf,blen,bpos,"], ");
-      } else {
-        bpos=wr_hprintf(g,buf,blen,bpos,"] ");
-      }      
-    }
-    bpos=wr_strprint_clause(g,cl,buf,blen,bpos);            
+    bpos=wr_strprint_step_end(g,buf,blen,bpos,history,cl);
     if (bpos<0) return bpos;
    
   } else if (tag==WR_HISTORY_TAG_FACTORIAL) {
@@ -1262,16 +1270,7 @@ int wr_strprint_one_history
       }    
       if (i<len-1) bpos=wr_hprintf(g,buf,blen,bpos,", ");
     }    
-    if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
-    if (g->print_history_extra) {
-      bpos=wr_strprint_history_extra(g,buf,blen,bpos,history);
-      if (bpos<0) return bpos;
-    } else {
-      /* json: a comma before the clause */
-      if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,"], ");
-      else bpos=wr_hprintf(g,buf,blen,bpos,"] ");
-    } 
-    bpos=wr_strprint_clause(g,cl,buf,blen,bpos);        
+    bpos=wr_strprint_step_end(g,buf,blen,bpos,history,cl);
     if (bpos<0) return bpos;
 
    } else if (tag==WR_HISTORY_TAG_PROPINST) {
@@ -1303,16 +1302,7 @@ int wr_strprint_one_history
       } 
       if (i<len-1) { bpos=wr_hprintf(g,buf,blen,bpos,", "); }
     }    
-    if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
-    if (g->print_history_extra) {
-      bpos=wr_strprint_history_extra(g,buf,blen,bpos,history);
-      if (bpos<0) return bpos;
-    } else {
-      /* json: a comma before the clause */
-      if (g->print_json) bpos=wr_hprintf(g,buf,blen,bpos,"], ");
-      else bpos=wr_hprintf(g,buf,blen,bpos,"] ");
-    } 
-    bpos=wr_strprint_clause(g,cl,buf,blen,bpos);        
+    bpos=wr_strprint_step_end(g,buf,blen,bpos,history,cl);
     if (bpos<0) return bpos;
 
     } else if (tag==WR_HISTORY_TAG_EXTPROP) {    
@@ -1352,19 +1342,8 @@ int wr_strprint_one_history
         bpos=wr_hprintf(g,buf,blen,bpos,", ");
       }  
     }     
-    if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
-    if (g->print_history_extra) {
-      bpos=wr_strprint_history_extra(g,buf,blen,bpos,history);
-      if (bpos<0) return bpos;
-    } else {
-      if (g->print_json) {
-        bpos=wr_hprintf(g,buf,blen,bpos,"], ");
-      } else {
-        bpos=wr_hprintf(g,buf,blen,bpos,"] ");
-      }      
-    } 
-    bpos=wr_strprint_clause(g,cl,buf,blen,bpos);    
-    if (bpos<0) return bpos;      
+    bpos=wr_strprint_step_end(g,buf,blen,bpos,history,cl);
+    if (bpos<0) return bpos;
 
   } else if (tag==WR_HISTORY_TAG_PARA) {
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
@@ -1431,19 +1410,7 @@ int wr_strprint_one_history
       }    
       if (i<len-1) bpos=wr_hprintf(g,buf,blen,bpos,", ");
     }   
-    if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
-    if (g->print_history_extra) {
-      bpos=wr_strprint_history_extra(g,buf,blen,bpos,history);
-      if (bpos<0) return bpos;
-    } else {
-      if (g->print_json) {
-        bpos=wr_hprintf(g,buf,blen,bpos,"], ");
-      } else {
-        bpos=wr_hprintf(g,buf,blen,bpos,"] ");
-      }      
-    }
-    if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
-    bpos=wr_strprint_clause(g,cl,buf,blen,bpos);      
+    bpos=wr_strprint_step_end(g,buf,blen,bpos,history,cl);
     if (bpos<0) return bpos;
 
   } else if (tag==WR_HISTORY_TAG_SIMPLIFY) {
@@ -1462,18 +1429,7 @@ int wr_strprint_one_history
       bpos=wr_hprintf(g,buf,blen,bpos,"%s",namebuf1);          
       if (i<len-1) bpos=wr_hprintf(g,buf,blen,bpos,", ");
     }      
-    if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
-    if (g->print_history_extra) {
-      bpos=wr_strprint_history_extra(g,buf,blen,bpos,history);
-      if (bpos<0) return bpos;
-    } else {
-      if (g->print_json) {
-        bpos=wr_hprintf(g,buf,blen,bpos,"], ");
-      } else {
-        bpos=wr_hprintf(g,buf,blen,bpos,"] ");
-      }      
-    }
-    bpos=wr_strprint_clause(g,cl,buf,blen,bpos); 
+    bpos=wr_strprint_step_end(g,buf,blen,bpos,history,cl);
     if (bpos<0) return bpos;
       
   } else if (tag==WR_HISTORY_TAG_GROUNDSAT || tag==WR_HISTORY_TAG_URR) {
@@ -1493,18 +1449,7 @@ int wr_strprint_one_history
       bpos=wr_hprintf(g,buf,blen,bpos,"%s",namebuf1);          
       if (i<len-1) bpos=wr_hprintf(g,buf,blen,bpos,", ");
     }      
-    if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
-    if (g->print_history_extra) {
-      bpos=wr_strprint_history_extra(g,buf,blen,bpos,history);
-      if (bpos<0) return bpos;
-    } else {
-      if (g->print_json) {
-        bpos=wr_hprintf(g,buf,blen,bpos,"], ");
-      } else {
-        bpos=wr_hprintf(g,buf,blen,bpos,"] ");
-      }      
-    }
-    bpos=wr_strprint_clause(g,cl,buf,blen,bpos); 
+    bpos=wr_strprint_step_end(g,buf,blen,bpos,history,cl);
     if (bpos<0) return bpos;
       
   } else if (tag==WR_HISTORY_TAG_GROUNDSPLIT || tag==WR_HISTORY_TAG_GROUNDSPLITDEF) {
