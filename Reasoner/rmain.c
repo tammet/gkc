@@ -321,6 +321,73 @@ static int wr_run_special_helpers(void* db, char* inputname) {
 
 static int wr_apply_addkeys(cJSON* guide); // the test option -addkeys
 
+/* the key avatar: the methods that do not keep the support of a clause (the
+   names of the split parts it depends on) are switched off for the run */
+
+static void wr_avatar_methods_off(glb* g) {
+  g->ground_sat=0;
+  g->ground_check_run=0;
+  g->ground_sat_input_only=0;
+  g->ground_join=0;
+  g->propagate=0;
+  g->propgen_strat=0;
+  g->instgen_strat=0;
+  g->arith_instantiation=0;
+  g->unit_propagate=0;
+  g->unit_backsubsume=0;
+  // avatar_simp bit 4: unit-resulting resolution stays, with the joined support of its parents
+  if (!((g->avatar_simp)&4)) g->unit_resulting_resolution=0;
+  g->use_strong_unit_cutoff=0;
+  g->double_cut_exact=0;
+  g->double_cut_pick_match=0;
+  g->demod_unoriented=0;
+  // avatar_simp bit 1: the matched unit cut and unit subsumption stay, under the support test
+  if (!((g->avatar_simp)&1)) {
+    g->unit_cut_match=0;
+    g->unit_subsume_match=0;
+  }
+  g->demod_source=0;
+  g->hyperres_strat=0;
+  g->relaxed_hyperres_strat=0;
+}
+
+/* the key ground_check_run: a check of the input clauses in this run,
+   whichever process it is, from a clean state and with no search; its
+   deadline is the earlier of the run's limit and ground_sat_input_ms from the
+   start of the run (curclock). The result of the run: 0 a proof, 2 none. */
+
+static int wr_ground_check_run(glb* g, clock_t curclock, int iter) {
+  int res, sres;
+  long dl=(long)curclock+(long)(((double)(g->ground_sat_input_ms)/1000.0)*(double)CLOCKS_PER_SEC);
+  if ((g->max_run_dseconds)>0) {
+    long rl=(long)curclock+(long)(((double)(g->max_run_dseconds)/10.0)*(double)CLOCKS_PER_SEC);
+    if (rl<dl) dl=rl;
+  }
+  wr_ground_check_reset(g);
+  // the loading of a search clears the variable banks; the check does
+  // not load, so it clears them itself (a bank not cleared makes a
+  // variable look bound, and a match fails)
+  wr_clear_all_varbanks(g);
+  (g->ground_sat_in_input)=1;
+  (g->ground_sat_input_deadline)=dl;
+  sres=wr_ground_sat_input_all(g);
+  if (sres!=2) sres=wr_ground_sat_step(g);
+  (g->ground_sat_in_input)=0;
+  wr_ground_check_reset(g);
+  if (sres==2) { res=0; (g->stat_ground_sat_input_proofs)++; }
+  else res=2;
+  if (sres==2 && (g->ground_check_all)) {
+    // the test key ground_check_all: the proof is counted in the line
+    // below, and the run ends without it so that the next run follows
+    res=2; (g->proof_found)=0;
+  }
+  if ((g->print_flag) && (g->print_level_flag)>15) // above the default level of -tptp
+    printf("%% ground_check_run: run %d, fork %d: %d ground clauses, %d new atom rounds, %ld ms, %s\n",
+      iter+1,(int)(g->current_fork_nr),(int)(g->stat_prop_inst_derived_cl),(int)(g->stat_ground_match_rounds),
+      (long)(((double)(clock()-curclock)*1000.0)/CLOCKS_PER_SEC),(sres==2 ? "proof" : "no proof"));
+  return res;
+}
+
 /* the input file name into g->filename (a buffer of MAX_FILENAME_LEN bytes
    from wr_glb_init_local_complex): a longer name gets a buffer of its own
    length, so the name is always whole and terminated */
@@ -891,30 +958,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
           !g->store_history || !g->print_proof_tptp || g->print_json) {
         g->avatar=0;
       } else {
-        g->ground_sat=0;
-        g->ground_check_run=0;
-        g->ground_sat_input_only=0;
-        g->ground_join=0;
-        g->propagate=0;
-        g->propgen_strat=0;
-        g->instgen_strat=0;
-        g->arith_instantiation=0;
-        g->unit_propagate=0;
-        g->unit_backsubsume=0;
-        // avatar_simp bit 4: unit-resulting resolution stays, with the joined support of its parents
-        if (!((g->avatar_simp)&4)) g->unit_resulting_resolution=0;
-        g->use_strong_unit_cutoff=0;
-        g->double_cut_exact=0;
-        g->double_cut_pick_match=0;
-        g->demod_unoriented=0;
-        // avatar_simp bit 1: the matched unit cut and unit subsumption stay, under the support test
-        if (!((g->avatar_simp)&1)) {
-          g->unit_cut_match=0;
-          g->unit_subsume_match=0;
-        }
-        g->demod_source=0;
-        g->hyperres_strat=0;
-        g->relaxed_hyperres_strat=0;
+        wr_avatar_methods_off(g);
         if (!wr_avatar_init(g)) {
           wr_glb_free_local_simple(g);
           sys_free(g);
@@ -1204,38 +1248,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
         // wr_genloop sets the start again when it begins
         (g->run_start_clock)=curclock;
         if ((g->ground_check_run) && db==child_db) {
-          // the key ground_check_run: a check of the input clauses in this run,
-          // whichever process it is, from a clean state and with no search; its
-          // deadline is the earlier of the run's limit and ground_sat_input_ms
-          // from the start of the run
-          int sres;
-          long dl=(long)curclock+(long)(((double)(g->ground_sat_input_ms)/1000.0)*(double)CLOCKS_PER_SEC);
-          if ((g->max_run_dseconds)>0) {
-            long rl=(long)curclock+(long)(((double)(g->max_run_dseconds)/10.0)*(double)CLOCKS_PER_SEC);
-            if (rl<dl) dl=rl;
-          }
-          wr_ground_check_reset(g);
-          // the loading of a search clears the variable banks; the check does
-          // not load, so it clears them itself (a bank not cleared makes a
-          // variable look bound, and a match fails)
-          wr_clear_all_varbanks(g);
-          (g->ground_sat_in_input)=1;
-          (g->ground_sat_input_deadline)=dl;
-          sres=wr_ground_sat_input_all(g);
-          if (sres!=2) sres=wr_ground_sat_step(g);
-          (g->ground_sat_in_input)=0;
-          wr_ground_check_reset(g);
-          if (sres==2) { res=0; (g->stat_ground_sat_input_proofs)++; }
-          else res=2;
-          if (sres==2 && (g->ground_check_all)) {
-            // the test key ground_check_all: the proof is counted in the line
-            // below, and the run ends without it so that the next run follows
-            res=2; (g->proof_found)=0;
-          }
-          if ((g->print_flag) && (g->print_level_flag)>15) // above the default level of -tptp
-            printf("%% ground_check_run: run %d, fork %d: %d ground clauses, %d new atom rounds, %ld ms, %s\n",
-              iter+1,(int)(g->current_fork_nr),(int)(g->stat_prop_inst_derived_cl),(int)(g->stat_ground_match_rounds),
-              (long)(((double)(clock()-curclock)*1000.0)/CLOCKS_PER_SEC),(sres==2 ? "proof" : "no proof"));
+          res=wr_ground_check_run(g,curclock,iter);
         } else if (wr_ground_sat_active(g) && !(g->ground_sat_exp) && !wr_ground_sat_input_checked &&
             (!(g->ground_sat_input_ms) || (g->current_fork_nr)==0)) {
           // the key ground_sat: the ground instances of the input clauses are the

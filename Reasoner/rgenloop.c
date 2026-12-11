@@ -885,10 +885,7 @@ int wr_genloop(glb* g) {
     // the inferences (also with prohibit_nested_para; not in the end game)
     if ((g->back_demod) && (g->use_equality) && !(g->endgame_mode) && !(g->sel_counting) &&
         !given_from_hyperqueue_flag) {
-      if (wr_back_demod_given(g,given_cl,given_cl_as_active)) {
-        if ((g->proof_found) && wr_enough_answers(g)) { if (WR_AVATAR(g) && wr_avatar_conflicted(g)) continue; return 0; }
-        if (g->alloc_err) return -1;
-      }
+      wr_back_demod_given(g,given_cl,given_cl_as_active);
       if ((g->proof_found) && wr_enough_answers(g)) { if (WR_AVATAR(g) && wr_avatar_conflicted(g)) continue; return 0; }
       if (g->alloc_err) return -1;
     }
