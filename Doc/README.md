@@ -11,6 +11,7 @@ contains maintained references and implementation documentation.
 | [`cli_reference.md`](cli_reference.md) | Commands, flags, limits, input dispatch, conversion, and shared-KB workflows. |
 | [`strategy_reference.md`](strategy_reference.md) | Strategy JSON structure, automatic portfolios, queue/limit controls, and arithmetic-instantiation settings. |
 | [`json_ld_logic.md`](json_ld_logic.md) | JSON/JSON-LD-LOGIC input syntax and logical representation. |
+| [`OUTPUT_FORMATS.md`](OUTPUT_FORMATS.md) | The result lines, the plain, JSON and TPTP proofs, the SZS status lines, and the outputs of the conversions. |
 
 ## Current code documentation
 

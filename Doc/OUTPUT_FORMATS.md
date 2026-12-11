@@ -1,0 +1,205 @@
+# Output Formats and Proof Forms
+
+This document describes what gkc prints: the result lines, the proofs in the
+three output forms, the status lines of the TPTP form, and the outputs of the
+conversion commands. `Doc/cli_reference.md` lists the options. The step names
+of a proof are also explained with examples in `Examples/README.md`.
+
+## 1. The three forms
+
+| Option | Form | Used for |
+| --- | --- | --- |
+| none | plain text | people; the simple syntax of `Examples/` |
+| `-tptp` | TPTP: SZS status line and a TPTP proof | other provers, proof checkers, CASC |
+| `-json` | one JSON object | programs |
+
+The form of the output does not depend on the form of the input: a TPTP problem
+can get a plain proof, and a file in the simple syntax can get a TPTP proof.
+
+At the default print level 10, gkc prints the result and, when it finds one,
+the proof. It prints no statistics. Higher levels add information (see
+`-print` in `Doc/cli_reference.md`):
+
+* 11: the line `by run N fork M strategy {...}` with the run that found the
+  proof, and the role of each input clause (`[in, axiom]`);
+* 12: the start of every run with its strategy text;
+* 13 and more: statistics of the input and of each run, and the planned runs
+  of the automatic schedule.
+
+## 2. Plain text
+
+A proof found:
+
+```
+$ ./gkc Examples/example2.txt
+result: proof found
+for Examples/example2.txt 
+
+answer: $ans(pete).
+proof:
+ 1: [in] father(john,pete).
+ 2: [in] -father(john,X) | $ans(X).
+ 3: [mp, 1, 2] $ans(pete).
+```
+
+* `answer:` lines come only for a question with the `$ans` predicate; there
+  is one line for each answer found.
+* Each proof step is `N: [rule, parents...] clause`. A parent is the number of
+  an earlier step. A parent `8.1` names literal 1 (counted from 0) of step 8.
+* `[in]` is an input clause; with a name in the input it is `[in,name]`.
+* The last step is `false` or an answer clause.
+
+The rules of the steps:
+
+| Rule | Meaning |
+| --- | --- |
+| `in` | an input clause |
+| `mp` | binary resolution |
+| `simp` | resolution of a clause with unit clauses that removes literals |
+| `=` | paramodulation: replacing equals by equals |
+| `r=` | reflexivity: a literal `X != t` is removed when `X` and `t` unify |
+| `merge` | factoring: two literals of one clause are unified into one |
+| `fmp` | propagation: a literal of a rule is cut off with a unit |
+| `inst` | a ground instance: `[inst, 3, c]` puts the constant `c` for the variable of step 3; more numbers are the steps that simplified the instance |
+| `sat` | a propositional refutation: the listed ground steps are together contradictory |
+| `urr` | unit resulting resolution with all the listed steps |
+| `instgen` | a resolution step of the instance generation (Inst-Gen) |
+| `arithinst` | an instance with numbers in place of variables, computed by the arithmetic |
+| `split`, `splitdef`, `goaldef`, `ineqdef` | the splitting of clauses and the definitions of new symbols |
+| `congruence` | a step of the congruence closure of ground equalities |
+
+Without a proof, gkc prints `result: proof not found.` when all runs ended,
+and the line `{"result": "time limit, proof not found"}` when the time limit
+of `-seconds` stopped the search.
+
+## 3. JSON
+
+With `-json` the output is one JSON object:
+
+```
+$ ./gkc Examples/example2.txt -json
+{"result": "proof found",
+
+"answers": [
+{
+"answer": [["$ans","pete"]],
+"proof":
+[
+[1, ["in"], [["father","john","pete"]]],
+[2, ["in"], [["-father","john","?:X"], ["$ans","?:X"]]],
+[3, ["mp", 1, 2], [["$ans","pete"]]]
+]}
+]}
+```
+
+A step is a list `[N, ["rule", parents...], clause]` with the rule names of
+the plain form. A clause is a list of literals; a negative literal starts with
+`-`; a variable is a string `"?:X"`. Without a proof the object is
+`{"result": "proof not found"}` or `{"result": "time limit, proof not found"}`.
+An error is `{"error": "..."}`.
+
+## 4. TPTP
+
+With `-tptp` gkc follows the SZS conventions of the TPTP world. The output has
+exactly one status line, and for a proof a frame with the proof:
+
+```
+$ ./gkc -tptp Problems/SYN/SYN001+1.p
+result: proof found
+for Problems/SYN/SYN001+1.p 
+% SZS status Theorem for Problems/SYN/SYN001+1.p 
+
+% SZS output start CNFRefutation for Problems/SYN/SYN001+1.p 
+fof('pel2', conjecture, (~~p <=> p),
+  file('Problems/SYN/SYN001+1.p','pel2')). 
+fof('pel2_$neg', negated_conjecture, ~((~~p <=> p)),
+  inference(assume_negation,[status(cth)],['pel2'])).
+fof('pel2_$sk', negated_conjecture, ((p & ~p) | (~p & p)),
+  inference(negpush_and_skolemize,[status(esa)],['pel2_$neg'])).
+cnf('1', plain, (p),
+  inference(cnf_transformation,[status(thm)],['pel2_$sk'])).
+cnf('2', plain, (~p),
+  inference(cnf_transformation,[status(thm)],['pel2_$sk'])).
+cnf('3', plain, ($false),
+  inference(simplify,[status(thm)],['1','2'])).
+
+% SZS output end CNFRefutation for Problems/SYN/SYN001+1.p 
+```
+
+### 4.1 The status line
+
+| Status | When |
+| --- | --- |
+| `Theorem` | a proof of a FOF problem with a conjecture |
+| `Unsatisfiable` | a proof of a problem without a conjecture, or of a CNF problem |
+| `Timeout` | the time limit of `-seconds` stopped the search |
+| `GaveUp` | all runs ended without a proof before the time limit |
+| `InputError` | the input could not be read or parsed |
+
+gkc never prints `Satisfiable` or `CounterSatisfiable`: most runs of the
+automatic schedule are incomplete, so the end of the runs proves nothing.
+
+### 4.2 The proof
+
+Between `SZS output start` and `SZS output end` there are only formulas and
+clauses, each with its source:
+
+* An input formula keeps its name and role and gets
+  `file('<file>','<name>')`. A formula from an included axiom file gets the
+  name of that file. An input clause without a name gets its number.
+* A conjecture `c` is followed by its negation `c_$neg`
+  (`assume_negation`, `status(cth)`) and by the result of the negation push
+  and Skolemization `c_$sk` (`negpush_and_skolemize`, `status(esa)`).
+* A clause made by the clausification cites its formula
+  (`cnf_transformation`). A definition made by the clausification
+  (`cnf_naming`) prints as its own formula with the role `definition` and
+  `introduced(definition,[new_symbols(definition,['$dfK'])])`, only when a
+  step of the proof uses it.
+* A derived clause is `inference(rule,[status(thm)],[parents])`. The rules are
+  `resolution`, `factorization`, `paramodulation`, `reflexivity`, `simplify`,
+  `propagate`, `unit_resulting_resolution`, `instgen`, `arithinst`,
+  `instantiation` (a ground instance; `ground_with(c)` gives the constants) and
+  `cdclpropres` (a propositional refutation, as E names it). `then_simplify`
+  in the status list means that unit clauses simplified the result.
+* gkc's own symbols (`$sk7`, `$df3`, `$ans`) are quoted (`'$sk7'`), since they
+  are not defined TPTP words. A propositional atom prints without gkc's
+  internal wrapper.
+
+A proof of a helper process of the special block (see
+`Doc/AUTOMATIC_SCHEDULE.md`) has the same form. The status line comes once,
+also with `-parallel 4` or more.
+
+Ground steps look like this (`ground_sat` on four clauses that need instances
+with the constant `c`):
+
+```
+cnf('3', negated_conjecture, (~r(c)),
+  file('p2_inst.p','c')).
+cnf('4', plain, (~r(c)),
+  inference(instantiation,[status(thm),ground_with(c)],['3'])).
+cnf('5', plain, (~p(c)),
+  inference(instantiation,[status(thm),ground_with(c)],['2','4'])).
+```
+
+The TPTP proofs of gkc parse in E and Vampire, and both find each proof
+contradictory when the conjecture is given as an axiom (tested in December
+2026 on the proofs of the regression cases with ground steps, and on CASC
+problems with `-parallel 4`).
+
+## 5. Derived clauses and conversions
+
+* `-derived` prints every derived clause, whatever the print level.
+* `-convert` with `-tptp` or `-json` prints the input formulas in that form:
+  `fof(...)` lines, or a JSON list of objects with `@name`, `@role` and
+  `@logic`.
+* `-clausify` prints the clauses of the clausification: in the simple syntax
+  by default, with `-tptp` as `cnf(...)` lines, with `-json` as a JSON list.
+  The `%` lines of the clausification steps (`cnf_eq_res_del`, `cnf_pure` and
+  others) come only above print level 15.
+
+```
+$ ./gkc Examples/steam.txt -clausify -tptp
+cnf(pel47_1_1,axiom,(animal(X0) | ~wolf(X0))).
+cnf(pel47_1_2,axiom,(wolf('$sk7'))).
+...
+```
