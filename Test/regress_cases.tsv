@@ -87,7 +87,7 @@ tptp_output_answer	Examples/example2.txt -tptp	answer:$ans(pete)	10
 tptp_print_sk_closed	-tptp Test/defects/print_sk_closed.p	output:fof('a_$sk', plain, ! [X1] : ((r(X1) | ~q(X1)))	10
 tptp_print_prop_atom	-tptp Test/defects/print_prop_atom.p	output:cnf('1', plain, (~a4 | b5),;;cnf('2', plain, (a4),	10
 tptp_print_sk_many_vars	-tptp Test/defects/print_sk_many_vars.p	output:fof('a_$sk', plain, ! [X300,;;X3,X2,X1] : ((q	10
-tptp_print_long_names	-tptp Test/defects/print_long_names.p	output:', axiom, (! [X] : (pq;;inference(cnf_transformation,[],['fnnn	10
+tptp_print_long_names	-tptp Test/defects/print_long_names.p	output:', axiom, (! [X] : (pq;;inference(cnf_transformation,[status(thm)],['fnnn	10
 json_output_answer	Examples/example3.txt -json -print 10	answer:[["$ans","mark"]]	10
 #
 # Expected errors
@@ -290,7 +290,7 @@ cnf_f8_eq_res_del_count_default	-tptp -clausify Test/cnf/f8_eq_res_del_unsat.p	o
 cnf_f8_eq_res_del_removed	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:% cnf_eq_res_del: 2 clauses, 3 literals removed	10
 cnf_f8_eq_res_del_x_in_t_stays	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:(r(X0) | X0 != f(X0))	10
 cnf_f8_eq_res_del_ground_stays	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:($pr(s) | a != b)	10
-cnf_f8_eq_res_del_step	-tptp -addkeys '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:inference(reflexivity,[],	10
+cnf_f8_eq_res_del_step	-tptp -addkeys '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:inference(reflexivity,[status(thm)],	10
 cnf_f8_eq_res_del_proof_on	-addkeys '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	proof	10
 cnf_f8_eq_res_del_proof_on_naming8	-addkeys '{"cnf_eq_res_del":1,"cnf_naming":8}' Test/cnf/f8_eq_res_del_unsat.p	proof	10
 cnf_f9_eq_res_del_empty_removed	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f9_eq_res_del_empty_unsat.p	output:% cnf_eq_res_del: 0 clauses, 0 literals removed	10
@@ -320,7 +320,7 @@ cnf_f3_alternation_tptp_def_onedir	-tptp -addkeys '{"cnf_naming":0,"cnf_def_oned
 cnf_f1_nested_eqv_proof_naming8_neg_eqv	-addkeys '{"cnf_naming":8,"cnf_neg_eqv":1}' Test/cnf/f1_nested_eqv_unsat.p	proof	10
 # eq_unfold and flatten_goal (Reasoner/eqpreproc.c; Test/eqpre/)
 eqpre_u1_unfold_count	-tptp -clausify -strategytext '{"eq_unfold":1}' Test/eqpre/u1_unfold.p	output:% eq_unfold: 2 defs (1 unused), 1 clauses rewritten, 0 tautologies removed;;cnf(goal,negated_conjecture,(f(g(c),a) != b)).;;cnf(rec_h,axiom,	10
-eqpre_u1_unfold_proof	-tptp -addkeys '{"eq_unfold":1,"eqw_auto":0}' Test/eqpre/u1_unfold.p	output:(f(g(c),a) != b),\n  inference(simplify,[];;SZS status Unsatisfiable	10
+eqpre_u1_unfold_proof	-tptp -addkeys '{"eq_unfold":1,"eqw_auto":0}' Test/eqpre/u1_unfold.p	output:(f(g(c),a) != b),\n  inference(simplify,[status(thm)];;SZS status Unsatisfiable	10
 eqpre_u1_unfold_proof_check	-addkeys '{"eq_unfold":1}' Test/eqpre/u1_unfold.p	proof	10
 eqpre_u2_alias_cap_count	-tptp -clausify -strategytext '{"eq_unfold":1}' Test/eqpre/u2_alias_cap.p	output:% eq_unfold: 1 defs (0 unused), 3 clauses rewritten, 1 tautologies removed;;cnf(big,axiom,	10
 eqpre_u2_alias_cap_proof	-addkeys '{"eq_unfold":1}' Test/eqpre/u2_alias_cap.p	proof	10
@@ -330,7 +330,7 @@ eqpre_u3_unfold2_count	-tptp -clausify -strategytext '{"eq_unfold":2}' Test/eqpr
 eqpre_u3_unfold2_proof	-addkeys '{"eq_unfold":2}' Test/eqpre/u3_unfold2.p	proof	10
 eqpre_g1_flatten_mode1	-tptp -clausify -strategytext '{"flatten_goal":1}' Test/eqpre/g1_flatten.p	output:% flatten_goal: 3 defs, 1 goal clauses with definitions (kept);;cnf(goal,negated_conjecture,(f(g(a),b) != h(g(a)))).;;cnf(cl_8,axiom,(g(a) = $gf0)).	10
 eqpre_g1_flatten_mode2	-tptp -clausify -strategytext '{"flatten_goal":2}' Test/eqpre/g1_flatten.p	output:% flatten_goal: 3 defs, 1 goal clauses folded;;cnf(goal,negated_conjecture,($gf1 != $gf2)).	10
-eqpre_g1_flatten_definition	-tptp -addkeys '{"flatten_goal":2}' Test/eqpre/g1_flatten.p	output:introduced(definition,[new_symbols(definition,[$gf0])]);;SZS status Unsatisfiable	10
+eqpre_g1_flatten_definition	-tptp -addkeys '{"flatten_goal":2}' Test/eqpre/g1_flatten.p	output:introduced(definition,[new_symbols(definition,['$gf0'])]);;SZS status Unsatisfiable	10
 eqpre_g1_flatten_proof	-addkeys '{"flatten_goal":2}' Test/eqpre/g1_flatten.p	proof	10
 eqpre_g1_flatten_mode1_proof	-addkeys '{"flatten_goal":1}' Test/eqpre/g1_flatten.p	proof	10
 eqpre_g1_conj_symbols	-tptp -print 16 -parallel 0 -strategytext '{"max_given":200,"strategy":["negative_pref"],"query_preference":1}' -addkeys '{"flatten_goal":2}' Test/eqpre/g1_flatten.p	output:*** given 0: -=($gf1,$gf2).;;stat_conj_symbols:                        8	10
@@ -364,8 +364,8 @@ eqpre_auto_ueq_proof	-addkeys '{"eqpre_auto":1}' Test/eqpre/u5_ueq_large.p	proof
 eqpre_auto_feq_proof	-addkeys '{"eqpre_auto":1}' Test/eqpre/f1_feq_small.p	proof	10
 eqpre_auto_bad	Test/eqpre/u1_unfold.p -addkeys '{"eqpre_auto":2}'	error:the value of eqpre_auto must be 0 or 1	10
 # the ground step with PicoSAT (the key ground_sat; Test/sat)
-sat_g1_refutation	-tptp -seconds 3 -addkeys '{"conj_sym_weight":0,"ground_sat":20}' Test/sat/g1_instances_unsat.p	output:inference(cdclpropres,[],[	10
-sat_g1_instance	-tptp -seconds 3 -addkeys '{"conj_sym_weight":0,"ground_sat":20}' Test/sat/g1_instances_unsat.p	output:(q(c) | p(c)),;;inference(instantiation,[ground_with(c)],[	10
+sat_g1_refutation	-tptp -seconds 3 -addkeys '{"conj_sym_weight":0,"ground_sat":20}' Test/sat/g1_instances_unsat.p	output:inference(cdclpropres,[status(thm)],[	10
+sat_g1_instance	-tptp -seconds 3 -addkeys '{"conj_sym_weight":0,"ground_sat":20}' Test/sat/g1_instances_unsat.p	output:(q(c) | p(c)),;;inference(instantiation,[status(thm),ground_with(c)],[	10
 sat_g1_proof	-seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g1_instances_unsat.p	proof	10
 sat_g2_eq_order_proof	-seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g2_eq_order_unsat.p	proof	10
 sat_g3_refl_proof	-seconds 3 -addkeys '{"ground_sat":20}' Test/sat/g3_refl_unsat.p	proof	10
@@ -373,7 +373,7 @@ sat_g4_satisfiable	-print 20 -strategytext '{"ground_sat":20,"strategy":["negati
 # the ground step: several instances per clause, the order of the constants (Test/ground)
 ground_a1_two_constants	-tptp -seconds 2 -addkeys '{"ground_sat":20,"ground_inst_l1":2,"ground_inst_l2":2}' Test/ground/a1_two_constants_unsat.p	proof	10
 ground_a2_l1_variable	-seconds 2 -addkeys '{"ground_sat":20,"ground_inst_l1":2,"ground_inst_l2":1}' Test/ground/a2_l1_variable_unsat.p	output:[inst, 1, $subst(b,a),	10
-ground_a2_l1_variable_tptp	-tptp -seconds 2 -addkeys '{"ground_sat":20,"ground_inst_l1":2,"ground_inst_l2":1}' Test/ground/a2_l1_variable_unsat.p	output:inference(instantiation,[ground_with(b,a)],	10
+ground_a2_l1_variable_tptp	-tptp -seconds 2 -addkeys '{"ground_sat":20,"ground_inst_l1":2,"ground_inst_l2":1}' Test/ground/a2_l1_variable_unsat.p	output:inference(instantiation,[status(thm),ground_with(b,a)],	10
 ground_a2_l2_other_variable	-print 20 -seconds 2 -addkeys '{"ground_sat":20,"ground_inst_l1":1,"ground_inst_l2":2}' Test/ground/a2_l1_variable_unsat.p	output:% ground_sat: 8 ground clauses, 11 atoms, satisfiable	10
 ground_b1_order_fqa	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_inst_l":2,"ground_const_order":"freq_question_assumption"}' Test/ground/b1_const_order.p	output:% ground_sat: 4 constants in the list: c e d f	10
 ground_b1_order_fqa_rest	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_inst_l":2,"ground_const_order":"freq_question_assumption_rest"}' Test/ground/b1_const_order.p	output:% ground_sat: 5 constants in the list: c e d f g	10
@@ -390,7 +390,7 @@ ground_d1_stages_on	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_stag
 ground_d1_stages_cap	-print 20 -seconds 1 -addkeys '{"ground_sat":20,"ground_stages":1,"ground_sat_clauses":7}' Test/ground/d1_stages.p	output:% ground_sat: 7 ground clauses, 12 atoms, satisfiable	10
 ground_d1_stages_a1_proof	-seconds 2 -addkeys '{"ground_sat":20,"ground_stages":1}' Test/ground/a1_two_constants_unsat.p	proof	10
 # the ground step: non-ground splitting before grounding (the key ground_split)
-ground_d2_split_proof	-tptp -seconds 2 -addkeys '{"ground_sat":20,"ground_stages":1,"ground_split":1,"ground_const_order":"freq_question_assumption_rest"}' Test/ground/d2_split_unsat.p	output:inference(split,[],[;;$gs1_def', definition, (! [X0] : ($gs1(X0) <=> ! [X2,X3] :	10
+ground_d2_split_proof	-tptp -seconds 2 -addkeys '{"ground_sat":20,"ground_stages":1,"ground_split":1,"ground_const_order":"freq_question_assumption_rest"}' Test/ground/d2_split_unsat.p	output:inference(split,[status(thm)],[;;$gs1_def', definition, (! [X0] : ('$gs1'(X0) <=> ! [X2,X3] :	10
 ground_d2_split_plain	-seconds 2 -addkeys '{"ground_sat":20,"ground_stages":1,"ground_split":1,"ground_const_order":"freq_question_assumption_rest"}' Test/ground/d2_split_unsat.p	proof	10
 # the most variables of a clause grounded with several instances (stat_ground_max_vars): 2 for the pieces of the split, 4 without the split
 ground_d2_split_maxvars	-seconds 2 -print 15 -addkeys '{"ground_sat":20,"ground_stages":1,"ground_split":1,"ground_const_order":"freq_question_assumption_rest"}' Test/ground/d2_split_unsat.p	output:stat_ground_max_vars: 2;;stat_ground_splits: 2	10
@@ -406,7 +406,7 @@ ground_e_pos_proof	-seconds 2 -addkeys '{"ground_sat":20,"ground_inst_l":2,"grou
 # the ground step: the repeated pure-literal filter on the ground clauses (the key ground_pure)
 ground_f1_pure_off	-print 20 -seconds 2 -addkeys '{"ground_sat":20}' Test/ground/f1_pure_unsat.p	output:% ground_sat: 6 ground clauses, 6 atoms, unsatisfiable	10
 ground_f1_pure_on	-print 20 -seconds 2 -addkeys '{"ground_sat":20,"ground_pure":1}' Test/ground/f1_pure_unsat.p	output:% ground_sat: 4 ground clauses, 3 atoms, unsatisfiable	10
-ground_f1_pure_proof	-tptp -seconds 2 -addkeys '{"ground_sat":20,"ground_pure":1}' Test/ground/f1_pure_unsat.p	output:inference(cdclpropres,[],[	10
+ground_f1_pure_proof	-tptp -seconds 2 -addkeys '{"ground_sat":20,"ground_pure":1}' Test/ground/f1_pure_unsat.p	output:inference(cdclpropres,[status(thm)],[	10
 ground_f2_pure_derived_off	-print 20 -strategytext '{"ground_sat":20,"ground_inst_l":4,"strategy":["negative_pref"],"max_dseconds":5}' Test/ground/c2_active_passive.p	output:% ground_sat: 36 ground clauses, 33 atoms, satisfiable;;stat_ground_pure_removed: 0	10
 ground_f2_pure_derived_on	-print 20 -strategytext '{"ground_sat":20,"ground_inst_l":4,"ground_pure":1,"strategy":["negative_pref"],"max_dseconds":5}' Test/ground/c2_active_passive.p	output:% ground_sat: 0 ground clauses, 0 atoms, satisfiable;;stat_ground_pure_removed: 36;;stat_ground_inst_passive: 8	10
 # the ground step: solves again within the share, the kind values, the experiment mode (ground_sat_exp)
@@ -587,8 +587,8 @@ dcut_d4_instance	-tptp -print 15 -strategytext '{"max_given":50,"strategy":["neg
 dcut_d4_proof	-tptp -print 15 -strategytext '{"max_given":50,"strategy":["negative_pref"],"double_cut_exact":1,"double_cut_pick_match":2}' Test/doublecut/d4_instance_unsat.p	proof	10
 dcut_d4_keys_absent	-tptp -print 15 -strategytext '{"max_given":50,"strategy":["negative_pref"]}' Test/doublecut/d4_instance_unsat.p	output:!stat_dc_pick;;SZS status Unsatisfiable	10
 dcut_d5_index_var	-tptp -print 15 -strategytext '{"max_given":50,"strategy":["negative_pref"],"double_cut_exact":1,"double_cut_pick_match":2}' Test/doublecut/d5_index_var_unsat.p	output:stat_dc_pick_instance: 1;;SZS status Unsatisfiable	10
-dcut_d6_first_filed	-tptp -print 15 -strategytext '{"max_given":50,"pick_full_simplify":0,"unit_cut_match":0,"unit_tree_units":1,"tree_compress":0,"strategy":["negative_pref"],"double_cut_exact":1,"double_cut_pick_match":2}' Test/doublecut/d6_first_filed_unsat.p	output:stat_dc_pick_instance: 1;;['c1'];;!['c2'];;SZS status Unsatisfiable	10
-dcut_d7_first_filed	-tptp -print 15 -strategytext '{"max_given":50,"pick_full_simplify":0,"unit_cut_match":0,"unit_tree_units":1,"tree_compress":0,"strategy":["negative_pref"],"double_cut_exact":1,"double_cut_pick_match":2}' Test/doublecut/d7_first_filed_unsat.p	output:stat_dc_pick_instance: 1;;['c2'];;!['c1'];;SZS status Unsatisfiable	10
+dcut_d6_first_filed	-tptp -print 15 -strategytext '{"max_given":50,"pick_full_simplify":0,"unit_cut_match":0,"unit_tree_units":1,"tree_compress":0,"strategy":["negative_pref"],"double_cut_exact":1,"double_cut_pick_match":2}' Test/doublecut/d6_first_filed_unsat.p	output:stat_dc_pick_instance: 1;;,'c1');;!,'c2');;SZS status Unsatisfiable	10
+dcut_d7_first_filed	-tptp -print 15 -strategytext '{"max_given":50,"pick_full_simplify":0,"unit_cut_match":0,"unit_tree_units":1,"tree_compress":0,"strategy":["negative_pref"],"double_cut_exact":1,"double_cut_pick_match":2}' Test/doublecut/d7_first_filed_unsat.p	output:stat_dc_pick_instance: 1;;,'c2');;!,'c1');;SZS status Unsatisfiable	10
 unit_tree_default	-tptp -print 15 -strategytext '{"max_given":50,"strategy":["negative_pref"]}' Test/doublecut/d1_rewrite_pick_unsat.p	output:stat_ucm_pick_cut: 5;;SZS status Unsatisfiable	10
 unit_tree_old_values	-tptp -print 15 -strategytext '{"max_given":50,"strategy":["negative_pref"],"pick_full_simplify":0,"unit_cut_match":0,"unit_tree_units":1,"tree_compress":0}' Test/doublecut/d1_rewrite_pick_unsat.p	output:!stat_ucm_inserted;;stat_given_used: 7;;SZS status Unsatisfiable	10
 dcut_n1_wrong_direction_sat_m2	-print 15 -strategytext '{"max_given":20,"strategy":["negative_pref"],"pick_full_simplify":1,"double_cut_exact":3,"double_cut_pick_match":2}' Test/doublecut/n1_wrong_direction_sat.p	output:stat_dc_pick_exact: 0;;stat_dc_pick_variant: 0;;stat_dc_pick_instance: 0;;result: proof not found.	10
@@ -610,7 +610,7 @@ order_literal_best_negative	-print 51 -strategytext '{"cnf_eq_res_del":0,"max_gi
 order_literal_lookahead	-print 51 -strategytext '{"max_given":9,"literal_selection":"lookahead"}' Test/ordering/literal_selection.p	output:selected nr 0 for res: s(a)	10
 order_literal_instance_superposition	-print 51 -strategytext '{"max_given":9,"literal_selection":"superposition"}' Test/ordering/literal_selection_instance.p	output:selected nr 1 for res: p(Y1);;!pre-cut derived by mp: p(f(	10
 order_literal_instance_default	-print 51 -strategytext '{"max_given":9,"literal_selection":"default"}' Test/ordering/literal_selection_instance.p	output:selected nr 1 for res: p(Y1);;pre-cut derived by mp: p(f(	10
-order_literal_single_best_nonmax	-tptp -print 51 -strategytext '{"max_given":30,"strategy":["negative_pref"],"literal_selection":"single_best"}' Test/ordering/litsel_single_best_nonmax.p	output:selected nr 0 for res: =(f(g(h(X1))),a);;inference(paramodulation,[then_simplify],['1','2','3','4']);;SZS status Unsatisfiable	10
+order_literal_single_best_nonmax	-tptp -print 51 -strategytext '{"max_given":30,"strategy":["negative_pref"],"literal_selection":"single_best"}' Test/ordering/litsel_single_best_nonmax.p	output:selected nr 0 for res: =(f(g(h(X1))),a);;inference(paramodulation,[status(thm),then_simplify],['1','2','3','4']);;SZS status Unsatisfiable	10
 order_literal_single_best_proof	-tptp -strategytext '{"max_given":30,"strategy":["negative_pref"],"literal_selection":"single_best"}' Test/ordering/litsel_single_best_nonmax.p	proof	10
 order_literal_superposition_nonmax	-tptp -print 51 -strategytext '{"max_given":30,"strategy":["negative_pref"],"literal_selection":"superposition"}' Test/ordering/litsel_single_best_nonmax.p	output:selected nr 1 for res: p(X1);;!selected nr 0 for res: =(f(g(h(X1))),a);;SZS status Unsatisfiable	10
 order_literal_single_best_all_positive	-print 51 -strategytext '{"max_given":9,"literal_selection":"single_best"}' Test/ordering/literal_selection.p	output:selected nr 0 for res: p(g(X1));;!selected nr 1 for res: p(f(Y1))	10
@@ -745,8 +745,8 @@ eqw_auto_proof	-tptp -seconds 10 -addkeys '{"eqw_auto":1}' Test/paraorder/ac_gro
 # more than the deepest parent, a simplification keeps it); the counters stat_deriv_depth_sum and _max print with W > 0
 deriv_depth_ueq_on	-print 15 -tptp -seconds 5 -strategytext '{"strategy":["unit"],"query_preference":0,"weight_select_ratio":1000000,"deriv_depth_weight":20}' Test/paraorder/ac_ground_goal.p	output:stat_deriv_depth_max:                     3;;SZS status Unsatisfiable	10
 deriv_depth_ueq_off	-tptp -seconds 5 -strategytext '{"strategy":["unit"],"query_preference":0,"weight_select_ratio":1000000}' Test/paraorder/ac_ground_goal.p	output:!stat_deriv_depth;;SZS status Unsatisfiable	10
-deriv_depth_urr_simp_goal	-tptp -print 51 -strategytext '{"strategy":["negative_pref"],"query_preference":0,"max_given":100,"presat":0,"cnf_eq_res_del":0,"cnf_pure":0,"cnf_pred_elim":0,"pick_full_simplify":0,"unit_cut_match":0,"unit_subsume_match":0,"strong_cut":0,"unit_resulting_resolution":2,"urr_suppress":2,"deriv_depth_weight":20}' Test/derivdepth/urr_simp_goal.p	output:inference(unit_resulting_resolution,[],['2','3','4','5']);;inference(simplify,[then_simplify],['1','6','7']);;inference(cnf_transformation,[],['goal']);;stat_deriv_depth_max:                     1;;SZS status Unsatisfiable	10
-deriv_depth_urr_off	-tptp -print 51 -strategytext '{"strategy":["negative_pref"],"query_preference":0,"max_given":100,"presat":0,"cnf_eq_res_del":0,"cnf_pure":0,"cnf_pred_elim":0,"pick_full_simplify":0,"unit_cut_match":0,"unit_subsume_match":0,"strong_cut":0,"unit_resulting_resolution":2,"urr_suppress":2}' Test/derivdepth/urr_simp_goal.p	output:inference(unit_resulting_resolution,[],['2','3','4','5']);;!stat_deriv_depth;;SZS status Unsatisfiable	10
+deriv_depth_urr_simp_goal	-tptp -print 51 -strategytext '{"strategy":["negative_pref"],"query_preference":0,"max_given":100,"presat":0,"cnf_eq_res_del":0,"cnf_pure":0,"cnf_pred_elim":0,"pick_full_simplify":0,"unit_cut_match":0,"unit_subsume_match":0,"strong_cut":0,"unit_resulting_resolution":2,"urr_suppress":2,"deriv_depth_weight":20}' Test/derivdepth/urr_simp_goal.p	output:inference(unit_resulting_resolution,[status(thm)],['2','3','4','5']);;inference(simplify,[status(thm),then_simplify],['1','6','7']);;file('Test/derivdepth/urr_simp_goal.p','goal');;stat_deriv_depth_max:                     1;;SZS status Unsatisfiable	10
+deriv_depth_urr_off	-tptp -print 51 -strategytext '{"strategy":["negative_pref"],"query_preference":0,"max_given":100,"presat":0,"cnf_eq_res_del":0,"cnf_pure":0,"cnf_pred_elim":0,"pick_full_simplify":0,"unit_cut_match":0,"unit_subsume_match":0,"strong_cut":0,"unit_resulting_resolution":2,"urr_suppress":2}' Test/derivdepth/urr_simp_goal.p	output:inference(unit_resulting_resolution,[status(thm)],['2','3','4','5']);;!stat_deriv_depth;;SZS status Unsatisfiable	10
 deriv_depth_proof	-tptp -seconds 5 -strategytext '{"strategy":["unit"],"query_preference":0,"deriv_depth_weight":20}' Test/paraorder/ac_small_side.p	proof	10
 deriv_depth_bad_value	-tptp -strategytext '{"strategy":["unit"],"deriv_depth_weight":1001}' Test/paraorder/ac_ground_goal.p	error:the value must be a number from 0 to 1000 for the key	10
 long_auto_bad	-seconds 3 -addkeys '{"long_auto":2}' Test/ordering/lpo_auto_ueq.p	error:the value of long_auto must be 0 or 1	10
