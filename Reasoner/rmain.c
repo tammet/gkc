@@ -49,6 +49,8 @@
 #endif
 #include <sys/wait.h> 
 #include <unistd.h> 
+#include <errno.h>
+#include <fcntl.h>
 //#include <sys/signal.h>
 #include <signal.h>
 #ifdef __linux__
@@ -146,6 +148,52 @@ void sig_usr(int signo, siginfo_t *sinfo, void *context){
 }
 */
 #endif
+
+/* The print token: when a call has forks, the parent makes a pipe before the
+   forks, writes one byte into it and closes the write end. Every process with a
+   result reads from the read end before it prints (wr_take_print_token): the
+   kernel gives the one byte to one reader only, the byte does not come back,
+   and an empty pipe without a writer returns 0 at once. So one call prints one
+   result. The pipe has no name, only the processes of this call have it, and
+   the kernel frees it when the last of them ends. -1: no token (no forks) */
+int wr_print_token_fd=-1;
+
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+/* the pipe of the print token; on a failure the call runs without a token */
+static void wr_make_print_token(void) {
+  int fds[2], fl;
+  char c=1;
+  ssize_t n;
+  wr_print_token_fd=-1;
+  if (pipe(fds)) return;
+  do { n=write(fds[1],&c,1); } while (n<0 && errno==EINTR);
+  close(fds[1]);
+  fl=fcntl(fds[0],F_GETFL);
+  // non-blocking: a read can never wait, also if a write end stays open by mistake
+  if (n!=1 || fl<0 || fcntl(fds[0],F_SETFL,fl|O_NONBLOCK)<0) { close(fds[0]); return; }
+  wr_print_token_fd=fds[0];
+}
+#endif
+
+/* 1 when this process may print its result: it read the byte of the print
+   token, or the call has no token. From here on SIGALRM stays blocked, so that
+   a time limit does not cut the print */
+int wr_take_print_token(void) {
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+  sigset_t set;
+  char c;
+  ssize_t n;
+  if (wr_print_token_fd<0) return 1;
+  sigemptyset(&set);
+  sigaddset(&set,SIGALRM);
+  sigprocmask(SIG_BLOCK,&set,NULL);
+  do { n=read(wr_print_token_fd,&c,1); } while (n<0 && errno==EINTR);
+  if (n<0 && errno!=EAGAIN) fprintf(stderr,"print token: read error %d\n",errno);
+  return n==1;
+#else
+  return 1;
+#endif
+}
 
 static int wr_apply_addkeys(cJSON* guide); // the test option -addkeys
 
@@ -371,6 +419,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
   //      dbmemsegh(db)->max_forks, dbmemsegh(local_db)->max_forks); 
   if (maxforks>64) maxforks=64;
   if (maxforks==1) maxforks=0;
+  if (maxforks>1) wr_make_print_token();
   setbuf(stdout, 0);
   for(forknr=0; forknr<maxforks; forknr++) {
     pid=fork();
@@ -474,7 +523,8 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
 
     //printf("\nout of forkslive loop\n");
     //fflush(stdout);
-
+    // every fork has ended: the token of this call is no longer needed
+    if (wr_print_token_fd>=0) { close(wr_print_token_fd); wr_print_token_fd=-1; }
   }
 #endif
   for(iter=0; 1; iter++) { 

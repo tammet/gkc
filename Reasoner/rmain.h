@@ -39,6 +39,10 @@
 void sig_usr(int signo, siginfo_t *sinfo, void *context);
 */
 
+/* the print token (Reasoner/rmain.c) */
+extern int wr_print_token_fd;
+int wr_take_print_token(void);
+
 int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,  
                     char* outfilename, char* guidestr);
 int wg_run_converter(void *db, char* inputname, char* stratfile, int informat, 

@@ -1620,6 +1620,17 @@ void wr_print_clause_name_history(glb* g, gint history) {
 /* --------- printing history to a string --------- */
 
 
+/* the print token (Reasoner/rmain.c): a process that does not get it prints
+   nothing and exits with 3, which the parent of the forks reads as no proof */
+static void wr_print_token_or_exit(glb* g, char* buf) {
+  if (wr_take_print_token()) return;
+  if (buf) wr_free(g,buf);
+  fflush(stdout);
+#ifndef _WIN32
+  _exit(3);
+#endif
+}
+
 int wr_show_result(glb* g, gint history) {
   void* db=g->db;
   int htype;
@@ -1631,37 +1642,12 @@ int wr_show_result(glb* g, gint history) {
   char* buf;
   int ansnr, blen, bpos;
   FILE* outfile; 
-  int sleepi;
-  gint sleept, coeff, limit_low, limit_high, usecs;
   /*
   printf("\n%d\n",(dbmemsegh(db)->tptp));
   printf("\n%d\n",(g->print_tptp));
   printf("\n%d\n",(g->print_clauses_tptp));
   printf("\n%d\n",(g->print_proof_tptp));
   */
- #ifndef _WIN32 
-  struct timeval now;
-  // selecting a timeslot for proof output  
-  if ((dbmemsegh(g->local_db)->max_forks)>1) {    
-    coeff=(gint)(1000000.0/((dbmemsegh(g->local_db)->max_forks))); 
-    sleept=1000;
-    limit_low=(g->current_fork_nr)*coeff;
-    limit_high=((g->current_fork_nr)+1)*coeff;
-    //printf("\ng->current_fork_nr %d coeff %ld limit_low  %ld limit_high %ld\n",
-    //         g->current_fork_nr,coeff,limit_low,limit_high);
-    for(sleepi=0;sleepi<2000;sleepi++) {
-      gettimeofday(&now, NULL);
-      usecs=now.tv_usec;
-      if (limit_low<usecs && usecs<limit_high) {
-        //printf("\ng->current_fork_nr %d found slot at usecs %ld\n",g->current_fork_nr,usecs);
-        break;
-      } 
-      usleep(sleept); 
-    }
-    //printf("\nsleepi iterations done: %d\n",sleepi);
-  }
-#endif      
-
   // create buf for printing
   namebuf[0]=0;
   blen=1000;
@@ -1750,6 +1736,7 @@ int wr_show_result(glb* g, gint history) {
     } else if (g->print_tptp) {
       bpos+=snprintf(buf+bpos,blen-bpos,"\n");
     }       
+    wr_print_token_or_exit(g,buf);
     printf("%s",buf);
     fflush(stdout);
     if (buf) wr_free(g,buf);
@@ -1892,6 +1879,7 @@ int wr_show_result(glb* g, gint history) {
 #endif        
     //bpos+=snprintf(buf+bpos,blen-bpos,"\n");
   }  
+  wr_print_token_or_exit(g,buf);
   if (g->outfilename) {
     outfile=fopen(g->outfilename, "w");
     if (!outfile) {

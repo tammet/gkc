@@ -928,6 +928,22 @@ int gkc_main(int argc, char **argv) {
 }
 
 void sig_handler(int signum){
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+  // the print token (Reasoner/rmain.c): when a fork holds it, the fork prints
+  // its proof now; wait for its end up to 2 s and end without a line of our
+  // own; when no fork ends with 0 in that time, print the line after all
+  if (!wr_take_print_token()) {
+    int i, st;
+    pid_t c;
+    struct timespec ts={0,10000000};
+    for(i=0;i<200;i++) {
+      c=waitpid(-1,&st,WNOHANG);
+      if (c>0 && WIFEXITED(st) && WEXITSTATUS(st)==0) exit(0);
+      if (c<0 && errno==ECHILD) break;
+      nanosleep(&ts,NULL);
+    }
+  }
+#endif
   fflush(stdout);
   printf("\n{\"result\": \"time limit, proof not found\"}\n");
 #ifdef __EMSCRIPTEN__  
