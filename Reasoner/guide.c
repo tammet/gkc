@@ -367,13 +367,7 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       // the units of the unit trees: 1 every kept unit (at keep time), 2 (the
       // default) the active units only (filed when the clause becomes active)
       (g->unit_tree_units)=(json_valueint(elem)==2 ? 2 : 1);
-    } else if (!strcmp(key,"cnf_naming") || !strcmp(key,"cnf_pure") || !strcmp(key,"cnf_pred_elim") ||
-               !strcmp(key,"cnf_eq_res_del") || !strcmp(key,"cnf_neg_eqv") || !strcmp(key,"cnf_def_onedir") ||
-               !strcmp(key,"eqpre_auto") || !strcmp(key,"lpo_auto") || !strcmp(key,"back_demod_auto") ||
-               !strcmp(key,"sine_auto") || !strcmp(key,"long_auto") || !strcmp(key,"gj_auto") || !strcmp(key,"urr_auto") || !strcmp(key,"compactstrats") ||
-               !strcmp(key,"eqw_auto") || !strcmp(key,"special_block") || !strcmp(key,"special_exe") ||
-               !strcmp(key,"helper_fd") || !strcmp(key,"helper_stage") ||
-               !strcmp(key,"presat") || !strcmp(key,"presat_min_clauses") || !strcmp(key,"cnf_eq_axioms")) {
+    } else if (wr_preparse_only_key(key)) {
       // read before the input is parsed (wr_set_clausify_keys); no effect here
     } else if (!strcmp(key,"eq_unfold") || !strcmp(key,"flatten_goal")) {
       // run keys (Reasoner/eqpreproc.c): 0, 1 or 2. eq_unfold
@@ -611,9 +605,6 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       else if (!strcmp(key,"sine_max_occ")) g->sine_max_occ=value;
       else if (!strcmp(key,"sine_scope")) g->sine_scope=value;
       else g->sine_max_clauses=value;
-    } else if (!strcmp(key,"pre_sine") || !strcmp(key,"pre_sine_tol") || !strcmp(key,"pre_sine_depth") ||
-               !strcmp(key,"pre_sine_g") || !strcmp(key,"pre_sine_scope")) {
-      // Input-wide selection was configured before parsing.
     }
 
 
@@ -947,162 +938,117 @@ int wr_parse_guide_strategy_set(glb* g, char* stratname) {
 #endif
 
 
-/* the keys of the clausification, read from the top level of a strategy text
-   (or of -addkeys) before the input is parsed: cnf_naming N (0 off, N the
-   naming threshold of the definitional clausification), cnf_pure 1 (the
-   removal of clauses with a pure predicate, Reasoner/analyze.c). 0: ok, -1: an error
-   of the strategy (printed). */
+/* the keys read from the top level of a strategy text (or of -addkeys) before
+   the input is parsed: the keys of the clausification and of the input
+   simplifications, the keys of the automatic schedule and the keys of the
+   special block. Each row: the key, its variable, the smallest and the largest
+   value, and the message of a wrong value. exact 1: the value must be equal to
+   an integer (a test of valuedouble), else the integer part counts. A row with
+   no variable is a key with a test of its own (wr_set_preparse_key_other).
+   runkey 1: the key is also a key of a run (wr_parse_guide_section reads it
+   again). */
+
+extern int wr_cnf_naming, wr_cnf_pure, wr_cnf_pred_elim, wr_cnf_eq_res_del, wr_cnf_neg_eqv, wr_cnf_def_onedir, wr_cnf_eq_axioms;
+extern int wr_eq_unfold, wr_flatten_goal, wr_eqpre_auto, wr_lpo_auto, wr_back_demod_auto, wr_sine_auto, wr_long_auto, wr_gj_auto, wr_urr_auto, wr_eqw_auto;
+extern int wr_presat, wr_presat_min_clauses;
+
+typedef struct {
+  const char* key;
+  int* var;
+  int min, max;
+  int exact;
+  int runkey;
+  const char* msg;
+} wr_preparse_key;
+
+static const wr_preparse_key wr_preparse_keys[]={
+  {"cnf_naming",&wr_cnf_naming,0,999999,0,0,"the value of cnf_naming must be a number from 0 on"},
+  {"cnf_pure",&wr_cnf_pure,0,1,0,0,"the value of cnf_pure must be 0 or 1"},
+  {"cnf_pred_elim",&wr_cnf_pred_elim,0,2,0,0,"the value of cnf_pred_elim must be 0, 1 or 2"},
+  {"cnf_eq_axioms",&wr_cnf_eq_axioms,0,1,0,0,"the value of cnf_eq_axioms must be 0 or 1"},
+  {"cnf_eq_res_del",&wr_cnf_eq_res_del,0,1,0,0,"the value of cnf_eq_res_del must be 0 or 1"},
+  {"presat",&wr_presat,0,2,0,0,"the value of presat must be 0, 1 or 2"},
+  {"presat_min_clauses",&wr_presat_min_clauses,0,999999999,0,0,"the value of presat_min_clauses must be a number from 0 on"},
+  {"cnf_neg_eqv",&wr_cnf_neg_eqv,0,1,0,0,"the value of cnf_neg_eqv must be 0 or 1"},
+  {"cnf_def_onedir",&wr_cnf_def_onedir,0,1,0,0,"the value of cnf_def_onedir must be 0 or 1"},
+  {"eq_unfold",&wr_eq_unfold,0,2,0,1,"the value of eq_unfold must be 0, 1 or 2"},
+  {"flatten_goal",&wr_flatten_goal,0,2,0,1,"the value of flatten_goal must be 0, 1 or 2"},
+  {"eqpre_auto",&wr_eqpre_auto,0,1,0,0,"the value of eqpre_auto must be 0 or 1"},
+  {"lpo_auto",&wr_lpo_auto,0,1,0,0,"the value of lpo_auto must be 0 or 1"},
+  {"back_demod_auto",&wr_back_demod_auto,0,1,0,0,"the value of back_demod_auto must be 0 or 1"},
+  {"pre_sine",&wr_pre_sine,0,1,1,0,"the value of pre_sine must be 0 or 1"},
+  {"pre_sine_tol",&wr_pre_sine_tol,1,1000,0,0,"the value of a pre_sine key is out of range"},
+  {"pre_sine_depth",&wr_pre_sine_depth,0,20,0,0,"the value of a pre_sine key is out of range"},
+  {"pre_sine_g",&wr_pre_sine_g,0,1000,0,0,"the value of a pre_sine key is out of range"},
+  {"pre_sine_scope",&wr_pre_sine_scope,1,2,0,0,"the value of a pre_sine key is out of range"},
+  {"sine_auto",&wr_sine_auto,0,1,1,0,"the value of sine_auto must be 0 or 1"},
+  {"long_auto",&wr_long_auto,0,1,1,0,"the value of long_auto must be 0 or 1"},
+  {"gj_auto",&wr_gj_auto,0,1,1,0,"the value of gj_auto must be 0 or 1"},
+  {"special_block",&wr_special_block,0,2,0,0,"the value of special_block must be 0, 1 or 2"},
+  {"special_exe",NULL,0,0,0,0,NULL},
+  {"helper_fd",NULL,0,0,0,0,NULL},
+  {"helper_stage",NULL,0,0,0,0,NULL},
+  {"eqw_auto",&wr_eqw_auto,0,1,1,0,"the value of eqw_auto must be 0 or 1"},
+  {"urr_auto",&wr_urr_auto,0,1,1,0,"the value of urr_auto must be 0 or 1"},
+  {"compactstrats",&wr_compactstrats,0,1,1,0,"the value of compactstrats must be 0 or 1"},
+  {NULL,NULL,0,0,0,0,NULL}
+};
+
+/* 1 when key is read only before the input is parsed and has no effect in a run */
+
+int wr_preparse_only_key(const char* key) {
+  int i;
+  for(i=0;wr_preparse_keys[i].key;i++)
+    if (!strcmp(key,wr_preparse_keys[i].key)) return !wr_preparse_keys[i].runkey;
+  return 0;
+}
+
+/* the keys of the table with a test of their own; 0: ok, -1: an error (printed) */
+
+static int wr_set_preparse_key_other(const char* key, cJSON* it) {
+  if (!strcmp(key,"special_exe")) {
+    if (cJSON_IsString(it) && it->valuestring[0]) wr_special_exe=strdup(it->valuestring);
+    else { wr_errprint("the value of special_exe must be a file name"); return -1; }
+  } else if (!strcmp(key,"helper_fd")) {
+    // a helper of the special block (Reasoner/rmain.c): the descriptor of the
+    // print token of its call; not a pipe: the helper prints nothing
+    wr_helper_mode=2;
+#ifndef _WIN32
+    struct stat sb;
+    if (cJSON_IsNumber(it) && it->valueint>2 && !fstat(it->valueint,&sb) && S_ISFIFO(sb.st_mode)) {
+      wr_print_token_fd=it->valueint;
+      wr_helper_mode=1;
+    }
+#endif
+  } else if (!strcmp(key,"helper_stage")) {
+    if (cJSON_IsNumber(it) && it->valueint>0) wr_helper_stage=it->valueint;
+  }
+  return 0;
+}
+
+/* read the keys of wr_preparse_keys from the top level of a strategy text.
+   0: ok, -1: an error of the strategy (printed). */
 
 int wr_set_clausify_keys(char* text) {
   cJSON *obj, *it;
-  int res=0;
-  extern int wr_cnf_naming, wr_cnf_pure, wr_cnf_pred_elim, wr_cnf_eq_res_del, wr_cnf_neg_eqv, wr_cnf_def_onedir, wr_cnf_eq_axioms;
-  extern int wr_eq_unfold, wr_flatten_goal, wr_eqpre_auto, wr_lpo_auto, wr_back_demod_auto, wr_sine_auto, wr_long_auto, wr_gj_auto, wr_urr_auto, wr_eqw_auto;
-  extern int wr_presat, wr_presat_min_clauses;
+  const wr_preparse_key* k;
+  int res=0, ok;
   if (!text) return 0;
   obj=cJSON_Parse(text);
   if (!obj) return 0; // not json here: the strategy parser reports it
   if (cJSON_IsObject(obj)) {
-    it=cJSON_GetObjectItem(obj,"cnf_naming");
-    if (it) {
-      if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<1000000) wr_cnf_naming=it->valueint;
-      else { wr_errprint("the value of cnf_naming must be a number from 0 on"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"cnf_pure");
-    if (it) {
-      if (cJSON_IsNumber(it) && (it->valueint==0 || it->valueint==1)) wr_cnf_pure=it->valueint;
-      else { wr_errprint("the value of cnf_pure must be 0 or 1"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"cnf_pred_elim");
-    if (it) {
-      if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=2) wr_cnf_pred_elim=it->valueint;
-      else { wr_errprint("the value of cnf_pred_elim must be 0, 1 or 2"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"cnf_eq_axioms");
-    if (it) {
-      if (cJSON_IsNumber(it) && (it->valueint==0 || it->valueint==1)) wr_cnf_eq_axioms=it->valueint;
-      else { wr_errprint("the value of cnf_eq_axioms must be 0 or 1"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"cnf_eq_res_del");
-    if (it) {
-      if (cJSON_IsNumber(it) && (it->valueint==0 || it->valueint==1)) wr_cnf_eq_res_del=it->valueint;
-      else { wr_errprint("the value of cnf_eq_res_del must be 0 or 1"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"presat");
-    if (it) {
-      if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=2) wr_presat=it->valueint;
-      else { wr_errprint("the value of presat must be 0, 1 or 2"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"presat_min_clauses");
-    if (it) {
-      if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<1000000000) wr_presat_min_clauses=it->valueint;
-      else { wr_errprint("the value of presat_min_clauses must be a number from 0 on"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"cnf_neg_eqv");
-    if (it) {
-      if (cJSON_IsNumber(it) && (it->valueint==0 || it->valueint==1)) wr_cnf_neg_eqv=it->valueint;
-      else { wr_errprint("the value of cnf_neg_eqv must be 0 or 1"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"cnf_def_onedir");
-    if (it) {
-      if (cJSON_IsNumber(it) && (it->valueint==0 || it->valueint==1)) wr_cnf_def_onedir=it->valueint;
-      else { wr_errprint("the value of cnf_def_onedir must be 0 or 1"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"eq_unfold");
-    if (it) {
-      if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=2) wr_eq_unfold=it->valueint;
-      else { wr_errprint("the value of eq_unfold must be 0, 1 or 2"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"flatten_goal");
-    if (it) {
-      if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=2) wr_flatten_goal=it->valueint;
-      else { wr_errprint("the value of flatten_goal must be 0, 1 or 2"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"eqpre_auto");
-    if (it) {
-      if (cJSON_IsNumber(it) && (it->valueint==0 || it->valueint==1)) wr_eqpre_auto=it->valueint;
-      else { wr_errprint("the value of eqpre_auto must be 0 or 1"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"lpo_auto");
-    if (it) {
-      if (cJSON_IsNumber(it) && (it->valueint==0 || it->valueint==1)) wr_lpo_auto=it->valueint;
-      else { wr_errprint("the value of lpo_auto must be 0 or 1"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"back_demod_auto");
-    if (it) {
-      if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=1) wr_back_demod_auto=it->valueint;
-      else { wr_errprint("the value of back_demod_auto must be 0 or 1"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"pre_sine");
-    if (it) {
-      if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_pre_sine=it->valueint;
-      else { wr_errprint("the value of pre_sine must be 0 or 1"); res=-1; }
-    }
-    {
-      const char* pk[4]={"pre_sine_tol","pre_sine_depth","pre_sine_g","pre_sine_scope"};
-      int* pv[4]={&wr_pre_sine_tol,&wr_pre_sine_depth,&wr_pre_sine_g,&wr_pre_sine_scope};
-      int pmax[4]={1000,20,1000,2}, pmin[4]={1,0,0,1}, k;
-      for(k=0;k<4;k++) {
-        it=cJSON_GetObjectItem(obj,pk[k]);
-        if (!it) continue;
-        if (cJSON_IsNumber(it) && it->valueint>=pmin[k] && it->valueint<=pmax[k]) *(pv[k])=it->valueint;
-        else { wr_errprint("the value of a pre_sine key is out of range"); res=-1; }
+    for(k=wr_preparse_keys;k->key;k++) {
+      it=cJSON_GetObjectItem(obj,k->key);
+      if (!it) continue;
+      if (!(k->var)) {
+        if (wr_set_preparse_key_other(k->key,it)) res=-1;
+        continue;
       }
-    }
-    it=cJSON_GetObjectItem(obj,"sine_auto");
-    if (it) {
-      if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_sine_auto=it->valueint;
-      else { wr_errprint("the value of sine_auto must be 0 or 1"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"long_auto");
-    if (it) {
-      if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_long_auto=it->valueint;
-      else { wr_errprint("the value of long_auto must be 0 or 1"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"gj_auto");
-    if (it) {
-      if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_gj_auto=it->valueint;
-      else { wr_errprint("the value of gj_auto must be 0 or 1"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"special_block");
-    if (it) {
-      if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=2) wr_special_block=it->valueint;
-      else { wr_errprint("the value of special_block must be 0, 1 or 2"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"special_exe");
-    if (it) {
-      if (cJSON_IsString(it) && it->valuestring[0]) wr_special_exe=strdup(it->valuestring);
-      else { wr_errprint("the value of special_exe must be a file name"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"helper_fd");
-    if (it) {
-      // a helper of the special block (Reasoner/rmain.c): the descriptor of the
-      // print token of its call; not a pipe: the helper prints nothing
-      wr_helper_mode=2;
-#ifndef _WIN32
-      struct stat sb;
-      if (cJSON_IsNumber(it) && it->valueint>2 && !fstat(it->valueint,&sb) && S_ISFIFO(sb.st_mode)) {
-        wr_print_token_fd=it->valueint;
-        wr_helper_mode=1;
-      }
-#endif
-    }
-    it=cJSON_GetObjectItem(obj,"helper_stage");
-    if (it && cJSON_IsNumber(it) && it->valueint>0) wr_helper_stage=it->valueint;
-    it=cJSON_GetObjectItem(obj,"eqw_auto");
-    if (it) {
-      if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_eqw_auto=it->valueint;
-      else { wr_errprint("the value of eqw_auto must be 0 or 1"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"urr_auto");
-    if (it) {
-      if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_urr_auto=it->valueint;
-      else { wr_errprint("the value of urr_auto must be 0 or 1"); res=-1; }
-    }
-    it=cJSON_GetObjectItem(obj,"compactstrats");
-    if (it) {
-      if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_compactstrats=it->valueint;
-      else { wr_errprint("the value of compactstrats must be 0 or 1"); res=-1; }
+      if (k->exact) ok=(cJSON_IsNumber(it) && it->valuedouble>=k->min && it->valuedouble<=k->max &&
+                        it->valuedouble==(double)(it->valueint));
+      else ok=(cJSON_IsNumber(it) && it->valueint>=k->min && it->valueint<=k->max);
+      if (ok) *(k->var)=it->valueint;
+      else { wr_errprint((char*)(k->msg)); res=-1; }
     }
   }
   cJSON_Delete(obj);
