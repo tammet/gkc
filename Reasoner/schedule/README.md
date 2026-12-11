@@ -14,8 +14,9 @@ To change the schedule:
 `python3 Reasoner/schedule/gen.py --check` fails when the header differs from
 the tables. `Test/schedule/run.sh` runs this check. It also compares the
 schedule with the code of before the tables (`Test/schedule/makeguide_old.c`)
-on a grid of input facts. That comparison holds only until the first change
-of the order.
+on a grid of input facts. The mode of the comparison (see
+`Test/schedule/schedgrid.c`) follows the changes of the tables: `exact` for
+the tables as extracted, `norepeat` after the removal of the repeated runs.
 
 ## runs.tsv
 
