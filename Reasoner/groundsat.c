@@ -739,7 +739,7 @@ static int cc_explain(int a, int b, int* out, int* nout, int cap) {
   cc_xstamp++;
   stack[ns++]=a; stack[ns++]=b;
   while (ns>0) {
-    int y=stack[--ns], x=stack[--ns], z, w;
+    int y=stack[--ns], x=stack[--ns], z, w, side;
     if (x==y) continue;
     if (cc_xfind(x)==cc_xfind(y)) continue; // implied by the pairs explained so far
     // the nearest common ancestor in the proof forest
@@ -747,24 +747,17 @@ static int cc_explain(int a, int b, int* out, int* nout, int cap) {
     for(z=x; z>=0; z=cc_pfp[z]) cc_stamp[z]=cc_curstamp;
     for(w=y; w>=0 && cc_stamp[w]!=cc_curstamp; w=cc_pfp[w]);
     if (w<0) return -1;
-    for(z=x; z!=w; z=cc_pfp[z]) {
-      int l=cc_pfl[z];
-      if (cc_xfind(z)==cc_xfind(cc_pfp[z])) continue;
-      cc_xpar[cc_xfind(z)]=cc_xfind(cc_pfp[z]);
-      if (l>0) { int i; for(i=0;i<*nout;i++) if (out[i]==l) break; if (i==*nout) { if (*nout>=cap) return -1; out[(*nout)++]=l; } }
-      else if (l<0) {
-        cc_term_t* tu=&cc_t[cc_pa[-l-1]]; cc_term_t* tv=&cc_t[cc_pb[-l-1]]; int i;
-        for(i=0;i<tu->n;i++) { if (ns+2>4096) return -1; stack[ns++]=cc_ap[tu->args+i]; stack[ns++]=cc_ap[tv->args+i]; }
-      }
-    }
-    for(z=y; z!=w; z=cc_pfp[z]) {
-      int l=cc_pfl[z];
-      if (cc_xfind(z)==cc_xfind(cc_pfp[z])) continue;
-      cc_xpar[cc_xfind(z)]=cc_xfind(cc_pfp[z]);
-      if (l>0) { int i; for(i=0;i<*nout;i++) if (out[i]==l) break; if (i==*nout) { if (*nout>=cap) return -1; out[(*nout)++]=l; } }
-      else if (l<0) {
-        cc_term_t* tu=&cc_t[cc_pa[-l-1]]; cc_term_t* tv=&cc_t[cc_pb[-l-1]]; int i;
-        for(i=0;i<tu->n;i++) { if (ns+2>4096) return -1; stack[ns++]=cc_ap[tu->args+i]; stack[ns++]=cc_ap[tv->args+i]; }
+    // the edges on the paths from x and from y up to w
+    for(side=0;side<2;side++) {
+      for(z=(side ? y : x); z!=w; z=cc_pfp[z]) {
+        int l=cc_pfl[z];
+        if (cc_xfind(z)==cc_xfind(cc_pfp[z])) continue;
+        cc_xpar[cc_xfind(z)]=cc_xfind(cc_pfp[z]);
+        if (l>0) { int i; for(i=0;i<*nout;i++) if (out[i]==l) break; if (i==*nout) { if (*nout>=cap) return -1; out[(*nout)++]=l; } }
+        else if (l<0) {
+          cc_term_t* tu=&cc_t[cc_pa[-l-1]]; cc_term_t* tv=&cc_t[cc_pb[-l-1]]; int i;
+          for(i=0;i<tu->n;i++) { if (ns+2>4096) return -1; stack[ns++]=cc_ap[tu->args+i]; stack[ns++]=cc_ap[tv->args+i]; }
+        }
       }
     }
   }
