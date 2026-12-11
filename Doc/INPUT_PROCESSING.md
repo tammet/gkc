@@ -1,14 +1,17 @@
 # Input Processing: from the Input to the Clauses of a Run
 
 This document lists, in order, the steps that change the input before and at
-the start of the search. The details of each key are in
+the start of the search. For each step it gives the code, the conditions and
+limits, and how the step shows in a proof. The details of each key are in
 `Doc/strategy_reference.md`; the clausification is described in depth in
 `Doc/ARCHITECTURE.md` ("Clausification Internals").
 
 Several of these keys are read before the input is parsed: from the top level
-of `-strategytext`, of a strategy file, or of `-addkeys`. In the runs of a
-schedule they have no effect. The automatic schedule uses them through the
-helper processes of its special block (`Doc/AUTOMATIC_SCHEDULE.md`).
+of `-strategytext`, of a strategy file, or of `-addkeys`. They are kept in
+global variables (`wr_cnf_naming`, `wr_cnf_pure`, `wr_presat`, ...), not in
+`glb`. In the runs of a schedule they have no effect. The automatic schedule
+uses them through the helper processes of its special block
+(`Doc/AUTOMATIC_SCHEDULE.md`).
 
 ## 1. The steps in order
 
@@ -20,58 +23,213 @@ helper processes of its special block (`Doc/AUTOMATIC_SCHEDULE.md`).
 | 4. Equality resolution with deletion | `cnf_eq_res_del` (1) | `Reasoner/cnfsimp.c` | once |
 | 5. Pure predicates | `cnf_pure` (0) | `Reasoner/cnfsimp.c` | once |
 | 6. Predicate elimination | `cnf_pred_elim` (0) | `Reasoner/cnfsimp.c` | once |
-| 7. Presaturation | `presat` (2), `presat_min_clauses` (50) | `Reasoner/analyze.c` | once |
+| 7. Presaturation | `presat` (2), `presat_min_clauses` (50) | `Reasoner/cnfsimp.c` | once |
 | 8. Analysis of the clauses, the schedule | | `Reasoner/analyze.c`, `Reasoner/makeguide.c` | once |
-| 9. Equality axioms for Inst-Gen | `cnf_eq_axioms` (0) | `Reasoner/analyze.c` | once, used per run |
+| 9. Equality axioms for Inst-Gen | `cnf_eq_axioms` (0) | `Reasoner/cnfsimp.c` | once, used per run |
 | 10. Goal and equality transformations | `eq_unfold`, `flatten_goal`, `ineq_split` (0) | `Reasoner/eqpreproc.c` | prepared once before the forks, chosen per run |
-| 11. Axiom selection | `sine` (0), `sine_v2` (0) and its keys | `Reasoner/analyze.c`, `Reasoner/sine.c` | per run |
+| 11. Axiom selection and the SInE order | `sine` (0), `sine_v2` (0) and its keys | `Reasoner/analyze.c`, `Reasoner/sine.c`, `Reasoner/rmain.c` | per run |
 | 12. Weights of the goal symbols | `conj_sym_weight` (20) | `Reasoner/conjweight.c` | per run |
+
+Steps 4 to 9 run in `wg_run_reasoner()` (`Reasoner/rmain.c`) on the clause
+list of the local database, in this order, and only without a shared
+knowledge base. A changed or new clause is a new record with a history, so a
+proof shows the step. Steps 11 and 12 run at the start of each run, after the
+clauses are loaded.
 
 ## 2. The steps
 
-1. **Parsing.** The parser reads the simple syntax, TPTP (FOF and CNF) or JSON.
-   It follows TPTP `include` lines.
-   A formula keeps its name, its role and its source for the proof.
-2. **`pre_sine`.** SInE selection on the formulas, before they are clausified:
-   the formulas reachable from the goals and hypotheses through their symbols
-   are kept, the others dropped. It affects all runs of the call.
-3. **Clausification.** Negation normal form, miniscoping, Skolemization and
-   distribution. With `cnf_naming` N, a subformula that would make more than N
-   clauses is replaced by a new predicate `$dfK` with its definition. In a TPTP
-   proof such a definition prints as its own formula.
-4. **`cnf_eq_res_del`.** In an input clause a literal `X != t` (with `X` not in
-   `t`) is removed and `t` is put for `X` in the other literals.
-5. **`cnf_pure`.** A predicate that occurs with one sign only makes its clauses
-   removable.
-6. **`cnf_pred_elim`.** Bounded predicate elimination: a predicate is replaced
-   by all its resolvents when the clauses do not grow.
-7. **`presat`.** A few cheap passes over the clauses: tautologies and repeated
-   literals are removed, and literals that input units decide. With 2 (the
-   default) first, for equality without arithmetic, a few rounds of rewriting
-   by the input unit equations that make a term smaller. Only for inputs of at
-   least `presat_min_clauses` clauses.
-8. **Analysis.** The counts and facts of the clauses (`Reasoner/analyze.c`)
-   choose the lists of the automatic schedule.
-9. **`cnf_eq_axioms`.** The equality axioms for the runs with `instgen`.
-10. **`eq_unfold`, `flatten_goal`, `ineq_split`.** Before the forks, gkc makes
-    one clause list for each combination of these keys used by the runs. A
-    run with them starts from that list. `eq_unfold` unfolds unit equations
-    that define a function; `flatten_goal` replaces the ground compound terms
-    of a goal by new constants with their defining equations; `ineq_split`
-    replaces a goal `s != t` with a large ground side by two units `p(t)` and
-    `-p(s)` with a new predicate.
-11. **`sine`, `sine_v2`.** Axiom selection for a run: `sine` filters the
-    clauses by the SInE trigger relation; `sine_v2` selects at the level of
-    the input formulas, hard (`1`) or as an order of the initial ages (`2`).
-12. **`conj_sym_weight`.** A symbol of a goal or assumption clause weighs less
-    (`100/W`, so 5 with the default 20), so that clauses about the goal are
-    picked earlier.
+### Step 1: parsing
+
+The parser reads the simple syntax, TPTP (FOF and CNF) or JSON
+(`Doc/json_ld_logic.md`). It follows TPTP `include` lines; a formula of an
+included file records the file as its source. A formula keeps its name, its
+role and its source for the proof. The formulas are in a memory pool
+(`Parser/dbmpool.c`) until they are clausified.
+
+### Step 2: `pre_sine`
+
+SInE selection on the formulas, before they are clausified
+(`wr_sine_select_input()` in `Reasoner/sine.c`, called by the parser). The
+seeds are the conjectures, negated conjectures, hypotheses and assumptions;
+with `pre_sine_scope` 2 also every formula of the problem file itself. A
+symbol triggers a formula when it is among the rarest symbols of the formula,
+with the tolerance `pre_sine_tol` (in tenths; 15 is 1.5). With `pre_sine_g`
+G, a symbol that occurs in at most G formulas triggers all of them. The
+formulas reachable from the seeds through the triggers, at most
+`pre_sine_depth` (3; 0 unbounded) steps deep, are kept and the others
+dropped. The graph of the formulas and symbols (`struct sine_graph`) is made
+for one selection and freed after it. The selection affects all runs of the
+call.
+
+### Step 3: clausification
+
+Negation normal form, miniscoping, Skolemization and distribution
+(`Parser/dbclausify.c`). With `cnf_naming` N, a subformula that would make
+more than N clauses is replaced by a new predicate `$dfK` of its free
+variables, with its definition. The definition atom stands only in positive
+places, so `cnf_def_onedir` 1 gives only the clauses `~def | part` of a
+definition (as Plaisted and Greenbaum); the default 0 gives both directions.
+`cnf_neg_eqv` 1 writes a negated equivalence as `(A | B) & (~A | ~B)`.
+
+A large input is clausified formula by formula. While a formula is
+clausified, the pool of the input has a limit of `CNF_HUGE_POOL_BYTES` (2e9
+bytes, `Parser/dbparse.c`). When the pool would pass it, the clausification of
+that formula is undone and made again in a pool of its own, so the input pool
+does not fill up.
+
+**The proof.** In TPTP a conjecture `c` gets the steps `c_$neg`
+(`assume_negation`) and `c_$sk` (`negpush_and_skolemize`); a definition prints
+as a formula of its own, named `name_$dfK`; each clause is a
+`cnf_transformation` step (`Doc/OUTPUT_FORMATS.md`).
+
+### Step 4: `cnf_eq_res_del`
+
+In an input clause, the first negative equation `X != t` with a variable side
+`X` that does not occur in `t` is removed, and `t` is put for `X` in the
+other literals; this repeats until no such literal is left
+(`wr_cnf_eq_res_delete()`, `wr_cnf_eq_res_clause()`). A clause of one such
+literal stays. Each step is a new clause with the role of the input clause.
+The proof shows it as an equality reflexivity step:
+
+```
+ 2: [in,a] p(X0) | -=(X0,f(b)).
+ 3: [r=, 2.1] p(f(b)).
+```
+
+In TPTP step 3 is `inference(reflexivity,[status(thm)],['2'])`.
+
+### Step 5: `cnf_pure`
+
+A predicate that occurs with one sign only in the input clauses makes every
+clause with it removable; this repeats until no clause is removed
+(`wr_cnf_pure_eliminate()`). An unused definition `$dfK` becomes pure and goes
+too. Equality, answer literals and built-in predicates (a name starting with
+`$`, other than a definition) are left alone. A propositional atom `$pr(p)`
+counts as the predicate `p`. The step keeps satisfiability: a model of the
+other clauses is extended by making the pure predicate true or false
+everywhere. A removed clause is not in a proof.
+
+### Step 6: `cnf_pred_elim`
+
+Bounded predicate elimination, as in Davis and Putnam
+(`wr_cnf_pred_eliminate()`). A predicate `P` is replaced by all its
+resolvents when no clause has `P` twice, no resolvent is empty, and neither
+the number of clauses nor the number of literals grows. Value 1 acts only on a
+problem without equality; value 2 also with equality, and the resolvents are
+then flattened. Nothing is done on a problem with arithmetic. Tautologies and
+repeated literals are removed from a resolvent. Several predicates are
+eliminated in one round when their clauses do not overlap; the rounds repeat
+until none is eliminated. A clause with variable numbers from `PE_MAXV`
+(2000) on is not changed. A resolvent has the history of a resolution step
+from its two parents, so its role follows the parents.
+
+### Step 7: `presat`
+
+Input presaturation (`wr_presat_clauses()` in `Reasoner/cnfsimp.c`).
+
+* `presat` 1: at most `PS_MAXPASSES` (8) passes. A tautology and a repeated
+  literal are removed. A clause with a literal that is an instance of an
+  input unit of the same sign is removed (unit subsumption); of two units, one
+  that is an instance of the other is removed. A literal whose complement is
+  an instance of an input unit is removed (unit cut); a clause that becomes a
+  unit is a unit of the next pass.
+* `presat` 2 (the default; only with equality and without arithmetic): first,
+  at most `PS_MAXROUNDS` (4) rounds of rewriting by the input unit equations
+  `l = r` with `size(l) > size(r)` and no variable more often in `r` than in
+  `l` (at most `PS_MAXDEMODS`, 500, of them). Then the passes of 1.
+
+Matching is one way, and an equality matches in both orders of its
+arguments. A clause of a goal or an assumption is never removed, only
+shortened, and the last literal of a clause is never cut: the empty clause is
+left to the search. A changed clause is a simplification step from the old
+one, with the units and the demodulators as the other parents. Nothing is
+done for fewer than `presat_min_clauses` (50) or more than 20000 clauses, for
+more than `PS_MAXCLAUSES_NOEQ` (5000) clauses without equality, or when every
+clause is a unit equation or disequation. The match checks have three limits,
+each for its own step: `PS_MAXUNITCHECKS` (500000), `PS_MAXCHECKS` (2
+million) and `PS_MAXDEMODCHECKS` (5 million).
+
+### Step 8: analysis and the schedule
+
+`wr_analyze_clause_list()` (`Reasoner/analyze.c`) counts the clauses by kind
+and role, their lengths, depths and sizes, and the use of equality and
+arithmetic, into the `sin_*` fields of `analyze_g`. `make_auto_guide()`
+(`Reasoner/analyze.c`) turns them into the facts of the automatic schedule
+(`guide_facts`), and `make_auto_runs()` (`Reasoner/makeguide.c`) writes the
+runs from the tables (`Doc/AUTOMATIC_SCHEDULE.md`).
+
+### Step 9: `cnf_eq_axioms`
+
+The runs with `instgen` treat equality as an ordinary predicate. With
+`cnf_eq_axioms` 1 they get the equality axioms: reflexivity, symmetry,
+transitivity and the congruence axioms of the function and predicate symbols
+(`wr_cnf_make_eq_axioms()`). The names of the axioms are encoded once before
+the forks (`wr_cnf_eq_axioms_prepare()`), since an encoding of a string
+allocates in the database.
+
+### Step 10: `eq_unfold`, `flatten_goal`, `ineq_split`
+
+Before the forks, `wr_eqp_prepare()` (`Reasoner/eqpreproc.c`) reads the runs
+of the strategy and makes one clause list for each distinct triple
+(`eq_unfold`, `flatten_goal`, `ineq_split`) that a run uses, at most
+`EQP_MAXVAR` (9). A list is a copy of the clause list, unfolded, then split,
+then flattened. A run with a triple starts from its list
+(`wr_eqp_run_list()`); the other runs take the clause list of the database,
+which stays as it was. The analysis and the schedule see the clause list of
+the database.
+
+* `eq_unfold` (`wr_cnf_eq_unfold()`): unit equations that define a function
+  are unfolded into the goal.
+* `flatten_goal` (`wr_cnf_flatten_goal()`): the ground compound terms of a goal
+  clause are replaced by new constants `$gfK` with their defining equations,
+  which print as `goaldef` steps.
+* `ineq_split` K (`wr_cnf_ineq_split()`): a goal `s != t` with a ground side of
+  at least K symbols is replaced by two units `p(t)` and `-p(s)` with a new
+  predicate `ineq_splitN`, which print as `ineqdef` steps.
+
+SInE computes its values on the clause list of the database; a clause of the
+list of a run takes the value of the clause it comes from
+(`wr_eqp_sine_inherit()`).
+
+### Step 11: axiom selection and the SInE order
+
+At the start of a run (`Reasoner/rmain.c`):
+
+* `sine_v2` (1 or 2): selection at the level of the input formulas
+  (`wr_sine_select_clauses()` in `Reasoner/sine.c`). With 1 the clauses of
+  the formulas not selected are not loaded; with 2 all clauses are loaded, and
+  the selected ones come first in the order of the initial clauses
+  (`wr_sine_order_initial()`).
+* `sine`: the older selection on clauses by the SInE trigger relation
+  (`wr_analyze_sine()` in `Reasoner/analyze.c`). It may turn itself off for the
+  run.
+* Without `sine` and `sine_v2`, a problem of more than 100 and fewer than
+  10000 clauses, with fewer goal clauses than half of them, gets the SInE
+  order: the initial clauses are ordered by their SInE depth
+  (`sine_order_strat`).
+
+The automatic schedule adds runs with SInE when `sine_auto` is 1 (the
+default) for a problem that is not unit equality and has at least 50 input
+clauses. A shared knowledge base turns SInE off.
+
+### Step 12: `conj_sym_weight`
+
+With `conj_sym_weight` W (more than 10, at most 100; 20 the default, 0 off),
+a predicate, function or constant symbol of a goal or assumption clause weighs
+`100/W` in place of 10 (5 with the default); the answer predicate and equality
+are left out (`Reasoner/conjweight.c`). Clauses about the goal are then picked
+earlier. Clause weights only go down, so the weight limits keep their meaning.
+The table of the goal symbols is made once per process from the input clauses
+(`wr_conj_sym_ready()`). The weights of a run are a byte table by the id of the
+symbol, made again when W differs from the last run
+(`wr_conj_sym_prepare_weights()`). A clause list of step 10 has its own table
+of goal symbols, which includes its new symbols `$gfK`.
 
 ## 3. Printing the clauses
 
 `-clausify` prints the clauses after step 7, and after step 10 when its keys
-are given (the `%` lines of the steps come above print level 15). `-convert` prints the formulas after step 1. See
-`Doc/OUTPUT_FORMATS.md`.
+are given. The `%` lines of the steps come above print level 15. `-convert`
+prints the formulas after step 1. See `Doc/OUTPUT_FORMATS.md`.
 
 ## 4. Tests
 
