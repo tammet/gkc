@@ -95,6 +95,14 @@ int wr_instgen_lit_value(glb* g, gptr cl, int i);
 void wr_ground_set_deadline(long deadline);
 int wr_ground_deadline_passed(void);
 int wr_ground_clset_find(glb* g, gint* lits, int n);
+
+/* shared by Reasoner/prop.c and Reasoner/groundmatch.c (the key ground_match) */
+extern int wr_ground_deadline_hit; // 1 when the grounding stopped at the deadline
+int wr_ground_past_deadline(void); // 1 when the deadline has passed (also sets wr_ground_deadline_hit)
+void wr_gv_walk(glb* g, gint x, int* nums, int* lits, int* nv, int* seen, int litnr);
+gint wr_ground_subst_term(glb* g, int* nums, int nv);
+void wr_ground_count_kind(glb* g, gptr cl, int made);
+int wr_prop_has_var(glb* g, gint t);
 void wr_ground_pos_free(glb* g);
 void wr_ground_clset_add(glb* g, int idx);
 int wr_ground_make_consts(glb* g);
