@@ -1822,6 +1822,7 @@ int wr_show_result(glb* g, gint history) {
 #endif        
     } 
     wr_printing_proof=1; // a propositional atom of a clause line prints without $pr (Printer/dbotterprint.c)
+    wg_quote_dollar_words=(g->print_proof_tptp); // gkc's $ words quoted in a TPTP proof
     bpos=wr_strprint_flat_history(g,mpool,&buf,&blen,bpos,clnr,&assoc);
     wr_printing_proof=0;
     if (bpos<0) {
@@ -1842,6 +1843,7 @@ int wr_show_result(glb* g, gint history) {
       bpos=wr_strprint_one_history(g,mpool,&buf,&blen,bpos,history,NULL,namebuf,clnr-1,&assoc,
             0,NULL);
     }      
+    wg_quote_dollar_words=0;
     if (bpos<0) {
       if (buf) { 
         wr_free(g,buf);

@@ -86,4 +86,6 @@ void* wr_process_tptp_import_clause(glb* g, void* mpool, void* cl);
 
 int wr_show_parse_error(glb* g, char* format, ...);
 
+char* wr_included_name_file(char* name); // the file of an included formula name (dbparse.c)
+
 #endif

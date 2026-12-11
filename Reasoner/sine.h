@@ -30,6 +30,7 @@
 struct wr_sine_input_formula {
   void* item;
   int included;
+  char* file; // the file of the formula (g->filename when it was read)
 };
 
 extern int wr_pre_sine;

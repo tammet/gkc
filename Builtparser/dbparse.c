@@ -61,7 +61,6 @@
 #define MAX_URI_SCHEME 10
 #define VARDATALEN 1000
 #define MARK_IMPORTED_NAMES
-#define IMPORTED_NAME_PREFIX "$inc_"
 
 //#define DEBUG
 //#undef DEBUG
@@ -148,6 +147,47 @@ void db_err_printf2(char* s1, char* s2);
 /* ====== Parse otter and tptp ============== */
 
 
+/* the file of each formula of an included file, for the source
+   file(<file>,<name>) of the formula in a TPTP proof: the name with
+   IMPORTED_NAME_PREFIX and a copy of the name of its file */
+
+static char** wr_inc_names=NULL;
+static char** wr_inc_files=NULL;
+static long wr_inc_n=0, wr_inc_cap=0;
+
+static void wr_note_included_name(char* name, char* file) {
+  static char* lastfile=NULL;
+  char** a;
+  if (!name || !file) return;
+  if (!lastfile || strcmp(lastfile,file)) {
+    lastfile=strdup(file);
+    if (!lastfile) return;
+  }
+  if (wr_inc_n==wr_inc_cap) {
+    long cap=(wr_inc_cap ? 2*wr_inc_cap : 1024);
+    a=(char**)realloc(wr_inc_names,cap*sizeof(char*));
+    if (!a) return;
+    wr_inc_names=a;
+    a=(char**)realloc(wr_inc_files,cap*sizeof(char*));
+    if (!a) return;
+    wr_inc_files=a;
+    wr_inc_cap=cap;
+  }
+  wr_inc_names[wr_inc_n]=strdup(name);
+  if (!wr_inc_names[wr_inc_n]) return;
+  wr_inc_files[wr_inc_n++]=lastfile;
+}
+
+/* the file of a formula name with IMPORTED_NAME_PREFIX, NULL when unknown
+   (a formula of a shared knowledge base read by another process) */
+
+char* wr_included_name_file(char* name) {
+  long i;
+  if (!name) return NULL;
+  for(i=wr_inc_n-1;i>=0;i--) if (!strcmp(wr_inc_names[i],name)) return wr_inc_files[i];
+  return NULL;
+}
+
 /* In the input-wide SInE mode, gather raw formulas through the usual
    include resolver before any of the formulas is clausified. */
 struct sine_parse_list {
@@ -178,6 +218,7 @@ static int wr_collect_sine_input(glb* g, void* mpool, void* list, int included) 
       input->formulas=mem;
     }
     input->formulas[input->count].item=item;
+    input->formulas[input->count].file=g->filename;
     input->formulas[input->count++].included=included;
   }
   return 1;
@@ -190,6 +231,7 @@ static void* wr_parse_sine_input(glb* g, void* mpool, cvec clvec, void* list) {
   void* result=NULL;
   size_t first, end, i;
   int ok;
+  char* problemfile=g->filename;
 
   g->sine_parse_input=&input;
   ok=wr_collect_sine_input(g,mpool,list,0);
@@ -207,8 +249,10 @@ static void* wr_parse_sine_input(glb* g, void* mpool, cvec clvec, void* list) {
   for (first=0;first<input.count && !g->parse_errflag;first=end) {
     void *segment=NULL, *clauses, *parsed;
     int included=input.formulas[first].included;
+    char* file=input.formulas[first].file;
     end=first+1;
-    while (end<input.count && input.formulas[end].included==included) end++;
+    while (end<input.count && input.formulas[end].included==included &&
+           input.formulas[end].file==file) end++;
     for (i=end;i>first;i--) {
       if (keep && !keep[i-1]) continue;
       segment=wg_mkpair(db,mpool,input.formulas[i-1].item,segment);
@@ -219,12 +263,14 @@ static void* wr_parse_sine_input(glb* g, void* mpool, cvec clvec, void* list) {
     }
     if (!segment) continue;
     g->parse_is_included_file=included;
+    g->filename=file; // the names of the formulas of an included file record it
     clauses=wr_preprocess_clauselist(g,mpool,included ? NULL : clvec,segment,included);
     if (g->parse_errflag || !clauses) continue;
     parsed=wr_parse_clauselist(g,mpool,included ? NULL : clvec,clauses);
     if (parsed) result=parsed;
   }
 done:
+  g->filename=problemfile;
   g->parse_is_included_file=0;
   free(keep);
   free(input.formulas);
@@ -563,6 +609,7 @@ void* wr_preprocess_clauselist
         strncpy(namebuf,IMPORTED_NAME_PREFIX,900);
         strncat(namebuf,wg_atomstr1(db,clname),900);
         clname=wg_mkatom(db,mpool,WG_URITYPE,namebuf, NULL);
+        wr_note_included_name(namebuf,g->filename);
       }        
       //printf("\n!!! clnamenew %s\n",wg_atomstr1(db,clname));
 #endif       
@@ -636,6 +683,7 @@ void* wr_preprocess_clauselist
         strncpy(namebuf,IMPORTED_NAME_PREFIX,900);
         strncat(namebuf,wg_atomstr1(db,clname),900);
         clname=wg_mkatom(db,mpool,WG_URITYPE,namebuf, NULL);
+        wr_note_included_name(namebuf,g->filename);
       }        
       //printf("\n!!! clnamenew %s\n",wg_atomstr1(db,clname));
 #endif      

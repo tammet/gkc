@@ -194,7 +194,7 @@ char** wr_collect_inputs(glb* g,void **assoc, int* inputcountptr) {
    clausification as the entry <formula name>_$dfK of the input formulas: the
    closed equivalence of its atom and its part. A proof prints the
    definitions it uses as their own formulas (role definition, source
-   introduced(definition,[new_symbols(definition,[$dfK])])); an input clause
+   introduced(definition,[new_symbols(definition,['$dfK'])])); an input clause
    and a stored step <formula name>_$sk cite the definitions whose predicates
    they contain. Used: the definitions of the predicates of the input
    clauses of the proof and of the printed steps, and the ones that these
@@ -449,7 +449,7 @@ static int df_print_definition(glb* g, void* child_db, void* frm, char* atomstr,
     if (bpos<0) return bpos;
     bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
     if (bpos<0) return bpos;
-    bpos=wr_hprintf(g,buf,blen,bpos,",\n  introduced(definition,[new_symbols(definition,[%s])])).",
+    bpos=wr_hprintf(g,buf,blen,bpos,",\n  introduced(definition,[new_symbols(definition,['%s'])])).",
                    (dn ? dn+1 : atomstr));
   } else {
     bpos=wr_hprintf(g,buf,blen,bpos,"\n %s: [definition] ",atomstr);
@@ -457,6 +457,49 @@ static int df_print_definition(glb* g, void* child_db, void* frm, char* atomstr,
     bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
   }
   return bpos;
+}
+
+/* the source of an input formula or clause of the name name (NULL: no name) in a TPTP proof,
+   as E and Vampire print it: ,\n  file('<file>','<name in the file>'). A formula
+   of an included file has the name IMPORTED_NAME_PREFIX<name> and the file that
+   the parser recorded for it; a formula of the problem has the problem file. */
+
+static int wr_print_file_source(glb* g, char* name, char** buf, int* blen, int bpos) {
+  char *file=NULL, *plain=name;
+  int plen=strlen(IMPORTED_NAME_PREFIX);
+  if (name && !strncmp(name,IMPORTED_NAME_PREFIX,plen)) {
+    file=wr_included_name_file(name);
+    plain=name+plen;
+  }
+  char first[1000]; // the input list in Main/gkc.c stops at 900 bytes
+  if (!file && g->filename) {
+    // g->filename lists the input files, each followed by a space: take the first
+    int i;
+    for(i=0;g->filename[i] && g->filename[i]!=' ' && i<999;i++) first[i]=g->filename[i];
+    first[i]=0;
+    file=first;
+  }
+  if (!file || !file[0]) file="unknown";
+  if (!wr_str_guarantee_space(g,buf,blen,bpos+2*strlen(file)+(plain ? 2*strlen(plain) : 0)+40)) return -1;
+  bpos=wr_hprintf(g,buf,blen,bpos,",\n  file(");
+  if (bpos<0) return bpos;
+  bpos+=wg_print_quoted(buf,*blen,bpos,file);
+  if (plain) { // no name (an input clause of the simple or JSON syntax): file(<file>)
+    bpos=wr_hprintf(g,buf,blen,bpos,",");
+    if (bpos<0) return bpos;
+    bpos+=wg_print_quoted(buf,*blen,bpos,plain);
+  }
+  bpos=wr_hprintf(g,buf,blen,bpos,")");
+  return bpos;
+}
+
+/* the TPTP role of an input clause from the role number of its history */
+
+static char* wr_tptp_input_role(glb* g, gint history) {
+  gint decprior=wr_decode_priority(g,wr_get_history_record_field(g->db,otp(g->db,history),HISTORY_PRIORITY_POS));
+  if (decprior==WR_HISTORY_GOAL_ROLENR) return "negated_conjecture";
+  if (decprior==WR_HISTORY_ASSUMPTION_ROLENR) return "hypothesis";
+  return "axiom";
 }
 
 int wr_strprint_inputs(glb* g, int inputcount, char** inputs, 
@@ -481,8 +524,11 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
   for(i=0;i<inputcount;i++) {
     //printf("\ninput i %d: %s",i,inputs[i]);      
     /* The input and any definitions come before the Skolem step in
-       the certificate. Input storage itself is a reverse list. */
-    int passes=WR_AVATAR(g) ? 2 : 1;
+       the certificate (a TPTP proof lists the parents first). Input storage
+       itself is a reverse list. */
+    int passes=(WR_AVATAR(g) || (g->print_proof_tptp)) ? 2 : 1;
+    char* inrole=NULL; // the role of the input formula (pass 0)
+    void* infrm=NULL;  // the input formula (pass 0)
     for(int pass=0;pass<passes;pass++) {
     cell=(dbmemsegh(child_db)->infrmlist); 
     n=0;
@@ -506,6 +552,8 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
                 //bpos=wr_hprintf(g,buf,blen,bpos,"\nfof('%s', axiom, ",inputstr);
                 //bpos=wr_hprintf(g,buf,blen,bpos," [%s] ",wg_atomstr1(child_db,tmpptr)); 
 
+                inrole=wg_atomstr1(child_db,tmpptr);
+                infrm=frm;
                 bpos=wr_hprintf(g,buf,blen,bpos,"\nfof('%s', %s, ",
                   inputstr,wg_atomstr1(child_db,tmpptr));
               } else {
@@ -514,7 +562,10 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
               //bpos=wr_hprintf(g,buf,blen,bpos,"\ncnf('%s', axiom, ",inputstr);  
               if (bpos<0) return bpos;
               bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
-              bpos=wr_hprintf(g,buf,blen,bpos,",\n  input). ");    
+              if (bpos<0) return bpos;
+              bpos=wr_print_file_source(g,inputstr,buf,blen,bpos);
+              if (bpos<0) return bpos;
+              bpos=wr_hprintf(g,buf,blen,bpos,"). ");
             } else {
               bpos=wr_hprintf(g,buf,blen,bpos,"\n %s:",inputstr);    
               if (bpos<0) return bpos;
@@ -558,8 +609,19 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
               }  
               // print
               if (g->print_proof_tptp) {
+                // the parent of the step: the input, or for a conjecture the
+                // step of its negation (role negated_conjecture, status cth)
+                int negconj=(inrole && !strcmp(inrole,"conjecture") && infrm);
+                if (negconj) {
+                  bpos=wr_hprintf(g,buf,blen,bpos,"\nfof('%s_$neg', negated_conjecture, ~(",inputstr);
+                  if (bpos<0) return bpos;
+                  bpos=wg_print_frm_tptp(child_db,wg_nth(child_db,infrm,3),buf,blen,bpos);
+                  if (bpos<0) return bpos;
+                  bpos=wr_hprintf(g,buf,blen,bpos,"),\n  inference(assume_negation,[status(cth)],['%s'])).",inputstr);
+                  if (bpos<0) return bpos;
+                }
                 if (tmpptr && wg_isatom(child_db,tmpptr) && wg_atomstr1(child_db,tmpptr)) {
-                  bpos=wr_hprintf(g,buf,blen,bpos,"\nfof('%s', plain, ",atomstr);
+                  bpos=wr_hprintf(g,buf,blen,bpos,"\nfof('%s', %s, ",atomstr,(negconj ? "negated_conjecture" : "plain"));
                   //bpos=wr_hprintf(g,buf,blen,bpos," [%s] ",wg_atomstr1(child_db,tmpptr)); 
 
                   //bpos=wr_hprintf(g,buf,blen,bpos,"\nfof('%s', %s, ",
@@ -571,7 +633,7 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
                 bpos=wr_print_frm_tptp_closed(g,child_db,wg_nth(child_db,frm,3),buf,blen,bpos);
                 if (bpos<0) return bpos;
                 bpos=wr_hprintf(g,buf,blen,bpos,
-                  ",\n  inference(negpush_and_skolemize,[],['%s'",inputstr);
+                  ",\n  inference(negpush_and_skolemize,[status(esa)],['%s%s'",inputstr,(negconj ? "_$neg" : ""));
                 { // the definitions that the step contains
                   char* dn[200]; int dnn=df_names_frm(child_db,wg_nth(child_db,frm,3),dn,0,200);
                   bpos=df_print_cites(g,inputstr,dn,dnn,buf,blen,bpos);
@@ -596,7 +658,7 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
       }
       //wg_mpool_print(child_db,frm);
       cell=cellptr->cdr;               
-      if (n>1) break;
+      if (n>((passes==2) ? 0 : 1)) break; // with two passes, one match per pass
     }
     }
   }
@@ -630,6 +692,18 @@ void wr_groundsplit_vars(glb* g, gint t, int* w, int* wn, int* v, int nv) {
   for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; i<RECORD_HEADER_GINTS+len; i++) wr_groundsplit_vars(g,tp[i],w,wn,v,nv);
 }
 
+/* 1 when the input name namestr has a skolem step in skinputs (the names
+   namestr followed by SKOLEM_CLNAME_SUFFIX) */
+
+static int wr_skinput_found(char* namestr, int skinputcount, char** skinputs) {
+  int j, namelen=strlen(namestr);
+  for(j=0;j<skinputcount;j++) {
+    if (skinputs[j] && !strncmp(namestr,skinputs[j],namelen) &&
+        strlen(skinputs[j])==namelen+SKOLEM_CLNAME_SUFFIX_LEN) return 1;
+  }
+  return 0;
+}
+
 int wr_strprint_one_history
         (glb* g, void* mpool, char** buf, int* blen, int bpos, 
          gint history, gptr cl, char* clns, int maxclnr, void **assoc,
@@ -644,7 +718,7 @@ int wr_strprint_one_history
   char namebuf1[20];  
   char orderbuf[80];
   gptr historyptr;
-  int j,skfound, namelen;
+  int rawin=0;
   char* rulestr;
   char* extrastr;
 #ifdef SHOW_HISTORY_ORDER  
@@ -700,12 +774,18 @@ int wr_strprint_one_history
     //historyptr=otp(db,history);    
     //name = wr_get_history_record_field(db,historyptr,HISTORY_NAME_POS);
     if (name && wg_get_encoded_type(db,name)==WG_STRTYPE) {
+      namestr=wg_decode_str(db,name);
+      // a clause of the input that is not made from a formula (a cnf input):
+      // in a TPTP proof it has its input role and the source file(...)
+      rawin=((g->print_proof_tptp) && namestr && (g->print_fof_conversion_proof) &&
+             (g->store_fof_skolem_steps) && !wr_skinput_found(namestr,skinputcount,skinputs) &&
+             strncmp(namestr,"$eqax",5) && !df_entry(db,namestr));
       if (g->print_proof_tptp) {
-        bpos=wr_hprintf(g,buf,blen,bpos,"plain, ");
+        int leaf=(rawin || !((g->print_fof_conversion_proof) && (g->store_fof_skolem_steps)));
+        bpos=wr_hprintf(g,buf,blen,bpos,"%s, ",(leaf ? wr_tptp_input_role(g,history) : "plain"));
         bpos=wr_strprint_clause(g,cl,buf,blen,bpos);  
         if (bpos<0) return bpos;
       }
-      namestr=wg_decode_str(db,name);
       if (!wr_str_guarantee_space(g,buf,blen,bpos+100+6*strlen(namestr))) return -1;
       if (g->print_json) {
         /* the name as an escaped json string */
@@ -715,20 +795,11 @@ int wr_strprint_one_history
       else {
         if ((g->print_fof_conversion_proof) && (g->store_fof_skolem_steps) &&
             namestr) {
-          skfound=0;
-          namelen=strlen(namestr);
-          for(j=0;j<skinputcount;j++) {
-            if (skinputs[j] && !strncmp(namestr,skinputs[j],namelen) &&
-                strlen(skinputs[j])==namelen+SKOLEM_CLNAME_SUFFIX_LEN) {
-              skfound=1;
-              break;
-            }
-          }
-          if (skfound) {
+          if (wr_skinput_found(namestr,skinputcount,skinputs)) {
             if (g->print_proof_tptp) {
               char* dn[200]; int dnn=df_names_clause(g,cl,dn,0,200);
               bpos=wr_hprintf(g,buf,blen,bpos,
-                ",\n  inference(cnf_transformation,[],['%s%s'",namestr,SKOLEM_CLNAME_SUFFIX);
+                ",\n  inference(cnf_transformation,[status(thm)],['%s%s'",namestr,SKOLEM_CLNAME_SUFFIX);
               bpos=df_print_cites(g,namestr,dn,dnn,buf,blen,bpos); // the definitions of its predicates
               if (bpos<0) return bpos;
               bpos=wr_hprintf(g,buf,blen,bpos,"]))");
@@ -741,32 +812,41 @@ int wr_strprint_one_history
               // equality and has no input formula
               bpos=wr_hprintf(g,buf,blen,bpos,
                 ",\n  introduced(tautology,[equality_axiom]))");
-            } else if (g->print_proof_tptp && WR_AVATAR(g) && !df_entry(db,namestr)) {
-              /* Raw CNF inputs have no retained FOF conversion node. */
-              if (!g->filename || !wr_str_guarantee_space(g,buf,blen,
-                  bpos+2*strlen(g->filename)+2*strlen(namestr)+40)) return -1;
-              bpos=wr_hprintf(g,buf,blen,bpos,",\n  file(");
+            } else if (rawin) {
+              // a cnf input: no formula of the conversion is its parent
+              bpos=wr_print_file_source(g,namestr,buf,blen,bpos);
               if (bpos<0) return bpos;
-              bpos+=wg_print_quoted(buf,*blen,bpos,g->filename);
-              bpos=wr_hprintf(g,buf,blen,bpos,",");
-              if (bpos<0) return bpos;
-              bpos+=wg_print_quoted(buf,*blen,bpos,namestr);
-              bpos=wr_hprintf(g,buf,blen,bpos,"))");
+              bpos=wr_hprintf(g,buf,blen,bpos,")");
             } else if (g->print_proof_tptp) {
               bpos=wr_hprintf(g,buf,blen,bpos,
-                ",\n  inference(cnf_transformation,[],['%s']))",namestr);
+                ",\n  inference(cnf_transformation,[status(thm)],['%s']))",namestr);
             } else {
               bpos=wr_hprintf(g,buf,blen,bpos,",%s",namestr);
             }  
           }  
+        } else if (g->print_proof_tptp) {
+          // no conversion steps are kept: the clause cites its input by name
+          bpos=wr_print_file_source(g,namestr,buf,blen,bpos);
+          if (bpos<0) return bpos;
+          bpos=wr_hprintf(g,buf,blen,bpos,")");
         } else {
           bpos=wr_hprintf(g,buf,blen,bpos,",%s",namestr);
         }  
       } 
     } else if (g->print_proof_tptp) {
-      bpos=wr_hprintf(g,buf,blen,bpos,"plain, ");
+      // an input clause with no name (the simple or JSON syntax) or a number:
+      // its input role and the source file(<file>) or file(<file>,<number>)
+      char nbuf[40], *nm=NULL;
+      if (name && wg_get_encoded_type(db,name)==WG_INTTYPE) {
+        snprintf(nbuf,sizeof(nbuf),"%d",(int)(wg_decode_int(db,name)));
+        nm=nbuf;
+      }
+      bpos=wr_hprintf(g,buf,blen,bpos,"%s, ",wr_tptp_input_role(g,history));
       bpos=wr_strprint_clause(g,cl,buf,blen,bpos);  
       if (bpos<0) return bpos;
+      bpos=wr_print_file_source(g,nm,buf,blen,bpos);
+      if (bpos<0) return bpos;
+      bpos=wr_hprintf(g,buf,blen,bpos,")");
     } else if (name && wg_get_encoded_type(db,name)==WG_INTTYPE) {
       if (!(g->print_proof_tptp)) {
         bpos=wr_hprintf(g,buf,blen,bpos,",%d",(int)(wg_decode_int(db,name)));
@@ -804,37 +884,37 @@ int wr_strprint_one_history
     // tptp case
     // find rule name and pos
     pos1=HISTORY_PARENT1_POS;
-    extrastr="[]";
+    extrastr="[status(thm)]";
     pos2=len-pos1;
-    if (pos2>2) extrastr="[then_simplify]";
+    if (pos2>2) extrastr="[status(thm),then_simplify]";
     if (tag==WR_HISTORY_TAG_RESOLVE) { rulestr="resolution"; }
     else if (tag==WR_HISTORY_TAG_PROPAGATE) { rulestr="propagate"; }    
     else if (tag==WR_HISTORY_TAG_FACTORIAL) { 
       rulestr="factorization"; 
-      if (pos2>1) extrastr="[then_simplify]";
+      if (pos2>1) extrastr="[status(thm),then_simplify]";
     }
     else if (tag==WR_HISTORY_TAG_PARA) { rulestr="paramodulation"; 
       pos1=HISTORY_PARA_PARENT1_POS; 
       pos2=len-pos1;
       //printf("\npos1 %d pos2 %d len %d\n",pos1,pos2,len);
-      if (pos2>2) extrastr="[then_simplify]";
-      else extrastr="[]";
+      if (pos2>2) extrastr="[status(thm),then_simplify]";
+      else extrastr="[status(thm)]";
     }
     else if (tag==WR_HISTORY_TAG_EQUALITY_REFLEXIVE) { 
       rulestr="reflexivity"; 
-      if (pos2>1) extrastr="[then_simplify]";
+      if (pos2>1) extrastr="[status(thm),then_simplify]";
     }
     else if (tag==WR_HISTORY_TAG_SIMPLIFY) { rulestr="simplify"; }
     else if (tag==WR_HISTORY_TAG_PROPINST) {
       // a ground instance; the constant of the
       // substitution goes into the useful information
       rulestr="instantiation";
-      extrastr="[]";
+      extrastr="[status(thm)]";
     }
-    else if (tag==WR_HISTORY_TAG_GROUNDSAT) { rulestr="cdclpropres"; extrastr="[]"; } // the name of E for its SAT step
-    else if (tag==WR_HISTORY_TAG_URR) { rulestr="unit_resulting_resolution"; extrastr="[]"; }
+    else if (tag==WR_HISTORY_TAG_GROUNDSAT) { rulestr="cdclpropres"; extrastr="[status(thm)]"; } // the name of E for its SAT step
+    else if (tag==WR_HISTORY_TAG_URR) { rulestr="unit_resulting_resolution"; extrastr="[status(thm)]"; }
     else if (tag==WR_HISTORY_TAG_INSTGEN) { rulestr="instgen"; }
-    else if (tag==WR_HISTORY_TAG_ARITHINST) { rulestr="arithinst"; extrastr="[]"; }
+    else if (tag==WR_HISTORY_TAG_ARITHINST) { rulestr="arithinst"; extrastr="[status(thm)]"; }
     else if (tag==WR_HISTORY_TAG_EXTPROP) { rulestr="extprop"; }
     else { rulestr="unknown"; }        
 
@@ -887,12 +967,12 @@ int wr_strprint_one_history
         bpos=wr_strprint_clause(g,c2cl,buf,blen,bpos);
         if (bpos<0) return bpos;
         if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
-        bpos=wr_hprintf(g,buf,blen,bpos,")),\n  introduced(definition,[new_symbols(definition,[%s])])).",sname);
+        bpos=wr_hprintf(g,buf,blen,bpos,")),\n  introduced(definition,[new_symbols(definition,['%s'])])).",sname);
         bpos=wr_hprintf(g,buf,blen,bpos,"\ncnf('%s', plain, ",clns);
         bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
         if (bpos<0) return bpos;
         if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
-        bpos=wr_hprintf(g,buf,blen,bpos,",\n  inference(cnf_transformation,[],['%s_def'])).",sname);
+        bpos=wr_hprintf(g,buf,blen,bpos,",\n  inference(cnf_transformation,[status(thm)],['%s_def'])).",sname);
         UNUSED(vi);
       } else {
         cl1=wr_get_history_record_field(g,otp(db,history),HISTORY_PARENT1_POS);
@@ -902,7 +982,7 @@ int wr_strprint_one_history
         bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
         if (bpos<0) return bpos;
         if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
-        bpos=wr_hprintf(g,buf,blen,bpos,",\n  inference(split,[],['%d','%s_def'])).",num,sname);
+        bpos=wr_hprintf(g,buf,blen,bpos,",\n  inference(split,[status(thm)],['%d','%s_def'])).",num,sname);
       }
       return bpos;
     }
@@ -933,14 +1013,14 @@ int wr_strprint_one_history
         bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
         if (bpos<0) return bpos;
         if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
-        bpos=wr_hprintf(g,buf,blen,bpos,",\n  inference(simplify,[],['%d'])).",firstnum);
+        bpos=wr_hprintf(g,buf,blen,bpos,",\n  inference(simplify,[status(thm)],['%d'])).",firstnum);
         return bpos;
       }
       bpos=wr_hprintf(g,buf,blen,bpos,"\ncnf('%s', definition, ",clns);
       bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
       if (bpos<0) return bpos;
       if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
-      bpos=wr_hprintf(g,buf,blen,bpos,",\n  introduced(definition,[new_symbols(definition,[%s])])).",(sname ? sname : "$gf"));
+      bpos=wr_hprintf(g,buf,blen,bpos,",\n  introduced(definition,[new_symbols(definition,['%s'])])).",(sname ? sname : "$gf"));
       return bpos;
     }
     if (tag==WR_HISTORY_TAG_INEQDEF) {
@@ -954,7 +1034,7 @@ int wr_strprint_one_history
       bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
       if (bpos<0) return bpos;
       if (!wr_str_guarantee_space(g,buf,blen,bpos+1000)) return -1;
-      bpos=wr_hprintf(g,buf,blen,bpos,",\n  introduced(definition,[new_symbols(definition,[%s])])).",(pname ? pname : "p"));
+      bpos=wr_hprintf(g,buf,blen,bpos,",\n  introduced(definition,[new_symbols(definition,['%s'])])).",(pname ? pname : "p"));
       return bpos;
     }
     if (tag==WR_HISTORY_TAG_GROUNDCC) {
@@ -979,7 +1059,7 @@ int wr_strprint_one_history
       // a ground instance: the substitution (every variable gets the constant)
       // is the useful information
       gint sterm=wr_get_history_record_field(g,otp(db,history),HISTORY_PARENT2_POS);
-      bpos=wr_hprintf(g,buf,blen,bpos,",\n  inference(%s,[ground_with(",rulestr);
+      bpos=wr_hprintf(g,buf,blen,bpos,",\n  inference(%s,[status(thm),ground_with(",rulestr);
       if (isdatarec(sterm) && (g->ground_subst_symbol) &&
           ((gptr)rotp(g,sterm))[RECORD_HEADER_GINTS+(g->unify_funpos)]==(g->ground_subst_symbol)) {
         // several variables: the constants in the order of the variable numbers

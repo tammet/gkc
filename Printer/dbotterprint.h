@@ -58,6 +58,7 @@ void wr_print_clause_via_buf(glb* g, gptr rec);
 
 int wr_strprint_clause(glb* g, gptr rec, char** buf, int *len, int pos);
 extern int wr_printing_proof; // 1 while the proof printer runs
+extern int wg_quote_dollar_words; // 1 while a TPTP proof is printed: gkc's $ words quoted
 int wr_strprint_clause_otter(glb* g, gptr rec, int printlevel, char** buf, int *len, int pos);
 int wr_strprint_rule_clause_otter(glb* g, gint* rec,int printlevel, char** buf, int *len, int pos);
 int wr_strprint_fact_clause_otter(glb* g, gint* rec, int printlevel, char** buf, int *len, int pos);

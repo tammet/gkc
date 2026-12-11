@@ -1215,7 +1215,7 @@ int wr_avatar_print_node(glb *g, char **buf, int *len, int pos,
     if (pos>=0) pos=wr_strprint_clause(g,clause,buf,len,pos);
     if (c->nvars) pos=print_text(g,buf,len,pos,")");
     if (c->csatom) pos=print_text(g,buf,len,pos,")");
-    return print_text(g,buf,len,pos,"),introduced(definition,[new_symbols(naming,[%s])])).",c->name);
+    return print_text(g,buf,len,pos,"),introduced(definition,[new_symbols(naming,['%s'])])).",c->name);
   }
   const char *rule=h->kind==AV_PROJECTION ? "avatar_component" :
       h->kind==AV_CSPLIT ? "split_clause" : h->kind==AV_CSDEF ? "split_definition" :

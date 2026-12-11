@@ -1150,11 +1150,30 @@ int wr_strprint_simpleterm_otter(glb* g, gint enc,int printlevel, char** buf, in
   }
 }
 
+/* 1 while a TPTP proof is printed (Reasoner/history.c): a word of gkc that
+   starts with $ (the Skolem symbols $skN, $gfN of flatten_goal) is printed
+   quoted, since TPTP reserves the $ words for its defined symbols */
+
+int wg_quote_dollar_words=0;
+
+static const char* wg_tptp_defined_words[]={"$true","$false","$distinct","$less","$lesseq",
+  "$greater","$greatereq","$uminus","$sum","$difference","$product","$quotient","$quotient_e",
+  "$quotient_t","$quotient_f","$remainder_e","$remainder_t","$remainder_f","$floor","$ceiling",
+  "$truncate","$round","$is_int","$is_rat","$to_int","$to_rat","$to_real","$int","$rat","$real",
+  "$i","$o","$tType","$ite","$let",NULL};
+
+static int wg_tptp_defined_word(char* s) {
+  int i;
+  for(i=0;wg_tptp_defined_words[i];i++) if (!strcmp(s,wg_tptp_defined_words[i])) return 1;
+  return 0;
+}
+
 int wg_should_quote(char* s) {
   char* p;
   char c;
 
   if (!s) return 0;
+  if (wg_quote_dollar_words && s[0]=='$' && s[1]!='$' && s[1]!=0 && !wg_tptp_defined_word(s)) return 1;
   if (*(s+1)==0) {
     c=*s;
     if (c=='=') return 0;
