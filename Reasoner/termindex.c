@@ -1347,6 +1347,15 @@ static void ti_test_cand_visit(glb* g, void* ctx, gint payload, int32_t nv, gint
 
 /* does a stored atom unify with q: the candidates of the filter, each tested with wr_unify_term */
 
+// the self-test: prints " ok" or " WRONG, expected E"; returns 1 when wrong
+static int ti_test_report(glb* g, int ok, gint e) {
+  if (ok) { wr_printf(" ok\n"); return 0; }
+  wr_printf(" WRONG, expected ");
+  wr_print_term(g,e);
+  wr_printf("\n");
+  return 1;
+}
+
 static int ti_test_unify_any(glb* g, ti_index* x, ti_test* t, gint q) {
   gint r=ti_test_renamed(g,q);
   int32_t n, f, ok=0;
@@ -1497,14 +1506,7 @@ void wr_ti_selftest(glb* g) {
             int found=ti_test_unify_any(g,x,&t,q);
             str=(wg_get_encoded_type(db,e)==WG_URITYPE) ? wg_decode_uri(db,e) : NULL;
             wr_printf(found ? " -> unifies" : " -> none");
-            if (str && ((found && !strcmp(str,"yes")) || (!found && !strcmp(str,"none")))) {
-              wr_printf(" ok\n");
-            } else {
-              wr_printf(" WRONG, expected ");
-              wr_print_term(g,e);
-              wr_printf("\n");
-              wrong++;
-            }
+            wrong+=ti_test_report(g,str && ((found && !strcmp(str,"yes")) || (!found && !strcmp(str,"none"))),e);
             continue;
           }
           if ((g->ti_selftest)==2) {
@@ -1513,37 +1515,17 @@ void wr_ti_selftest(glb* g) {
             str=(wg_get_encoded_type(db,e)==WG_URITYPE) ? wg_decode_uri(db,e) : NULL;
             if (found) { wr_printf(" -> stored term %d: ",(int)payload); wr_print_term(g,t.lhs[payload]); }
             else wr_printf(" -> none");
-            if (str && ((found && !strcmp(str,"yes")) || (!found && !strcmp(str,"none")))) {
-              wr_printf(" ok\n");
-            } else {
-              wr_printf(" WRONG, expected ");
-              wr_print_term(g,e);
-              wr_printf("\n");
-              wrong++;
-            }
+            wrong+=ti_test_report(g,str && ((found && !strcmp(str,"yes")) || (!found && !strcmp(str,"none"))),e);
             continue;
           }
           if (n>0 && ti_match_best(g,x,0,n,NULL,0,&payload,&aux,&tnv,&tvals)) {
             wr_printf(" -> stored term %d: ",(int)payload);
             wr_print_term(g,t.rhs[payload]);
-            if (wr_equal_term(g,ti_test_build_rhs(g,aux,tnv,tvals),e,1)) {
-              wr_printf(" ok\n");
-            } else {
-              wr_printf(" WRONG, expected ");
-              wr_print_term(g,e);
-              wr_printf("\n");
-              wrong++;
-            }
+            wrong+=ti_test_report(g,wr_equal_term(g,ti_test_build_rhs(g,aux,tnv,tvals),e,1),e);
           } else {
             str=(wg_get_encoded_type(db,e)==WG_URITYPE) ? wg_decode_uri(db,e) : NULL;
-            if (str && !strcmp(str,"none")) {
-              wr_printf(" -> none ok\n");
-            } else {
-              wr_printf(" -> none WRONG, expected ");
-              wr_print_term(g,e);
-              wr_printf("\n");
-              wrong++;
-            }
+            wr_printf(" -> none");
+            wrong+=ti_test_report(g,str && !strcmp(str,"none"),e);
           }
         }
       }
