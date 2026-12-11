@@ -109,6 +109,9 @@ typedef struct {
   uint64_t gh;
 } bdi_info;
 
+/* combines the hash h with the value v (the combine step of boost, then
+   the first half of the final mix of MurmurHash3) */
+
 static uint64_t bdi_mix(uint64_t h, uint64_t v) {
   h^=v+UINT64_C(0x9e3779b97f4a7c15)+(h<<6)+(h>>2);
   h^=h>>33; h*=UINT64_C(0xff51afd7ed558ccd); h^=h>>33;
@@ -134,8 +137,16 @@ static uint64_t bdi_sym(glb* g, gint x) {
   return bdi_mix((uint64_t)fun,(uint64_t)(RECORD_HEADER_GINTS+len-start));
 }
 
+/* a measure cut to the size of its field in bdi_ent */
+
 static int bdi_clamp8(int v) { return v>255 ? 255 : v; }
 static int bdi_clamp16(int v) { return v>65535 ? 65535 : v; }
+
+/* the bucket of key in the open-addressing table of buckets (linear
+   probing); with create, a missing bucket is made, and the table (first
+   4096 slots) doubles when it would be more than half full. Returns NULL
+   when the bucket is missing (create 0) or an allocation failed (then
+   x->failed is set). */
 
 static bdi_bucket* bdi_find(wr_bdi_t* x, uint64_t key, int create) {
   uint64_t i, j;
@@ -173,6 +184,11 @@ static bdi_bucket* bdi_find(wr_bdi_t* x, uint64_t key, int create) {
   return &(x->b[i]);
 }
 
+/* files the clause x->cur in the bucket of key with the measures of one of
+   its terms; a clause has one entry per bucket (the entries of the clause
+   filed now are last), which keeps the largest measures. The bucket keeps
+   the largest measures of all its entries. */
+
 static void bdi_put(wr_bdi_t* x, uint64_t key, int size, int depth, int nonvar) {
   bdi_bucket* b=bdi_find(x,key,1);
   bdi_ent* e;
@@ -197,6 +213,9 @@ static void bdi_put(wr_bdi_t* x, uint64_t key, int size, int depth, int nonvar) 
   if (dp>b->depth) b->depth=dp;
   if (nv>b->nonvar) b->nonvar=nv;
 }
+
+/* is a term at depth filed: not the atom itself (depth 0), and with
+   prohibit_deep_para at most depth 2, as paramodulation into it */
 
 static int bdi_fileable(glb* g, int depth) {
   return depth>=1 && (!(g->prohibit_deep_para) || depth<=2);
@@ -272,6 +291,9 @@ static bdi_info bdi_walk(glb* g, wr_bdi_t* x, gint t, int depth) {
   return r;
 }
 
+/* the index needs the term layout of the unification (unify_samelen, no
+   unify_maxuseterms limit); otherwise it is marked failed and not used */
+
 static int bdi_usable(glb* g) {
   return (g->unify_samelen) && !(g->unify_maxuseterms);
 }
@@ -316,6 +338,8 @@ void wr_bdi_insert(glb* g, gptr cl) {
   x->cls[x->ncl].sym=x->sym; x->cls[x->ncl].edge=x->edge; x->cls[x->ncl].trip=x->trip;
   (x->ncl)++;
 }
+
+/* frees the index of g, its buckets and its clause list */
 
 void wr_bdi_free(glb* g) {
   wr_bdi_t* x=(wr_bdi_t*)(g->bd_index);
@@ -449,6 +473,11 @@ static int bd_walk_term(glb* g, bd_ctx* c, gint t, int depth, int* termpath) {
   }
   return 0;
 }
+
+/* the literals of ycl (at most PARA_TERMPATH_MAXLITNR+1, answer literals
+   skipped), each walked by bd_walk_term until ycl is handled; c->yatom is
+   set for a positive unit equation, for the encompassment condition.
+   Returns 1 when the search must stop. */
 
 static int bd_walk_clause(glb* g, bd_ctx* c) {
   void* db=g->db;
