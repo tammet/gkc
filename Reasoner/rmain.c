@@ -1389,6 +1389,16 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     wr_glb_free(g);        
     if ((iter+1)>=guideres) break;      
   }
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+  if (!pid && maxforks && res!=0) {
+    // a fork whose runs ended without a proof: exit code 1, so that the parent
+    // waits for the other forks and prints the one result line. A return would
+    // print the result line in this fork and exit with 0, which the parent
+    // reads as a proof: it would stop the other forks.
+    fflush(stdout);
+    exit(1);
+  }
+#endif
   if (guidebuf!=NULL) free(guidebuf);
   if (guide!=NULL) cJSON_Delete(guide);
   if (analyze_g) analyze_g=wr_free_analyze_g(analyze_g);
