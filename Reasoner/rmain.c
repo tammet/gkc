@@ -501,6 +501,8 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
           }
         }
         if (err==0) {
+          // a fork printed a proof: no time-limit line may follow it
+          alarm(0);
           //printf("\nerr==0\n");
           // proof found, kill all children
           for(i=0;i<forkscreated;i++) {
