@@ -64,30 +64,16 @@ From these counts, `make_auto_guide()` computes routing flags passed to
 
 ### Stage B: Portfolio Schedule Generation (`Reasoner/makeguide.c`)
 
-`make_auto_guide()` calls `make_guide()` across **5 escalating time iterations**
-(`iteration = 0..4`), multiplying `dsecs` (deciseconds per strategy run) on
-each round so fast strategies finish quickly while harder problems receive
-progressively longer slices. After the second iteration (1 s per run) it adds
-the block of propositional methods (`make_ground_block`, on by default; the key
-`ground_block` of `-addkeys`, see `Doc/strategy_reference.md`): checks of the
-input clauses with ground instances and a SAT solver, 5 s per run, chosen by
-the class of the problem (FEQ four runs, UEQ two, no function symbols up to
-four, FNE with function symbols none).
-
-Inside `make_guide()`:
-
-* **UEQ branch (`if (ueq)`):** Uses `unit` (and under native builds, early-tier
-  `prohibit_unordered_para` and `prohibit_deep_para` slices for `iteration < 4`),
-  varying `query_preference`, `weight_select_ratio`, `depth_penalty`,
-  `var_weight`/`repeat_var_weight`, `rewrite`, and SInE slices for larger
-  problems. Emscripten builds use a shorter 28-strategy schedule so time
-  escalation happens within browser budgets.
-* **Non-UEQ branches (`eq` vs. `!eq`):** Mix `negative_pref`, `query_focus`,
-  `positive_pref`, `unit`, `hyper`, `hardness_pref`, `sos`, SInE slices, and
-  paramodulation/rewrite toggles across iterations.
-* Note that `makeguide.c` is generated/maintained as a large C string-emitting
-  function (`sprintf` into a dynamically sized JSON buffer). Check buffer
-  sizing in `make_auto_guide()` whenever adding a large number of runs.
+`make_auto_guide()` writes the automatic schedule: five blocks of runs with the
+limits 0.1, 1, 5, 25 and 125 s per run. The runs of each block come from the
+tables of `Reasoner/schedule/` (`runs.tsv`, `order.tsv`, and `order_web.tsv`
+for the browser build), chosen by the division (unit equality, equality,
+no equality), the count of input clauses and facts of the analysis. `gen.py`
+turns the tables into `Reasoner/schedule_tables.h`, which the build uses.
+After the 1 s block come the block of propositional methods (`ground_block`,
+see `Doc/GROUND_METHODS.md`) and, in a call of four processes or more, the
+special block of helper processes (`special_block`). `Doc/AUTOMATIC_SCHEDULE.md`
+describes the tables, the order of the rows and how to change them.
 
 ### Stage C: JSON to `glb` Mapping (`Reasoner/guide.c`)
 
@@ -170,8 +156,16 @@ paramodulation:
   `wr_calc_atom_hardness_aux()` scores each literal by polarity, depth, size,
   variable structure, and symbol occurrence frequency so the search selects
   restrictive literals first.
+* The key `literal_selection` chooses one of several selection functions
+  for the ordinary literals of a non-unit clause: `superposition`,
+  `first_negative`, `smallest_negative`, `largest_negative`, `complex`,
+  `complex_horn`, `avoid_positive_predicate`, `best_negative`, `lookahead`,
+  `single_best`, `unique_max_or_complex` and `fewest_inferences`. Most follow
+  selection functions of E. Without the key, or with `"default"`, the
+  selection of the strategy applies. The table of the values is in
+  `Doc/strategy_reference.md`.
 
-### Equality Term Ordering (`Reasoner/strat.c`)
+### Equality Term Ordering (`Reasoner/order.c`)
 
 `wr_order_eqterms(g, a, b, vb)` compares two sides of an equality (optionally
 under current varbank bindings `vb`) and returns:
@@ -190,6 +184,12 @@ The strategy key `term_ordering` selects the ordering
   lexicographic order without weights decides (`wr_order_eqterms_lex_order`):
   the record length, then the symbols, then the arguments by the same
   lexicographic order. It is a simplification ordering, but not KBO.
+* `"lpo"`: the lexicographic path ordering over the precedence of
+  `term_precedence`, with the arguments compared from the left (as Vampire's
+  LPO). Without `term_precedence` its precedence is `"invfreqconstmin"`. A
+  comparison stops after a recursion depth of 1000 or 50000 steps and then
+  gives "neither side greater". Many runs of the automatic schedule use LPO
+  with the precedence `arity` (key `lpo_auto`).
 
 Both orderings share:
 
@@ -204,8 +204,9 @@ Both orderings share:
 3. The precedence: fewer fields is smaller, then the larger `gint` is the
    smaller symbol (`wr_order_prec_cmp()` for KBO,
    `wr_order_eqterms_const_lex_smaller()` for constants).
-   Under KBO the keys `kbo_weights` and `kbo_precedence` select E's schemes
-   (`invfreqrank`, `invfreq`, `invfreqconstmin`): `wr_kbo_scheme_init()`
+   The keys `kbo_weights` and `kbo_precedence`, their short form
+   `kbo_scheme`, and `term_precedence` select the weights and the precedence (E's schemes `invfreq` and `invfreqconstmin`, and `invfreqconjmax`,
+   `unary_first`, `arity`, `freq`, `occurrence`): `wr_kbo_scheme_init()`
    builds a table indexed by the URI id at the start of a run, and
    `wr_order_eqterms_const_weight()` and `wr_order_prec_cmp()` read it.
 
