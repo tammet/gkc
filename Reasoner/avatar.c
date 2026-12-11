@@ -353,7 +353,7 @@ void wr_avatar_free(glb *g) {
 
 void wr_avatar_stats(glb *g) {
   struct wr_avatar_state *s=g->avatar_state;
-  if (!s || !g->print_flag) return;
+  if (!s || !g->print_flag || !g->print_stats) return; // statistics: not at the default level 10
   printf("\n%% AVATAR splits %d components %d reused %d conflicts %d SAT calls %d flips %d activated %d stale %d limited %d subset rejected %d failed %d\n",
             s->splits,s->nvars,s->reused,s->conflicts,s->solves,s->flips,s->born,s->stale,s->limited,s->subset_rejected,s->failed);
   printf("%% AVATAR options split_keep %d cond_reduce %d kept_reduce %d simp %d min_model %d: kept splits %ld joins %ld unasserted %ld rows %d late proofs %d\n",
@@ -931,7 +931,7 @@ void wr_csplit_select(glb *g, gptr cl) {
 
 void wr_csplit_stats(glb *g) {
   struct wr_avatar_state *s=g->avatar_state;
-  if (!s || !g->print_flag) return;
+  if (!s || !g->print_flag || !g->print_stats) return; // statistics: not at the default level 10
   printf("\n%% clause_split %d: splits %ld names %d reused %ld limited %d failed %d ground %d\n",
          g->clause_split,s->cs_splits,s->nvars,s->cs_reused,s->limited,s->failed,g->clause_split_ground);
 }
