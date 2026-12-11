@@ -45,8 +45,8 @@ sources = Main/gkc.c \
   cjson/cjson.c \
   Reasoner/build.c Reasoner/arithinst.c Reasoner/clstore.c Reasoner/clterm.c Reasoner/derive.c Reasoner/glb.c Reasoner/mem.c  \
   Reasoner/printerrutils.c  Reasoner/rgenloop.c  Reasoner/rmain.c  Reasoner/subsume.c  Reasoner/termindex.c  Reasoner/unify.c \
-  Reasoner/resolve.c Reasoner/simp.c Reasoner/strat.c Reasoner/rewrite.c Reasoner/history.c Reasoner/prob.c Reasoner/hash.c \
-  Reasoner/clmeta.c Reasoner/guide.c  Reasoner/propagate.c Reasoner/init.c\
+  Reasoner/resolve.c Reasoner/simp.c Reasoner/strat.c Reasoner/rewrite.c Reasoner/gjoin.c Reasoner/history.c Reasoner/prob.c Reasoner/hash.c \
+  Reasoner/clmeta.c Reasoner/guide.c  Reasoner/propagate.c Reasoner/backdemod.c Reasoner/init.c\
   Reasoner/analyze.c Reasoner/sine.c Reasoner/chains.c Reasoner/prop.c\
   Reasoner/makeguide.c Reasoner/avatar.c Reasoner/avatarproof.c Reasoner/satsolver.c Reasoner/groundsat.c Reasoner/conjweight.c Reasoner/eqpreproc.c\
   Printer/dbotterprint.c
