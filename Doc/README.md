@@ -27,6 +27,7 @@ contains maintained references and implementation documentation.
 | [`STRATEGIES_AND_HEURISTICS_DEV.md`](STRATEGIES_AND_HEURISTICS_DEV.md) | Problem analysis, portfolio scheduling, clause weighting, multi-queue selection, literal selection, ordering, and completeness rules. |
 | [`AUTOMATIC_SCHEDULE.md`](AUTOMATIC_SCHEDULE.md) | How the automatic schedule is built from the tables of `Reasoner/schedule/`, how to change it, and how to look at a schedule. |
 | [`GROUND_METHODS.md`](GROUND_METHODS.md) | The ground and propositional methods: the grounder, the SAT step, matching, congruence closure, Inst-Gen, the block in the schedule, and their proofs. |
+| [`AVATAR_AND_SPLITTING.md`](AVATAR_AND_SPLITTING.md) | AVATAR with its SAT side and supports, splitting by new predicates, and their proofs. |
 | [`ARITHMETIC_INSTANTIATION.md`](ARITHMETIC_INSTANTIATION.md) | Current bounded numeric-instantiation algorithm, gates, limits, history, memory, and tests. |
 
 Regression inputs belong under [`Test/`](../Test/); only compact teaching
