@@ -24,6 +24,7 @@ contains maintained references and implementation documentation.
 | [`SHARED_MEMORY.md`](SHARED_MEMORY.md) | Persistent KB segments, local query allocation, and read-only ownership rules. |
 | [`PERFORMANCE_AND_PARALLELISM.md`](PERFORMANCE_AND_PARALLELISM.md) | `fork()` worker pool, memory arenas, clause lifetimes, hot-path efficiency rules, and profiling. |
 | [`STRATEGIES_AND_HEURISTICS_DEV.md`](STRATEGIES_AND_HEURISTICS_DEV.md) | Problem analysis, portfolio scheduling, clause weighting, multi-queue selection, literal selection, ordering, and completeness rules. |
+| [`AUTOMATIC_SCHEDULE.md`](AUTOMATIC_SCHEDULE.md) | How the automatic schedule is built from the tables of `Reasoner/schedule/`, how to change it, and how to look at a schedule. |
 | [`ARITHMETIC_INSTANTIATION.md`](ARITHMETIC_INSTANTIATION.md) | Current bounded numeric-instantiation algorithm, gates, limits, history, memory, and tests. |
 
 Regression inputs belong under [`Test/`](../Test/); only compact teaching

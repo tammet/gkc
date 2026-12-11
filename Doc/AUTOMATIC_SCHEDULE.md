@@ -1,0 +1,454 @@
+# The automatic schedule: how it is generated, changed and shown
+
+This guide explains how gkc builds its automatic schedule ("auto guide") from tables. It also gives recipes for
+changes and ways to look at a schedule. It describes gkc 1.0.5 and later.
+
+Related documents:
+- `Reasoner/schedule/README.md`: the short reference of the table columns.
+- `Doc/strategy_reference.md`: the keys of single runs and the schedule keys (`lpo_auto`, `sine_auto`,
+  `compactstrats` and others).
+- `Doc/DEVELOPMENT_GUIDE.md`: the build and the regression tests.
+
+## 1. What the schedule is
+
+Without a strategy file, gkc writes a strategy text of its own for the input: the auto guide. Its list `runs`
+holds several hundred runs. Each run is one search with its own keys and its own time limit `max_dseconds`
+(tenths of a second of CPU time).
+
+- **Blocks.** The runs come in five blocks (also called iterations or time slices). The block limits are 0.1,
+  1, 5, 25 and 125 s. For an input above 500,000 clauses they are 5, 50, 250, 1250 and 6250 s. Most runs of a
+  block have the block limit. A few rows have their own limit (section 4).
+- **Lists.** The runs of one block come from one list of the tables. A list is chosen by three things:
+  - the division: `UEQ` (only unit equalities), `FEQ` (equality, not only units) or `FNE` (no equality);
+  - the size class: the count of input clauses;
+  - the block.
+- **Facts.** The rows of a list have conditions on facts of the input: for example "a query preference can be
+  used" or "the key `lpo_auto` applies". A row whose condition fails is not written.
+- **Two parts outside the tables.**
+  - The prop block: runs of propositional and ground methods, after the 1 s block, with the key
+    `ground_block`.
+  - The special block: helper processes with keys that act on the whole input, started after the 1 s block in
+    a call with 4 or more processes.
+- **Forks.** With `-parallel N`, run number i (from 1) goes to fork (i-1) mod N (`Reasoner/rmain.c`). Each fork
+  runs its runs in order. A run ends at its limit, at a proof, or when its search ends without a proof.
+
+## 2. The files
+
+| File | Role |
+|---|---|
+| `Reasoner/schedule/runs.tsv` | One line per run text (370 runs): `run` (name, for example `r117`), `text`, `note` (where the run comes from) |
+| `Reasoner/schedule/order.tsv` | One line per row of a native list: division, size class, block, position, run, limit, condition, unless, added keys, query rule, proofs |
+| `Reasoner/schedule/order_web.tsv` | The same columns for the browser build: one list per division and size class, all in block 1 |
+| `Reasoner/schedule/gen.py` | Writes `Reasoner/schedule_tables.h` from the three tables; `--check` fails when the header differs from the tables |
+| `Reasoner/schedule_tables.h` | Generated, committed. The arrays `gs_runs`, `gs_rows`, `gs_lists`, `gs_lists_web` and the function `gs_cond` |
+| `Reasoner/makeguide.c` | `make_auto_runs`, `gs_write_block`, `gs_write_row`, `gs_sizeclass`; the table `special_stages`; the schedule keys `wr_*_auto`, `wr_compactstrats` |
+| `Reasoner/makeguide.h` | `guide_facts` (the facts of an input); the texts of the added keys (`LPO_AUTO_FEQ_LARGE_KEYS`, `BD_AUTO_KEYS`) |
+| `Reasoner/analyze.c` | `make_auto_guide`: computes the facts, calls `make_auto_runs`, finds the start of the special block. `make_ground_block`: the prop block |
+| `Reasoner/rmain.c` | Runs the guide: the forks, the helper of the special block (`SPECIAL_HELPER_SECONDS` 20) |
+| `Reasoner/schedule/schedtool.py` | Planned (section 9): show, list, collect proof records, reorder |
+
+The build reads only the header, so it does not need Python. A person changes the three tables, runs `gen.py`,
+and commits the tables and the header together.
+
+## 3. From the input to the runs
+
+1. **`make_auto_guide` (`Reasoner/analyze.c`)** reads the input statistics. It computes the facts of
+   `guide_facts`:
+   - `probsize`, the count of input clauses;
+   - `eq` and `ueq`, for equality and for only unit equalities;
+   - `kb`, a shared knowledge base;
+   - `guideparam`, which is 1 in the LTB mode;
+   - the query facts `queryok`, `qp1ok`, `qp2ok`, `qp3ok`, and `sineok` (more than 50 clauses);
+   - the facts of the schedule keys: `eqpre`, `eqpre_feq`, `lpo`, `bd`, `sine_auto`, `longrun`, `gjrun`,
+     `eqwrun`, `urr_auto`, `ordinary_fo`, `ground_block`.
+   A schedule key such as `lpo_auto` 0 turns its fact off, so the rows that need the fact are not written.
+2. **`make_auto_runs` (`Reasoner/makeguide.c`)** loops over the five blocks:
+   - The block limit starts at 1 (5 s, `50`, above 500,000 clauses) and is then multiplied by 10, 5, 5 and 5.
+   - For each block it calls `gs_write_block`.
+   - After the second block (1 s), it records the position for the special block and calls the prop block
+     writer.
+   - A blank line ends each block.
+   - In the LTB mode, `min_loop` and `max_loop` choose the blocks.
+   - With `ground_block` 2 alone, only the prop block is written.
+3. **`gs_write_block`** picks the list `gs_lists[division][size class][block]` (`gs_lists_web` in the browser
+   build). It writes each row in list order, but skips a row when:
+   - `compactstrats` is on and the run has no known proof;
+   - the condition of the row fails;
+   - the `unless` facts of the row all hold.
+4. **`gs_write_row`** writes the run text with its substitutions (section 4) and the added keys before the
+   closing brace.
+5. **`make_auto_guide`** counts the runs before the special block position and stores the start run of the
+   special block. It then closes the guide.
+
+The size class (`gs_sizeclass`):
+
+| Division | Size classes (input clauses) |
+|---|---|
+| UEQ | `<10`, `10-500000`, `>500000` |
+| FEQ, FNE | `<10`, `10-99`, `100-999`, `1000-9999`, `10000-500000`, `>500000` |
+
+The browser build (`__EMSCRIPTEN__`) differs in four points:
+- It has one process, so it uses one list per division and size class, all in block 1.
+- The list is ordered by proofs per second of the limit.
+- `compactstrats` is always on.
+- It has no prop block and no special block.
+
+## 4. The tables in detail
+
+### runs.tsv
+
+The `text` is the run as it appears in the guide, with four placeholders:
+
+| Placeholder | Value |
+|---|---|
+| `%d` | the limit of the row, in tenths of a second |
+| `{Q}` | the value of `query_preference` by the query rule of the row |
+| `{S}` | the `sine` value: 5 from 500 input clauses, else 2 |
+| `{F}` | `, "flatten_goal": 2` for `eqpre` 2 and 4 (unit equality with a flat goal, up to 5 or from 16 input clauses), else nothing |
+
+The text must be one JSON object with exactly one `%d`, and it ends with `}`. The `note` is not used by the
+code. It says where the run comes from, for example `base schedule`, `urr_auto`, or `avatar table: GEO330+1
+(303 clauses): 0.76 s`.
+
+### order.tsv and order_web.tsv
+
+| Column | Meaning |
+|---|---|
+| `division` | `UEQ`, `FEQ`, `FNE` |
+| `size` | the size class (section 3) |
+| `block` | 1 to 5; always 1 in `order_web.tsv` |
+| `position` | the place in the list, 1, 2, 3 ... without gaps; `gen.py` stops on a gap |
+| `run` | a name of `runs.tsv` |
+| `limit` | `B` the block limit, `5B` five times it, or a number in tenths of a second |
+| `condition` | facts separated by spaces, all required; `-` none |
+| `unless` | the row is left out when the input has all of these facts; `-` none |
+| `add_keys` | codes separated by commas, written in this order before the closing brace: `lpo` the LPO keys of `lpo_auto` (only from 50 input clauses), `eqpre` the keys of `eqpre_auto`, `bd` `back_demod` 1, `fg1` `flatten_goal` 1 for FEQ |
+| `query_rule` | `{Q}`: `q1` gives 1 when `qp1ok`, else 0; `q12` gives 2 when `qp2ok`, else as `q1`; `-` no rule |
+| `proofs` | the known proofs of the run's forms in all divisions; `-` no count yet |
+
+The facts of a condition: `queryok`, `qp1ok`, `qp2ok`, `qp3ok`, `sineok`, `eqpre_feq`, `lpo`, `sine_auto`,
+`longrun`, `gjrun`, `eqwrun`, `urr_auto`, `kb`, `ltb`, `ordinary_fo`, the comparisons `eqpre==N`, `bd==N`,
+`ground_block==N`, `probsize>=N`, `probsize<N`, and each of these with `!` for "not".
+
+An example row, from the 1 s block of FEQ with 10 to 99 clauses:
+
+```
+FEQ	10-99	2	100	r241	B	sine_auto	queryok qp1ok	lpo	-	0
+```
+
+Read it as follows:
+- Run `r241` stands at position 100 with the block limit, 10 tenths.
+- It is written only when the fact `sine_auto` holds.
+- It is left out when both `queryok` and `qp1ok` hold.
+- The LPO keys are added from 50 input clauses.
+- Its forms have no known proof, so `compactstrats` drops the run.
+
+### What gen.py writes
+
+- `gs_runs`: the texts.
+- `gs_cond(c, f)`: one `case` per distinct condition text; condition 0 is "true".
+- `gs_rows`: `{run, limit, cond, unless, qrule, adds, known}`. The limit is 0 for `B`, -5 for `5B`, else the
+  number. `known` is 1 when any row of the run, in either order file, has proofs above 0 or `-`.
+- `gs_lists[3][6][5][2]` and `gs_lists_web`: the first row and the row count of each list. The rows of a list
+  are consecutive in `gs_rows`.
+
+## 5. The order of a list and `compactstrats`
+
+The rows of a native list are ordered by the known proofs of their run.
+
+**Proof records.** A proof record is one problem proved by one run in a test. Its run is named by the line
+`by run N [fork F] strategy {...}` of the gkc output. The present records come from three sources:
+- the 4-core 180 s runs on CASC-J13 and on the CASC-30 problems that CASC-J13 does not have;
+- the captures of runs added later;
+- the proofs found by the helper and by the prop block, which no row matches.
+
+**Forms.** A form of a row is one final text of the row: with its added keys, its `{Q}`, `{S}` and `{F}`
+values, and its limit. A row with the LPO keys has a plain form and an LPO form.
+
+**The sort key.** For a row in its list:
+1. the problems of its cell (division and size class) proved by a form of the row at its limit;
+2. then the problems proved by the same forms in the two neighbouring size classes, and by the same keys at
+   the limits of the two neighbouring time slices;
+3. then the problems proved by the same keys anywhere in the division;
+4. then the problems proved by the same keys in all divisions;
+5. then fewer restricting keys, such as `hardness_pref`, `query_focus`, the `prohibit_*` items, the `max_*`
+   limits and the SInE keys.
+
+Ties keep the earlier order. Rows with no count at levels 1 to 4 keep their earlier order after all rows with a
+count. Rows whose limit lies in another time slice than their block keep their positions: the long and
+ground-join UEQ runs at `5B`, and the short runs at the start of the first block above 500,000 clauses.
+
+**The browser lists.** They take all native rows of a division and size class. The sort key is levels 1 to 4,
+each divided by the limit in seconds, then the restrictions, then the limit. Rows without any count come last,
+by their limit.
+
+**The `proofs` column** holds level 4 of the row. It is the input of `compactstrats`: a run is dropped when
+every row of the run, in both files, has 0. A new row with `-` keeps its run until counts are written again.
+Today `compactstrats` drops 149 of the 370 runs.
+
+At present the order and the counts are written by a script outside the repository. Section 9 proposes to add
+it as `schedtool.py reorder`. Until then, a manual change keeps the written order, and a new row gets `-` in
+`proofs`.
+
+## 6. The parts outside the tables
+
+**The prop block** (`make_ground_block`, `Reasoner/analyze.c`). The key `ground_block` 1 adds runs of
+propositional and ground methods after the 1 s block. `ground_block` 2 writes only these runs. The block depends
+on the input: for example, it is empty for an FNE input with function symbols. Its runs are written in code, not
+in the tables.
+
+**The special block** (`special_stages`, `Reasoner/makeguide.c`). A stage has four parts:
+- keys that act on the whole input (`pre_sine` with its parameters, `cnf_naming`, `presat`);
+- one run text;
+- up to three limits;
+- a size class with or without equality.
+
+The flow of a call:
+1. The last fork of a call with 4 or more processes reaches its first run after the 1 s block
+   (`wr_special_start_run`).
+2. It starts each stage that applies to the input as a helper. A helper is a new gkc process on the same
+   input with these keys.
+3. All helpers of a call share 20 s of wall time.
+4. Only the process that reads the one-byte print token from an anonymous pipe prints its proof.
+5. The fork then continues with its own runs.
+
+`special_block` 0 turns the block off, and 2 uses every stage (a test form). The stages are not rows of the
+tables, because their keys must be read before the input is parsed.
+
+**The schedule keys.** `lpo_auto`, `sine_auto`, `urr_auto`, `eqw_auto`, `long_auto`, `gj_auto`,
+`back_demod_auto` and `eqpre_auto` are on by default. Each turns one fact on, and the fact enables the rows of
+that group. They are read before the input is parsed (`Reasoner/guide.c`). For example, `-addkeys
+'{"lpo_auto":0}'` removes the LPO rows and the LPO added keys.
+
+## 7. How to change the schedule
+
+Each recipe ends with the checks of section 7.9.
+
+### 7.1 Move a run inside a list
+
+Edit the `position` numbers of the list in `order.tsv`. The positions must stay 1, 2, 3 ... without gaps.
+The run numbers of all later runs of the schedule change. Regress rows that expect a run number then change
+their output.
+
+### 7.2 Add a run
+
+1. Add a line to `runs.tsv` with a new name (`r371` and up), the text with `%d`, and a note on its origin.
+2. Add a row in `order.tsv` for each list and block where the run belongs.
+   - The rule for a new run that proves new problems: put the run into the blocks up to the smallest block limit of at least
+     about twice its one-run proof time, and not into longer blocks.
+   - Put the row in the size class of the problems it proved.
+   - Write `-` in `proofs`, so `compactstrats` keeps the run.
+3. If the browser build should have the run, add rows in `order_web.tsv` too, in block 1 with a number as the
+   limit.
+
+### 7.3 Remove a run
+
+Delete its rows and renumber the positions of each list. The line in `runs.tsv` can stay, or it can go when no
+row uses it. `gen.py` stops on a row that names a missing run.
+
+### 7.4 Add a condition fact
+
+1. Add a field to `guide_facts` (`Reasoner/makeguide.h`).
+2. Set it in `make_auto_guide` (`Reasoner/analyze.c`).
+3. Add the name to `FLAGS` in `gen.py`. A comparison like `probsize>=N` needs a change of the regular
+   expression in `atom`.
+4. List the fact in `Reasoner/schedule/README.md`.
+
+### 7.5 Add a code of added keys
+
+1. Add the code to `ADDS` in `gen.py` (one letter).
+2. Add the text of the keys in `gs_write_row` (`Reasoner/makeguide.c`), with the facts that enable it.
+
+The codes are written in the order of the column. A new code has to say where it stands relative to the others.
+
+### 7.6 Add a placeholder
+
+Add a case in `gs_write_row`, and describe it in this guide and in the README. Prefer a new run text when only a
+few rows need the value.
+
+### 7.7 Add a special stage
+
+1. Add an entry to `special_stages` (`Reasoner/makeguide.c`), with the problem and the times in a comment.
+2. The keys of the stage must be keys that are read before the input is parsed.
+3. Check the limits with a run alone, and keep the 20 s wall time of all helpers in mind.
+
+### 7.8 Change the block limits or the size classes
+
+The limits are in `make_auto_runs`. The size classes are in `gs_sizeclass`, in `SIZES` and `UEQ_SIZES` of
+`gen.py`, and in the program that orders the lists (section 9). A change of the classes needs new lists and new
+counts, not only an edit.
+
+### 7.9 The checks after a change
+
+1. Run `python3 Reasoner/schedule/gen.py`, then `python3 Reasoner/schedule/gen.py --check`.
+2. Build, and run `python3 Test/regress.py`. About 50 regress rows check printed schedule text.
+3. Print the guide of a few problems of each division and size class before and after the change, and compare
+   the prints (section 8.4).
+4. Commit the tables and `Reasoner/schedule_tables.h` in one commit.
+
+## 8. How to look at a schedule
+
+### 8.1 The printed guide
+
+```
+gkc -tptp -parallel 1 -seconds 1 -print 13 PROBLEM.p > out.txt
+```
+
+The output holds the line `auto guide:`, then the guide up to the line `]}`. There is one run per line, and a
+blank line between blocks. The guide depends on the input and on the keys of the call. Give the same
+`-addkeys` as in the real call, for example `-addkeys '{"lpo_auto":0}'`. With `-print 16`, gkc also prints the
+line `% special block: stages S, first run after the 1 s block N`.
+
+### 8.2 Blocks, forks and start times
+
+`schedtool.py show` (section 9) turns a printed guide into a table:
+- per block: the count of runs, the limits and the process-seconds;
+- per run: its fork for `-parallel N`, and the latest start time in that fork.
+
+The start time assumes that every earlier run of the fork uses its whole limit, so it is the latest start. Until
+the tool exists, the script in Appendix A does the same. Example for a small UEQ problem at 4 forks:
+
+```
+310 runs in 5 blocks, 4 forks
+block 1: 94 runs, limits 0.1 s, 9.4 process-seconds at most
+block 2: 93 runs, limits 0.8, 1, 5 s, 108.8 process-seconds at most
+block 3: 79 runs, limits 5 s, 395.0 process-seconds at most
+block 4: 23 runs, limits 25 s, 575.0 process-seconds at most
+block 5: 21 runs, limits 125 s, 2625.0 process-seconds at most
+```
+
+From the per-run lines, one can read whether a run of interest is reached within a time limit. A run at the end
+of the 25 s block of this problem on 4 forks (run 289) starts at most at 254 s. In a 180 s call it is
+reached only when earlier runs end before their limits.
+
+### 8.3 A list from the tables
+
+The tables show all rows of a list, also those whose condition fails for a given input:
+
+```
+awk -F'\t' '$1=="FEQ" && $2=="100-999" && $3==2' Reasoner/schedule/order.tsv
+```
+
+`schedtool.py list FEQ 100-999 2` (planned) will print the same rows with their run texts and notes.
+
+### 8.4 Compare two schedules
+
+Print the guide of the same problems with two binaries, or with and without a key, and compare the prints with
+`diff`. A loop over a list of problems with `-print 13 -seconds 1` takes about a second per problem and needs
+no timed CPU.
+
+### 8.5 Which run found a proof
+
+A proof output names its run:
+- `by run N fork F strategy {...}`, or `by run N strategy {...}` with one process;
+- `by special stage S input keys {...}` for a proof found by a helper.
+
+The run number N counts from 1 in the printed guide.
+
+## 9. Proposal: a schedule management program in the repository (not implemented)
+
+**Recommendation: add one program, `Reasoner/schedule/schedtool.py`, next to `gen.py`.** The reasons for this
+place:
+- The tables, the generator and the README are already in `Reasoner/schedule/`, so one folder holds
+  everything about the schedule.
+- The build still needs no Python.
+- The program reads only the tables and gkc outputs.
+
+The program and its commands:
+
+| Command | What it does |
+|---|---|
+| `show OUT [--forks N] [--keys]` | The table of section 8.2 from a printed guide |
+| `list DIV SIZE BLOCK` | The rows of a list with their run texts and notes |
+| `forms` | Every final text of every row, over a grid of facts. It builds and runs a small C program, `Reasoner/schedule/forms.c`, that includes `makeguide.c`, so the forms come from the same code as the schedule |
+| `collect LIST OUT` | Proof records from gkc outputs. `LIST` gives per problem its division and its output file. A record holds the problem, the division, the input clause count, the strategy of the `by run` line, and the input keys of a special stage |
+| `reorder RECORDS` | Orders every list by the levels of section 5, writes the `proofs` column, writes the browser lists, and writes a report of the old and new positions with the level values |
+| `compare BIN1 BIN2 PROBLEMS` | Prints the guides of both binaries for the problems and lists the differences |
+
+`gen.py` stays as it is, so that its use in the README and in commits does not change.
+
+The parts exist today as scripts outside the repository: the order script, the forms program, the collector of
+proof records and the view of section 8.2. The work would join them into one program with these commands, add
+regress rows for `show` and for `reorder` on a small set of records, and document the record format. The
+estimate is about one day.
+
+The proof records themselves would stay outside the repository, because they come from benchmark runs. The
+`proofs` column already holds the counts.
+
+## 10. Limits and pitfalls
+
+- **Buffer.** `make_auto_guide` allocates a fixed buffer (about 200 KB), and one run text with its keys may
+  have at most `GS_MAXTEXT` 1024 bytes. A very long new run text needs a check of both.
+- **Run numbers move.** Every change of a list before a run changes the run numbers after it. This affects the
+  special block start, regress rows and the comparison of `by run` lines between versions.
+- **Limits are tenths.** `max_dseconds` 10 is 1 s. A numeric limit in `order.tsv` is in tenths. The browser
+  limits reach 62500, so the field is an `int`.
+- **Equal runs.** Two rows that give the same final text in one list run the same search twice. The lists of
+  December 2026 have no such repeats. A new row should be checked for this with the printed guide.
+- **The last comma.** `make_auto_guide` replaces the last comma of the runs by a space. A run text must not end
+  with a comma.
+- **Facts outside the tables.** A run that needs a fact that is not in `guide_facts` cannot be a plain row.
+  Add the fact first (section 7.4).
+- **Keys read before parsing** (`pre_sine`, `cnf_naming`, `presat` and the schedule keys) have no effect in a
+  run text, because the input is already parsed then. Such keys belong in a special stage.
+
+## Appendix A: a viewer of a printed guide
+
+This is the first form of `schedtool.py show`.
+
+```python
+#!/usr/bin/env python3
+# Shows the automatic schedule that gkc printed with -print 13.
+# Use: gkc -tptp -parallel 1 -seconds 1 -print 13 PROBLEM > out.txt
+#      python3 schedview.py out.txt [--forks N] [--keys]
+# It reads the runs between "auto guide:" and "]}". A blank line ends a block.
+# Run i (from 1) goes to fork (i-1) mod N, as in Reasoner/rmain.c. The start
+# time assumes that every earlier run of the fork uses its whole limit, so it is
+# the latest start; a run that ends early moves the later runs of its fork forward.
+import json, sys
+
+def read_guide(lines):
+  blocks, cur, on = [], [], False
+  for l in lines:
+    s = l.strip()
+    if s == 'auto guide:': on = True; continue
+    if not on: continue
+    if s == ']}': break
+    if s.startswith('{"max_dseconds"') or s.startswith('{ "max_dseconds"'):
+      cur.append(json.loads(s.rstrip(', ')))
+    elif s == '' and cur:
+      blocks.append(cur); cur = []
+  if cur: blocks.append(cur)
+  return blocks
+
+def short(r):
+  keys = dict(r); keys.pop('max_dseconds', None)
+  st = '+'.join(keys.pop('strategy', []))
+  rest = ' '.join('%s=%s' % (k, json.dumps(v, separators=(',', ':'))) for k, v in keys.items())
+  return (st + ' ' + rest).strip()
+
+def main():
+  args = sys.argv[1:]
+  forks = int(args[args.index('--forks') + 1]) if '--forks' in args else 4
+  showkeys = '--keys' in args
+  files = [a for a in args if not a.startswith('--') and not a.isdigit()]
+  lines = open(files[0]).read().splitlines() if files else sys.stdin.read().splitlines()
+  blocks = read_guide(lines)
+  clock = [0.0] * forks
+  n = 0
+  print('%d runs in %d blocks, %d forks' % (sum(len(b) for b in blocks), len(blocks), forks))
+  for bi, b in enumerate(blocks, 1):
+    lims = sorted(set(r['max_dseconds'] / 10 for r in b))
+    print('\nblock %d: %d runs, limits %s s, %.1f process-seconds at most'
+          % (bi, len(b), ', '.join('%g' % x for x in lims), sum(r['max_dseconds'] for r in b) / 10))
+    for r in b:
+      n += 1
+      f = (n - 1) % forks
+      line = '  run %3d  fork %d  start <= %6.1f s  limit %5g s' % (n, f, clock[f], r['max_dseconds'] / 10)
+      if showkeys: line += '  ' + short(r)
+      print(line)
+      clock[f] += r['max_dseconds'] / 10
+  print('\nend of the schedule per fork, at most: ' + ', '.join('%.1f s' % c for c in clock))
+
+main()
+```

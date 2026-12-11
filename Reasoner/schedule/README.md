@@ -11,6 +11,9 @@ To change the schedule:
 2. Run `python3 Reasoner/schedule/gen.py`.
 3. Commit the tables and the header together.
 
+`Doc/AUTOMATIC_SCHEDULE.md` explains the blocks, the lists, the order of the
+rows and the recipes for changes in detail.
+
 `python3 Reasoner/schedule/gen.py --check` fails when the header differs from
 the tables. Before the change to the tables, the schedule written from them
 was compared with the code of before on 206 848 combinations of input facts,
