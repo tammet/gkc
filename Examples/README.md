@@ -242,9 +242,10 @@ run gkc again. After ca one second gkc will stop and output
 
     result: proof not found.
   
-Although the task is trivial, gkc does not attempt to be clever and still tries out a large number
-of search strategies: this is why it takes a second to terminate. You can try running gkc
-with the optional switch producing more information to see a lot more about the whole process:
+Although the task is trivial, gkc does not attempt to be clever: it starts its automatic schedule
+of search strategies and stops at the first proof, here after a fraction of a second. You can try
+running gkc with the optional switch producing more information to see a lot more about the whole
+process:
 
     ./gkc example1.txt -print 15
 
