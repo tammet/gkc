@@ -350,6 +350,8 @@ Important field groups:
 | Resolution indexes | `hash_neg_atoms`, `hash_pos_atoms`, `hash_neg_units`, `hash_pos_units` |
 | Cut/subsumption indexes | `hash_neg_groundunits`, `hash_pos_groundunits`, `hash_neg_grounddoubles`, `hash_pos_grounddoubles`, `hash_neg_active_groundunits`, `hash_pos_active_groundunits` |
 | Equality/rewrite indexes | `hash_para_terms`, `hash_eq_terms`, `hash_rewrite_terms` |
+| Tree and hash indexes of 64-bit builds | `ucm_pos`, `ucm_neg` (unit trees), `dmi_index`, `dmu_index` (demodulators), `sci_index` (strong cut), `fsi_index` (forward subsumption of the picked clause), `bd_index` (back demodulation), `up_index` (unit propagation); each is `NULL` before its first use. After a failed allocation `ucm_*`, `dmi_index`, `dmu_index`, `sci_index` and `fsi_index` are set to `(void*)1` for the rest of the run, and the hash lists answer in their place (`dmu_index` has no list: the unorientable equations are then not used); `bd_index` keeps a `failed` flag in its struct (`Doc/INDEXES_AND_CUTS.md`) |
+| Ground, AVATAR and ordering state | `ground_sat_state`, `ground_pos_table` (`Doc/GROUND_METHODS.md`), `avatar_state` (`Doc/AVATAR_AND_SPLITTING.md`), `kbo_symtab` (`Reasoner/order.c`) |
 | Variable state | `varbanks`, `varstack`, `tmp_unify_vc`, occurs-check fields |
 | Build buffers | `given_termbuf`, `derived_termbuf`, `queue_termbuf`, `active_termbuf`, `hyper_termbuf`, `simplified_termbuf` |
 | Strategy/run state | guide fields, limits, print flags, counters, proof state, answers |
