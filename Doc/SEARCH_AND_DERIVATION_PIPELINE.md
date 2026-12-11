@@ -358,7 +358,8 @@ the function returns.
 All three entry points follow the same four-phase structure. A fourth entry
 point, `wr_process_instgen_result()`, handles instance generation (strategy
 key `instgen`, off by default). From the pure answer check onward (step 4 of
-Phase C and all of Phase D) the four functions call one shared function,
+Phase C and all of Phase D) the four functions, and two more (see the end of
+this section), call one shared function,
 `wr_process_derived_final()`; see "Shared Final Steps" at the end of this
 section.
 
@@ -512,6 +513,84 @@ The partial hyperresolution clause of the resolve path is built in
 `hyper_termbuf`; the factor and paramodulate paths build it in
 `queue_termbuf`. That choice happens before the shared function.
 
+Two more callers use the shared function. `wr_urr_derive()` (unit resulting
+resolution) passes the flags 0, 0, 0, 1 (weight check, with the parent
+lengths `len(nucleus)` and 1), doublehash 0 and propagate 1.
+`wr_up_derive_shorter()` (unit propagation) passes doublecut 1, no weight
+check (the longer clause passed it), doublehash 1 and propagate 0.
+
+### Steps of Further Keys in the Derived-Clause Pipeline
+
+The phases above describe the default keys. These steps come from further
+keys, in the order of the code. The defaults are from `Reasoner/glb.c`.
+
+Before Phase A (resolve, factor and paramodulate):
+
+* `WR_USE_LITERAL_SELECTION()` and `wr_instance_literal_allowed()`
+  (`literal_selection`, resolve only): an inference on a literal that the
+  selection does not allow is not made.
+* `sel_counting` (set inside the run for `fewest_inferences` selection):
+  `wr_sel_count_hit()` counts the inference and builds no clause.
+* `derived_overflow_timeout`: after a time limit passed at a dropped clause,
+  the functions return at once.
+* `wr_avatar_context()` (`avatar`, default 0): the split assertions of the
+  new clause are the union of those of its parents.
+* `wr_qwb_drop()` (`queue_weight_bound`, default 0, experimental): an
+  inference whose lower bound of the weight is above the queue limit is not
+  made.
+* `wr_dm_check()` (`instgen_dismatch`, default 0, with `instgen` 2 or more,
+  instgen only): a stored constraint of the clause blocks the instance.
+
+Phase A: `wr_derived_build_begin()` and `wr_derived_build_end()` frame the
+build. When the half-built clause does not fit in `derived_termbuf`, the
+clause is dropped as a tautology, and no allocation error is set.
+
+Between Phase A and Phase B:
+
+* `wr_demod_halfbuilt()` (`demod_derived`, default 1, 64-bit build): the
+  half-built clause is rewritten by the demodulators before the cuts. Then
+  `wr_demod_repair()` (`Reasoner/rewrite.c`) makes the tests of Phase A again
+  on the rewritten literals: a repeated literal is merged, a literal and its
+  complement drop the clause as a tautology, and a literal `s != s` is
+  removed. A clause rewritten to no literals is a proof; the demodulators are
+  parents of the step. A partial
+  hyperresolution clause is not rewritten.
+* `wr_derived_weight_drop_early()` (factor and paramodulate): the weight check
+  runs on the half-built clause, before the history and the final clause are
+  built. A clause that passes keeps its weight values for the final steps
+  (`early_weight`).
+
+In Phase B, `wr_derived_cl_cut_and_subsume()` also asks the unit trees after
+the hash tables (`unit_cut_match` 1, the default in a 64-bit build;
+`Doc/INDEXES_AND_CUTS.md`).
+
+In the shared final steps, after the weight check and before the kept counter:
+
+* `wr_qwl_drop()` (`queue_weight_limit`, default 0, experimental): a clause
+  above the weight limit of its queue block is dropped.
+* `wr_gj_test()` (`ground_join` 2): a positive unit equation whose sides join
+  in every order of its variables is dropped.
+* `wr_avatar_split_kept()` (`avatar` with `avatar_split_keep`, default 0): a
+  clause with parts that share no variable becomes a clause of the SAT solver
+  and is not stored.
+* `wr_csplit_store()` (`clause_split` 2): a clause with two or more non-ground
+  parts gives the clause of the names and the definition clauses of new names.
+
+After the unit hash:
+
+* `wr_add_cl_to_unithash_h()` also files a kept unit for `wr_up_unit()`
+  (`unit_propagate`, `unit_backsubsume`) and, with `unit_tree_units` 1, in
+  the unit trees (`wr_ucm_insert()`).
+* `deriv_depth_weight` W (default 0): the pick weight gets W times the
+  derivation depth (`wr_history_depth()`).
+* `wr_bd_queue_push()` (`back_demod`): the rewritten form of an active clause
+  goes to the queue of back demodulation and is picked next.
+* `instgen` 5: a resolvent, factor or paramodulant goes to `ig5_clpick_queues`.
+* `wr_demod_file_kept()` (`demod_source` 2; default 1): the kept clause
+  becomes a demodulator at once.
+* `wr_dm_store_last()` (`instgen_dismatch`): the constraint of a kept
+  instance is stored.
+
 ---
 
 ## 4. Quick Reference: Where Each Index Is Written vs. Read
@@ -527,3 +606,8 @@ The partial hyperresolution clause of the resolve path is built in
 | `clactivesubsume` | Active non-ground units + active multi-literal clauses | Given Step 2.6 (`wr_add_given_cl_active_list`) | Given Step 2.5 (`wr_given_cl_subsumed`) & Step 2.6 (`wr_given_cl_backsubsume`) |
 | `hash_{pos,neg}_atoms` | Active eligible resolution literals (3-level prefix hash) | Given Step 2.6 (`wr_cl_store_res_terms`) | Given Step 2.7 (`wr_resolve_binary_all_active`) |
 | `hash_para_terms`, `hash_eq_terms`, `hash_rewrite_terms` | Active equality/paramodulation/rewrite terms | Given Step 2.6 (`wr_cl_store_para_terms`) | Given Step 2.4 (`wr_simplify_cl`), Derived Phase A (`wr_build_calc_term`), & Given Step 2.7 (`wr_paramodulate_{from,into}_all_active`) |
+| `ucm_pos`, `ucm_neg` (unit trees, 64-bit) | Active units (`unit_tree_units` 2, the default) or all kept units (1) | Given Step 2.6 (`wr_add_cl_to_active_unithash`) or Derived Phase D (`wr_add_cl_to_unithash_h`), through `wr_ucm_insert` | Derived Phase B and Given Step 2.4 (`wr_derived_cl_cut_and_subsume`, `wr_atom_cut_and_subsume`) |
+| `dmi_index` (demodulator tree, 64-bit) | Greater sides of the oriented demodulators of `hash_rewrite_terms` | Given Step 2.6 (`wr_cl_store_term_rewriter` calls `wr_dmi_insert`) | Rewriting (`wr_dmi_best`), `demod_derived` (`wr_demod_derived`) |
+| `dmu_index` | Sides of unorientable equations (`demod_unoriented`) | Given Step 2.6 (`wr_cl_store_unoriented_rewriter` calls `wr_dmu_insert`) | Rewriting |
+| `sci_index` | Units for the strong cut (`use_strong_unit_cutoff`, default 0) | Derived Phase D (`wr_cl_store_res_units` calls `wr_sci_insert`) | Derived Phase B (`wr_derived_cl_strong_cut`) |
+| `bd_index` | Terms of the active clauses (`back_demod`, default 0) | Given Step 2.8 (`wr_bdi_insert`) | Given Step 2.8 (`wr_back_demod_given`) |
