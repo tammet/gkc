@@ -126,7 +126,7 @@ blocked by unit propagation:
   ancestors.
 * **Logical deletion + index unlinking only:** Mark the clause deleted (for
   example via `wr_set_cl_backsubsumed()` / `backsubsume_values[clid]` or
-  `RECORD_META_BLOCKED_CLAUSE`), and remove or unlink it from active search
+  `RECORD_META_BLOCKED`, tested by `wg_rec_is_blocked_clause`), and remove or unlink it from active search
   indexes (hash buckets, discrimination trees, subsumption lists) so future
   inferences do not waste time scanning dead clauses.
 

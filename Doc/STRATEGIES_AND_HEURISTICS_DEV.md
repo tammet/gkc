@@ -9,10 +9,10 @@ Primary source files:
 
 * `Reasoner/analyze.c`: pre-search problem analysis (`wr_analyze_clause_list`),
   summed stats (`sin_*`), and automatic guide assembly (`make_auto_guide`).
-* `Reasoner/makeguide.c`: generated C schedule emitter (`make_guide`) for UEQ,
+* `Reasoner/makeguide.c`: the schedule builder (`make_auto_guide`) from the tables of `Reasoner/schedule/` for UEQ,
   equality (FEQ), and non-equality (FNE) portfolios.
-* `Reasoner/guide.c`: JSON guide parser (`wr_parse_guide_*`,
-  `wr_set_strat_from_guide`) mapping strategy keys onto `glb` fields.
+* `Reasoner/guide.c`: JSON guide parser (`wr_parse_guide_*`; `wr_parse_guide_section`
+  maps the keys of one run onto `glb` fields).
 * `Reasoner/clmeta.c`: clause weighting (`wr_calc_clause_weight`) and clause
   metablock computation (`wr_calc_clause_meta`).
 * `Reasoner/clstore.c`: multi-queue clause storage and picking
@@ -29,7 +29,7 @@ A search run flows through five stages:
 ```text
 Input clauses (local_db [+ kb_db])
   -> wr_analyze_clause_list() & make_sum_input_stats()   [analyze.c: sin_* stats]
-  -> make_auto_guide() -> make_guide()                   [analyze.c + makeguide.c: JSON]
+  -> make_auto_guide() -> make_auto_runs()              [analyze.c + makeguide.c: JSON]
   -> wr_parse_guide_str() / wr_parse_guide_file()        [guide.c: cJSON tree]
   -> per-iteration glb setup in wg_run_reasoner()        [rmain.c + guide.c]
   -> wr_genloop()                                        [rgenloop.c + strat.c + clstore.c]
@@ -52,8 +52,8 @@ Before forking workers, `wr_analyze_clause_list()` walks all input clauses
   counts.
 * Feature flags: `in_has_fof`, `sin_has_nonground_arithmetic`.
 
-From these counts, `make_auto_guide()` computes routing flags passed to
-`make_guide()`:
+From these counts, `make_auto_guide()` computes the facts (`guide_facts`)
+passed to `make_auto_runs()`, which writes the runs from the tables:
 
 * `eq`: `1` iff `(sin_poseq_clause_count + sin_negeq_clause_count) > 0`.
 * `ueq`: unit-equality problem gate (all clauses are unit equalities).
