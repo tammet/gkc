@@ -60,7 +60,7 @@ This is the default command.
 ```sh
 ./gkc Examples/example1.txt
 ./gkc -prove Examples/example1.txt -parallel 0
-./gkc -prove -text 'p(a). ?- p(a).'
+./gkc -prove -text 'p(a). -p(a).'
 ```
 
 ### `-readkb <logic-file> [<strategy-file>]`
@@ -291,7 +291,7 @@ bounded two-variable mode. Exact limits and examples are in
 Add simple/Otter-like logic text from the command line.
 
 ```sh
-./gkc -text 'p(a). ?- p(a).'
+./gkc -text 'p(a). -p(a).'
 ```
 
 ### `-jstext '<json logic text>'`
