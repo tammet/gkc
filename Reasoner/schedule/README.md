@@ -17,7 +17,9 @@ schedule with the code of before the tables (`Test/schedule/makeguide_old.c`)
 on a grid of input facts. The mode of the comparison (see
 `Test/schedule/schedgrid.c`) follows the changes of the tables: `exact` for
 the tables as extracted, `norepeat` after the removal of the repeated runs,
-`sameset` after the change of the order inside the blocks. Run it after a
+`sameset` after the change of the order inside the blocks. It also checks
+the lists with compactstrats and the browser lists by the modes `subset` and
+`compact`. Run it after a
 change of the tables; it is not part of `Test/regress.py`.
 
 ## The key compactstrats
@@ -64,7 +66,8 @@ lists of the browser build (`__EMSCRIPTEN__`): one list per division and size
 class, all in block 1. The browser build runs one run after another, so its
 list starts with the runs most likely to give a proof soon: the rows are
 ordered by the known proofs per second of their limit, with the levels of the
-order above. Its limits are numbers. It has no prop block and no special
+order above; the rows without any count come after them, by the limit, then in
+their earlier order. Its limits are numbers. It has no prop block and no special
 block, and its LTB mode writes no runs.
 
 * `division`: UEQ (unit equality), FEQ (equality, not only units), FNE (no

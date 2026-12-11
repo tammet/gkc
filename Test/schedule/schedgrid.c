@@ -17,6 +17,11 @@
    subset    every new run is a run of the old text (the same line), each
              at most as often as there, and the prop block is that of the old
              text (the browser lists, and the lists with compactstrats).
+   compact   no old text: the new text with the key compactstrats is the new
+             text without it minus whole run lines, in the same order; the
+             other lines are equal, and so is the count of kept runs before
+             the special block. Also counts the points where the key leaves
+             no run.
    A second argument compact sets the key compactstrats to 1, nocompact to 0
    (the default of the build otherwise).
    Build and run: Test/schedule/run.sh (also with -D__EMSCRIPTEN__). */
@@ -115,6 +120,27 @@ static int is_subset(const char* a, int na, const char* b, int nb) {
   }
   return 1;
 }
+static int runs_before(const char* b, int pos);
+/* compact: b is a with some run lines removed, in order; the other lines
+   equal; sa, sb the special positions of a and b (-1: none) */
+static int is_deletion(const char* a, int na, int sa, const char* b, int nb, int sb) {
+  static line la[MAXLINES], lb[MAXLINES];
+  int ka=lines_of(a,na,la), kb=lines_of(b,nb,lb), i=0, j=0, kept_before=0;
+  for(;i<ka;i++) {
+    int same=(j<kb && (isrun(&la[i]) ? (isrun(&lb[j]) && !cmprunline(&la[i],&lb[j]))
+                                     : (la[i].n==lb[j].n && !memcmp(la[i].s,lb[j].s,la[i].n))));
+    if (same) { if (isrun(&la[i]) && sa>=0 && la[i].s-a<sa) kept_before++; j++; }
+    else if (!isrun(&la[i])) return 0;
+  }
+  if (j<kb) return 0;
+  if ((sa<0) != (sb<0)) return 0;
+  return sa<0 || kept_before==runs_before(b,sb);
+}
+static int runs_of(const char* b, int n) {
+  static line l[MAXLINES]; int k=lines_of(b,n,l), i, c=0;
+  for(i=0;i<k;i++) if (isrun(&l[i])) c++;
+  return c;
+}
 static int runs_before(const char* b, int pos) {
   static line ls[MAXLINES]; int nl=lines_of(b,pos,ls), i, c=0;
   for(i=0;i<nl;i++) if (isrun(&ls[i])) c++;
@@ -156,10 +182,11 @@ int main(int argc, char** argv) {
   long points=0, diffs=0;
   int cls, si, kb, ltb, q, qp, sk, eqpre, ef, lpo, bd, sa, lr, gj, ew, urr, gb, mode, verbose;
   guide_facts f;
-  if (argc<2 || (strcmp(argv[1],"exact") && strcmp(argv[1],"norepeat") && strcmp(argv[1],"sameset") && strcmp(argv[1],"subset"))) {
-    fprintf(stderr,"use: schedgrid exact|norepeat|sameset|subset [compact|nocompact] [verbose]\n"); return 2;
+  long noruns=0;
+  if (argc<2 || (strcmp(argv[1],"exact") && strcmp(argv[1],"norepeat") && strcmp(argv[1],"sameset") && strcmp(argv[1],"subset") && strcmp(argv[1],"compact"))) {
+    fprintf(stderr,"use: schedgrid exact|norepeat|sameset|subset|compact [compact|nocompact] [verbose]\n"); return 2;
   }
-  mode=(!strcmp(argv[1],"exact") ? 0 : (!strcmp(argv[1],"norepeat") ? 1 : (!strcmp(argv[1],"sameset") ? 2 : 3)));
+  mode=(!strcmp(argv[1],"exact") ? 0 : (!strcmp(argv[1],"norepeat") ? 1 : (!strcmp(argv[1],"sameset") ? 2 : (!strcmp(argv[1],"subset") ? 3 : 4))));
   if (argc>2 && !strcmp(argv[2],"compact")) wr_compactstrats=1;
   if (argc>2 && !strcmp(argv[2],"nocompact")) wr_compactstrats=0;
   verbose=(argc>3);
@@ -202,12 +229,19 @@ int main(int argc, char** argv) {
     f.eqwrun=ew; f.urr_auto=urr; f.ordinary_fo=(!ueq && !kb && guideparam!=1); f.ground_block=gb;
     f.min_loop=ltbloops[ltb][0]; f.max_loop=ltbloops[ltb][1];
     f.start_dsecs=(probsize>500000 ? 50 : 1); f.iterations=5;
-    nold=old_make_auto_runs(bufold,0,BUFSIZE,&f,ground_mark,NULL,&sold);
-    nnew=make_auto_runs(bufnew,0,BUFSIZE,&f,ground_mark,NULL,&snew);
+    if (mode==4) {
+      wr_compactstrats=0; nold=make_auto_runs(bufold,0,BUFSIZE,&f,ground_mark,NULL,&sold);
+      wr_compactstrats=1; nnew=make_auto_runs(bufnew,0,BUFSIZE,&f,ground_mark,NULL,&snew);
+      if (runs_of(bufold,nold) && !runs_of(bufnew,nnew)) noruns++;
+    } else {
+      nold=old_make_auto_runs(bufold,0,BUFSIZE,&f,ground_mark,NULL,&sold);
+      nnew=make_auto_runs(bufnew,0,BUFSIZE,&f,ground_mark,NULL,&snew);
+    }
     points++;
     int bad;
     if (mode==0) bad=(nold!=nnew || sold!=snew || memcmp(bufold,bufnew,nold));
     else if (mode==3) bad=!is_subset(bufold,nold,bufnew,nnew);
+    else if (mode==4) bad=!is_deletion(bufold,nold,sold,bufnew,nnew,snew);
     else {
       int kept_before, nk=remove_repeats(bufold,nold,sold,&kept_before);
       int before_new=(snew<0 ? -1 : runs_before(bufnew,snew));
@@ -231,5 +265,6 @@ int main(int argc, char** argv) {
     }
   }
   printf("points %ld, differ %ld\n",points,diffs);
+  if (mode==4) printf("points where the key leaves no run: %ld\n",noruns);
   return diffs ? 1 : 0;
 }

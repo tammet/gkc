@@ -138,7 +138,7 @@ int special_stage_text(int i, char* buf, int bufsize, int fd) {
    The browser build (sequential, one process) has its own lists
    (gs_lists_web): one list per division and size class in the first block,
    with the limits as numbers, ordered by the known proofs per second of run
-   time. */
+   time; the runs without a count after them, by the limit. */
 
 #include "schedule_tables.h"
 

@@ -142,191 +142,191 @@ FEQ	<10	1	140	r149	50	queryok	-	fg1	-	1
 FEQ	<10	1	141	r173	50	queryok qp1ok	-	fg1	-	1
 FEQ	<10	1	142	r130	1250	-	-	fg1	-	8
 FEQ	<10	1	143	r226	250	ordinary_fo	-	-	-	1
-FEQ	<10	1	144	r138	1	-	-	fg1	-	0
-FEQ	<10	1	145	r144	1	qp1ok	-	fg1	-	0
-FEQ	<10	1	146	r160	1	-	-	fg1	-	0
-FEQ	<10	1	147	r162	1	-	-	fg1	-	0
-FEQ	<10	1	148	r166	1	qp1ok	-	fg1	-	0
-FEQ	<10	1	149	r174	1	qp2ok	-	fg1	-	0
-FEQ	<10	1	150	r177	1	qp1ok	-	fg1	-	0
-FEQ	<10	1	151	r196	1	qp1ok	-	fg1	-	0
-FEQ	<10	1	152	r198	1	-	-	fg1	-	0
-FEQ	<10	1	153	r212	1	!kb	-	fg1	-	0
-FEQ	<10	1	154	r218	1	ordinary_fo	-	fg1	-	0
-FEQ	<10	1	155	r221	1	ordinary_fo	-	fg1	-	0
-FEQ	<10	1	156	r224	1	ordinary_fo	-	fg1	-	0
-FEQ	<10	1	157	r138	10	-	-	fg1	-	0
-FEQ	<10	1	158	r144	10	qp1ok	-	fg1	-	0
-FEQ	<10	1	159	r160	10	-	-	fg1	-	0
-FEQ	<10	1	160	r162	10	-	-	fg1	-	0
-FEQ	<10	1	161	r166	10	qp1ok	-	fg1	-	0
-FEQ	<10	1	162	r174	10	qp2ok	-	fg1	-	0
-FEQ	<10	1	163	r177	10	qp1ok	-	fg1	-	0
-FEQ	<10	1	164	r196	10	qp1ok	-	fg1	-	0
-FEQ	<10	1	165	r198	10	-	-	fg1	-	0
-FEQ	<10	1	166	r212	10	!kb	-	fg1	-	0
-FEQ	<10	1	167	r221	10	ordinary_fo	-	fg1	-	0
-FEQ	<10	1	168	r224	10	ordinary_fo	-	fg1	-	0
-FEQ	<10	1	169	r138	50	-	-	fg1	-	0
-FEQ	<10	1	170	r144	50	qp1ok	-	fg1	-	0
-FEQ	<10	1	171	r160	50	-	-	fg1	-	0
-FEQ	<10	1	172	r162	50	-	-	fg1	-	0
-FEQ	<10	1	173	r166	50	qp1ok	-	fg1	-	0
-FEQ	<10	1	174	r174	50	qp2ok	-	fg1	-	0
-FEQ	<10	1	175	r177	50	qp1ok	-	fg1	-	0
-FEQ	<10	1	176	r196	50	qp1ok	-	fg1	-	0
-FEQ	<10	1	177	r198	50	-	-	fg1	-	0
-FEQ	<10	1	178	r212	50	!kb	-	fg1	-	0
-FEQ	<10	1	179	r221	50	ordinary_fo	-	fg1	-	0
-FEQ	<10	1	180	r224	50	ordinary_fo	-	fg1	-	0
-FEQ	<10	1	181	r147	1	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	182	r152	1	-	-	fg1	-	0
-FEQ	<10	1	183	r153	1	queryok	-	fg1	-	0
-FEQ	<10	1	184	r155	1	-	-	fg1	-	0
-FEQ	<10	1	185	r156	1	-	-	fg1	-	0
-FEQ	<10	1	186	r159	1	-	-	fg1	-	0
-FEQ	<10	1	187	r161	1	-	-	fg1	-	0
-FEQ	<10	1	188	r168	1	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	189	r170	1	-	-	fg1	-	0
-FEQ	<10	1	190	r172	1	-	-	fg1	-	0
-FEQ	<10	1	191	r175	1	-	-	fg1	-	0
-FEQ	<10	1	192	r184	1	-	-	fg1	-	0
-FEQ	<10	1	193	r185	1	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	194	r191	1	-	-	fg1	-	0
-FEQ	<10	1	195	r192	1	-	-	fg1	-	0
-FEQ	<10	1	196	r194	1	qp1ok	-	fg1	-	0
-FEQ	<10	1	197	r195	1	qp1ok	-	fg1	-	0
-FEQ	<10	1	198	r200	1	-	-	fg1	-	0
-FEQ	<10	1	199	r205	1	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	200	r208	1	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	201	r210	1	qp1ok	-	fg1	-	0
-FEQ	<10	1	202	r214	1	!kb	-	fg1	-	0
-FEQ	<10	1	203	r215	1	!kb	-	fg1	-	0
-FEQ	<10	1	204	r217	1	!kb	-	fg1	-	0
-FEQ	<10	1	205	r147	10	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	206	r152	10	-	-	fg1	-	0
-FEQ	<10	1	207	r153	10	queryok	-	fg1	-	0
-FEQ	<10	1	208	r155	10	-	-	fg1	-	0
-FEQ	<10	1	209	r156	10	-	-	fg1	-	0
-FEQ	<10	1	210	r159	10	-	-	fg1	-	0
-FEQ	<10	1	211	r161	10	-	-	fg1	-	0
-FEQ	<10	1	212	r168	10	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	213	r170	10	-	-	fg1	-	0
-FEQ	<10	1	214	r172	10	-	-	fg1	-	0
-FEQ	<10	1	215	r175	10	-	-	fg1	-	0
-FEQ	<10	1	216	r184	10	-	-	fg1	-	0
-FEQ	<10	1	217	r185	10	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	218	r191	10	-	-	fg1	-	0
-FEQ	<10	1	219	r192	10	-	-	fg1	-	0
-FEQ	<10	1	220	r194	10	qp1ok	-	fg1	-	0
-FEQ	<10	1	221	r195	10	qp1ok	-	fg1	-	0
-FEQ	<10	1	222	r200	10	-	-	fg1	-	0
-FEQ	<10	1	223	r205	10	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	224	r208	10	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	225	r210	10	qp1ok	-	fg1	-	0
-FEQ	<10	1	226	r214	10	!kb	-	fg1	-	0
-FEQ	<10	1	227	r215	10	!kb	-	fg1	-	0
-FEQ	<10	1	228	r217	10	!kb	-	fg1	-	0
-FEQ	<10	1	229	r147	50	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	230	r152	50	-	-	fg1	-	0
-FEQ	<10	1	231	r153	50	queryok	-	fg1	-	0
-FEQ	<10	1	232	r155	50	-	-	fg1	-	0
-FEQ	<10	1	233	r156	50	-	-	fg1	-	0
-FEQ	<10	1	234	r159	50	-	-	fg1	-	0
-FEQ	<10	1	235	r161	50	-	-	fg1	-	0
-FEQ	<10	1	236	r168	50	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	237	r170	50	-	-	fg1	-	0
-FEQ	<10	1	238	r172	50	-	-	fg1	-	0
-FEQ	<10	1	239	r175	50	-	-	fg1	-	0
-FEQ	<10	1	240	r184	50	-	-	fg1	-	0
-FEQ	<10	1	241	r185	50	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	242	r191	50	-	-	fg1	-	0
-FEQ	<10	1	243	r192	50	-	-	fg1	-	0
-FEQ	<10	1	244	r194	50	qp1ok	-	fg1	-	0
-FEQ	<10	1	245	r195	50	qp1ok	-	fg1	-	0
-FEQ	<10	1	246	r200	50	-	-	fg1	-	0
-FEQ	<10	1	247	r205	50	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	248	r208	50	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	249	r210	50	qp1ok	-	fg1	-	0
-FEQ	<10	1	250	r127	1	-	-	fg1	-	0
-FEQ	<10	1	251	r137	1	-	-	fg1	-	0
-FEQ	<10	1	252	r142	1	qp1ok	-	fg1	-	0
-FEQ	<10	1	253	r154	1	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	254	r163	1	queryok qp2ok	-	fg1	-	0
-FEQ	<10	1	255	r169	1	qp1ok	-	fg1	-	0
-FEQ	<10	1	256	r171	1	-	-	fg1	-	0
-FEQ	<10	1	257	r176	1	qp2ok	-	fg1	-	0
-FEQ	<10	1	258	r178	1	qp1ok	-	fg1	-	0
-FEQ	<10	1	259	r179	1	-	-	fg1	-	0
-FEQ	<10	1	260	r182	1	-	-	fg1	-	0
-FEQ	<10	1	261	r186	1	-	-	fg1	-	0
-FEQ	<10	1	262	r187	1	-	-	fg1	-	0
-FEQ	<10	1	263	r188	1	-	-	fg1	-	0
-FEQ	<10	1	264	r189	1	-	-	fg1	-	0
-FEQ	<10	1	265	r190	1	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	266	r202	1	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	267	r204	1	qp1ok	-	fg1	-	0
-FEQ	<10	1	268	r206	1	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	269	r207	1	qp1ok	-	fg1	-	0
-FEQ	<10	1	270	r211	1	-	-	fg1	-	0
-FEQ	<10	1	271	r216	1	!kb	-	fg1	-	0
-FEQ	<10	1	272	r219	1	ordinary_fo	-	fg1	-	0
-FEQ	<10	1	273	r222	1	ordinary_fo	-	fg1	-	0
-FEQ	<10	1	274	r127	10	-	-	fg1	-	0
-FEQ	<10	1	275	r137	10	-	-	fg1	-	0
-FEQ	<10	1	276	r142	10	qp1ok	-	fg1	-	0
-FEQ	<10	1	277	r154	10	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	278	r163	10	queryok qp2ok	-	fg1	-	0
-FEQ	<10	1	279	r169	10	qp1ok	-	fg1	-	0
-FEQ	<10	1	280	r171	10	-	-	fg1	-	0
-FEQ	<10	1	281	r176	10	qp2ok	-	fg1	-	0
-FEQ	<10	1	282	r178	10	qp1ok	-	fg1	-	0
-FEQ	<10	1	283	r179	10	-	-	fg1	-	0
-FEQ	<10	1	284	r182	10	-	-	fg1	-	0
-FEQ	<10	1	285	r186	10	-	-	fg1	-	0
-FEQ	<10	1	286	r187	10	-	-	fg1	-	0
-FEQ	<10	1	287	r188	10	-	-	fg1	-	0
-FEQ	<10	1	288	r189	10	-	-	fg1	-	0
-FEQ	<10	1	289	r190	10	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	290	r202	10	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	291	r204	10	qp1ok	-	fg1	-	0
-FEQ	<10	1	292	r206	10	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	293	r207	10	qp1ok	-	fg1	-	0
-FEQ	<10	1	294	r211	10	-	-	fg1	-	0
-FEQ	<10	1	295	r216	10	!kb	-	fg1	-	0
-FEQ	<10	1	296	r222	10	ordinary_fo	-	fg1	-	0
-FEQ	<10	1	297	r127	50	-	-	fg1	-	0
-FEQ	<10	1	298	r137	50	-	-	fg1	-	0
-FEQ	<10	1	299	r142	50	qp1ok	-	fg1	-	0
-FEQ	<10	1	300	r154	50	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	301	r163	50	queryok qp2ok	-	fg1	-	0
-FEQ	<10	1	302	r169	50	qp1ok	-	fg1	-	0
-FEQ	<10	1	303	r171	50	-	-	fg1	-	0
-FEQ	<10	1	304	r176	50	qp2ok	-	fg1	-	0
-FEQ	<10	1	305	r178	50	qp1ok	-	fg1	-	0
-FEQ	<10	1	306	r179	50	-	-	fg1	-	0
-FEQ	<10	1	307	r182	50	-	-	fg1	-	0
-FEQ	<10	1	308	r186	50	-	-	fg1	-	0
-FEQ	<10	1	309	r187	50	-	-	fg1	-	0
-FEQ	<10	1	310	r188	50	-	-	fg1	-	0
-FEQ	<10	1	311	r189	50	-	-	fg1	-	0
-FEQ	<10	1	312	r190	50	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	313	r202	50	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	314	r204	50	qp1ok	-	fg1	-	0
-FEQ	<10	1	315	r206	50	queryok qp1ok	-	fg1	-	0
-FEQ	<10	1	316	r207	50	qp1ok	-	fg1	-	0
-FEQ	<10	1	317	r211	50	-	-	fg1	-	0
-FEQ	<10	1	318	r137	250	-	-	fg1	-	0
-FEQ	<10	1	319	r137	1250	-	-	fg1	-	0
-FEQ	<10	1	320	r125	1	-	-	fg1	-	0
-FEQ	<10	1	321	r126	1	-	-	fg1	-	0
-FEQ	<10	1	322	r125	10	-	-	fg1	-	0
-FEQ	<10	1	323	r126	10	-	-	fg1	-	0
-FEQ	<10	1	324	r125	50	-	-	fg1	-	0
-FEQ	<10	1	325	r126	50	-	-	fg1	-	0
-FEQ	<10	1	326	r148	1	-	-	fg1	-	0
-FEQ	<10	1	327	r148	10	-	-	fg1	-	0
-FEQ	<10	1	328	r148	50	-	-	fg1	-	0
+FEQ	<10	1	144	r125	1	-	-	fg1	-	0
+FEQ	<10	1	145	r126	1	-	-	fg1	-	0
+FEQ	<10	1	146	r127	1	-	-	fg1	-	0
+FEQ	<10	1	147	r137	1	-	-	fg1	-	0
+FEQ	<10	1	148	r138	1	-	-	fg1	-	0
+FEQ	<10	1	149	r142	1	qp1ok	-	fg1	-	0
+FEQ	<10	1	150	r144	1	qp1ok	-	fg1	-	0
+FEQ	<10	1	151	r147	1	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	152	r148	1	-	-	fg1	-	0
+FEQ	<10	1	153	r152	1	-	-	fg1	-	0
+FEQ	<10	1	154	r153	1	queryok	-	fg1	-	0
+FEQ	<10	1	155	r154	1	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	156	r155	1	-	-	fg1	-	0
+FEQ	<10	1	157	r156	1	-	-	fg1	-	0
+FEQ	<10	1	158	r159	1	-	-	fg1	-	0
+FEQ	<10	1	159	r160	1	-	-	fg1	-	0
+FEQ	<10	1	160	r161	1	-	-	fg1	-	0
+FEQ	<10	1	161	r162	1	-	-	fg1	-	0
+FEQ	<10	1	162	r163	1	queryok qp2ok	-	fg1	-	0
+FEQ	<10	1	163	r166	1	qp1ok	-	fg1	-	0
+FEQ	<10	1	164	r168	1	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	165	r169	1	qp1ok	-	fg1	-	0
+FEQ	<10	1	166	r170	1	-	-	fg1	-	0
+FEQ	<10	1	167	r171	1	-	-	fg1	-	0
+FEQ	<10	1	168	r172	1	-	-	fg1	-	0
+FEQ	<10	1	169	r174	1	qp2ok	-	fg1	-	0
+FEQ	<10	1	170	r175	1	-	-	fg1	-	0
+FEQ	<10	1	171	r176	1	qp2ok	-	fg1	-	0
+FEQ	<10	1	172	r177	1	qp1ok	-	fg1	-	0
+FEQ	<10	1	173	r178	1	qp1ok	-	fg1	-	0
+FEQ	<10	1	174	r179	1	-	-	fg1	-	0
+FEQ	<10	1	175	r182	1	-	-	fg1	-	0
+FEQ	<10	1	176	r184	1	-	-	fg1	-	0
+FEQ	<10	1	177	r185	1	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	178	r186	1	-	-	fg1	-	0
+FEQ	<10	1	179	r187	1	-	-	fg1	-	0
+FEQ	<10	1	180	r188	1	-	-	fg1	-	0
+FEQ	<10	1	181	r189	1	-	-	fg1	-	0
+FEQ	<10	1	182	r190	1	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	183	r191	1	-	-	fg1	-	0
+FEQ	<10	1	184	r192	1	-	-	fg1	-	0
+FEQ	<10	1	185	r194	1	qp1ok	-	fg1	-	0
+FEQ	<10	1	186	r195	1	qp1ok	-	fg1	-	0
+FEQ	<10	1	187	r196	1	qp1ok	-	fg1	-	0
+FEQ	<10	1	188	r198	1	-	-	fg1	-	0
+FEQ	<10	1	189	r200	1	-	-	fg1	-	0
+FEQ	<10	1	190	r202	1	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	191	r204	1	qp1ok	-	fg1	-	0
+FEQ	<10	1	192	r205	1	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	193	r206	1	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	194	r207	1	qp1ok	-	fg1	-	0
+FEQ	<10	1	195	r208	1	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	196	r210	1	qp1ok	-	fg1	-	0
+FEQ	<10	1	197	r211	1	-	-	fg1	-	0
+FEQ	<10	1	198	r212	1	!kb	-	fg1	-	0
+FEQ	<10	1	199	r214	1	!kb	-	fg1	-	0
+FEQ	<10	1	200	r215	1	!kb	-	fg1	-	0
+FEQ	<10	1	201	r216	1	!kb	-	fg1	-	0
+FEQ	<10	1	202	r217	1	!kb	-	fg1	-	0
+FEQ	<10	1	203	r218	1	ordinary_fo	-	fg1	-	0
+FEQ	<10	1	204	r219	1	ordinary_fo	-	fg1	-	0
+FEQ	<10	1	205	r221	1	ordinary_fo	-	fg1	-	0
+FEQ	<10	1	206	r222	1	ordinary_fo	-	fg1	-	0
+FEQ	<10	1	207	r224	1	ordinary_fo	-	fg1	-	0
+FEQ	<10	1	208	r125	10	-	-	fg1	-	0
+FEQ	<10	1	209	r126	10	-	-	fg1	-	0
+FEQ	<10	1	210	r127	10	-	-	fg1	-	0
+FEQ	<10	1	211	r137	10	-	-	fg1	-	0
+FEQ	<10	1	212	r138	10	-	-	fg1	-	0
+FEQ	<10	1	213	r142	10	qp1ok	-	fg1	-	0
+FEQ	<10	1	214	r144	10	qp1ok	-	fg1	-	0
+FEQ	<10	1	215	r147	10	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	216	r148	10	-	-	fg1	-	0
+FEQ	<10	1	217	r152	10	-	-	fg1	-	0
+FEQ	<10	1	218	r153	10	queryok	-	fg1	-	0
+FEQ	<10	1	219	r154	10	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	220	r155	10	-	-	fg1	-	0
+FEQ	<10	1	221	r156	10	-	-	fg1	-	0
+FEQ	<10	1	222	r159	10	-	-	fg1	-	0
+FEQ	<10	1	223	r160	10	-	-	fg1	-	0
+FEQ	<10	1	224	r161	10	-	-	fg1	-	0
+FEQ	<10	1	225	r162	10	-	-	fg1	-	0
+FEQ	<10	1	226	r163	10	queryok qp2ok	-	fg1	-	0
+FEQ	<10	1	227	r166	10	qp1ok	-	fg1	-	0
+FEQ	<10	1	228	r168	10	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	229	r169	10	qp1ok	-	fg1	-	0
+FEQ	<10	1	230	r170	10	-	-	fg1	-	0
+FEQ	<10	1	231	r171	10	-	-	fg1	-	0
+FEQ	<10	1	232	r172	10	-	-	fg1	-	0
+FEQ	<10	1	233	r174	10	qp2ok	-	fg1	-	0
+FEQ	<10	1	234	r175	10	-	-	fg1	-	0
+FEQ	<10	1	235	r176	10	qp2ok	-	fg1	-	0
+FEQ	<10	1	236	r177	10	qp1ok	-	fg1	-	0
+FEQ	<10	1	237	r178	10	qp1ok	-	fg1	-	0
+FEQ	<10	1	238	r179	10	-	-	fg1	-	0
+FEQ	<10	1	239	r182	10	-	-	fg1	-	0
+FEQ	<10	1	240	r184	10	-	-	fg1	-	0
+FEQ	<10	1	241	r185	10	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	242	r186	10	-	-	fg1	-	0
+FEQ	<10	1	243	r187	10	-	-	fg1	-	0
+FEQ	<10	1	244	r188	10	-	-	fg1	-	0
+FEQ	<10	1	245	r189	10	-	-	fg1	-	0
+FEQ	<10	1	246	r190	10	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	247	r191	10	-	-	fg1	-	0
+FEQ	<10	1	248	r192	10	-	-	fg1	-	0
+FEQ	<10	1	249	r194	10	qp1ok	-	fg1	-	0
+FEQ	<10	1	250	r195	10	qp1ok	-	fg1	-	0
+FEQ	<10	1	251	r196	10	qp1ok	-	fg1	-	0
+FEQ	<10	1	252	r198	10	-	-	fg1	-	0
+FEQ	<10	1	253	r200	10	-	-	fg1	-	0
+FEQ	<10	1	254	r202	10	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	255	r204	10	qp1ok	-	fg1	-	0
+FEQ	<10	1	256	r205	10	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	257	r206	10	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	258	r207	10	qp1ok	-	fg1	-	0
+FEQ	<10	1	259	r208	10	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	260	r210	10	qp1ok	-	fg1	-	0
+FEQ	<10	1	261	r211	10	-	-	fg1	-	0
+FEQ	<10	1	262	r212	10	!kb	-	fg1	-	0
+FEQ	<10	1	263	r214	10	!kb	-	fg1	-	0
+FEQ	<10	1	264	r215	10	!kb	-	fg1	-	0
+FEQ	<10	1	265	r216	10	!kb	-	fg1	-	0
+FEQ	<10	1	266	r217	10	!kb	-	fg1	-	0
+FEQ	<10	1	267	r221	10	ordinary_fo	-	fg1	-	0
+FEQ	<10	1	268	r222	10	ordinary_fo	-	fg1	-	0
+FEQ	<10	1	269	r224	10	ordinary_fo	-	fg1	-	0
+FEQ	<10	1	270	r125	50	-	-	fg1	-	0
+FEQ	<10	1	271	r126	50	-	-	fg1	-	0
+FEQ	<10	1	272	r127	50	-	-	fg1	-	0
+FEQ	<10	1	273	r137	50	-	-	fg1	-	0
+FEQ	<10	1	274	r138	50	-	-	fg1	-	0
+FEQ	<10	1	275	r142	50	qp1ok	-	fg1	-	0
+FEQ	<10	1	276	r144	50	qp1ok	-	fg1	-	0
+FEQ	<10	1	277	r147	50	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	278	r148	50	-	-	fg1	-	0
+FEQ	<10	1	279	r152	50	-	-	fg1	-	0
+FEQ	<10	1	280	r153	50	queryok	-	fg1	-	0
+FEQ	<10	1	281	r154	50	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	282	r155	50	-	-	fg1	-	0
+FEQ	<10	1	283	r156	50	-	-	fg1	-	0
+FEQ	<10	1	284	r159	50	-	-	fg1	-	0
+FEQ	<10	1	285	r160	50	-	-	fg1	-	0
+FEQ	<10	1	286	r161	50	-	-	fg1	-	0
+FEQ	<10	1	287	r162	50	-	-	fg1	-	0
+FEQ	<10	1	288	r163	50	queryok qp2ok	-	fg1	-	0
+FEQ	<10	1	289	r166	50	qp1ok	-	fg1	-	0
+FEQ	<10	1	290	r168	50	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	291	r169	50	qp1ok	-	fg1	-	0
+FEQ	<10	1	292	r170	50	-	-	fg1	-	0
+FEQ	<10	1	293	r171	50	-	-	fg1	-	0
+FEQ	<10	1	294	r172	50	-	-	fg1	-	0
+FEQ	<10	1	295	r174	50	qp2ok	-	fg1	-	0
+FEQ	<10	1	296	r175	50	-	-	fg1	-	0
+FEQ	<10	1	297	r176	50	qp2ok	-	fg1	-	0
+FEQ	<10	1	298	r177	50	qp1ok	-	fg1	-	0
+FEQ	<10	1	299	r178	50	qp1ok	-	fg1	-	0
+FEQ	<10	1	300	r179	50	-	-	fg1	-	0
+FEQ	<10	1	301	r182	50	-	-	fg1	-	0
+FEQ	<10	1	302	r184	50	-	-	fg1	-	0
+FEQ	<10	1	303	r185	50	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	304	r186	50	-	-	fg1	-	0
+FEQ	<10	1	305	r187	50	-	-	fg1	-	0
+FEQ	<10	1	306	r188	50	-	-	fg1	-	0
+FEQ	<10	1	307	r189	50	-	-	fg1	-	0
+FEQ	<10	1	308	r190	50	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	309	r191	50	-	-	fg1	-	0
+FEQ	<10	1	310	r192	50	-	-	fg1	-	0
+FEQ	<10	1	311	r194	50	qp1ok	-	fg1	-	0
+FEQ	<10	1	312	r195	50	qp1ok	-	fg1	-	0
+FEQ	<10	1	313	r196	50	qp1ok	-	fg1	-	0
+FEQ	<10	1	314	r198	50	-	-	fg1	-	0
+FEQ	<10	1	315	r200	50	-	-	fg1	-	0
+FEQ	<10	1	316	r202	50	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	317	r204	50	qp1ok	-	fg1	-	0
+FEQ	<10	1	318	r205	50	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	319	r206	50	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	320	r207	50	qp1ok	-	fg1	-	0
+FEQ	<10	1	321	r208	50	queryok qp1ok	-	fg1	-	0
+FEQ	<10	1	322	r210	50	qp1ok	-	fg1	-	0
+FEQ	<10	1	323	r211	50	-	-	fg1	-	0
+FEQ	<10	1	324	r212	50	!kb	-	fg1	-	0
+FEQ	<10	1	325	r221	50	ordinary_fo	-	fg1	-	0
+FEQ	<10	1	326	r224	50	ordinary_fo	-	fg1	-	0
+FEQ	<10	1	327	r137	250	-	-	fg1	-	0
+FEQ	<10	1	328	r137	1250	-	-	fg1	-	0
 FEQ	10-99	1	1	r143	1	qp1ok	-	fg1,lpo	-	18
 FEQ	10-99	1	2	r119	1	urr_auto	-	-	-	15
 FEQ	10-99	1	3	r118	1	urr_auto	-	-	-	14
@@ -647,186 +647,186 @@ FEQ	10-99	1	317	r226	250	ordinary_fo	-	-	-	1
 FEQ	10-99	1	318	r173	250	queryok qp1ok	-	fg1,lpo	-	1
 FEQ	10-99	1	319	r158	1250	queryok qp1ok	-	fg1,lpo	-	2
 FEQ	10-99	1	320	r173	1250	queryok qp1ok	-	fg1,lpo	-	1
-FEQ	10-99	1	321	r196	1	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	322	r198	1	-	-	fg1,lpo	-	0
-FEQ	10-99	1	323	r162	1	-	-	fg1,lpo	-	0
-FEQ	10-99	1	324	r166	1	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	325	r174	1	qp2ok	-	fg1,lpo	-	0
-FEQ	10-99	1	326	r177	1	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	327	r212	1	!kb	-	fg1,lpo	-	0
-FEQ	10-99	1	328	r221	1	ordinary_fo	-	fg1,lpo	-	0
-FEQ	10-99	1	329	r196	10	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	330	r198	10	-	-	fg1,lpo	-	0
-FEQ	10-99	1	331	r162	10	-	-	fg1,lpo	-	0
-FEQ	10-99	1	332	r166	10	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	333	r174	10	qp2ok	-	fg1,lpo	-	0
-FEQ	10-99	1	334	r177	10	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	335	r212	10	!kb	-	fg1,lpo	-	0
-FEQ	10-99	1	336	r221	10	ordinary_fo	-	fg1,lpo	-	0
-FEQ	10-99	1	337	r196	50	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	338	r198	50	-	-	fg1,lpo	-	0
-FEQ	10-99	1	339	r162	50	-	-	fg1,lpo	-	0
-FEQ	10-99	1	340	r166	50	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	341	r174	50	qp2ok	-	fg1,lpo	-	0
-FEQ	10-99	1	342	r177	50	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	343	r212	50	!kb	-	fg1,lpo	-	0
-FEQ	10-99	1	344	r221	50	ordinary_fo	-	fg1,lpo	-	0
-FEQ	10-99	1	345	r228	1	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	346	r234	1	!queryok lpo probsize>=50	-	-	-	0
-FEQ	10-99	1	347	r161	1	-	-	fg1,lpo	-	0
-FEQ	10-99	1	348	r170	1	-	-	fg1,lpo	-	0
-FEQ	10-99	1	349	r156	1	-	-	fg1,lpo	-	0
-FEQ	10-99	1	350	r175	1	-	-	fg1,lpo	-	0
-FEQ	10-99	1	351	r248	1	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	352	r191	1	-	-	fg1,lpo	-	0
-FEQ	10-99	1	353	r153	1	queryok	-	fg1,lpo	-	0
-FEQ	10-99	1	354	r168	1	queryok qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	355	r172	1	-	-	fg1,lpo	-	0
-FEQ	10-99	1	356	r185	1	queryok qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	357	r194	1	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	358	r195	1	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	359	r205	1	queryok qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	360	r208	1	queryok qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	361	r273	1	qp2ok probsize>=51	-	lpo	-	0
-FEQ	10-99	1	362	r217	1	!kb	-	fg1,lpo	-	0
-FEQ	10-99	1	363	r228	10	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	364	r234	10	!queryok lpo probsize>=50	-	-	-	0
-FEQ	10-99	1	365	r161	10	-	-	fg1,lpo	-	0
-FEQ	10-99	1	366	r170	10	-	-	fg1,lpo	-	0
-FEQ	10-99	1	367	r156	10	-	-	fg1,lpo	-	0
-FEQ	10-99	1	368	r175	10	-	-	fg1,lpo	-	0
-FEQ	10-99	1	369	r248	10	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	370	r191	10	-	-	fg1,lpo	-	0
-FEQ	10-99	1	371	r153	10	queryok	-	fg1,lpo	-	0
-FEQ	10-99	1	372	r168	10	queryok qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	373	r172	10	-	-	fg1,lpo	-	0
-FEQ	10-99	1	374	r185	10	queryok qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	375	r194	10	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	376	r195	10	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	377	r205	10	queryok qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	378	r208	10	queryok qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	379	r273	10	qp2ok probsize>=51	-	lpo	-	0
-FEQ	10-99	1	380	r217	10	!kb	-	fg1,lpo	-	0
-FEQ	10-99	1	381	r234	50	!queryok lpo probsize>=50	-	-	-	0
-FEQ	10-99	1	382	r161	50	-	-	fg1,lpo	-	0
-FEQ	10-99	1	383	r170	50	-	-	fg1,lpo	-	0
-FEQ	10-99	1	384	r156	50	-	-	fg1,lpo	-	0
-FEQ	10-99	1	385	r175	50	-	-	fg1,lpo	-	0
-FEQ	10-99	1	386	r248	50	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	387	r191	50	-	-	fg1,lpo	-	0
-FEQ	10-99	1	388	r153	50	queryok	-	fg1,lpo	-	0
-FEQ	10-99	1	389	r168	50	queryok qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	390	r172	50	-	-	fg1,lpo	-	0
-FEQ	10-99	1	391	r185	50	queryok qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	392	r194	50	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	393	r195	50	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	394	r205	50	queryok qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	395	r208	50	queryok qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	396	r273	50	qp2ok probsize>=51	-	lpo	-	0
-FEQ	10-99	1	397	r161	250	-	-	fg1,lpo	-	0
-FEQ	10-99	1	398	r170	250	-	-	fg1,lpo	-	0
-FEQ	10-99	1	399	r156	250	-	-	fg1,lpo	-	0
-FEQ	10-99	1	400	r175	250	-	-	fg1,lpo	-	0
-FEQ	10-99	1	401	r248	250	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	402	r161	1250	-	-	fg1,lpo	-	0
-FEQ	10-99	1	403	r170	1250	-	-	fg1,lpo	-	0
-FEQ	10-99	1	404	r156	1250	-	-	fg1,lpo	-	0
-FEQ	10-99	1	405	r175	1250	-	-	fg1,lpo	-	0
-FEQ	10-99	1	406	r248	1250	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	407	r235	1	lpo probsize>=51	-	-	-	0
-FEQ	10-99	1	408	r238	1	sine_auto	-	lpo	q1	0
-FEQ	10-99	1	409	r241	1	sine_auto	queryok qp1ok	lpo	-	0
-FEQ	10-99	1	410	r243	1	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	411	r127	1	-	-	fg1,lpo	-	0
-FEQ	10-99	1	412	r247	1	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	413	r256	1	queryok qp1ok probsize>=51	-	lpo	-	0
-FEQ	10-99	1	414	r257	1	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	415	r163	1	queryok qp2ok	-	fg1,lpo	-	0
-FEQ	10-99	1	416	r171	1	-	-	fg1,lpo	-	0
-FEQ	10-99	1	417	r176	1	qp2ok	-	fg1,lpo	-	0
-FEQ	10-99	1	418	r178	1	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	419	r179	1	-	-	fg1,lpo	-	0
-FEQ	10-99	1	420	r262	1	queryok qp1ok probsize>=51	-	lpo	-	0
-FEQ	10-99	1	421	r182	1	-	-	fg1,lpo	-	0
-FEQ	10-99	1	422	r263	1	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	423	r188	1	-	-	fg1,lpo	-	0
-FEQ	10-99	1	424	r267	1	-	-	fg1,lpo	-	0
-FEQ	10-99	1	425	r204	1	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	426	r206	1	queryok qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	427	r268	1	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	428	r207	1	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	429	r269	1	qp1ok probsize>=51	-	lpo	-	0
-FEQ	10-99	1	430	r272	1	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	431	r211	1	-	-	fg1,lpo	-	0
-FEQ	10-99	1	432	r219	1	ordinary_fo	-	fg1,lpo	-	0
-FEQ	10-99	1	433	r235	10	lpo probsize>=51	-	-	-	0
-FEQ	10-99	1	434	r238	10	sine_auto	-	lpo	q1	0
-FEQ	10-99	1	435	r241	10	sine_auto	queryok qp1ok	lpo	-	0
-FEQ	10-99	1	436	r243	10	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	437	r127	10	-	-	fg1,lpo	-	0
-FEQ	10-99	1	438	r247	10	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	439	r256	10	queryok qp1ok probsize>=51	-	lpo	-	0
-FEQ	10-99	1	440	r257	10	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	441	r163	10	queryok qp2ok	-	fg1,lpo	-	0
-FEQ	10-99	1	442	r171	10	-	-	fg1,lpo	-	0
-FEQ	10-99	1	443	r176	10	qp2ok	-	fg1,lpo	-	0
-FEQ	10-99	1	444	r178	10	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	445	r179	10	-	-	fg1,lpo	-	0
-FEQ	10-99	1	446	r262	10	queryok qp1ok probsize>=51	-	lpo	-	0
-FEQ	10-99	1	447	r182	10	-	-	fg1,lpo	-	0
-FEQ	10-99	1	448	r263	10	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	449	r188	10	-	-	fg1,lpo	-	0
-FEQ	10-99	1	450	r267	10	-	-	fg1,lpo	-	0
-FEQ	10-99	1	451	r204	10	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	452	r206	10	queryok qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	453	r268	10	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	454	r207	10	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	455	r269	10	qp1ok probsize>=51	-	lpo	-	0
-FEQ	10-99	1	456	r272	10	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	457	r211	10	-	-	fg1,lpo	-	0
-FEQ	10-99	1	458	r235	50	lpo probsize>=51	-	-	-	0
-FEQ	10-99	1	459	r238	50	sine_auto	-	lpo	q1	0
-FEQ	10-99	1	460	r243	50	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	461	r127	50	-	-	fg1,lpo	-	0
-FEQ	10-99	1	462	r247	50	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	463	r256	50	queryok qp1ok probsize>=51	-	lpo	-	0
-FEQ	10-99	1	464	r257	50	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	465	r163	50	queryok qp2ok	-	fg1,lpo	-	0
-FEQ	10-99	1	466	r171	50	-	-	fg1,lpo	-	0
-FEQ	10-99	1	467	r176	50	qp2ok	-	fg1,lpo	-	0
-FEQ	10-99	1	468	r178	50	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	469	r179	50	-	-	fg1,lpo	-	0
-FEQ	10-99	1	470	r262	50	queryok qp1ok probsize>=51	-	lpo	-	0
-FEQ	10-99	1	471	r182	50	-	-	fg1,lpo	-	0
-FEQ	10-99	1	472	r263	50	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	473	r188	50	-	-	fg1,lpo	-	0
+FEQ	10-99	1	321	r228	1	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	322	r234	1	!queryok lpo probsize>=50	-	-	-	0
+FEQ	10-99	1	323	r235	1	lpo probsize>=51	-	-	-	0
+FEQ	10-99	1	324	r238	1	sine_auto	-	lpo	q1	0
+FEQ	10-99	1	325	r241	1	sine_auto	queryok qp1ok	lpo	-	0
+FEQ	10-99	1	326	r243	1	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	327	r127	1	-	-	fg1,lpo	-	0
+FEQ	10-99	1	328	r161	1	-	-	fg1,lpo	-	0
+FEQ	10-99	1	329	r170	1	-	-	fg1,lpo	-	0
+FEQ	10-99	1	330	r156	1	-	-	fg1,lpo	-	0
+FEQ	10-99	1	331	r245	1	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	332	r247	1	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	333	r175	1	-	-	fg1,lpo	-	0
+FEQ	10-99	1	334	r248	1	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	335	r249	1	queryok qp1ok probsize>=51	-	lpo	-	0
+FEQ	10-99	1	336	r191	1	-	-	fg1,lpo	-	0
+FEQ	10-99	1	337	r196	1	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	338	r198	1	-	-	fg1,lpo	-	0
+FEQ	10-99	1	339	r251	1	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	340	r153	1	queryok	-	fg1,lpo	-	0
+FEQ	10-99	1	341	r256	1	queryok qp1ok probsize>=51	-	lpo	-	0
+FEQ	10-99	1	342	r257	1	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	343	r162	1	-	-	fg1,lpo	-	0
+FEQ	10-99	1	344	r163	1	queryok qp2ok	-	fg1,lpo	-	0
+FEQ	10-99	1	345	r166	1	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	346	r168	1	queryok qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	347	r171	1	-	-	fg1,lpo	-	0
+FEQ	10-99	1	348	r172	1	-	-	fg1,lpo	-	0
+FEQ	10-99	1	349	r174	1	qp2ok	-	fg1,lpo	-	0
+FEQ	10-99	1	350	r176	1	qp2ok	-	fg1,lpo	-	0
+FEQ	10-99	1	351	r177	1	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	352	r178	1	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	353	r179	1	-	-	fg1,lpo	-	0
+FEQ	10-99	1	354	r261	1	-	-	fg1,lpo	-	0
+FEQ	10-99	1	355	r262	1	queryok qp1ok probsize>=51	-	lpo	-	0
+FEQ	10-99	1	356	r182	1	-	-	fg1,lpo	-	0
+FEQ	10-99	1	357	r263	1	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	358	r185	1	queryok qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	359	r188	1	-	-	fg1,lpo	-	0
+FEQ	10-99	1	360	r194	1	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	361	r195	1	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	362	r265	1	qp1ok probsize>=51	-	lpo	-	0
+FEQ	10-99	1	363	r267	1	-	-	fg1,lpo	-	0
+FEQ	10-99	1	364	r204	1	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	365	r205	1	queryok qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	366	r206	1	queryok qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	367	r268	1	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	368	r207	1	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	369	r269	1	qp1ok probsize>=51	-	lpo	-	0
+FEQ	10-99	1	370	r208	1	queryok qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	371	r272	1	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	372	r211	1	-	-	fg1,lpo	-	0
+FEQ	10-99	1	373	r273	1	qp2ok probsize>=51	-	lpo	-	0
+FEQ	10-99	1	374	r212	1	!kb	-	fg1,lpo	-	0
+FEQ	10-99	1	375	r217	1	!kb	-	fg1,lpo	-	0
+FEQ	10-99	1	376	r219	1	ordinary_fo	-	fg1,lpo	-	0
+FEQ	10-99	1	377	r221	1	ordinary_fo	-	fg1,lpo	-	0
+FEQ	10-99	1	378	r228	10	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	379	r234	10	!queryok lpo probsize>=50	-	-	-	0
+FEQ	10-99	1	380	r235	10	lpo probsize>=51	-	-	-	0
+FEQ	10-99	1	381	r238	10	sine_auto	-	lpo	q1	0
+FEQ	10-99	1	382	r241	10	sine_auto	queryok qp1ok	lpo	-	0
+FEQ	10-99	1	383	r243	10	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	384	r127	10	-	-	fg1,lpo	-	0
+FEQ	10-99	1	385	r161	10	-	-	fg1,lpo	-	0
+FEQ	10-99	1	386	r170	10	-	-	fg1,lpo	-	0
+FEQ	10-99	1	387	r156	10	-	-	fg1,lpo	-	0
+FEQ	10-99	1	388	r245	10	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	389	r247	10	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	390	r175	10	-	-	fg1,lpo	-	0
+FEQ	10-99	1	391	r248	10	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	392	r249	10	queryok qp1ok probsize>=51	-	lpo	-	0
+FEQ	10-99	1	393	r191	10	-	-	fg1,lpo	-	0
+FEQ	10-99	1	394	r196	10	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	395	r198	10	-	-	fg1,lpo	-	0
+FEQ	10-99	1	396	r251	10	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	397	r153	10	queryok	-	fg1,lpo	-	0
+FEQ	10-99	1	398	r256	10	queryok qp1ok probsize>=51	-	lpo	-	0
+FEQ	10-99	1	399	r257	10	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	400	r162	10	-	-	fg1,lpo	-	0
+FEQ	10-99	1	401	r163	10	queryok qp2ok	-	fg1,lpo	-	0
+FEQ	10-99	1	402	r166	10	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	403	r168	10	queryok qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	404	r171	10	-	-	fg1,lpo	-	0
+FEQ	10-99	1	405	r172	10	-	-	fg1,lpo	-	0
+FEQ	10-99	1	406	r174	10	qp2ok	-	fg1,lpo	-	0
+FEQ	10-99	1	407	r176	10	qp2ok	-	fg1,lpo	-	0
+FEQ	10-99	1	408	r177	10	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	409	r178	10	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	410	r179	10	-	-	fg1,lpo	-	0
+FEQ	10-99	1	411	r261	10	-	-	fg1,lpo	-	0
+FEQ	10-99	1	412	r262	10	queryok qp1ok probsize>=51	-	lpo	-	0
+FEQ	10-99	1	413	r182	10	-	-	fg1,lpo	-	0
+FEQ	10-99	1	414	r263	10	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	415	r185	10	queryok qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	416	r188	10	-	-	fg1,lpo	-	0
+FEQ	10-99	1	417	r194	10	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	418	r195	10	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	419	r265	10	qp1ok probsize>=51	-	lpo	-	0
+FEQ	10-99	1	420	r267	10	-	-	fg1,lpo	-	0
+FEQ	10-99	1	421	r204	10	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	422	r205	10	queryok qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	423	r206	10	queryok qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	424	r268	10	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	425	r207	10	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	426	r269	10	qp1ok probsize>=51	-	lpo	-	0
+FEQ	10-99	1	427	r208	10	queryok qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	428	r272	10	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	429	r211	10	-	-	fg1,lpo	-	0
+FEQ	10-99	1	430	r273	10	qp2ok probsize>=51	-	lpo	-	0
+FEQ	10-99	1	431	r212	10	!kb	-	fg1,lpo	-	0
+FEQ	10-99	1	432	r217	10	!kb	-	fg1,lpo	-	0
+FEQ	10-99	1	433	r221	10	ordinary_fo	-	fg1,lpo	-	0
+FEQ	10-99	1	434	r234	50	!queryok lpo probsize>=50	-	-	-	0
+FEQ	10-99	1	435	r235	50	lpo probsize>=51	-	-	-	0
+FEQ	10-99	1	436	r238	50	sine_auto	-	lpo	q1	0
+FEQ	10-99	1	437	r243	50	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	438	r127	50	-	-	fg1,lpo	-	0
+FEQ	10-99	1	439	r161	50	-	-	fg1,lpo	-	0
+FEQ	10-99	1	440	r170	50	-	-	fg1,lpo	-	0
+FEQ	10-99	1	441	r156	50	-	-	fg1,lpo	-	0
+FEQ	10-99	1	442	r245	50	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	443	r247	50	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	444	r175	50	-	-	fg1,lpo	-	0
+FEQ	10-99	1	445	r248	50	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	446	r249	50	queryok qp1ok probsize>=51	-	lpo	-	0
+FEQ	10-99	1	447	r191	50	-	-	fg1,lpo	-	0
+FEQ	10-99	1	448	r196	50	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	449	r198	50	-	-	fg1,lpo	-	0
+FEQ	10-99	1	450	r251	50	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	451	r153	50	queryok	-	fg1,lpo	-	0
+FEQ	10-99	1	452	r256	50	queryok qp1ok probsize>=51	-	lpo	-	0
+FEQ	10-99	1	453	r257	50	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	454	r162	50	-	-	fg1,lpo	-	0
+FEQ	10-99	1	455	r163	50	queryok qp2ok	-	fg1,lpo	-	0
+FEQ	10-99	1	456	r166	50	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	457	r168	50	queryok qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	458	r171	50	-	-	fg1,lpo	-	0
+FEQ	10-99	1	459	r172	50	-	-	fg1,lpo	-	0
+FEQ	10-99	1	460	r174	50	qp2ok	-	fg1,lpo	-	0
+FEQ	10-99	1	461	r176	50	qp2ok	-	fg1,lpo	-	0
+FEQ	10-99	1	462	r177	50	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	463	r178	50	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	464	r179	50	-	-	fg1,lpo	-	0
+FEQ	10-99	1	465	r261	50	-	-	fg1,lpo	-	0
+FEQ	10-99	1	466	r262	50	queryok qp1ok probsize>=51	-	lpo	-	0
+FEQ	10-99	1	467	r182	50	-	-	fg1,lpo	-	0
+FEQ	10-99	1	468	r263	50	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	469	r185	50	queryok qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	470	r188	50	-	-	fg1,lpo	-	0
+FEQ	10-99	1	471	r194	50	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	472	r195	50	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	473	r265	50	qp1ok probsize>=51	-	lpo	-	0
 FEQ	10-99	1	474	r267	50	-	-	fg1,lpo	-	0
 FEQ	10-99	1	475	r204	50	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	476	r206	50	queryok qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	477	r268	50	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	478	r207	50	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	479	r269	50	qp1ok probsize>=51	-	lpo	-	0
-FEQ	10-99	1	480	r272	50	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	481	r211	50	-	-	fg1,lpo	-	0
-FEQ	10-99	1	482	r238	250	sine_auto	-	lpo	q1	0
-FEQ	10-99	1	483	r247	250	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	484	r238	1250	sine_auto	-	lpo	q1	0
-FEQ	10-99	1	485	r247	1250	probsize>=51	-	lpo	-	0
-FEQ	10-99	1	486	r245	1	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	487	r249	1	queryok qp1ok probsize>=51	-	lpo	-	0
-FEQ	10-99	1	488	r251	1	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	489	r261	1	-	-	fg1,lpo	-	0
-FEQ	10-99	1	490	r265	1	qp1ok probsize>=51	-	lpo	-	0
-FEQ	10-99	1	491	r245	10	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	492	r249	10	queryok qp1ok probsize>=51	-	lpo	-	0
-FEQ	10-99	1	493	r251	10	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	494	r261	10	-	-	fg1,lpo	-	0
-FEQ	10-99	1	495	r265	10	qp1ok probsize>=51	-	lpo	-	0
-FEQ	10-99	1	496	r245	50	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	497	r249	50	queryok qp1ok probsize>=51	-	lpo	-	0
-FEQ	10-99	1	498	r251	50	qp1ok	-	fg1,lpo	-	0
-FEQ	10-99	1	499	r261	50	-	-	fg1,lpo	-	0
-FEQ	10-99	1	500	r265	50	qp1ok probsize>=51	-	lpo	-	0
+FEQ	10-99	1	476	r205	50	queryok qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	477	r206	50	queryok qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	478	r268	50	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	479	r207	50	qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	480	r269	50	qp1ok probsize>=51	-	lpo	-	0
+FEQ	10-99	1	481	r208	50	queryok qp1ok	-	fg1,lpo	-	0
+FEQ	10-99	1	482	r272	50	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	483	r211	50	-	-	fg1,lpo	-	0
+FEQ	10-99	1	484	r273	50	qp2ok probsize>=51	-	lpo	-	0
+FEQ	10-99	1	485	r212	50	!kb	-	fg1,lpo	-	0
+FEQ	10-99	1	486	r221	50	ordinary_fo	-	fg1,lpo	-	0
+FEQ	10-99	1	487	r238	250	sine_auto	-	lpo	q1	0
+FEQ	10-99	1	488	r161	250	-	-	fg1,lpo	-	0
+FEQ	10-99	1	489	r170	250	-	-	fg1,lpo	-	0
+FEQ	10-99	1	490	r156	250	-	-	fg1,lpo	-	0
+FEQ	10-99	1	491	r247	250	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	492	r175	250	-	-	fg1,lpo	-	0
+FEQ	10-99	1	493	r248	250	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	494	r238	1250	sine_auto	-	lpo	q1	0
+FEQ	10-99	1	495	r161	1250	-	-	fg1,lpo	-	0
+FEQ	10-99	1	496	r170	1250	-	-	fg1,lpo	-	0
+FEQ	10-99	1	497	r156	1250	-	-	fg1,lpo	-	0
+FEQ	10-99	1	498	r247	1250	probsize>=51	-	lpo	-	0
+FEQ	10-99	1	499	r175	1250	-	-	fg1,lpo	-	0
+FEQ	10-99	1	500	r248	1250	probsize>=51	-	lpo	-	0
 FEQ	100-999	1	1	r278	1	urr_auto	-	-	-	58
 FEQ	100-999	1	2	r130	1	-	-	lpo	-	25
 FEQ	100-999	1	3	r282	1	-	-	lpo	-	17
@@ -1163,218 +1163,218 @@ FEQ	100-999	1	333	r255	250	qp1ok	-	lpo	-	3
 FEQ	100-999	1	334	r226	250	ordinary_fo probsize<500	-	-	-	1
 FEQ	100-999	1	335	r120	1250	-	-	lpo	-	4
 FEQ	100-999	1	336	r255	1250	qp1ok	-	lpo	-	3
-FEQ	100-999	1	337	r162	1	-	-	lpo	-	0
-FEQ	100-999	1	338	r166	1	qp1ok	-	lpo	-	0
-FEQ	100-999	1	339	r177	1	qp1ok	-	lpo	-	0
-FEQ	100-999	1	340	r165	1	-	-	lpo	-	0
-FEQ	100-999	1	341	r174	1	qp2ok	-	lpo	-	0
-FEQ	100-999	1	342	r196	1	qp1ok	-	lpo	-	0
-FEQ	100-999	1	343	r198	1	-	-	lpo	-	0
-FEQ	100-999	1	344	r199	1	-	-	lpo	-	0
-FEQ	100-999	1	345	r212	1	!kb	-	lpo	-	0
-FEQ	100-999	1	346	r221	1	ordinary_fo	-	lpo	-	0
-FEQ	100-999	1	347	r162	10	-	-	lpo	-	0
-FEQ	100-999	1	348	r166	10	qp1ok	-	lpo	-	0
-FEQ	100-999	1	349	r177	10	qp1ok	-	lpo	-	0
-FEQ	100-999	1	350	r165	10	-	-	lpo	-	0
-FEQ	100-999	1	351	r174	10	qp2ok	-	lpo	-	0
-FEQ	100-999	1	352	r196	10	qp1ok	-	lpo	-	0
-FEQ	100-999	1	353	r198	10	-	-	lpo	-	0
-FEQ	100-999	1	354	r199	10	-	-	lpo	-	0
-FEQ	100-999	1	355	r212	10	!kb	-	lpo	-	0
-FEQ	100-999	1	356	r221	10	ordinary_fo	-	lpo	-	0
-FEQ	100-999	1	357	r162	50	-	-	lpo	-	0
-FEQ	100-999	1	358	r166	50	qp1ok	-	lpo	-	0
-FEQ	100-999	1	359	r177	50	qp1ok	-	lpo	-	0
-FEQ	100-999	1	360	r165	50	-	-	lpo	-	0
-FEQ	100-999	1	361	r174	50	qp2ok	-	lpo	-	0
-FEQ	100-999	1	362	r196	50	qp1ok	-	lpo	-	0
-FEQ	100-999	1	363	r198	50	-	-	lpo	-	0
-FEQ	100-999	1	364	r199	50	-	-	lpo	-	0
-FEQ	100-999	1	365	r221	50	ordinary_fo	-	lpo	-	0
-FEQ	100-999	1	366	r162	250	-	-	lpo	-	0
-FEQ	100-999	1	367	r166	250	qp1ok	-	lpo	-	0
-FEQ	100-999	1	368	r162	1250	-	-	lpo	-	0
-FEQ	100-999	1	369	r166	1250	qp1ok	-	lpo	-	0
-FEQ	100-999	1	370	r234	1	!queryok lpo	-	-	-	0
-FEQ	100-999	1	371	r291	1	sine_auto	queryok qp1ok	lpo	-	0
-FEQ	100-999	1	372	r293	1	sine_auto	queryok qp3ok	lpo	-	0
-FEQ	100-999	1	373	r153	1	queryok	-	lpo	-	0
-FEQ	100-999	1	374	r156	1	-	-	lpo	-	0
-FEQ	100-999	1	375	r168	1	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	376	r172	1	-	-	lpo	-	0
-FEQ	100-999	1	377	r185	1	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	378	r195	1	qp1ok	-	lpo	-	0
-FEQ	100-999	1	379	r304	1	qp1ok	-	lpo	-	0
-FEQ	100-999	1	380	r205	1	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	381	r208	1	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	382	r161	1	-	-	lpo	-	0
-FEQ	100-999	1	383	r170	1	-	-	lpo	-	0
-FEQ	100-999	1	384	r175	1	-	-	lpo	-	0
-FEQ	100-999	1	385	r248	1	-	-	lpo	-	0
-FEQ	100-999	1	386	r191	1	-	-	lpo	-	0
-FEQ	100-999	1	387	r193	1	qp1ok	-	lpo	-	0
-FEQ	100-999	1	388	r194	1	qp1ok	-	lpo	-	0
-FEQ	100-999	1	389	r203	1	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	390	r273	1	qp2ok	-	lpo	-	0
-FEQ	100-999	1	391	r217	1	!kb	-	lpo	-	0
-FEQ	100-999	1	392	r234	10	!queryok lpo	-	-	-	0
-FEQ	100-999	1	393	r291	10	sine_auto	queryok qp1ok	lpo	-	0
-FEQ	100-999	1	394	r293	10	sine_auto	queryok qp3ok	lpo	-	0
-FEQ	100-999	1	395	r153	10	queryok	-	lpo	-	0
-FEQ	100-999	1	396	r156	10	-	-	lpo	-	0
-FEQ	100-999	1	397	r168	10	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	398	r172	10	-	-	lpo	-	0
-FEQ	100-999	1	399	r185	10	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	400	r195	10	qp1ok	-	lpo	-	0
-FEQ	100-999	1	401	r304	10	qp1ok	-	lpo	-	0
-FEQ	100-999	1	402	r205	10	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	403	r208	10	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	404	r161	10	-	-	lpo	-	0
-FEQ	100-999	1	405	r170	10	-	-	lpo	-	0
-FEQ	100-999	1	406	r175	10	-	-	lpo	-	0
-FEQ	100-999	1	407	r248	10	-	-	lpo	-	0
-FEQ	100-999	1	408	r191	10	-	-	lpo	-	0
-FEQ	100-999	1	409	r193	10	qp1ok	-	lpo	-	0
-FEQ	100-999	1	410	r194	10	qp1ok	-	lpo	-	0
-FEQ	100-999	1	411	r203	10	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	412	r273	10	qp2ok	-	lpo	-	0
-FEQ	100-999	1	413	r217	10	!kb	-	lpo	-	0
-FEQ	100-999	1	414	r234	50	!queryok lpo	-	-	-	0
-FEQ	100-999	1	415	r153	50	queryok	-	lpo	-	0
-FEQ	100-999	1	416	r156	50	-	-	lpo	-	0
-FEQ	100-999	1	417	r168	50	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	418	r172	50	-	-	lpo	-	0
-FEQ	100-999	1	419	r185	50	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	420	r195	50	qp1ok	-	lpo	-	0
-FEQ	100-999	1	421	r304	50	qp1ok	-	lpo	-	0
-FEQ	100-999	1	422	r205	50	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	423	r208	50	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	424	r161	50	-	-	lpo	-	0
-FEQ	100-999	1	425	r170	50	-	-	lpo	-	0
-FEQ	100-999	1	426	r175	50	-	-	lpo	-	0
-FEQ	100-999	1	427	r248	50	-	-	lpo	-	0
-FEQ	100-999	1	428	r191	50	-	-	lpo	-	0
-FEQ	100-999	1	429	r193	50	qp1ok	-	lpo	-	0
-FEQ	100-999	1	430	r194	50	qp1ok	-	lpo	-	0
-FEQ	100-999	1	431	r203	50	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	432	r273	50	qp2ok	-	lpo	-	0
-FEQ	100-999	1	433	r153	250	queryok	-	lpo	-	0
-FEQ	100-999	1	434	r156	250	-	-	lpo	-	0
-FEQ	100-999	1	435	r168	250	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	436	r172	250	-	-	lpo	-	0
-FEQ	100-999	1	437	r153	1250	queryok	-	lpo	-	0
-FEQ	100-999	1	438	r156	1250	-	-	lpo	-	0
-FEQ	100-999	1	439	r168	1250	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	440	r172	1250	-	-	lpo	-	0
-FEQ	100-999	1	441	r297	1	-	-	lpo	-	0
-FEQ	100-999	1	442	r256	1	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	443	r257	1	-	-	lpo	-	0
-FEQ	100-999	1	444	r176	1	qp2ok	-	lpo	-	0
-FEQ	100-999	1	445	r178	1	qp1ok	-	lpo	-	0
-FEQ	100-999	1	446	r179	1	-	-	lpo	-	0
-FEQ	100-999	1	447	r302	1	-	-	lpo	-	0
-FEQ	100-999	1	448	r188	1	-	-	lpo	-	0
-FEQ	100-999	1	449	r306	1	-	-	lpo	-	0
-FEQ	100-999	1	450	r204	1	qp1ok	-	lpo	-	0
-FEQ	100-999	1	451	r268	1	-	-	lpo	-	0
-FEQ	100-999	1	452	r269	1	qp1ok	-	lpo	-	0
-FEQ	100-999	1	453	r272	1	-	-	lpo	-	0
-FEQ	100-999	1	454	r211	1	-	-	lpo	-	0
-FEQ	100-999	1	455	r308	1	-	-	lpo	-	0
-FEQ	100-999	1	456	r163	1	queryok qp2ok	-	lpo	-	0
-FEQ	100-999	1	457	r171	1	-	-	lpo	-	0
-FEQ	100-999	1	458	r247	1	-	-	lpo	-	0
-FEQ	100-999	1	459	r262	1	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	460	r182	1	-	-	lpo	-	0
-FEQ	100-999	1	461	r183	1	queryok	-	lpo	-	0
-FEQ	100-999	1	462	r263	1	-	-	lpo	-	0
-FEQ	100-999	1	463	r206	1	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	464	r207	1	qp1ok	-	lpo	-	0
-FEQ	100-999	1	465	r209	1	-	-	lpo	-	0
-FEQ	100-999	1	466	r219	1	ordinary_fo	-	lpo	-	0
-FEQ	100-999	1	467	r297	10	-	-	lpo	-	0
-FEQ	100-999	1	468	r256	10	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	469	r257	10	-	-	lpo	-	0
-FEQ	100-999	1	470	r176	10	qp2ok	-	lpo	-	0
-FEQ	100-999	1	471	r178	10	qp1ok	-	lpo	-	0
-FEQ	100-999	1	472	r179	10	-	-	lpo	-	0
-FEQ	100-999	1	473	r302	10	-	-	lpo	-	0
-FEQ	100-999	1	474	r188	10	-	-	lpo	-	0
-FEQ	100-999	1	475	r306	10	-	-	lpo	-	0
-FEQ	100-999	1	476	r204	10	qp1ok	-	lpo	-	0
-FEQ	100-999	1	477	r268	10	-	-	lpo	-	0
-FEQ	100-999	1	478	r269	10	qp1ok	-	lpo	-	0
-FEQ	100-999	1	479	r272	10	-	-	lpo	-	0
-FEQ	100-999	1	480	r211	10	-	-	lpo	-	0
-FEQ	100-999	1	481	r308	10	-	-	lpo	-	0
-FEQ	100-999	1	482	r163	10	queryok qp2ok	-	lpo	-	0
-FEQ	100-999	1	483	r171	10	-	-	lpo	-	0
-FEQ	100-999	1	484	r247	10	-	-	lpo	-	0
-FEQ	100-999	1	485	r262	10	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	486	r182	10	-	-	lpo	-	0
-FEQ	100-999	1	487	r183	10	queryok	-	lpo	-	0
-FEQ	100-999	1	488	r263	10	-	-	lpo	-	0
-FEQ	100-999	1	489	r206	10	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	490	r207	10	qp1ok	-	lpo	-	0
-FEQ	100-999	1	491	r209	10	-	-	lpo	-	0
-FEQ	100-999	1	492	r297	50	-	-	lpo	-	0
-FEQ	100-999	1	493	r256	50	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	494	r257	50	-	-	lpo	-	0
-FEQ	100-999	1	495	r176	50	qp2ok	-	lpo	-	0
-FEQ	100-999	1	496	r178	50	qp1ok	-	lpo	-	0
-FEQ	100-999	1	497	r179	50	-	-	lpo	-	0
-FEQ	100-999	1	498	r302	50	-	-	lpo	-	0
-FEQ	100-999	1	499	r188	50	-	-	lpo	-	0
-FEQ	100-999	1	500	r306	50	-	-	lpo	-	0
-FEQ	100-999	1	501	r204	50	qp1ok	-	lpo	-	0
-FEQ	100-999	1	502	r268	50	-	-	lpo	-	0
-FEQ	100-999	1	503	r269	50	qp1ok	-	lpo	-	0
-FEQ	100-999	1	504	r272	50	-	-	lpo	-	0
-FEQ	100-999	1	505	r211	50	-	-	lpo	-	0
-FEQ	100-999	1	506	r308	50	-	-	lpo	-	0
-FEQ	100-999	1	507	r163	50	queryok qp2ok	-	lpo	-	0
-FEQ	100-999	1	508	r171	50	-	-	lpo	-	0
-FEQ	100-999	1	509	r247	50	-	-	lpo	-	0
-FEQ	100-999	1	510	r262	50	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	511	r182	50	-	-	lpo	-	0
-FEQ	100-999	1	512	r183	50	queryok	-	lpo	-	0
-FEQ	100-999	1	513	r263	50	-	-	lpo	-	0
-FEQ	100-999	1	514	r206	50	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	515	r207	50	qp1ok	-	lpo	-	0
-FEQ	100-999	1	516	r209	50	-	-	lpo	-	0
-FEQ	100-999	1	517	r256	250	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	518	r257	250	-	-	lpo	-	0
-FEQ	100-999	1	519	r178	250	qp1ok	-	lpo	-	0
-FEQ	100-999	1	520	r256	1250	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	521	r257	1250	-	-	lpo	-	0
-FEQ	100-999	1	522	r178	1250	qp1ok	-	lpo	-	0
-FEQ	100-999	1	523	r285	1	sine_auto	-	lpo	q1	0
-FEQ	100-999	1	524	r287	1	sine_auto	queryok qp1ok	lpo	q1	0
-FEQ	100-999	1	525	r300	1	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	526	r301	1	qp2ok	-	lpo	-	0
-FEQ	100-999	1	527	r303	1	-	-	lpo	-	0
-FEQ	100-999	1	528	r307	1	qp1ok	-	lpo	-	0
-FEQ	100-999	1	529	r249	1	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	530	r265	1	qp1ok	-	lpo	-	0
-FEQ	100-999	1	531	r285	10	sine_auto	-	lpo	q1	0
-FEQ	100-999	1	532	r287	10	sine_auto	queryok qp1ok	lpo	q1	0
-FEQ	100-999	1	533	r300	10	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	534	r301	10	qp2ok	-	lpo	-	0
-FEQ	100-999	1	535	r303	10	-	-	lpo	-	0
-FEQ	100-999	1	536	r307	10	qp1ok	-	lpo	-	0
-FEQ	100-999	1	537	r249	10	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	538	r265	10	qp1ok	-	lpo	-	0
-FEQ	100-999	1	539	r285	50	sine_auto	-	lpo	q1	0
-FEQ	100-999	1	540	r287	50	sine_auto	queryok qp1ok	lpo	q1	0
-FEQ	100-999	1	541	r300	50	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	542	r301	50	qp2ok	-	lpo	-	0
-FEQ	100-999	1	543	r303	50	-	-	lpo	-	0
-FEQ	100-999	1	544	r307	50	qp1ok	-	lpo	-	0
-FEQ	100-999	1	545	r249	50	queryok qp1ok	-	lpo	-	0
-FEQ	100-999	1	546	r265	50	qp1ok	-	lpo	-	0
-FEQ	100-999	1	547	r285	250	sine_auto	-	lpo	q1	0
-FEQ	100-999	1	548	r285	1250	sine_auto	-	lpo	q1	0
+FEQ	100-999	1	337	r234	1	!queryok lpo	-	-	-	0
+FEQ	100-999	1	338	r285	1	sine_auto	-	lpo	q1	0
+FEQ	100-999	1	339	r287	1	sine_auto	queryok qp1ok	lpo	q1	0
+FEQ	100-999	1	340	r291	1	sine_auto	queryok qp1ok	lpo	-	0
+FEQ	100-999	1	341	r293	1	sine_auto	queryok qp3ok	lpo	-	0
+FEQ	100-999	1	342	r297	1	-	-	lpo	-	0
+FEQ	100-999	1	343	r153	1	queryok	-	lpo	-	0
+FEQ	100-999	1	344	r256	1	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	345	r257	1	-	-	lpo	-	0
+FEQ	100-999	1	346	r156	1	-	-	lpo	-	0
+FEQ	100-999	1	347	r162	1	-	-	lpo	-	0
+FEQ	100-999	1	348	r166	1	qp1ok	-	lpo	-	0
+FEQ	100-999	1	349	r168	1	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	350	r172	1	-	-	lpo	-	0
+FEQ	100-999	1	351	r300	1	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	352	r176	1	qp2ok	-	lpo	-	0
+FEQ	100-999	1	353	r301	1	qp2ok	-	lpo	-	0
+FEQ	100-999	1	354	r177	1	qp1ok	-	lpo	-	0
+FEQ	100-999	1	355	r178	1	qp1ok	-	lpo	-	0
+FEQ	100-999	1	356	r179	1	-	-	lpo	-	0
+FEQ	100-999	1	357	r302	1	-	-	lpo	-	0
+FEQ	100-999	1	358	r185	1	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	359	r188	1	-	-	lpo	-	0
+FEQ	100-999	1	360	r195	1	qp1ok	-	lpo	-	0
+FEQ	100-999	1	361	r303	1	-	-	lpo	-	0
+FEQ	100-999	1	362	r304	1	qp1ok	-	lpo	-	0
+FEQ	100-999	1	363	r306	1	-	-	lpo	-	0
+FEQ	100-999	1	364	r204	1	qp1ok	-	lpo	-	0
+FEQ	100-999	1	365	r307	1	qp1ok	-	lpo	-	0
+FEQ	100-999	1	366	r205	1	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	367	r268	1	-	-	lpo	-	0
+FEQ	100-999	1	368	r269	1	qp1ok	-	lpo	-	0
+FEQ	100-999	1	369	r208	1	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	370	r272	1	-	-	lpo	-	0
+FEQ	100-999	1	371	r211	1	-	-	lpo	-	0
+FEQ	100-999	1	372	r161	1	-	-	lpo	-	0
+FEQ	100-999	1	373	r308	1	-	-	lpo	-	0
+FEQ	100-999	1	374	r163	1	queryok qp2ok	-	lpo	-	0
+FEQ	100-999	1	375	r165	1	-	-	lpo	-	0
+FEQ	100-999	1	376	r170	1	-	-	lpo	-	0
+FEQ	100-999	1	377	r171	1	-	-	lpo	-	0
+FEQ	100-999	1	378	r174	1	qp2ok	-	lpo	-	0
+FEQ	100-999	1	379	r247	1	-	-	lpo	-	0
+FEQ	100-999	1	380	r175	1	-	-	lpo	-	0
+FEQ	100-999	1	381	r248	1	-	-	lpo	-	0
+FEQ	100-999	1	382	r262	1	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	383	r182	1	-	-	lpo	-	0
+FEQ	100-999	1	384	r183	1	queryok	-	lpo	-	0
+FEQ	100-999	1	385	r263	1	-	-	lpo	-	0
+FEQ	100-999	1	386	r249	1	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	387	r191	1	-	-	lpo	-	0
+FEQ	100-999	1	388	r193	1	qp1ok	-	lpo	-	0
+FEQ	100-999	1	389	r194	1	qp1ok	-	lpo	-	0
+FEQ	100-999	1	390	r265	1	qp1ok	-	lpo	-	0
+FEQ	100-999	1	391	r196	1	qp1ok	-	lpo	-	0
+FEQ	100-999	1	392	r198	1	-	-	lpo	-	0
+FEQ	100-999	1	393	r199	1	-	-	lpo	-	0
+FEQ	100-999	1	394	r203	1	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	395	r206	1	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	396	r207	1	qp1ok	-	lpo	-	0
+FEQ	100-999	1	397	r209	1	-	-	lpo	-	0
+FEQ	100-999	1	398	r273	1	qp2ok	-	lpo	-	0
+FEQ	100-999	1	399	r212	1	!kb	-	lpo	-	0
+FEQ	100-999	1	400	r217	1	!kb	-	lpo	-	0
+FEQ	100-999	1	401	r219	1	ordinary_fo	-	lpo	-	0
+FEQ	100-999	1	402	r221	1	ordinary_fo	-	lpo	-	0
+FEQ	100-999	1	403	r234	10	!queryok lpo	-	-	-	0
+FEQ	100-999	1	404	r285	10	sine_auto	-	lpo	q1	0
+FEQ	100-999	1	405	r287	10	sine_auto	queryok qp1ok	lpo	q1	0
+FEQ	100-999	1	406	r291	10	sine_auto	queryok qp1ok	lpo	-	0
+FEQ	100-999	1	407	r293	10	sine_auto	queryok qp3ok	lpo	-	0
+FEQ	100-999	1	408	r297	10	-	-	lpo	-	0
+FEQ	100-999	1	409	r153	10	queryok	-	lpo	-	0
+FEQ	100-999	1	410	r256	10	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	411	r257	10	-	-	lpo	-	0
+FEQ	100-999	1	412	r156	10	-	-	lpo	-	0
+FEQ	100-999	1	413	r162	10	-	-	lpo	-	0
+FEQ	100-999	1	414	r166	10	qp1ok	-	lpo	-	0
+FEQ	100-999	1	415	r168	10	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	416	r172	10	-	-	lpo	-	0
+FEQ	100-999	1	417	r300	10	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	418	r176	10	qp2ok	-	lpo	-	0
+FEQ	100-999	1	419	r301	10	qp2ok	-	lpo	-	0
+FEQ	100-999	1	420	r177	10	qp1ok	-	lpo	-	0
+FEQ	100-999	1	421	r178	10	qp1ok	-	lpo	-	0
+FEQ	100-999	1	422	r179	10	-	-	lpo	-	0
+FEQ	100-999	1	423	r302	10	-	-	lpo	-	0
+FEQ	100-999	1	424	r185	10	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	425	r188	10	-	-	lpo	-	0
+FEQ	100-999	1	426	r195	10	qp1ok	-	lpo	-	0
+FEQ	100-999	1	427	r303	10	-	-	lpo	-	0
+FEQ	100-999	1	428	r304	10	qp1ok	-	lpo	-	0
+FEQ	100-999	1	429	r306	10	-	-	lpo	-	0
+FEQ	100-999	1	430	r204	10	qp1ok	-	lpo	-	0
+FEQ	100-999	1	431	r307	10	qp1ok	-	lpo	-	0
+FEQ	100-999	1	432	r205	10	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	433	r268	10	-	-	lpo	-	0
+FEQ	100-999	1	434	r269	10	qp1ok	-	lpo	-	0
+FEQ	100-999	1	435	r208	10	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	436	r272	10	-	-	lpo	-	0
+FEQ	100-999	1	437	r211	10	-	-	lpo	-	0
+FEQ	100-999	1	438	r161	10	-	-	lpo	-	0
+FEQ	100-999	1	439	r308	10	-	-	lpo	-	0
+FEQ	100-999	1	440	r163	10	queryok qp2ok	-	lpo	-	0
+FEQ	100-999	1	441	r165	10	-	-	lpo	-	0
+FEQ	100-999	1	442	r170	10	-	-	lpo	-	0
+FEQ	100-999	1	443	r171	10	-	-	lpo	-	0
+FEQ	100-999	1	444	r174	10	qp2ok	-	lpo	-	0
+FEQ	100-999	1	445	r247	10	-	-	lpo	-	0
+FEQ	100-999	1	446	r175	10	-	-	lpo	-	0
+FEQ	100-999	1	447	r248	10	-	-	lpo	-	0
+FEQ	100-999	1	448	r262	10	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	449	r182	10	-	-	lpo	-	0
+FEQ	100-999	1	450	r183	10	queryok	-	lpo	-	0
+FEQ	100-999	1	451	r263	10	-	-	lpo	-	0
+FEQ	100-999	1	452	r249	10	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	453	r191	10	-	-	lpo	-	0
+FEQ	100-999	1	454	r193	10	qp1ok	-	lpo	-	0
+FEQ	100-999	1	455	r194	10	qp1ok	-	lpo	-	0
+FEQ	100-999	1	456	r265	10	qp1ok	-	lpo	-	0
+FEQ	100-999	1	457	r196	10	qp1ok	-	lpo	-	0
+FEQ	100-999	1	458	r198	10	-	-	lpo	-	0
+FEQ	100-999	1	459	r199	10	-	-	lpo	-	0
+FEQ	100-999	1	460	r203	10	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	461	r206	10	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	462	r207	10	qp1ok	-	lpo	-	0
+FEQ	100-999	1	463	r209	10	-	-	lpo	-	0
+FEQ	100-999	1	464	r273	10	qp2ok	-	lpo	-	0
+FEQ	100-999	1	465	r212	10	!kb	-	lpo	-	0
+FEQ	100-999	1	466	r217	10	!kb	-	lpo	-	0
+FEQ	100-999	1	467	r221	10	ordinary_fo	-	lpo	-	0
+FEQ	100-999	1	468	r234	50	!queryok lpo	-	-	-	0
+FEQ	100-999	1	469	r285	50	sine_auto	-	lpo	q1	0
+FEQ	100-999	1	470	r287	50	sine_auto	queryok qp1ok	lpo	q1	0
+FEQ	100-999	1	471	r297	50	-	-	lpo	-	0
+FEQ	100-999	1	472	r153	50	queryok	-	lpo	-	0
+FEQ	100-999	1	473	r256	50	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	474	r257	50	-	-	lpo	-	0
+FEQ	100-999	1	475	r156	50	-	-	lpo	-	0
+FEQ	100-999	1	476	r162	50	-	-	lpo	-	0
+FEQ	100-999	1	477	r166	50	qp1ok	-	lpo	-	0
+FEQ	100-999	1	478	r168	50	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	479	r172	50	-	-	lpo	-	0
+FEQ	100-999	1	480	r300	50	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	481	r176	50	qp2ok	-	lpo	-	0
+FEQ	100-999	1	482	r301	50	qp2ok	-	lpo	-	0
+FEQ	100-999	1	483	r177	50	qp1ok	-	lpo	-	0
+FEQ	100-999	1	484	r178	50	qp1ok	-	lpo	-	0
+FEQ	100-999	1	485	r179	50	-	-	lpo	-	0
+FEQ	100-999	1	486	r302	50	-	-	lpo	-	0
+FEQ	100-999	1	487	r185	50	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	488	r188	50	-	-	lpo	-	0
+FEQ	100-999	1	489	r195	50	qp1ok	-	lpo	-	0
+FEQ	100-999	1	490	r303	50	-	-	lpo	-	0
+FEQ	100-999	1	491	r304	50	qp1ok	-	lpo	-	0
+FEQ	100-999	1	492	r306	50	-	-	lpo	-	0
+FEQ	100-999	1	493	r204	50	qp1ok	-	lpo	-	0
+FEQ	100-999	1	494	r307	50	qp1ok	-	lpo	-	0
+FEQ	100-999	1	495	r205	50	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	496	r268	50	-	-	lpo	-	0
+FEQ	100-999	1	497	r269	50	qp1ok	-	lpo	-	0
+FEQ	100-999	1	498	r208	50	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	499	r272	50	-	-	lpo	-	0
+FEQ	100-999	1	500	r211	50	-	-	lpo	-	0
+FEQ	100-999	1	501	r161	50	-	-	lpo	-	0
+FEQ	100-999	1	502	r308	50	-	-	lpo	-	0
+FEQ	100-999	1	503	r163	50	queryok qp2ok	-	lpo	-	0
+FEQ	100-999	1	504	r165	50	-	-	lpo	-	0
+FEQ	100-999	1	505	r170	50	-	-	lpo	-	0
+FEQ	100-999	1	506	r171	50	-	-	lpo	-	0
+FEQ	100-999	1	507	r174	50	qp2ok	-	lpo	-	0
+FEQ	100-999	1	508	r247	50	-	-	lpo	-	0
+FEQ	100-999	1	509	r175	50	-	-	lpo	-	0
+FEQ	100-999	1	510	r248	50	-	-	lpo	-	0
+FEQ	100-999	1	511	r262	50	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	512	r182	50	-	-	lpo	-	0
+FEQ	100-999	1	513	r183	50	queryok	-	lpo	-	0
+FEQ	100-999	1	514	r263	50	-	-	lpo	-	0
+FEQ	100-999	1	515	r249	50	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	516	r191	50	-	-	lpo	-	0
+FEQ	100-999	1	517	r193	50	qp1ok	-	lpo	-	0
+FEQ	100-999	1	518	r194	50	qp1ok	-	lpo	-	0
+FEQ	100-999	1	519	r265	50	qp1ok	-	lpo	-	0
+FEQ	100-999	1	520	r196	50	qp1ok	-	lpo	-	0
+FEQ	100-999	1	521	r198	50	-	-	lpo	-	0
+FEQ	100-999	1	522	r199	50	-	-	lpo	-	0
+FEQ	100-999	1	523	r203	50	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	524	r206	50	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	525	r207	50	qp1ok	-	lpo	-	0
+FEQ	100-999	1	526	r209	50	-	-	lpo	-	0
+FEQ	100-999	1	527	r273	50	qp2ok	-	lpo	-	0
+FEQ	100-999	1	528	r221	50	ordinary_fo	-	lpo	-	0
+FEQ	100-999	1	529	r285	250	sine_auto	-	lpo	q1	0
+FEQ	100-999	1	530	r153	250	queryok	-	lpo	-	0
+FEQ	100-999	1	531	r256	250	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	532	r257	250	-	-	lpo	-	0
+FEQ	100-999	1	533	r156	250	-	-	lpo	-	0
+FEQ	100-999	1	534	r162	250	-	-	lpo	-	0
+FEQ	100-999	1	535	r166	250	qp1ok	-	lpo	-	0
+FEQ	100-999	1	536	r168	250	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	537	r172	250	-	-	lpo	-	0
+FEQ	100-999	1	538	r178	250	qp1ok	-	lpo	-	0
+FEQ	100-999	1	539	r285	1250	sine_auto	-	lpo	q1	0
+FEQ	100-999	1	540	r153	1250	queryok	-	lpo	-	0
+FEQ	100-999	1	541	r256	1250	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	542	r257	1250	-	-	lpo	-	0
+FEQ	100-999	1	543	r156	1250	-	-	lpo	-	0
+FEQ	100-999	1	544	r162	1250	-	-	lpo	-	0
+FEQ	100-999	1	545	r166	1250	qp1ok	-	lpo	-	0
+FEQ	100-999	1	546	r168	1250	queryok qp1ok	-	lpo	-	0
+FEQ	100-999	1	547	r172	1250	-	-	lpo	-	0
+FEQ	100-999	1	548	r178	1250	qp1ok	-	lpo	-	0
 FEQ	1000-9999	1	1	r227	1	urr_auto	-	-	-	41
 FEQ	1000-9999	1	2	r278	1	urr_auto	-	-	-	58
 FEQ	1000-9999	1	3	r117	1	urr_auto	-	-	-	29
@@ -1675,193 +1675,193 @@ FEQ	1000-9999	1	297	r180	50	queryok qp1ok	-	lpo	-	1
 FEQ	1000-9999	1	298	r173	50	queryok qp1ok	-	lpo	-	1
 FEQ	1000-9999	1	299	r255	250	qp1ok	-	lpo	-	3
 FEQ	1000-9999	1	300	r255	1250	qp1ok	-	lpo	-	3
-FEQ	1000-9999	1	301	r162	1	-	-	lpo	-	0
-FEQ	1000-9999	1	302	r165	1	-	-	lpo	-	0
-FEQ	1000-9999	1	303	r166	1	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	304	r174	1	qp2ok	-	lpo	-	0
-FEQ	1000-9999	1	305	r177	1	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	306	r196	1	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	307	r198	1	-	-	lpo	-	0
-FEQ	1000-9999	1	308	r199	1	-	-	lpo	-	0
-FEQ	1000-9999	1	309	r221	1	ordinary_fo	-	lpo	-	0
-FEQ	1000-9999	1	310	r162	10	-	-	lpo	-	0
-FEQ	1000-9999	1	311	r165	10	-	-	lpo	-	0
-FEQ	1000-9999	1	312	r166	10	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	313	r174	10	qp2ok	-	lpo	-	0
-FEQ	1000-9999	1	314	r177	10	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	315	r196	10	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	316	r198	10	-	-	lpo	-	0
-FEQ	1000-9999	1	317	r199	10	-	-	lpo	-	0
-FEQ	1000-9999	1	318	r221	10	ordinary_fo	-	lpo	-	0
-FEQ	1000-9999	1	319	r162	50	-	-	lpo	-	0
-FEQ	1000-9999	1	320	r165	50	-	-	lpo	-	0
-FEQ	1000-9999	1	321	r166	50	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	322	r174	50	qp2ok	-	lpo	-	0
-FEQ	1000-9999	1	323	r177	50	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	324	r196	50	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	325	r198	50	-	-	lpo	-	0
-FEQ	1000-9999	1	326	r199	50	-	-	lpo	-	0
-FEQ	1000-9999	1	327	r221	50	ordinary_fo	-	lpo	-	0
-FEQ	1000-9999	1	328	r234	1	!queryok lpo	-	-	-	0
-FEQ	1000-9999	1	329	r291	1	sine_auto	queryok qp1ok	lpo	-	0
-FEQ	1000-9999	1	330	r293	1	sine_auto	queryok qp3ok	lpo	-	0
-FEQ	1000-9999	1	331	r193	1	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	332	r194	1	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	333	r153	1	queryok	-	lpo	-	0
-FEQ	1000-9999	1	334	r156	1	-	-	lpo	-	0
-FEQ	1000-9999	1	335	r161	1	-	-	lpo	-	0
-FEQ	1000-9999	1	336	r168	1	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	337	r170	1	-	-	lpo	-	0
-FEQ	1000-9999	1	338	r172	1	-	-	lpo	-	0
-FEQ	1000-9999	1	339	r175	1	-	-	lpo	-	0
-FEQ	1000-9999	1	340	r248	1	-	-	lpo	-	0
-FEQ	1000-9999	1	341	r185	1	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	342	r191	1	-	-	lpo	-	0
-FEQ	1000-9999	1	343	r195	1	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	344	r304	1	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	345	r203	1	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	346	r205	1	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	347	r208	1	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	348	r273	1	qp2ok	-	lpo	-	0
-FEQ	1000-9999	1	349	r234	10	!queryok lpo	-	-	-	0
-FEQ	1000-9999	1	350	r291	10	sine_auto	queryok qp1ok	lpo	-	0
-FEQ	1000-9999	1	351	r293	10	sine_auto	queryok qp3ok	lpo	-	0
-FEQ	1000-9999	1	352	r193	10	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	353	r194	10	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	354	r153	10	queryok	-	lpo	-	0
-FEQ	1000-9999	1	355	r156	10	-	-	lpo	-	0
-FEQ	1000-9999	1	356	r161	10	-	-	lpo	-	0
-FEQ	1000-9999	1	357	r168	10	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	358	r170	10	-	-	lpo	-	0
-FEQ	1000-9999	1	359	r172	10	-	-	lpo	-	0
-FEQ	1000-9999	1	360	r175	10	-	-	lpo	-	0
-FEQ	1000-9999	1	361	r248	10	-	-	lpo	-	0
-FEQ	1000-9999	1	362	r185	10	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	363	r191	10	-	-	lpo	-	0
-FEQ	1000-9999	1	364	r195	10	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	365	r304	10	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	366	r203	10	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	367	r205	10	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	368	r208	10	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	369	r273	10	qp2ok	-	lpo	-	0
-FEQ	1000-9999	1	370	r234	50	!queryok lpo	-	-	-	0
-FEQ	1000-9999	1	371	r193	50	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	372	r194	50	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	373	r153	50	queryok	-	lpo	-	0
-FEQ	1000-9999	1	374	r156	50	-	-	lpo	-	0
-FEQ	1000-9999	1	375	r161	50	-	-	lpo	-	0
-FEQ	1000-9999	1	376	r168	50	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	377	r170	50	-	-	lpo	-	0
-FEQ	1000-9999	1	378	r172	50	-	-	lpo	-	0
-FEQ	1000-9999	1	379	r175	50	-	-	lpo	-	0
-FEQ	1000-9999	1	380	r248	50	-	-	lpo	-	0
-FEQ	1000-9999	1	381	r185	50	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	382	r191	50	-	-	lpo	-	0
-FEQ	1000-9999	1	383	r195	50	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	384	r304	50	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	385	r203	50	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	386	r205	50	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	387	r208	50	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	388	r273	50	qp2ok	-	lpo	-	0
-FEQ	1000-9999	1	389	r191	250	-	-	lpo	-	0
-FEQ	1000-9999	1	390	r318	1	-	-	lpo	-	0
-FEQ	1000-9999	1	391	r163	1	queryok qp2ok	-	lpo	-	0
-FEQ	1000-9999	1	392	r262	1	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	393	r182	1	-	-	lpo	-	0
-FEQ	1000-9999	1	394	r206	1	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	395	r207	1	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	396	r256	1	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	397	r257	1	-	-	lpo	-	0
-FEQ	1000-9999	1	398	r171	1	-	-	lpo	-	0
-FEQ	1000-9999	1	399	r247	1	-	-	lpo	-	0
-FEQ	1000-9999	1	400	r176	1	qp2ok	-	lpo	-	0
-FEQ	1000-9999	1	401	r178	1	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	402	r179	1	-	-	lpo	-	0
-FEQ	1000-9999	1	403	r183	1	queryok	-	lpo	-	0
-FEQ	1000-9999	1	404	r263	1	-	-	lpo	-	0
-FEQ	1000-9999	1	405	r188	1	-	-	lpo	-	0
-FEQ	1000-9999	1	406	r204	1	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	407	r268	1	-	-	lpo	-	0
-FEQ	1000-9999	1	408	r269	1	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	409	r209	1	-	-	lpo	-	0
-FEQ	1000-9999	1	410	r272	1	-	-	lpo	-	0
-FEQ	1000-9999	1	411	r322	1	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	412	r211	1	-	-	lpo	-	0
-FEQ	1000-9999	1	413	r219	1	ordinary_fo	-	lpo	-	0
-FEQ	1000-9999	1	414	r318	10	-	-	lpo	-	0
-FEQ	1000-9999	1	415	r163	10	queryok qp2ok	-	lpo	-	0
-FEQ	1000-9999	1	416	r262	10	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	417	r182	10	-	-	lpo	-	0
-FEQ	1000-9999	1	418	r206	10	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	419	r207	10	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	420	r256	10	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	421	r257	10	-	-	lpo	-	0
-FEQ	1000-9999	1	422	r171	10	-	-	lpo	-	0
-FEQ	1000-9999	1	423	r247	10	-	-	lpo	-	0
-FEQ	1000-9999	1	424	r176	10	qp2ok	-	lpo	-	0
-FEQ	1000-9999	1	425	r178	10	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	426	r179	10	-	-	lpo	-	0
-FEQ	1000-9999	1	427	r183	10	queryok	-	lpo	-	0
-FEQ	1000-9999	1	428	r263	10	-	-	lpo	-	0
-FEQ	1000-9999	1	429	r188	10	-	-	lpo	-	0
-FEQ	1000-9999	1	430	r204	10	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	431	r268	10	-	-	lpo	-	0
-FEQ	1000-9999	1	432	r269	10	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	433	r209	10	-	-	lpo	-	0
-FEQ	1000-9999	1	434	r272	10	-	-	lpo	-	0
-FEQ	1000-9999	1	435	r322	10	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	436	r211	10	-	-	lpo	-	0
-FEQ	1000-9999	1	437	r318	50	-	-	lpo	-	0
-FEQ	1000-9999	1	438	r163	50	queryok qp2ok	-	lpo	-	0
-FEQ	1000-9999	1	439	r262	50	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	440	r182	50	-	-	lpo	-	0
-FEQ	1000-9999	1	441	r206	50	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	442	r207	50	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	443	r256	50	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	444	r257	50	-	-	lpo	-	0
-FEQ	1000-9999	1	445	r171	50	-	-	lpo	-	0
-FEQ	1000-9999	1	446	r247	50	-	-	lpo	-	0
-FEQ	1000-9999	1	447	r176	50	qp2ok	-	lpo	-	0
-FEQ	1000-9999	1	448	r178	50	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	449	r179	50	-	-	lpo	-	0
-FEQ	1000-9999	1	450	r183	50	queryok	-	lpo	-	0
-FEQ	1000-9999	1	451	r263	50	-	-	lpo	-	0
-FEQ	1000-9999	1	452	r188	50	-	-	lpo	-	0
-FEQ	1000-9999	1	453	r204	50	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	454	r268	50	-	-	lpo	-	0
-FEQ	1000-9999	1	455	r269	50	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	456	r209	50	-	-	lpo	-	0
-FEQ	1000-9999	1	457	r272	50	-	-	lpo	-	0
-FEQ	1000-9999	1	458	r322	50	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	459	r211	50	-	-	lpo	-	0
-FEQ	1000-9999	1	460	r163	250	queryok qp2ok	-	lpo	-	0
-FEQ	1000-9999	1	461	r163	1250	queryok qp2ok	-	lpo	-	0
-FEQ	1000-9999	1	462	r285	1	sine_auto	-	lpo	q1	0
-FEQ	1000-9999	1	463	r287	1	sine_auto	queryok qp1ok	lpo	q1	0
-FEQ	1000-9999	1	464	r317	1	-	-	lpo	-	0
-FEQ	1000-9999	1	465	r265	1	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	466	r249	1	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	467	r320	1	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	468	r285	10	sine_auto	-	lpo	q1	0
-FEQ	1000-9999	1	469	r287	10	sine_auto	queryok qp1ok	lpo	q1	0
-FEQ	1000-9999	1	470	r317	10	-	-	lpo	-	0
-FEQ	1000-9999	1	471	r265	10	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	472	r249	10	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	473	r320	10	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	474	r285	50	sine_auto	-	lpo	q1	0
-FEQ	1000-9999	1	475	r287	50	sine_auto	queryok qp1ok	lpo	q1	0
-FEQ	1000-9999	1	476	r317	50	-	-	lpo	-	0
-FEQ	1000-9999	1	477	r265	50	qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	478	r249	50	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	479	r320	50	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	480	r285	250	sine_auto	-	lpo	q1	0
-FEQ	1000-9999	1	481	r285	1250	sine_auto	-	lpo	q1	0
-FEQ	1000-9999	1	482	r319	1	-	-	lpo	-	0
-FEQ	1000-9999	1	483	r321	1	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	484	r319	10	-	-	lpo	-	0
-FEQ	1000-9999	1	485	r321	10	queryok qp1ok	-	lpo	-	0
-FEQ	1000-9999	1	486	r319	50	-	-	lpo	-	0
-FEQ	1000-9999	1	487	r321	50	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	301	r234	1	!queryok lpo	-	-	-	0
+FEQ	1000-9999	1	302	r285	1	sine_auto	-	lpo	q1	0
+FEQ	1000-9999	1	303	r287	1	sine_auto	queryok qp1ok	lpo	q1	0
+FEQ	1000-9999	1	304	r291	1	sine_auto	queryok qp1ok	lpo	-	0
+FEQ	1000-9999	1	305	r293	1	sine_auto	queryok qp3ok	lpo	-	0
+FEQ	1000-9999	1	306	r317	1	-	-	lpo	-	0
+FEQ	1000-9999	1	307	r318	1	-	-	lpo	-	0
+FEQ	1000-9999	1	308	r319	1	-	-	lpo	-	0
+FEQ	1000-9999	1	309	r163	1	queryok qp2ok	-	lpo	-	0
+FEQ	1000-9999	1	310	r262	1	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	311	r182	1	-	-	lpo	-	0
+FEQ	1000-9999	1	312	r193	1	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	313	r194	1	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	314	r265	1	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	315	r206	1	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	316	r207	1	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	317	r153	1	queryok	-	lpo	-	0
+FEQ	1000-9999	1	318	r156	1	-	-	lpo	-	0
+FEQ	1000-9999	1	319	r256	1	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	320	r257	1	-	-	lpo	-	0
+FEQ	1000-9999	1	321	r161	1	-	-	lpo	-	0
+FEQ	1000-9999	1	322	r162	1	-	-	lpo	-	0
+FEQ	1000-9999	1	323	r165	1	-	-	lpo	-	0
+FEQ	1000-9999	1	324	r166	1	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	325	r168	1	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	326	r170	1	-	-	lpo	-	0
+FEQ	1000-9999	1	327	r171	1	-	-	lpo	-	0
+FEQ	1000-9999	1	328	r172	1	-	-	lpo	-	0
+FEQ	1000-9999	1	329	r174	1	qp2ok	-	lpo	-	0
+FEQ	1000-9999	1	330	r247	1	-	-	lpo	-	0
+FEQ	1000-9999	1	331	r175	1	-	-	lpo	-	0
+FEQ	1000-9999	1	332	r248	1	-	-	lpo	-	0
+FEQ	1000-9999	1	333	r176	1	qp2ok	-	lpo	-	0
+FEQ	1000-9999	1	334	r177	1	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	335	r178	1	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	336	r179	1	-	-	lpo	-	0
+FEQ	1000-9999	1	337	r183	1	queryok	-	lpo	-	0
+FEQ	1000-9999	1	338	r263	1	-	-	lpo	-	0
+FEQ	1000-9999	1	339	r185	1	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	340	r249	1	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	341	r320	1	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	342	r321	1	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	343	r188	1	-	-	lpo	-	0
+FEQ	1000-9999	1	344	r191	1	-	-	lpo	-	0
+FEQ	1000-9999	1	345	r195	1	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	346	r196	1	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	347	r304	1	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	348	r198	1	-	-	lpo	-	0
+FEQ	1000-9999	1	349	r199	1	-	-	lpo	-	0
+FEQ	1000-9999	1	350	r203	1	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	351	r204	1	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	352	r205	1	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	353	r268	1	-	-	lpo	-	0
+FEQ	1000-9999	1	354	r269	1	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	355	r208	1	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	356	r209	1	-	-	lpo	-	0
+FEQ	1000-9999	1	357	r272	1	-	-	lpo	-	0
+FEQ	1000-9999	1	358	r322	1	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	359	r211	1	-	-	lpo	-	0
+FEQ	1000-9999	1	360	r273	1	qp2ok	-	lpo	-	0
+FEQ	1000-9999	1	361	r219	1	ordinary_fo	-	lpo	-	0
+FEQ	1000-9999	1	362	r221	1	ordinary_fo	-	lpo	-	0
+FEQ	1000-9999	1	363	r234	10	!queryok lpo	-	-	-	0
+FEQ	1000-9999	1	364	r285	10	sine_auto	-	lpo	q1	0
+FEQ	1000-9999	1	365	r287	10	sine_auto	queryok qp1ok	lpo	q1	0
+FEQ	1000-9999	1	366	r291	10	sine_auto	queryok qp1ok	lpo	-	0
+FEQ	1000-9999	1	367	r293	10	sine_auto	queryok qp3ok	lpo	-	0
+FEQ	1000-9999	1	368	r317	10	-	-	lpo	-	0
+FEQ	1000-9999	1	369	r318	10	-	-	lpo	-	0
+FEQ	1000-9999	1	370	r319	10	-	-	lpo	-	0
+FEQ	1000-9999	1	371	r163	10	queryok qp2ok	-	lpo	-	0
+FEQ	1000-9999	1	372	r262	10	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	373	r182	10	-	-	lpo	-	0
+FEQ	1000-9999	1	374	r193	10	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	375	r194	10	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	376	r265	10	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	377	r206	10	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	378	r207	10	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	379	r153	10	queryok	-	lpo	-	0
+FEQ	1000-9999	1	380	r156	10	-	-	lpo	-	0
+FEQ	1000-9999	1	381	r256	10	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	382	r257	10	-	-	lpo	-	0
+FEQ	1000-9999	1	383	r161	10	-	-	lpo	-	0
+FEQ	1000-9999	1	384	r162	10	-	-	lpo	-	0
+FEQ	1000-9999	1	385	r165	10	-	-	lpo	-	0
+FEQ	1000-9999	1	386	r166	10	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	387	r168	10	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	388	r170	10	-	-	lpo	-	0
+FEQ	1000-9999	1	389	r171	10	-	-	lpo	-	0
+FEQ	1000-9999	1	390	r172	10	-	-	lpo	-	0
+FEQ	1000-9999	1	391	r174	10	qp2ok	-	lpo	-	0
+FEQ	1000-9999	1	392	r247	10	-	-	lpo	-	0
+FEQ	1000-9999	1	393	r175	10	-	-	lpo	-	0
+FEQ	1000-9999	1	394	r248	10	-	-	lpo	-	0
+FEQ	1000-9999	1	395	r176	10	qp2ok	-	lpo	-	0
+FEQ	1000-9999	1	396	r177	10	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	397	r178	10	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	398	r179	10	-	-	lpo	-	0
+FEQ	1000-9999	1	399	r183	10	queryok	-	lpo	-	0
+FEQ	1000-9999	1	400	r263	10	-	-	lpo	-	0
+FEQ	1000-9999	1	401	r185	10	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	402	r249	10	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	403	r320	10	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	404	r321	10	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	405	r188	10	-	-	lpo	-	0
+FEQ	1000-9999	1	406	r191	10	-	-	lpo	-	0
+FEQ	1000-9999	1	407	r195	10	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	408	r196	10	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	409	r304	10	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	410	r198	10	-	-	lpo	-	0
+FEQ	1000-9999	1	411	r199	10	-	-	lpo	-	0
+FEQ	1000-9999	1	412	r203	10	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	413	r204	10	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	414	r205	10	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	415	r268	10	-	-	lpo	-	0
+FEQ	1000-9999	1	416	r269	10	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	417	r208	10	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	418	r209	10	-	-	lpo	-	0
+FEQ	1000-9999	1	419	r272	10	-	-	lpo	-	0
+FEQ	1000-9999	1	420	r322	10	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	421	r211	10	-	-	lpo	-	0
+FEQ	1000-9999	1	422	r273	10	qp2ok	-	lpo	-	0
+FEQ	1000-9999	1	423	r221	10	ordinary_fo	-	lpo	-	0
+FEQ	1000-9999	1	424	r234	50	!queryok lpo	-	-	-	0
+FEQ	1000-9999	1	425	r285	50	sine_auto	-	lpo	q1	0
+FEQ	1000-9999	1	426	r287	50	sine_auto	queryok qp1ok	lpo	q1	0
+FEQ	1000-9999	1	427	r317	50	-	-	lpo	-	0
+FEQ	1000-9999	1	428	r318	50	-	-	lpo	-	0
+FEQ	1000-9999	1	429	r319	50	-	-	lpo	-	0
+FEQ	1000-9999	1	430	r163	50	queryok qp2ok	-	lpo	-	0
+FEQ	1000-9999	1	431	r262	50	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	432	r182	50	-	-	lpo	-	0
+FEQ	1000-9999	1	433	r193	50	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	434	r194	50	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	435	r265	50	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	436	r206	50	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	437	r207	50	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	438	r153	50	queryok	-	lpo	-	0
+FEQ	1000-9999	1	439	r156	50	-	-	lpo	-	0
+FEQ	1000-9999	1	440	r256	50	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	441	r257	50	-	-	lpo	-	0
+FEQ	1000-9999	1	442	r161	50	-	-	lpo	-	0
+FEQ	1000-9999	1	443	r162	50	-	-	lpo	-	0
+FEQ	1000-9999	1	444	r165	50	-	-	lpo	-	0
+FEQ	1000-9999	1	445	r166	50	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	446	r168	50	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	447	r170	50	-	-	lpo	-	0
+FEQ	1000-9999	1	448	r171	50	-	-	lpo	-	0
+FEQ	1000-9999	1	449	r172	50	-	-	lpo	-	0
+FEQ	1000-9999	1	450	r174	50	qp2ok	-	lpo	-	0
+FEQ	1000-9999	1	451	r247	50	-	-	lpo	-	0
+FEQ	1000-9999	1	452	r175	50	-	-	lpo	-	0
+FEQ	1000-9999	1	453	r248	50	-	-	lpo	-	0
+FEQ	1000-9999	1	454	r176	50	qp2ok	-	lpo	-	0
+FEQ	1000-9999	1	455	r177	50	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	456	r178	50	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	457	r179	50	-	-	lpo	-	0
+FEQ	1000-9999	1	458	r183	50	queryok	-	lpo	-	0
+FEQ	1000-9999	1	459	r263	50	-	-	lpo	-	0
+FEQ	1000-9999	1	460	r185	50	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	461	r249	50	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	462	r320	50	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	463	r321	50	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	464	r188	50	-	-	lpo	-	0
+FEQ	1000-9999	1	465	r191	50	-	-	lpo	-	0
+FEQ	1000-9999	1	466	r195	50	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	467	r196	50	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	468	r304	50	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	469	r198	50	-	-	lpo	-	0
+FEQ	1000-9999	1	470	r199	50	-	-	lpo	-	0
+FEQ	1000-9999	1	471	r203	50	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	472	r204	50	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	473	r205	50	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	474	r268	50	-	-	lpo	-	0
+FEQ	1000-9999	1	475	r269	50	qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	476	r208	50	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	477	r209	50	-	-	lpo	-	0
+FEQ	1000-9999	1	478	r272	50	-	-	lpo	-	0
+FEQ	1000-9999	1	479	r322	50	queryok qp1ok	-	lpo	-	0
+FEQ	1000-9999	1	480	r211	50	-	-	lpo	-	0
+FEQ	1000-9999	1	481	r273	50	qp2ok	-	lpo	-	0
+FEQ	1000-9999	1	482	r221	50	ordinary_fo	-	lpo	-	0
+FEQ	1000-9999	1	483	r285	250	sine_auto	-	lpo	q1	0
+FEQ	1000-9999	1	484	r163	250	queryok qp2ok	-	lpo	-	0
+FEQ	1000-9999	1	485	r191	250	-	-	lpo	-	0
+FEQ	1000-9999	1	486	r285	1250	sine_auto	-	lpo	q1	0
+FEQ	1000-9999	1	487	r163	1250	queryok qp2ok	-	lpo	-	0
 FEQ	10000-500000	1	1	r117	1	urr_auto	-	-	-	29
 FEQ	10000-500000	1	2	r278	1	urr_auto	-	-	-	58
 FEQ	10000-500000	1	3	r141	1	queryok qp1ok	-	lpo	-	9
@@ -2128,202 +2128,202 @@ FEQ	10000-500000	1	263	r180	50	queryok qp1ok	-	lpo	-	1
 FEQ	10000-500000	1	264	r173	50	queryok qp1ok	-	lpo	-	1
 FEQ	10000-500000	1	265	r255	250	qp1ok	-	lpo	-	3
 FEQ	10000-500000	1	266	r255	1250	qp1ok	-	lpo	-	3
-FEQ	10000-500000	1	267	r174	1	qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	268	r162	1	-	-	lpo	-	0
-FEQ	10000-500000	1	269	r165	1	-	-	lpo	-	0
-FEQ	10000-500000	1	270	r166	1	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	271	r177	1	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	272	r196	1	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	273	r198	1	-	-	lpo	-	0
-FEQ	10000-500000	1	274	r199	1	-	-	lpo	-	0
-FEQ	10000-500000	1	275	r221	1	ordinary_fo	-	lpo	-	0
-FEQ	10000-500000	1	276	r174	10	qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	277	r162	10	-	-	lpo	-	0
-FEQ	10000-500000	1	278	r165	10	-	-	lpo	-	0
-FEQ	10000-500000	1	279	r166	10	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	280	r177	10	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	281	r196	10	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	282	r198	10	-	-	lpo	-	0
-FEQ	10000-500000	1	283	r199	10	-	-	lpo	-	0
-FEQ	10000-500000	1	284	r221	10	ordinary_fo	-	lpo	-	0
-FEQ	10000-500000	1	285	r174	50	qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	286	r162	50	-	-	lpo	-	0
-FEQ	10000-500000	1	287	r165	50	-	-	lpo	-	0
-FEQ	10000-500000	1	288	r166	50	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	289	r177	50	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	290	r196	50	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	291	r198	50	-	-	lpo	-	0
-FEQ	10000-500000	1	292	r199	50	-	-	lpo	-	0
-FEQ	10000-500000	1	293	r221	50	ordinary_fo	-	lpo	-	0
-FEQ	10000-500000	1	294	r174	250	qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	295	r174	1250	qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	296	r329	1	qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	297	r234	1	!queryok lpo	-	-	-	0
-FEQ	10000-500000	1	298	r291	1	sine_auto	queryok qp1ok	lpo	-	0
-FEQ	10000-500000	1	299	r293	1	sine_auto	queryok qp3ok	lpo	-	0
-FEQ	10000-500000	1	300	r273	1	qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	301	r153	1	queryok	-	lpo	-	0
-FEQ	10000-500000	1	302	r156	1	-	-	lpo	-	0
-FEQ	10000-500000	1	303	r161	1	-	-	lpo	-	0
-FEQ	10000-500000	1	304	r168	1	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	305	r170	1	-	-	lpo	-	0
-FEQ	10000-500000	1	306	r172	1	-	-	lpo	-	0
-FEQ	10000-500000	1	307	r175	1	-	-	lpo	-	0
-FEQ	10000-500000	1	308	r248	1	-	-	lpo	-	0
-FEQ	10000-500000	1	309	r185	1	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	310	r191	1	-	-	lpo	-	0
-FEQ	10000-500000	1	311	r193	1	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	312	r194	1	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	313	r195	1	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	314	r333	1	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	267	r171	1	-	-	lpo	-	0
+FEQ	10000-500000	1	268	r327	1	queryok qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	269	r328	1	-	-	lpo	-	0
+FEQ	10000-500000	1	270	r174	1	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	271	r329	1	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	272	r234	1	!queryok lpo	-	-	-	0
+FEQ	10000-500000	1	273	r285	1	sine_auto	-	lpo	q1	0
+FEQ	10000-500000	1	274	r287	1	sine_auto	queryok qp1ok	lpo	q1	0
+FEQ	10000-500000	1	275	r291	1	sine_auto	queryok qp1ok	lpo	-	0
+FEQ	10000-500000	1	276	r293	1	sine_auto	queryok qp3ok	lpo	-	0
+FEQ	10000-500000	1	277	r331	1	queryok qp3ok	-	lpo	-	0
+FEQ	10000-500000	1	278	r163	1	queryok qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	279	r263	1	-	-	lpo	-	0
+FEQ	10000-500000	1	280	r273	1	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	281	r153	1	queryok	-	lpo	-	0
+FEQ	10000-500000	1	282	r156	1	-	-	lpo	-	0
+FEQ	10000-500000	1	283	r256	1	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	284	r257	1	-	-	lpo	-	0
+FEQ	10000-500000	1	285	r161	1	-	-	lpo	-	0
+FEQ	10000-500000	1	286	r162	1	-	-	lpo	-	0
+FEQ	10000-500000	1	287	r165	1	-	-	lpo	-	0
+FEQ	10000-500000	1	288	r166	1	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	289	r168	1	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	290	r170	1	-	-	lpo	-	0
+FEQ	10000-500000	1	291	r172	1	-	-	lpo	-	0
+FEQ	10000-500000	1	292	r247	1	-	-	lpo	-	0
+FEQ	10000-500000	1	293	r175	1	-	-	lpo	-	0
+FEQ	10000-500000	1	294	r248	1	-	-	lpo	-	0
+FEQ	10000-500000	1	295	r176	1	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	296	r177	1	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	297	r178	1	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	298	r179	1	-	-	lpo	-	0
+FEQ	10000-500000	1	299	r262	1	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	300	r182	1	-	-	lpo	-	0
+FEQ	10000-500000	1	301	r183	1	queryok	-	lpo	-	0
+FEQ	10000-500000	1	302	r185	1	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	303	r249	1	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	304	r188	1	-	-	lpo	-	0
+FEQ	10000-500000	1	305	r332	1	-	-	lpo	-	0
+FEQ	10000-500000	1	306	r191	1	-	-	lpo	-	0
+FEQ	10000-500000	1	307	r193	1	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	308	r194	1	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	309	r195	1	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	310	r265	1	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	311	r196	1	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	312	r333	1	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	313	r198	1	-	-	lpo	-	0
+FEQ	10000-500000	1	314	r199	1	-	-	lpo	-	0
 FEQ	10000-500000	1	315	r203	1	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	316	r205	1	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	317	r208	1	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	318	r329	10	qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	319	r234	10	!queryok lpo	-	-	-	0
-FEQ	10000-500000	1	320	r291	10	sine_auto	queryok qp1ok	lpo	-	0
-FEQ	10000-500000	1	321	r293	10	sine_auto	queryok qp3ok	lpo	-	0
-FEQ	10000-500000	1	322	r273	10	qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	323	r153	10	queryok	-	lpo	-	0
-FEQ	10000-500000	1	324	r156	10	-	-	lpo	-	0
-FEQ	10000-500000	1	325	r161	10	-	-	lpo	-	0
-FEQ	10000-500000	1	326	r168	10	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	327	r170	10	-	-	lpo	-	0
-FEQ	10000-500000	1	328	r172	10	-	-	lpo	-	0
-FEQ	10000-500000	1	329	r175	10	-	-	lpo	-	0
-FEQ	10000-500000	1	330	r248	10	-	-	lpo	-	0
-FEQ	10000-500000	1	331	r185	10	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	332	r191	10	-	-	lpo	-	0
-FEQ	10000-500000	1	333	r193	10	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	334	r194	10	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	335	r195	10	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	336	r333	10	qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	337	r203	10	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	338	r205	10	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	339	r208	10	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	340	r329	50	qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	341	r234	50	!queryok lpo	-	-	-	0
-FEQ	10000-500000	1	342	r273	50	qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	343	r153	50	queryok	-	lpo	-	0
-FEQ	10000-500000	1	344	r156	50	-	-	lpo	-	0
-FEQ	10000-500000	1	345	r161	50	-	-	lpo	-	0
-FEQ	10000-500000	1	346	r168	50	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	347	r170	50	-	-	lpo	-	0
-FEQ	10000-500000	1	348	r172	50	-	-	lpo	-	0
-FEQ	10000-500000	1	349	r175	50	-	-	lpo	-	0
-FEQ	10000-500000	1	350	r248	50	-	-	lpo	-	0
-FEQ	10000-500000	1	351	r185	50	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	352	r191	50	-	-	lpo	-	0
-FEQ	10000-500000	1	353	r193	50	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	354	r194	50	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	355	r195	50	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	356	r333	50	qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	357	r203	50	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	358	r205	50	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	359	r208	50	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	360	r273	250	qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	361	r273	1250	qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	362	r171	1	-	-	lpo	-	0
-FEQ	10000-500000	1	363	r327	1	queryok qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	364	r331	1	queryok qp3ok	-	lpo	-	0
-FEQ	10000-500000	1	365	r163	1	queryok qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	366	r263	1	-	-	lpo	-	0
-FEQ	10000-500000	1	367	r256	1	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	368	r257	1	-	-	lpo	-	0
-FEQ	10000-500000	1	369	r247	1	-	-	lpo	-	0
-FEQ	10000-500000	1	370	r176	1	qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	371	r178	1	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	372	r179	1	-	-	lpo	-	0
-FEQ	10000-500000	1	373	r262	1	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	374	r182	1	-	-	lpo	-	0
-FEQ	10000-500000	1	375	r183	1	queryok	-	lpo	-	0
-FEQ	10000-500000	1	376	r188	1	-	-	lpo	-	0
-FEQ	10000-500000	1	377	r204	1	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	378	r206	1	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	379	r268	1	-	-	lpo	-	0
-FEQ	10000-500000	1	380	r207	1	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	381	r269	1	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	382	r209	1	-	-	lpo	-	0
-FEQ	10000-500000	1	383	r272	1	-	-	lpo	-	0
-FEQ	10000-500000	1	384	r211	1	-	-	lpo	-	0
-FEQ	10000-500000	1	385	r219	1	ordinary_fo	-	lpo	-	0
-FEQ	10000-500000	1	386	r171	10	-	-	lpo	-	0
-FEQ	10000-500000	1	387	r327	10	queryok qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	388	r331	10	queryok qp3ok	-	lpo	-	0
-FEQ	10000-500000	1	389	r163	10	queryok qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	390	r263	10	-	-	lpo	-	0
-FEQ	10000-500000	1	391	r256	10	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	392	r257	10	-	-	lpo	-	0
-FEQ	10000-500000	1	393	r247	10	-	-	lpo	-	0
-FEQ	10000-500000	1	394	r176	10	qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	395	r178	10	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	396	r179	10	-	-	lpo	-	0
-FEQ	10000-500000	1	397	r262	10	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	398	r182	10	-	-	lpo	-	0
-FEQ	10000-500000	1	399	r183	10	queryok	-	lpo	-	0
-FEQ	10000-500000	1	400	r188	10	-	-	lpo	-	0
-FEQ	10000-500000	1	401	r204	10	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	402	r206	10	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	403	r268	10	-	-	lpo	-	0
-FEQ	10000-500000	1	404	r207	10	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	405	r269	10	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	406	r209	10	-	-	lpo	-	0
-FEQ	10000-500000	1	407	r272	10	-	-	lpo	-	0
-FEQ	10000-500000	1	408	r211	10	-	-	lpo	-	0
-FEQ	10000-500000	1	409	r171	50	-	-	lpo	-	0
-FEQ	10000-500000	1	410	r327	50	queryok qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	411	r331	50	queryok qp3ok	-	lpo	-	0
-FEQ	10000-500000	1	412	r163	50	queryok qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	413	r263	50	-	-	lpo	-	0
-FEQ	10000-500000	1	414	r256	50	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	415	r257	50	-	-	lpo	-	0
-FEQ	10000-500000	1	416	r247	50	-	-	lpo	-	0
-FEQ	10000-500000	1	417	r176	50	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	316	r204	1	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	317	r205	1	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	318	r206	1	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	319	r268	1	-	-	lpo	-	0
+FEQ	10000-500000	1	320	r207	1	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	321	r269	1	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	322	r208	1	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	323	r209	1	-	-	lpo	-	0
+FEQ	10000-500000	1	324	r334	1	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	325	r272	1	-	-	lpo	-	0
+FEQ	10000-500000	1	326	r211	1	-	-	lpo	-	0
+FEQ	10000-500000	1	327	r219	1	ordinary_fo	-	lpo	-	0
+FEQ	10000-500000	1	328	r221	1	ordinary_fo	-	lpo	-	0
+FEQ	10000-500000	1	329	r171	10	-	-	lpo	-	0
+FEQ	10000-500000	1	330	r327	10	queryok qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	331	r328	10	-	-	lpo	-	0
+FEQ	10000-500000	1	332	r174	10	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	333	r329	10	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	334	r234	10	!queryok lpo	-	-	-	0
+FEQ	10000-500000	1	335	r285	10	sine_auto	-	lpo	q1	0
+FEQ	10000-500000	1	336	r287	10	sine_auto	queryok qp1ok	lpo	q1	0
+FEQ	10000-500000	1	337	r291	10	sine_auto	queryok qp1ok	lpo	-	0
+FEQ	10000-500000	1	338	r293	10	sine_auto	queryok qp3ok	lpo	-	0
+FEQ	10000-500000	1	339	r331	10	queryok qp3ok	-	lpo	-	0
+FEQ	10000-500000	1	340	r163	10	queryok qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	341	r263	10	-	-	lpo	-	0
+FEQ	10000-500000	1	342	r273	10	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	343	r153	10	queryok	-	lpo	-	0
+FEQ	10000-500000	1	344	r156	10	-	-	lpo	-	0
+FEQ	10000-500000	1	345	r256	10	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	346	r257	10	-	-	lpo	-	0
+FEQ	10000-500000	1	347	r161	10	-	-	lpo	-	0
+FEQ	10000-500000	1	348	r162	10	-	-	lpo	-	0
+FEQ	10000-500000	1	349	r165	10	-	-	lpo	-	0
+FEQ	10000-500000	1	350	r166	10	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	351	r168	10	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	352	r170	10	-	-	lpo	-	0
+FEQ	10000-500000	1	353	r172	10	-	-	lpo	-	0
+FEQ	10000-500000	1	354	r247	10	-	-	lpo	-	0
+FEQ	10000-500000	1	355	r175	10	-	-	lpo	-	0
+FEQ	10000-500000	1	356	r248	10	-	-	lpo	-	0
+FEQ	10000-500000	1	357	r176	10	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	358	r177	10	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	359	r178	10	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	360	r179	10	-	-	lpo	-	0
+FEQ	10000-500000	1	361	r262	10	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	362	r182	10	-	-	lpo	-	0
+FEQ	10000-500000	1	363	r183	10	queryok	-	lpo	-	0
+FEQ	10000-500000	1	364	r185	10	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	365	r249	10	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	366	r188	10	-	-	lpo	-	0
+FEQ	10000-500000	1	367	r332	10	-	-	lpo	-	0
+FEQ	10000-500000	1	368	r191	10	-	-	lpo	-	0
+FEQ	10000-500000	1	369	r193	10	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	370	r194	10	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	371	r195	10	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	372	r265	10	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	373	r196	10	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	374	r333	10	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	375	r198	10	-	-	lpo	-	0
+FEQ	10000-500000	1	376	r199	10	-	-	lpo	-	0
+FEQ	10000-500000	1	377	r203	10	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	378	r204	10	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	379	r205	10	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	380	r206	10	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	381	r268	10	-	-	lpo	-	0
+FEQ	10000-500000	1	382	r207	10	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	383	r269	10	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	384	r208	10	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	385	r209	10	-	-	lpo	-	0
+FEQ	10000-500000	1	386	r334	10	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	387	r272	10	-	-	lpo	-	0
+FEQ	10000-500000	1	388	r211	10	-	-	lpo	-	0
+FEQ	10000-500000	1	389	r221	10	ordinary_fo	-	lpo	-	0
+FEQ	10000-500000	1	390	r171	50	-	-	lpo	-	0
+FEQ	10000-500000	1	391	r327	50	queryok qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	392	r328	50	-	-	lpo	-	0
+FEQ	10000-500000	1	393	r174	50	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	394	r329	50	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	395	r234	50	!queryok lpo	-	-	-	0
+FEQ	10000-500000	1	396	r285	50	sine_auto	-	lpo	q1	0
+FEQ	10000-500000	1	397	r287	50	sine_auto	queryok qp1ok	lpo	q1	0
+FEQ	10000-500000	1	398	r331	50	queryok qp3ok	-	lpo	-	0
+FEQ	10000-500000	1	399	r163	50	queryok qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	400	r263	50	-	-	lpo	-	0
+FEQ	10000-500000	1	401	r273	50	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	402	r153	50	queryok	-	lpo	-	0
+FEQ	10000-500000	1	403	r156	50	-	-	lpo	-	0
+FEQ	10000-500000	1	404	r256	50	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	405	r257	50	-	-	lpo	-	0
+FEQ	10000-500000	1	406	r161	50	-	-	lpo	-	0
+FEQ	10000-500000	1	407	r162	50	-	-	lpo	-	0
+FEQ	10000-500000	1	408	r165	50	-	-	lpo	-	0
+FEQ	10000-500000	1	409	r166	50	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	410	r168	50	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	411	r170	50	-	-	lpo	-	0
+FEQ	10000-500000	1	412	r172	50	-	-	lpo	-	0
+FEQ	10000-500000	1	413	r247	50	-	-	lpo	-	0
+FEQ	10000-500000	1	414	r175	50	-	-	lpo	-	0
+FEQ	10000-500000	1	415	r248	50	-	-	lpo	-	0
+FEQ	10000-500000	1	416	r176	50	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	417	r177	50	qp1ok	-	lpo	-	0
 FEQ	10000-500000	1	418	r178	50	qp1ok	-	lpo	-	0
 FEQ	10000-500000	1	419	r179	50	-	-	lpo	-	0
 FEQ	10000-500000	1	420	r262	50	queryok qp1ok	-	lpo	-	0
 FEQ	10000-500000	1	421	r182	50	-	-	lpo	-	0
 FEQ	10000-500000	1	422	r183	50	queryok	-	lpo	-	0
-FEQ	10000-500000	1	423	r188	50	-	-	lpo	-	0
-FEQ	10000-500000	1	424	r204	50	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	425	r206	50	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	426	r268	50	-	-	lpo	-	0
-FEQ	10000-500000	1	427	r207	50	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	428	r269	50	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	429	r209	50	-	-	lpo	-	0
-FEQ	10000-500000	1	430	r272	50	-	-	lpo	-	0
-FEQ	10000-500000	1	431	r211	50	-	-	lpo	-	0
-FEQ	10000-500000	1	432	r171	250	-	-	lpo	-	0
-FEQ	10000-500000	1	433	r331	250	queryok qp3ok	-	lpo	-	0
-FEQ	10000-500000	1	434	r163	250	queryok qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	435	r263	250	-	-	lpo	-	0
-FEQ	10000-500000	1	436	r171	1250	-	-	lpo	-	0
-FEQ	10000-500000	1	437	r331	1250	queryok qp3ok	-	lpo	-	0
-FEQ	10000-500000	1	438	r163	1250	queryok qp2ok	-	lpo	-	0
-FEQ	10000-500000	1	439	r263	1250	-	-	lpo	-	0
-FEQ	10000-500000	1	440	r328	1	-	-	lpo	-	0
-FEQ	10000-500000	1	441	r285	1	sine_auto	-	lpo	q1	0
-FEQ	10000-500000	1	442	r287	1	sine_auto	queryok qp1ok	lpo	q1	0
-FEQ	10000-500000	1	443	r249	1	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	444	r332	1	-	-	lpo	-	0
-FEQ	10000-500000	1	445	r265	1	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	446	r334	1	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	447	r328	10	-	-	lpo	-	0
-FEQ	10000-500000	1	448	r285	10	sine_auto	-	lpo	q1	0
-FEQ	10000-500000	1	449	r287	10	sine_auto	queryok qp1ok	lpo	q1	0
-FEQ	10000-500000	1	450	r249	10	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	451	r332	10	-	-	lpo	-	0
-FEQ	10000-500000	1	452	r265	10	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	453	r334	10	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	454	r328	50	-	-	lpo	-	0
-FEQ	10000-500000	1	455	r285	50	sine_auto	-	lpo	q1	0
-FEQ	10000-500000	1	456	r287	50	sine_auto	queryok qp1ok	lpo	q1	0
-FEQ	10000-500000	1	457	r249	50	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	458	r332	50	-	-	lpo	-	0
-FEQ	10000-500000	1	459	r265	50	qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	460	r334	50	queryok qp1ok	-	lpo	-	0
-FEQ	10000-500000	1	461	r285	250	sine_auto	-	lpo	q1	0
-FEQ	10000-500000	1	462	r285	1250	sine_auto	-	lpo	q1	0
+FEQ	10000-500000	1	423	r185	50	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	424	r249	50	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	425	r188	50	-	-	lpo	-	0
+FEQ	10000-500000	1	426	r332	50	-	-	lpo	-	0
+FEQ	10000-500000	1	427	r191	50	-	-	lpo	-	0
+FEQ	10000-500000	1	428	r193	50	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	429	r194	50	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	430	r195	50	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	431	r265	50	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	432	r196	50	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	433	r333	50	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	434	r198	50	-	-	lpo	-	0
+FEQ	10000-500000	1	435	r199	50	-	-	lpo	-	0
+FEQ	10000-500000	1	436	r203	50	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	437	r204	50	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	438	r205	50	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	439	r206	50	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	440	r268	50	-	-	lpo	-	0
+FEQ	10000-500000	1	441	r207	50	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	442	r269	50	qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	443	r208	50	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	444	r209	50	-	-	lpo	-	0
+FEQ	10000-500000	1	445	r334	50	queryok qp1ok	-	lpo	-	0
+FEQ	10000-500000	1	446	r272	50	-	-	lpo	-	0
+FEQ	10000-500000	1	447	r211	50	-	-	lpo	-	0
+FEQ	10000-500000	1	448	r221	50	ordinary_fo	-	lpo	-	0
+FEQ	10000-500000	1	449	r171	250	-	-	lpo	-	0
+FEQ	10000-500000	1	450	r174	250	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	451	r285	250	sine_auto	-	lpo	q1	0
+FEQ	10000-500000	1	452	r331	250	queryok qp3ok	-	lpo	-	0
+FEQ	10000-500000	1	453	r163	250	queryok qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	454	r263	250	-	-	lpo	-	0
+FEQ	10000-500000	1	455	r273	250	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	456	r171	1250	-	-	lpo	-	0
+FEQ	10000-500000	1	457	r174	1250	qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	458	r285	1250	sine_auto	-	lpo	q1	0
+FEQ	10000-500000	1	459	r331	1250	queryok qp3ok	-	lpo	-	0
+FEQ	10000-500000	1	460	r163	1250	queryok qp2ok	-	lpo	-	0
+FEQ	10000-500000	1	461	r263	1250	-	-	lpo	-	0
+FEQ	10000-500000	1	462	r273	1250	qp2ok	-	lpo	-	0
 FEQ	>500000	1	1	r278	1	urr_auto	-	-	-	58
 FEQ	>500000	1	2	r227	1	urr_auto	-	-	-	41
 FEQ	>500000	1	3	r220	1	ordinary_fo	-	-	-	2
@@ -2568,206 +2568,206 @@ FEQ	>500000	1	241	r173	2500	queryok qp1ok probsize<100000000	-	lpo	-	1
 FEQ	>500000	1	242	r255	12500	qp1ok probsize<100000000	-	lpo	-	3
 FEQ	>500000	1	243	r255	62500	qp1ok probsize<100000000	-	lpo	-	3
 FEQ	>500000	1	244	r218	1	ordinary_fo	-	-	-	0
-FEQ	>500000	1	245	r221	1	ordinary_fo	-	-	-	0
-FEQ	>500000	1	246	r224	1	ordinary_fo	-	-	-	0
-FEQ	>500000	1	247	r221	10	ordinary_fo	-	-	-	0
-FEQ	>500000	1	248	r224	10	ordinary_fo	-	-	-	0
-FEQ	>500000	1	249	r174	50	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	250	r162	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	251	r165	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	252	r166	50	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	253	r177	50	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	254	r196	50	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	255	r198	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	256	r199	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	257	r221	50	ordinary_fo	-	lpo	-	0
-FEQ	>500000	1	258	r174	500	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	259	r162	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	260	r165	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	261	r166	500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	262	r177	500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	263	r196	500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	264	r198	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	265	r199	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	266	r174	2500	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	267	r162	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	268	r165	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	269	r166	2500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	270	r177	2500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	271	r196	2500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	272	r198	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	273	r199	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	274	r174	12500	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	275	r174	62500	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	276	r329	50	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	277	r234	50	!queryok lpo probsize<100000000	-	-	-	0
-FEQ	>500000	1	278	r291	50	sine_auto probsize<100000000	queryok qp1ok	lpo	-	0
-FEQ	>500000	1	279	r293	50	sine_auto probsize<100000000	queryok qp3ok	lpo	-	0
-FEQ	>500000	1	280	r273	50	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	281	r153	50	queryok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	282	r156	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	283	r161	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	284	r168	50	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	285	r170	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	286	r172	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	287	r175	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	288	r248	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	289	r185	50	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	290	r191	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	291	r193	50	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	292	r194	50	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	293	r195	50	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	294	r333	50	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	295	r203	50	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	296	r205	50	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	297	r208	50	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	298	r329	500	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	299	r234	500	!queryok lpo probsize<100000000	-	-	-	0
-FEQ	>500000	1	300	r291	500	sine_auto probsize<100000000	queryok qp1ok	lpo	-	0
-FEQ	>500000	1	301	r293	500	sine_auto probsize<100000000	queryok qp3ok	lpo	-	0
-FEQ	>500000	1	302	r273	500	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	303	r153	500	queryok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	304	r156	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	305	r161	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	306	r168	500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	307	r170	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	308	r172	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	309	r175	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	310	r248	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	311	r185	500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	312	r191	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	313	r193	500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	314	r194	500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	315	r195	500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	316	r333	500	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	317	r203	500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	318	r205	500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	319	r208	500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	320	r329	2500	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	321	r234	2500	!queryok lpo probsize<100000000	-	-	-	0
-FEQ	>500000	1	322	r273	2500	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	323	r153	2500	queryok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	324	r156	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	325	r161	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	326	r168	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	327	r170	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	328	r172	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	329	r175	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	330	r248	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	331	r185	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	332	r191	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	333	r193	2500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	334	r194	2500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	335	r195	2500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	336	r333	2500	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	337	r203	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	338	r205	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	339	r208	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	340	r273	12500	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	341	r273	62500	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	342	r219	1	ordinary_fo	-	-	-	0
-FEQ	>500000	1	343	r222	1	ordinary_fo	-	-	-	0
-FEQ	>500000	1	344	r222	10	ordinary_fo	-	-	-	0
-FEQ	>500000	1	345	r171	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	346	r327	50	queryok qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	347	r331	50	queryok qp3ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	348	r163	50	queryok qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	349	r263	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	350	r256	50	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	351	r257	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	352	r247	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	353	r176	50	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	354	r178	50	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	355	r179	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	356	r262	50	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	357	r182	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	358	r183	50	queryok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	359	r188	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	360	r204	50	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	361	r206	50	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	362	r268	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	363	r207	50	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	364	r269	50	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	365	r209	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	366	r272	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	367	r211	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	368	r171	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	369	r327	500	queryok qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	370	r331	500	queryok qp3ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	371	r163	500	queryok qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	372	r263	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	373	r256	500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	374	r257	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	375	r247	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	376	r176	500	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	377	r178	500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	378	r179	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	379	r262	500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	380	r182	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	381	r183	500	queryok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	382	r188	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	383	r204	500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	384	r206	500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	385	r268	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	386	r207	500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	387	r269	500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	388	r209	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	389	r272	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	390	r211	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	391	r171	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	392	r327	2500	queryok qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	393	r331	2500	queryok qp3ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	394	r163	2500	queryok qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	395	r263	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	396	r256	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	397	r257	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	398	r247	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	245	r219	1	ordinary_fo	-	-	-	0
+FEQ	>500000	1	246	r221	1	ordinary_fo	-	-	-	0
+FEQ	>500000	1	247	r222	1	ordinary_fo	-	-	-	0
+FEQ	>500000	1	248	r224	1	ordinary_fo	-	-	-	0
+FEQ	>500000	1	249	r221	10	ordinary_fo	-	-	-	0
+FEQ	>500000	1	250	r222	10	ordinary_fo	-	-	-	0
+FEQ	>500000	1	251	r224	10	ordinary_fo	-	-	-	0
+FEQ	>500000	1	252	r171	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	253	r327	50	queryok qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	254	r328	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	255	r174	50	qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	256	r329	50	qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	257	r234	50	!queryok lpo probsize<100000000	-	-	-	0
+FEQ	>500000	1	258	r285	50	sine_auto probsize<100000000	-	lpo	q1	0
+FEQ	>500000	1	259	r287	50	sine_auto probsize<100000000	queryok qp1ok	lpo	q1	0
+FEQ	>500000	1	260	r291	50	sine_auto probsize<100000000	queryok qp1ok	lpo	-	0
+FEQ	>500000	1	261	r293	50	sine_auto probsize<100000000	queryok qp3ok	lpo	-	0
+FEQ	>500000	1	262	r331	50	queryok qp3ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	263	r163	50	queryok qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	264	r263	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	265	r273	50	qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	266	r153	50	queryok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	267	r156	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	268	r256	50	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	269	r257	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	270	r161	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	271	r162	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	272	r165	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	273	r166	50	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	274	r168	50	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	275	r170	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	276	r172	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	277	r247	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	278	r175	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	279	r248	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	280	r176	50	qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	281	r177	50	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	282	r178	50	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	283	r179	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	284	r262	50	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	285	r182	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	286	r183	50	queryok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	287	r185	50	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	288	r249	50	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	289	r188	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	290	r332	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	291	r191	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	292	r193	50	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	293	r194	50	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	294	r195	50	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	295	r265	50	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	296	r196	50	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	297	r333	50	qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	298	r198	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	299	r199	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	300	r203	50	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	301	r204	50	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	302	r205	50	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	303	r206	50	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	304	r268	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	305	r207	50	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	306	r269	50	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	307	r208	50	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	308	r209	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	309	r334	50	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	310	r272	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	311	r211	50	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	312	r221	50	ordinary_fo	-	lpo	-	0
+FEQ	>500000	1	313	r171	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	314	r327	500	queryok qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	315	r328	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	316	r174	500	qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	317	r329	500	qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	318	r234	500	!queryok lpo probsize<100000000	-	-	-	0
+FEQ	>500000	1	319	r285	500	sine_auto probsize<100000000	-	lpo	q1	0
+FEQ	>500000	1	320	r287	500	sine_auto probsize<100000000	queryok qp1ok	lpo	q1	0
+FEQ	>500000	1	321	r291	500	sine_auto probsize<100000000	queryok qp1ok	lpo	-	0
+FEQ	>500000	1	322	r293	500	sine_auto probsize<100000000	queryok qp3ok	lpo	-	0
+FEQ	>500000	1	323	r331	500	queryok qp3ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	324	r163	500	queryok qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	325	r263	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	326	r273	500	qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	327	r153	500	queryok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	328	r156	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	329	r256	500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	330	r257	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	331	r161	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	332	r162	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	333	r165	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	334	r166	500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	335	r168	500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	336	r170	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	337	r172	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	338	r247	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	339	r175	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	340	r248	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	341	r176	500	qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	342	r177	500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	343	r178	500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	344	r179	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	345	r262	500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	346	r182	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	347	r183	500	queryok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	348	r185	500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	349	r249	500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	350	r188	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	351	r332	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	352	r191	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	353	r193	500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	354	r194	500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	355	r195	500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	356	r265	500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	357	r196	500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	358	r333	500	qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	359	r198	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	360	r199	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	361	r203	500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	362	r204	500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	363	r205	500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	364	r206	500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	365	r268	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	366	r207	500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	367	r269	500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	368	r208	500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	369	r209	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	370	r334	500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	371	r272	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	372	r211	500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	373	r171	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	374	r327	2500	queryok qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	375	r328	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	376	r174	2500	qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	377	r329	2500	qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	378	r234	2500	!queryok lpo probsize<100000000	-	-	-	0
+FEQ	>500000	1	379	r285	2500	sine_auto probsize<100000000	-	lpo	q1	0
+FEQ	>500000	1	380	r287	2500	sine_auto probsize<100000000	queryok qp1ok	lpo	q1	0
+FEQ	>500000	1	381	r331	2500	queryok qp3ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	382	r163	2500	queryok qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	383	r263	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	384	r273	2500	qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	385	r153	2500	queryok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	386	r156	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	387	r256	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	388	r257	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	389	r161	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	390	r162	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	391	r165	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	392	r166	2500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	393	r168	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	394	r170	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	395	r172	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	396	r247	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	397	r175	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	398	r248	2500	probsize<100000000	-	lpo	-	0
 FEQ	>500000	1	399	r176	2500	qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	400	r178	2500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	401	r179	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	402	r262	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	403	r182	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	404	r183	2500	queryok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	405	r188	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	406	r204	2500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	407	r206	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	408	r268	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	409	r207	2500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	410	r269	2500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	411	r209	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	412	r272	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	413	r211	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	414	r171	12500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	415	r331	12500	queryok qp3ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	416	r163	12500	queryok qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	417	r263	12500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	418	r171	62500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	419	r331	62500	queryok qp3ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	420	r163	62500	queryok qp2ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	421	r263	62500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	422	r328	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	423	r285	50	sine_auto probsize<100000000	-	lpo	q1	0
-FEQ	>500000	1	424	r287	50	sine_auto probsize<100000000	queryok qp1ok	lpo	q1	0
-FEQ	>500000	1	425	r249	50	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	426	r332	50	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	427	r265	50	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	428	r334	50	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	429	r328	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	430	r285	500	sine_auto probsize<100000000	-	lpo	q1	0
-FEQ	>500000	1	431	r287	500	sine_auto probsize<100000000	queryok qp1ok	lpo	q1	0
-FEQ	>500000	1	432	r249	500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	433	r332	500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	434	r265	500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	435	r334	500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	436	r328	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	437	r285	2500	sine_auto probsize<100000000	-	lpo	q1	0
-FEQ	>500000	1	438	r287	2500	sine_auto probsize<100000000	queryok qp1ok	lpo	q1	0
-FEQ	>500000	1	439	r249	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	440	r332	2500	probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	441	r265	2500	qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	442	r334	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
-FEQ	>500000	1	443	r285	12500	sine_auto probsize<100000000	-	lpo	q1	0
-FEQ	>500000	1	444	r285	62500	sine_auto probsize<100000000	-	lpo	q1	0
+FEQ	>500000	1	400	r177	2500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	401	r178	2500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	402	r179	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	403	r262	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	404	r182	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	405	r183	2500	queryok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	406	r185	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	407	r249	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	408	r188	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	409	r332	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	410	r191	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	411	r193	2500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	412	r194	2500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	413	r195	2500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	414	r265	2500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	415	r196	2500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	416	r333	2500	qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	417	r198	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	418	r199	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	419	r203	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	420	r204	2500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	421	r205	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	422	r206	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	423	r268	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	424	r207	2500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	425	r269	2500	qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	426	r208	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	427	r209	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	428	r334	2500	queryok qp1ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	429	r272	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	430	r211	2500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	431	r171	12500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	432	r174	12500	qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	433	r285	12500	sine_auto probsize<100000000	-	lpo	q1	0
+FEQ	>500000	1	434	r331	12500	queryok qp3ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	435	r163	12500	queryok qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	436	r263	12500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	437	r273	12500	qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	438	r171	62500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	439	r174	62500	qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	440	r285	62500	sine_auto probsize<100000000	-	lpo	q1	0
+FEQ	>500000	1	441	r331	62500	queryok qp3ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	442	r163	62500	queryok qp2ok probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	443	r263	62500	probsize<100000000	-	lpo	-	0
+FEQ	>500000	1	444	r273	62500	qp2ok probsize<100000000	-	lpo	-	0
 FNE	<10	1	1	r121	1	-	-	-	-	23
 FNE	<10	1	2	r347	1	!kb	-	-	-	9
 FNE	<10	1	3	r340	1	-	-	-	-	2
@@ -2868,60 +2868,60 @@ FNE	<10	1	97	r143	1250	qp1ok	-	-	-	6
 FNE	<10	1	98	r138	1	-	-	-	-	0
 FNE	<10	1	99	r335	1	-	-	-	-	0
 FNE	<10	1	100	r198	1	-	-	-	-	0
-FNE	<10	1	101	r341	1	-	-	-	-	0
-FNE	<10	1	102	r160	1	-	-	-	-	0
-FNE	<10	1	103	r138	10	-	-	-	-	0
-FNE	<10	1	104	r335	10	-	-	-	-	0
-FNE	<10	1	105	r198	10	-	-	-	-	0
-FNE	<10	1	106	r341	10	-	-	-	-	0
-FNE	<10	1	107	r160	10	-	-	-	-	0
-FNE	<10	1	108	r138	50	-	-	-	-	0
-FNE	<10	1	109	r335	50	-	-	-	-	0
-FNE	<10	1	110	r198	50	-	-	-	-	0
-FNE	<10	1	111	r341	50	-	-	-	-	0
-FNE	<10	1	112	r160	50	-	-	-	-	0
-FNE	<10	1	113	r138	250	-	-	-	-	0
-FNE	<10	1	114	r335	250	-	-	-	-	0
-FNE	<10	1	115	r198	250	-	-	-	-	0
-FNE	<10	1	116	r138	1250	-	-	-	-	0
-FNE	<10	1	117	r335	1250	-	-	-	-	0
-FNE	<10	1	118	r198	1250	-	-	-	-	0
-FNE	<10	1	119	r153	1	queryok	-	-	-	0
-FNE	<10	1	120	r156	1	-	-	-	-	0
-FNE	<10	1	121	r147	1	queryok qp1ok	-	-	-	0
-FNE	<10	1	122	r185	1	queryok qp1ok	-	-	-	0
-FNE	<10	1	123	r150	1	qp1ok	-	-	-	0
-FNE	<10	1	124	r345	1	-	-	-	-	0
-FNE	<10	1	125	r346	1	queryok qp1ok	-	-	-	0
-FNE	<10	1	126	r349	1	!kb	-	-	-	0
-FNE	<10	1	127	r350	1	!kb	-	-	-	0
-FNE	<10	1	128	r351	1	!kb	-	-	-	0
-FNE	<10	1	129	r153	10	queryok	-	-	-	0
-FNE	<10	1	130	r156	10	-	-	-	-	0
-FNE	<10	1	131	r147	10	queryok qp1ok	-	-	-	0
-FNE	<10	1	132	r185	10	queryok qp1ok	-	-	-	0
-FNE	<10	1	133	r150	10	qp1ok	-	-	-	0
-FNE	<10	1	134	r345	10	-	-	-	-	0
-FNE	<10	1	135	r346	10	queryok qp1ok	-	-	-	0
-FNE	<10	1	136	r349	10	!kb	-	-	-	0
-FNE	<10	1	137	r350	10	!kb	-	-	-	0
-FNE	<10	1	138	r351	10	!kb	-	-	-	0
-FNE	<10	1	139	r153	50	queryok	-	-	-	0
+FNE	<10	1	101	r153	1	queryok	-	-	-	0
+FNE	<10	1	102	r154	1	queryok qp1ok	-	-	-	0
+FNE	<10	1	103	r163	1	queryok qp2ok	-	-	-	0
+FNE	<10	1	104	r156	1	-	-	-	-	0
+FNE	<10	1	105	r341	1	-	-	-	-	0
+FNE	<10	1	106	r342	1	-	-	-	-	0
+FNE	<10	1	107	r160	1	-	-	-	-	0
+FNE	<10	1	108	r147	1	queryok qp1ok	-	-	-	0
+FNE	<10	1	109	r185	1	queryok qp1ok	-	-	-	0
+FNE	<10	1	110	r150	1	qp1ok	-	-	-	0
+FNE	<10	1	111	r345	1	-	-	-	-	0
+FNE	<10	1	112	r346	1	queryok qp1ok	-	-	-	0
+FNE	<10	1	113	r349	1	!kb	-	-	-	0
+FNE	<10	1	114	r350	1	!kb	-	-	-	0
+FNE	<10	1	115	r351	1	!kb	-	-	-	0
+FNE	<10	1	116	r138	10	-	-	-	-	0
+FNE	<10	1	117	r335	10	-	-	-	-	0
+FNE	<10	1	118	r198	10	-	-	-	-	0
+FNE	<10	1	119	r153	10	queryok	-	-	-	0
+FNE	<10	1	120	r154	10	queryok qp1ok	-	-	-	0
+FNE	<10	1	121	r163	10	queryok qp2ok	-	-	-	0
+FNE	<10	1	122	r156	10	-	-	-	-	0
+FNE	<10	1	123	r341	10	-	-	-	-	0
+FNE	<10	1	124	r342	10	-	-	-	-	0
+FNE	<10	1	125	r160	10	-	-	-	-	0
+FNE	<10	1	126	r147	10	queryok qp1ok	-	-	-	0
+FNE	<10	1	127	r185	10	queryok qp1ok	-	-	-	0
+FNE	<10	1	128	r150	10	qp1ok	-	-	-	0
+FNE	<10	1	129	r345	10	-	-	-	-	0
+FNE	<10	1	130	r346	10	queryok qp1ok	-	-	-	0
+FNE	<10	1	131	r349	10	!kb	-	-	-	0
+FNE	<10	1	132	r350	10	!kb	-	-	-	0
+FNE	<10	1	133	r351	10	!kb	-	-	-	0
+FNE	<10	1	134	r138	50	-	-	-	-	0
+FNE	<10	1	135	r335	50	-	-	-	-	0
+FNE	<10	1	136	r198	50	-	-	-	-	0
+FNE	<10	1	137	r153	50	queryok	-	-	-	0
+FNE	<10	1	138	r154	50	queryok qp1ok	-	-	-	0
+FNE	<10	1	139	r163	50	queryok qp2ok	-	-	-	0
 FNE	<10	1	140	r156	50	-	-	-	-	0
-FNE	<10	1	141	r147	50	queryok qp1ok	-	-	-	0
-FNE	<10	1	142	r185	50	queryok qp1ok	-	-	-	0
-FNE	<10	1	143	r150	50	qp1ok	-	-	-	0
-FNE	<10	1	144	r345	50	-	-	-	-	0
-FNE	<10	1	145	r346	50	queryok qp1ok	-	-	-	0
-FNE	<10	1	146	r154	1	queryok qp1ok	-	-	-	0
-FNE	<10	1	147	r163	1	queryok qp2ok	-	-	-	0
-FNE	<10	1	148	r154	10	queryok qp1ok	-	-	-	0
-FNE	<10	1	149	r163	10	queryok qp2ok	-	-	-	0
-FNE	<10	1	150	r154	50	queryok qp1ok	-	-	-	0
-FNE	<10	1	151	r163	50	queryok qp2ok	-	-	-	0
-FNE	<10	1	152	r342	1	-	-	-	-	0
-FNE	<10	1	153	r342	10	-	-	-	-	0
-FNE	<10	1	154	r342	50	-	-	-	-	0
+FNE	<10	1	141	r341	50	-	-	-	-	0
+FNE	<10	1	142	r342	50	-	-	-	-	0
+FNE	<10	1	143	r160	50	-	-	-	-	0
+FNE	<10	1	144	r147	50	queryok qp1ok	-	-	-	0
+FNE	<10	1	145	r185	50	queryok qp1ok	-	-	-	0
+FNE	<10	1	146	r150	50	qp1ok	-	-	-	0
+FNE	<10	1	147	r345	50	-	-	-	-	0
+FNE	<10	1	148	r346	50	queryok qp1ok	-	-	-	0
+FNE	<10	1	149	r138	250	-	-	-	-	0
+FNE	<10	1	150	r335	250	-	-	-	-	0
+FNE	<10	1	151	r198	250	-	-	-	-	0
+FNE	<10	1	152	r138	1250	-	-	-	-	0
+FNE	<10	1	153	r335	1250	-	-	-	-	0
+FNE	<10	1	154	r198	1250	-	-	-	-	0
 FNE	10-99	1	1	r139	1	queryok qp1ok	-	-	-	9
 FNE	10-99	1	2	r120	1	-	-	-	-	4
 FNE	10-99	1	3	r336	1	-	-	-	-	6
@@ -3051,81 +3051,81 @@ FNE	10-99	1	126	r143	10	qp1ok	-	-	-	6
 FNE	10-99	1	127	r143	50	qp1ok	-	-	-	6
 FNE	10-99	1	128	r143	250	qp1ok	-	-	-	6
 FNE	10-99	1	129	r143	1250	qp1ok	-	-	-	6
-FNE	10-99	1	130	r341	1	-	-	-	-	0
-FNE	10-99	1	131	r160	1	-	-	-	-	0
-FNE	10-99	1	132	r138	1	-	-	-	-	0
-FNE	10-99	1	133	r341	10	-	-	-	-	0
-FNE	10-99	1	134	r160	10	-	-	-	-	0
-FNE	10-99	1	135	r138	10	-	-	-	-	0
-FNE	10-99	1	136	r341	50	-	-	-	-	0
-FNE	10-99	1	137	r160	50	-	-	-	-	0
-FNE	10-99	1	138	r138	50	-	-	-	-	0
-FNE	10-99	1	139	r341	250	-	-	-	-	0
-FNE	10-99	1	140	r160	250	-	-	-	-	0
-FNE	10-99	1	141	r138	250	-	-	-	-	0
-FNE	10-99	1	142	r341	1250	-	-	-	-	0
-FNE	10-99	1	143	r160	1250	-	-	-	-	0
-FNE	10-99	1	144	r138	1250	-	-	-	-	0
-FNE	10-99	1	145	r156	1	-	-	-	-	0
-FNE	10-99	1	146	r346	1	queryok qp1ok	-	-	-	0
-FNE	10-99	1	147	r153	1	queryok	-	-	-	0
-FNE	10-99	1	148	r248	1	probsize>=51	-	-	-	0
-FNE	10-99	1	149	r147	1	queryok qp1ok	-	-	-	0
-FNE	10-99	1	150	r185	1	queryok qp1ok	-	-	-	0
-FNE	10-99	1	151	r150	1	qp1ok	-	-	-	0
-FNE	10-99	1	152	r345	1	-	-	-	-	0
-FNE	10-99	1	153	r349	1	!kb	-	-	-	0
-FNE	10-99	1	154	r350	1	!kb	-	-	-	0
-FNE	10-99	1	155	r351	1	!kb	-	-	-	0
-FNE	10-99	1	156	r156	10	-	-	-	-	0
-FNE	10-99	1	157	r346	10	queryok qp1ok	-	-	-	0
-FNE	10-99	1	158	r153	10	queryok	-	-	-	0
-FNE	10-99	1	159	r248	10	probsize>=51	-	-	-	0
-FNE	10-99	1	160	r147	10	queryok qp1ok	-	-	-	0
-FNE	10-99	1	161	r185	10	queryok qp1ok	-	-	-	0
-FNE	10-99	1	162	r150	10	qp1ok	-	-	-	0
-FNE	10-99	1	163	r345	10	-	-	-	-	0
-FNE	10-99	1	164	r349	10	!kb	-	-	-	0
-FNE	10-99	1	165	r350	10	!kb	-	-	-	0
-FNE	10-99	1	166	r351	10	!kb	-	-	-	0
-FNE	10-99	1	167	r156	50	-	-	-	-	0
-FNE	10-99	1	168	r346	50	queryok qp1ok	-	-	-	0
-FNE	10-99	1	169	r153	50	queryok	-	-	-	0
-FNE	10-99	1	170	r248	50	probsize>=51	-	-	-	0
-FNE	10-99	1	171	r147	50	queryok qp1ok	-	-	-	0
-FNE	10-99	1	172	r185	50	queryok qp1ok	-	-	-	0
-FNE	10-99	1	173	r150	50	qp1ok	-	-	-	0
-FNE	10-99	1	174	r345	50	-	-	-	-	0
-FNE	10-99	1	175	r156	250	-	-	-	-	0
-FNE	10-99	1	176	r346	250	queryok qp1ok	-	-	-	0
-FNE	10-99	1	177	r156	1250	-	-	-	-	0
-FNE	10-99	1	178	r346	1250	queryok qp1ok	-	-	-	0
-FNE	10-99	1	179	r353	1	sine_auto	queryok qp1ok	-	-	0
-FNE	10-99	1	180	r356	1	sine_auto	queryok qp1ok	-	-	0
-FNE	10-99	1	181	r357	1	qp2ok probsize>=51	-	-	-	0
-FNE	10-99	1	182	r154	1	queryok qp1ok	-	-	-	0
-FNE	10-99	1	183	r163	1	queryok qp2ok	-	-	-	0
-FNE	10-99	1	184	r359	1	probsize>=51	-	-	-	0
-FNE	10-99	1	185	r353	10	sine_auto	queryok qp1ok	-	-	0
-FNE	10-99	1	186	r356	10	sine_auto	queryok qp1ok	-	-	0
-FNE	10-99	1	187	r357	10	qp2ok probsize>=51	-	-	-	0
-FNE	10-99	1	188	r154	10	queryok qp1ok	-	-	-	0
-FNE	10-99	1	189	r163	10	queryok qp2ok	-	-	-	0
-FNE	10-99	1	190	r359	10	probsize>=51	-	-	-	0
-FNE	10-99	1	191	r353	50	sine_auto	queryok qp1ok	-	-	0
-FNE	10-99	1	192	r357	50	qp2ok probsize>=51	-	-	-	0
-FNE	10-99	1	193	r154	50	queryok qp1ok	-	-	-	0
-FNE	10-99	1	194	r163	50	queryok qp2ok	-	-	-	0
-FNE	10-99	1	195	r359	50	probsize>=51	-	-	-	0
-FNE	10-99	1	196	r353	250	sine_auto	queryok qp1ok	-	-	0
-FNE	10-99	1	197	r357	250	qp2ok probsize>=51	-	-	-	0
-FNE	10-99	1	198	r353	1250	sine_auto	queryok qp1ok	-	-	0
-FNE	10-99	1	199	r357	1250	qp2ok probsize>=51	-	-	-	0
-FNE	10-99	1	200	r342	1	-	-	-	-	0
-FNE	10-99	1	201	r342	10	-	-	-	-	0
-FNE	10-99	1	202	r342	50	-	-	-	-	0
-FNE	10-99	1	203	r342	250	-	-	-	-	0
-FNE	10-99	1	204	r342	1250	-	-	-	-	0
+FNE	10-99	1	130	r353	1	sine_auto	queryok qp1ok	-	-	0
+FNE	10-99	1	131	r356	1	sine_auto	queryok qp1ok	-	-	0
+FNE	10-99	1	132	r156	1	-	-	-	-	0
+FNE	10-99	1	133	r341	1	-	-	-	-	0
+FNE	10-99	1	134	r342	1	-	-	-	-	0
+FNE	10-99	1	135	r357	1	qp2ok probsize>=51	-	-	-	0
+FNE	10-99	1	136	r160	1	-	-	-	-	0
+FNE	10-99	1	137	r346	1	queryok qp1ok	-	-	-	0
+FNE	10-99	1	138	r138	1	-	-	-	-	0
+FNE	10-99	1	139	r153	1	queryok	-	-	-	0
+FNE	10-99	1	140	r154	1	queryok qp1ok	-	-	-	0
+FNE	10-99	1	141	r163	1	queryok qp2ok	-	-	-	0
+FNE	10-99	1	142	r248	1	probsize>=51	-	-	-	0
+FNE	10-99	1	143	r147	1	queryok qp1ok	-	-	-	0
+FNE	10-99	1	144	r185	1	queryok qp1ok	-	-	-	0
+FNE	10-99	1	145	r150	1	qp1ok	-	-	-	0
+FNE	10-99	1	146	r359	1	probsize>=51	-	-	-	0
+FNE	10-99	1	147	r345	1	-	-	-	-	0
+FNE	10-99	1	148	r349	1	!kb	-	-	-	0
+FNE	10-99	1	149	r350	1	!kb	-	-	-	0
+FNE	10-99	1	150	r351	1	!kb	-	-	-	0
+FNE	10-99	1	151	r353	10	sine_auto	queryok qp1ok	-	-	0
+FNE	10-99	1	152	r356	10	sine_auto	queryok qp1ok	-	-	0
+FNE	10-99	1	153	r156	10	-	-	-	-	0
+FNE	10-99	1	154	r341	10	-	-	-	-	0
+FNE	10-99	1	155	r342	10	-	-	-	-	0
+FNE	10-99	1	156	r357	10	qp2ok probsize>=51	-	-	-	0
+FNE	10-99	1	157	r160	10	-	-	-	-	0
+FNE	10-99	1	158	r346	10	queryok qp1ok	-	-	-	0
+FNE	10-99	1	159	r138	10	-	-	-	-	0
+FNE	10-99	1	160	r153	10	queryok	-	-	-	0
+FNE	10-99	1	161	r154	10	queryok qp1ok	-	-	-	0
+FNE	10-99	1	162	r163	10	queryok qp2ok	-	-	-	0
+FNE	10-99	1	163	r248	10	probsize>=51	-	-	-	0
+FNE	10-99	1	164	r147	10	queryok qp1ok	-	-	-	0
+FNE	10-99	1	165	r185	10	queryok qp1ok	-	-	-	0
+FNE	10-99	1	166	r150	10	qp1ok	-	-	-	0
+FNE	10-99	1	167	r359	10	probsize>=51	-	-	-	0
+FNE	10-99	1	168	r345	10	-	-	-	-	0
+FNE	10-99	1	169	r349	10	!kb	-	-	-	0
+FNE	10-99	1	170	r350	10	!kb	-	-	-	0
+FNE	10-99	1	171	r351	10	!kb	-	-	-	0
+FNE	10-99	1	172	r353	50	sine_auto	queryok qp1ok	-	-	0
+FNE	10-99	1	173	r156	50	-	-	-	-	0
+FNE	10-99	1	174	r341	50	-	-	-	-	0
+FNE	10-99	1	175	r342	50	-	-	-	-	0
+FNE	10-99	1	176	r357	50	qp2ok probsize>=51	-	-	-	0
+FNE	10-99	1	177	r160	50	-	-	-	-	0
+FNE	10-99	1	178	r346	50	queryok qp1ok	-	-	-	0
+FNE	10-99	1	179	r138	50	-	-	-	-	0
+FNE	10-99	1	180	r153	50	queryok	-	-	-	0
+FNE	10-99	1	181	r154	50	queryok qp1ok	-	-	-	0
+FNE	10-99	1	182	r163	50	queryok qp2ok	-	-	-	0
+FNE	10-99	1	183	r248	50	probsize>=51	-	-	-	0
+FNE	10-99	1	184	r147	50	queryok qp1ok	-	-	-	0
+FNE	10-99	1	185	r185	50	queryok qp1ok	-	-	-	0
+FNE	10-99	1	186	r150	50	qp1ok	-	-	-	0
+FNE	10-99	1	187	r359	50	probsize>=51	-	-	-	0
+FNE	10-99	1	188	r345	50	-	-	-	-	0
+FNE	10-99	1	189	r353	250	sine_auto	queryok qp1ok	-	-	0
+FNE	10-99	1	190	r156	250	-	-	-	-	0
+FNE	10-99	1	191	r341	250	-	-	-	-	0
+FNE	10-99	1	192	r342	250	-	-	-	-	0
+FNE	10-99	1	193	r357	250	qp2ok probsize>=51	-	-	-	0
+FNE	10-99	1	194	r160	250	-	-	-	-	0
+FNE	10-99	1	195	r346	250	queryok qp1ok	-	-	-	0
+FNE	10-99	1	196	r138	250	-	-	-	-	0
+FNE	10-99	1	197	r353	1250	sine_auto	queryok qp1ok	-	-	0
+FNE	10-99	1	198	r156	1250	-	-	-	-	0
+FNE	10-99	1	199	r341	1250	-	-	-	-	0
+FNE	10-99	1	200	r342	1250	-	-	-	-	0
+FNE	10-99	1	201	r357	1250	qp2ok probsize>=51	-	-	-	0
+FNE	10-99	1	202	r160	1250	-	-	-	-	0
+FNE	10-99	1	203	r346	1250	queryok qp1ok	-	-	-	0
+FNE	10-99	1	204	r138	1250	-	-	-	-	0
 FNE	100-999	1	1	r338	1	-	-	-	-	11
 FNE	100-999	1	2	r130	1	-	-	-	-	8
 FNE	100-999	1	3	r121	1	-	-	-	-	23
@@ -3246,100 +3246,100 @@ FNE	100-999	1	117	r149	1250	queryok	-	-	-	1
 FNE	100-999	1	118	r143	1	-	-	-	-	6
 FNE	100-999	1	119	r143	10	qp1ok	-	-	-	6
 FNE	100-999	1	120	r143	50	qp1ok	-	-	-	6
-FNE	100-999	1	121	r341	1	-	-	-	-	0
-FNE	100-999	1	122	r160	1	-	-	-	-	0
-FNE	100-999	1	123	r341	10	-	-	-	-	0
-FNE	100-999	1	124	r160	10	-	-	-	-	0
-FNE	100-999	1	125	r341	50	-	-	-	-	0
-FNE	100-999	1	126	r160	50	-	-	-	-	0
-FNE	100-999	1	127	r153	1	-	-	-	-	0
-FNE	100-999	1	128	r248	1	-	-	-	-	0
-FNE	100-999	1	129	r147	1	-	-	-	-	0
-FNE	100-999	1	130	r150	1	-	-	-	-	0
-FNE	100-999	1	131	r361	1	-	-	-	-	0
-FNE	100-999	1	132	r362	1	-	-	-	-	0
-FNE	100-999	1	133	r146	1	qp1ok	-	-	-	0
-FNE	100-999	1	134	r252	1	-	-	-	-	0
-FNE	100-999	1	135	r363	1	-	-	-	-	0
-FNE	100-999	1	136	r305	1	-	-	-	-	0
-FNE	100-999	1	137	r156	1	-	-	-	-	0
-FNE	100-999	1	138	r185	1	-	-	-	-	0
-FNE	100-999	1	139	r346	1	-	-	-	-	0
-FNE	100-999	1	140	r349	1	!kb	-	-	-	0
-FNE	100-999	1	141	r350	1	!kb	-	-	-	0
-FNE	100-999	1	142	r153	10	queryok	-	-	-	0
-FNE	100-999	1	143	r248	10	-	-	-	-	0
-FNE	100-999	1	144	r147	10	queryok qp1ok	-	-	-	0
-FNE	100-999	1	145	r150	10	qp1ok	-	-	-	0
-FNE	100-999	1	146	r361	10	qp2ok	-	-	-	0
-FNE	100-999	1	147	r362	10	-	-	-	-	0
-FNE	100-999	1	148	r146	10	qp1ok	-	-	-	0
-FNE	100-999	1	149	r252	10	qp1ok	-	-	-	0
-FNE	100-999	1	150	r363	10	qp2ok	-	-	-	0
-FNE	100-999	1	151	r305	10	queryok qp1ok	-	-	-	0
-FNE	100-999	1	152	r156	10	-	-	-	-	0
-FNE	100-999	1	153	r185	10	queryok qp1ok	-	-	-	0
-FNE	100-999	1	154	r346	10	queryok qp1ok	-	-	-	0
-FNE	100-999	1	155	r349	10	!kb	-	-	-	0
-FNE	100-999	1	156	r350	10	!kb	-	-	-	0
-FNE	100-999	1	157	r153	50	queryok	-	-	-	0
-FNE	100-999	1	158	r248	50	-	-	-	-	0
-FNE	100-999	1	159	r147	50	queryok qp1ok	-	-	-	0
-FNE	100-999	1	160	r150	50	qp1ok	-	-	-	0
-FNE	100-999	1	161	r361	50	qp2ok	-	-	-	0
-FNE	100-999	1	162	r362	50	-	-	-	-	0
-FNE	100-999	1	163	r146	50	qp1ok	-	-	-	0
-FNE	100-999	1	164	r252	50	qp1ok	-	-	-	0
-FNE	100-999	1	165	r363	50	qp2ok	-	-	-	0
-FNE	100-999	1	166	r305	50	queryok qp1ok	-	-	-	0
-FNE	100-999	1	167	r156	50	-	-	-	-	0
-FNE	100-999	1	168	r185	50	queryok qp1ok	-	-	-	0
-FNE	100-999	1	169	r346	50	queryok qp1ok	-	-	-	0
-FNE	100-999	1	170	r153	250	queryok	-	-	-	0
-FNE	100-999	1	171	r248	250	-	-	-	-	0
-FNE	100-999	1	172	r147	250	queryok qp1ok	-	-	-	0
-FNE	100-999	1	173	r150	250	qp1ok	-	-	-	0
-FNE	100-999	1	174	r361	250	qp2ok	-	-	-	0
-FNE	100-999	1	175	r362	250	-	-	-	-	0
-FNE	100-999	1	176	r153	1250	queryok	-	-	-	0
-FNE	100-999	1	177	r248	1250	-	-	-	-	0
-FNE	100-999	1	178	r147	1250	queryok qp1ok	-	-	-	0
-FNE	100-999	1	179	r150	1250	qp1ok	-	-	-	0
-FNE	100-999	1	180	r361	1250	qp2ok	-	-	-	0
-FNE	100-999	1	181	r362	1250	-	-	-	-	0
-FNE	100-999	1	182	r360	1	-	-	-	-	0
-FNE	100-999	1	183	r353	1	sine_auto	queryok qp1ok	-	-	0
-FNE	100-999	1	184	r356	1	sine_auto	queryok qp1ok	-	-	0
-FNE	100-999	1	185	r364	1	-	-	-	-	0
-FNE	100-999	1	186	r365	1	-	-	-	-	0
-FNE	100-999	1	187	r154	1	-	-	-	-	0
-FNE	100-999	1	188	r163	1	-	-	-	-	0
-FNE	100-999	1	189	r366	1	-	-	-	-	0
-FNE	100-999	1	190	r359	1	-	-	-	-	0
-FNE	100-999	1	191	r360	10	-	-	-	-	0
-FNE	100-999	1	192	r353	10	sine_auto	queryok qp1ok	-	-	0
-FNE	100-999	1	193	r356	10	sine_auto	queryok qp1ok	-	-	0
-FNE	100-999	1	194	r364	10	qp1ok	-	-	-	0
-FNE	100-999	1	195	r365	10	qp1ok	-	-	-	0
-FNE	100-999	1	196	r154	10	queryok qp1ok	-	-	-	0
-FNE	100-999	1	197	r163	10	queryok qp2ok	-	-	-	0
-FNE	100-999	1	198	r366	10	qp2ok	-	-	-	0
-FNE	100-999	1	199	r359	10	-	-	-	-	0
-FNE	100-999	1	200	r353	50	sine_auto	queryok qp1ok	-	-	0
-FNE	100-999	1	201	r364	50	qp1ok	-	-	-	0
-FNE	100-999	1	202	r365	50	qp1ok	-	-	-	0
-FNE	100-999	1	203	r154	50	queryok qp1ok	-	-	-	0
-FNE	100-999	1	204	r163	50	queryok qp2ok	-	-	-	0
-FNE	100-999	1	205	r366	50	qp2ok	-	-	-	0
-FNE	100-999	1	206	r359	50	-	-	-	-	0
-FNE	100-999	1	207	r353	250	sine_auto	queryok qp1ok	-	-	0
-FNE	100-999	1	208	r353	1250	sine_auto	queryok qp1ok	-	-	0
-FNE	100-999	1	209	r342	1	-	-	-	-	0
-FNE	100-999	1	210	r367	1	-	-	-	-	0
-FNE	100-999	1	211	r342	10	-	-	-	-	0
-FNE	100-999	1	212	r367	10	-	-	-	-	0
-FNE	100-999	1	213	r342	50	-	-	-	-	0
-FNE	100-999	1	214	r367	50	-	-	-	-	0
+FNE	100-999	1	121	r360	1	-	-	-	-	0
+FNE	100-999	1	122	r153	1	-	-	-	-	0
+FNE	100-999	1	123	r353	1	sine_auto	queryok qp1ok	-	-	0
+FNE	100-999	1	124	r356	1	sine_auto	queryok qp1ok	-	-	0
+FNE	100-999	1	125	r248	1	-	-	-	-	0
+FNE	100-999	1	126	r147	1	-	-	-	-	0
+FNE	100-999	1	127	r150	1	-	-	-	-	0
+FNE	100-999	1	128	r361	1	-	-	-	-	0
+FNE	100-999	1	129	r362	1	-	-	-	-	0
+FNE	100-999	1	130	r146	1	qp1ok	-	-	-	0
+FNE	100-999	1	131	r252	1	-	-	-	-	0
+FNE	100-999	1	132	r363	1	-	-	-	-	0
+FNE	100-999	1	133	r364	1	-	-	-	-	0
+FNE	100-999	1	134	r365	1	-	-	-	-	0
+FNE	100-999	1	135	r154	1	-	-	-	-	0
+FNE	100-999	1	136	r163	1	-	-	-	-	0
+FNE	100-999	1	137	r305	1	-	-	-	-	0
+FNE	100-999	1	138	r156	1	-	-	-	-	0
+FNE	100-999	1	139	r341	1	-	-	-	-	0
+FNE	100-999	1	140	r342	1	-	-	-	-	0
+FNE	100-999	1	141	r366	1	-	-	-	-	0
+FNE	100-999	1	142	r160	1	-	-	-	-	0
+FNE	100-999	1	143	r185	1	-	-	-	-	0
+FNE	100-999	1	144	r359	1	-	-	-	-	0
+FNE	100-999	1	145	r367	1	-	-	-	-	0
+FNE	100-999	1	146	r346	1	-	-	-	-	0
+FNE	100-999	1	147	r349	1	!kb	-	-	-	0
+FNE	100-999	1	148	r350	1	!kb	-	-	-	0
+FNE	100-999	1	149	r360	10	-	-	-	-	0
+FNE	100-999	1	150	r153	10	queryok	-	-	-	0
+FNE	100-999	1	151	r353	10	sine_auto	queryok qp1ok	-	-	0
+FNE	100-999	1	152	r356	10	sine_auto	queryok qp1ok	-	-	0
+FNE	100-999	1	153	r248	10	-	-	-	-	0
+FNE	100-999	1	154	r147	10	queryok qp1ok	-	-	-	0
+FNE	100-999	1	155	r150	10	qp1ok	-	-	-	0
+FNE	100-999	1	156	r361	10	qp2ok	-	-	-	0
+FNE	100-999	1	157	r362	10	-	-	-	-	0
+FNE	100-999	1	158	r146	10	qp1ok	-	-	-	0
+FNE	100-999	1	159	r252	10	qp1ok	-	-	-	0
+FNE	100-999	1	160	r363	10	qp2ok	-	-	-	0
+FNE	100-999	1	161	r364	10	qp1ok	-	-	-	0
+FNE	100-999	1	162	r365	10	qp1ok	-	-	-	0
+FNE	100-999	1	163	r154	10	queryok qp1ok	-	-	-	0
+FNE	100-999	1	164	r163	10	queryok qp2ok	-	-	-	0
+FNE	100-999	1	165	r305	10	queryok qp1ok	-	-	-	0
+FNE	100-999	1	166	r156	10	-	-	-	-	0
+FNE	100-999	1	167	r341	10	-	-	-	-	0
+FNE	100-999	1	168	r342	10	-	-	-	-	0
+FNE	100-999	1	169	r366	10	qp2ok	-	-	-	0
+FNE	100-999	1	170	r160	10	-	-	-	-	0
+FNE	100-999	1	171	r185	10	queryok qp1ok	-	-	-	0
+FNE	100-999	1	172	r359	10	-	-	-	-	0
+FNE	100-999	1	173	r367	10	-	-	-	-	0
+FNE	100-999	1	174	r346	10	queryok qp1ok	-	-	-	0
+FNE	100-999	1	175	r349	10	!kb	-	-	-	0
+FNE	100-999	1	176	r350	10	!kb	-	-	-	0
+FNE	100-999	1	177	r153	50	queryok	-	-	-	0
+FNE	100-999	1	178	r353	50	sine_auto	queryok qp1ok	-	-	0
+FNE	100-999	1	179	r248	50	-	-	-	-	0
+FNE	100-999	1	180	r147	50	queryok qp1ok	-	-	-	0
+FNE	100-999	1	181	r150	50	qp1ok	-	-	-	0
+FNE	100-999	1	182	r361	50	qp2ok	-	-	-	0
+FNE	100-999	1	183	r362	50	-	-	-	-	0
+FNE	100-999	1	184	r146	50	qp1ok	-	-	-	0
+FNE	100-999	1	185	r252	50	qp1ok	-	-	-	0
+FNE	100-999	1	186	r363	50	qp2ok	-	-	-	0
+FNE	100-999	1	187	r364	50	qp1ok	-	-	-	0
+FNE	100-999	1	188	r365	50	qp1ok	-	-	-	0
+FNE	100-999	1	189	r154	50	queryok qp1ok	-	-	-	0
+FNE	100-999	1	190	r163	50	queryok qp2ok	-	-	-	0
+FNE	100-999	1	191	r305	50	queryok qp1ok	-	-	-	0
+FNE	100-999	1	192	r156	50	-	-	-	-	0
+FNE	100-999	1	193	r341	50	-	-	-	-	0
+FNE	100-999	1	194	r342	50	-	-	-	-	0
+FNE	100-999	1	195	r366	50	qp2ok	-	-	-	0
+FNE	100-999	1	196	r160	50	-	-	-	-	0
+FNE	100-999	1	197	r185	50	queryok qp1ok	-	-	-	0
+FNE	100-999	1	198	r359	50	-	-	-	-	0
+FNE	100-999	1	199	r367	50	-	-	-	-	0
+FNE	100-999	1	200	r346	50	queryok qp1ok	-	-	-	0
+FNE	100-999	1	201	r153	250	queryok	-	-	-	0
+FNE	100-999	1	202	r353	250	sine_auto	queryok qp1ok	-	-	0
+FNE	100-999	1	203	r248	250	-	-	-	-	0
+FNE	100-999	1	204	r147	250	queryok qp1ok	-	-	-	0
+FNE	100-999	1	205	r150	250	qp1ok	-	-	-	0
+FNE	100-999	1	206	r361	250	qp2ok	-	-	-	0
+FNE	100-999	1	207	r362	250	-	-	-	-	0
+FNE	100-999	1	208	r153	1250	queryok	-	-	-	0
+FNE	100-999	1	209	r353	1250	sine_auto	queryok qp1ok	-	-	0
+FNE	100-999	1	210	r248	1250	-	-	-	-	0
+FNE	100-999	1	211	r147	1250	queryok qp1ok	-	-	-	0
+FNE	100-999	1	212	r150	1250	qp1ok	-	-	-	0
+FNE	100-999	1	213	r361	1250	qp2ok	-	-	-	0
+FNE	100-999	1	214	r362	1250	-	-	-	-	0
 FNE	1000-9999	1	1	r338	1	-	-	-	-	11
 FNE	1000-9999	1	2	r121	1	-	-	-	-	23
 FNE	1000-9999	1	3	r336	1	-	-	-	-	6
@@ -3452,85 +3452,85 @@ FNE	1000-9999	1	109	r149	1250	queryok	-	-	-	1
 FNE	1000-9999	1	110	r143	1	-	-	-	-	6
 FNE	1000-9999	1	111	r143	10	qp1ok	-	-	-	6
 FNE	1000-9999	1	112	r143	50	qp1ok	-	-	-	6
-FNE	1000-9999	1	113	r341	1	-	-	-	-	0
-FNE	1000-9999	1	114	r160	1	-	-	-	-	0
-FNE	1000-9999	1	115	r341	10	-	-	-	-	0
-FNE	1000-9999	1	116	r160	10	-	-	-	-	0
-FNE	1000-9999	1	117	r341	50	-	-	-	-	0
-FNE	1000-9999	1	118	r160	50	-	-	-	-	0
-FNE	1000-9999	1	119	r153	1	-	-	-	-	0
-FNE	1000-9999	1	120	r146	1	-	-	-	-	0
-FNE	1000-9999	1	121	r252	1	-	-	-	-	0
-FNE	1000-9999	1	122	r368	1	-	-	-	-	0
-FNE	1000-9999	1	123	r248	1	-	-	-	-	0
-FNE	1000-9999	1	124	r369	1	-	-	-	-	0
-FNE	1000-9999	1	125	r156	1	-	-	-	-	0
-FNE	1000-9999	1	126	r147	1	queryok qp1ok	-	-	-	0
-FNE	1000-9999	1	127	r185	1	queryok qp1ok	-	-	-	0
-FNE	1000-9999	1	128	r150	1	qp1ok	-	-	-	0
-FNE	1000-9999	1	129	r346	1	queryok qp1ok	-	-	-	0
-FNE	1000-9999	1	130	r153	10	queryok	-	-	-	0
-FNE	1000-9999	1	131	r146	10	qp1ok	-	-	-	0
-FNE	1000-9999	1	132	r252	10	qp1ok	-	-	-	0
-FNE	1000-9999	1	133	r368	10	qp2ok	-	-	-	0
-FNE	1000-9999	1	134	r248	10	-	-	-	-	0
-FNE	1000-9999	1	135	r369	10	qp2ok	-	-	-	0
-FNE	1000-9999	1	136	r156	10	-	-	-	-	0
-FNE	1000-9999	1	137	r147	10	queryok qp1ok	-	-	-	0
-FNE	1000-9999	1	138	r185	10	queryok qp1ok	-	-	-	0
-FNE	1000-9999	1	139	r150	10	qp1ok	-	-	-	0
-FNE	1000-9999	1	140	r346	10	queryok qp1ok	-	-	-	0
-FNE	1000-9999	1	141	r153	50	queryok	-	-	-	0
-FNE	1000-9999	1	142	r146	50	qp1ok	-	-	-	0
-FNE	1000-9999	1	143	r252	50	qp1ok	-	-	-	0
-FNE	1000-9999	1	144	r368	50	qp2ok	-	-	-	0
-FNE	1000-9999	1	145	r248	50	-	-	-	-	0
-FNE	1000-9999	1	146	r369	50	qp2ok	-	-	-	0
-FNE	1000-9999	1	147	r156	50	-	-	-	-	0
-FNE	1000-9999	1	148	r147	50	queryok qp1ok	-	-	-	0
-FNE	1000-9999	1	149	r185	50	queryok qp1ok	-	-	-	0
-FNE	1000-9999	1	150	r150	50	qp1ok	-	-	-	0
-FNE	1000-9999	1	151	r346	50	queryok qp1ok	-	-	-	0
-FNE	1000-9999	1	152	r153	250	queryok	-	-	-	0
-FNE	1000-9999	1	153	r146	250	qp1ok	-	-	-	0
-FNE	1000-9999	1	154	r252	250	qp1ok	-	-	-	0
-FNE	1000-9999	1	155	r368	250	qp2ok	-	-	-	0
-FNE	1000-9999	1	156	r153	1250	queryok	-	-	-	0
-FNE	1000-9999	1	157	r146	1250	qp1ok	-	-	-	0
-FNE	1000-9999	1	158	r252	1250	qp1ok	-	-	-	0
-FNE	1000-9999	1	159	r368	1250	qp2ok	-	-	-	0
-FNE	1000-9999	1	160	r360	1	-	-	-	-	0
-FNE	1000-9999	1	161	r353	1	sine_auto	queryok qp1ok	-	-	0
-FNE	1000-9999	1	162	r356	1	sine_auto	queryok qp1ok	-	-	0
-FNE	1000-9999	1	163	r154	1	-	-	-	-	0
-FNE	1000-9999	1	164	r163	1	-	-	-	-	0
-FNE	1000-9999	1	165	r366	1	qp2ok	-	-	-	0
-FNE	1000-9999	1	166	r359	1	-	-	-	-	0
-FNE	1000-9999	1	167	r360	10	-	-	-	-	0
-FNE	1000-9999	1	168	r353	10	sine_auto	queryok qp1ok	-	-	0
-FNE	1000-9999	1	169	r356	10	sine_auto	queryok qp1ok	-	-	0
-FNE	1000-9999	1	170	r154	10	queryok qp1ok	-	-	-	0
-FNE	1000-9999	1	171	r163	10	queryok qp2ok	-	-	-	0
-FNE	1000-9999	1	172	r366	10	qp2ok	-	-	-	0
-FNE	1000-9999	1	173	r359	10	-	-	-	-	0
-FNE	1000-9999	1	174	r360	50	-	-	-	-	0
-FNE	1000-9999	1	175	r353	50	sine_auto	queryok qp1ok	-	-	0
-FNE	1000-9999	1	176	r154	50	queryok qp1ok	-	-	-	0
-FNE	1000-9999	1	177	r163	50	queryok qp2ok	-	-	-	0
-FNE	1000-9999	1	178	r366	50	qp2ok	-	-	-	0
-FNE	1000-9999	1	179	r359	50	-	-	-	-	0
-FNE	1000-9999	1	180	r353	250	sine_auto	queryok qp1ok	-	-	0
-FNE	1000-9999	1	181	r154	250	queryok qp1ok	-	-	-	0
-FNE	1000-9999	1	182	r163	250	queryok qp2ok	-	-	-	0
-FNE	1000-9999	1	183	r353	1250	sine_auto	queryok qp1ok	-	-	0
-FNE	1000-9999	1	184	r154	1250	queryok qp1ok	-	-	-	0
-FNE	1000-9999	1	185	r163	1250	queryok qp2ok	-	-	-	0
-FNE	1000-9999	1	186	r342	1	-	-	-	-	0
-FNE	1000-9999	1	187	r367	1	-	-	-	-	0
-FNE	1000-9999	1	188	r342	10	-	-	-	-	0
-FNE	1000-9999	1	189	r367	10	-	-	-	-	0
-FNE	1000-9999	1	190	r342	50	-	-	-	-	0
-FNE	1000-9999	1	191	r367	50	-	-	-	-	0
+FNE	1000-9999	1	113	r360	1	-	-	-	-	0
+FNE	1000-9999	1	114	r353	1	sine_auto	queryok qp1ok	-	-	0
+FNE	1000-9999	1	115	r356	1	sine_auto	queryok qp1ok	-	-	0
+FNE	1000-9999	1	116	r154	1	-	-	-	-	0
+FNE	1000-9999	1	117	r153	1	-	-	-	-	0
+FNE	1000-9999	1	118	r163	1	-	-	-	-	0
+FNE	1000-9999	1	119	r146	1	-	-	-	-	0
+FNE	1000-9999	1	120	r252	1	-	-	-	-	0
+FNE	1000-9999	1	121	r368	1	-	-	-	-	0
+FNE	1000-9999	1	122	r248	1	-	-	-	-	0
+FNE	1000-9999	1	123	r369	1	-	-	-	-	0
+FNE	1000-9999	1	124	r156	1	-	-	-	-	0
+FNE	1000-9999	1	125	r341	1	-	-	-	-	0
+FNE	1000-9999	1	126	r342	1	-	-	-	-	0
+FNE	1000-9999	1	127	r366	1	qp2ok	-	-	-	0
+FNE	1000-9999	1	128	r160	1	-	-	-	-	0
+FNE	1000-9999	1	129	r147	1	queryok qp1ok	-	-	-	0
+FNE	1000-9999	1	130	r185	1	queryok qp1ok	-	-	-	0
+FNE	1000-9999	1	131	r150	1	qp1ok	-	-	-	0
+FNE	1000-9999	1	132	r359	1	-	-	-	-	0
+FNE	1000-9999	1	133	r367	1	-	-	-	-	0
+FNE	1000-9999	1	134	r346	1	queryok qp1ok	-	-	-	0
+FNE	1000-9999	1	135	r360	10	-	-	-	-	0
+FNE	1000-9999	1	136	r353	10	sine_auto	queryok qp1ok	-	-	0
+FNE	1000-9999	1	137	r356	10	sine_auto	queryok qp1ok	-	-	0
+FNE	1000-9999	1	138	r154	10	queryok qp1ok	-	-	-	0
+FNE	1000-9999	1	139	r153	10	queryok	-	-	-	0
+FNE	1000-9999	1	140	r163	10	queryok qp2ok	-	-	-	0
+FNE	1000-9999	1	141	r146	10	qp1ok	-	-	-	0
+FNE	1000-9999	1	142	r252	10	qp1ok	-	-	-	0
+FNE	1000-9999	1	143	r368	10	qp2ok	-	-	-	0
+FNE	1000-9999	1	144	r248	10	-	-	-	-	0
+FNE	1000-9999	1	145	r369	10	qp2ok	-	-	-	0
+FNE	1000-9999	1	146	r156	10	-	-	-	-	0
+FNE	1000-9999	1	147	r341	10	-	-	-	-	0
+FNE	1000-9999	1	148	r342	10	-	-	-	-	0
+FNE	1000-9999	1	149	r366	10	qp2ok	-	-	-	0
+FNE	1000-9999	1	150	r160	10	-	-	-	-	0
+FNE	1000-9999	1	151	r147	10	queryok qp1ok	-	-	-	0
+FNE	1000-9999	1	152	r185	10	queryok qp1ok	-	-	-	0
+FNE	1000-9999	1	153	r150	10	qp1ok	-	-	-	0
+FNE	1000-9999	1	154	r359	10	-	-	-	-	0
+FNE	1000-9999	1	155	r367	10	-	-	-	-	0
+FNE	1000-9999	1	156	r346	10	queryok qp1ok	-	-	-	0
+FNE	1000-9999	1	157	r360	50	-	-	-	-	0
+FNE	1000-9999	1	158	r353	50	sine_auto	queryok qp1ok	-	-	0
+FNE	1000-9999	1	159	r154	50	queryok qp1ok	-	-	-	0
+FNE	1000-9999	1	160	r153	50	queryok	-	-	-	0
+FNE	1000-9999	1	161	r163	50	queryok qp2ok	-	-	-	0
+FNE	1000-9999	1	162	r146	50	qp1ok	-	-	-	0
+FNE	1000-9999	1	163	r252	50	qp1ok	-	-	-	0
+FNE	1000-9999	1	164	r368	50	qp2ok	-	-	-	0
+FNE	1000-9999	1	165	r248	50	-	-	-	-	0
+FNE	1000-9999	1	166	r369	50	qp2ok	-	-	-	0
+FNE	1000-9999	1	167	r156	50	-	-	-	-	0
+FNE	1000-9999	1	168	r341	50	-	-	-	-	0
+FNE	1000-9999	1	169	r342	50	-	-	-	-	0
+FNE	1000-9999	1	170	r366	50	qp2ok	-	-	-	0
+FNE	1000-9999	1	171	r160	50	-	-	-	-	0
+FNE	1000-9999	1	172	r147	50	queryok qp1ok	-	-	-	0
+FNE	1000-9999	1	173	r185	50	queryok qp1ok	-	-	-	0
+FNE	1000-9999	1	174	r150	50	qp1ok	-	-	-	0
+FNE	1000-9999	1	175	r359	50	-	-	-	-	0
+FNE	1000-9999	1	176	r367	50	-	-	-	-	0
+FNE	1000-9999	1	177	r346	50	queryok qp1ok	-	-	-	0
+FNE	1000-9999	1	178	r353	250	sine_auto	queryok qp1ok	-	-	0
+FNE	1000-9999	1	179	r154	250	queryok qp1ok	-	-	-	0
+FNE	1000-9999	1	180	r153	250	queryok	-	-	-	0
+FNE	1000-9999	1	181	r163	250	queryok qp2ok	-	-	-	0
+FNE	1000-9999	1	182	r146	250	qp1ok	-	-	-	0
+FNE	1000-9999	1	183	r252	250	qp1ok	-	-	-	0
+FNE	1000-9999	1	184	r368	250	qp2ok	-	-	-	0
+FNE	1000-9999	1	185	r353	1250	sine_auto	queryok qp1ok	-	-	0
+FNE	1000-9999	1	186	r154	1250	queryok qp1ok	-	-	-	0
+FNE	1000-9999	1	187	r153	1250	queryok	-	-	-	0
+FNE	1000-9999	1	188	r163	1250	queryok qp2ok	-	-	-	0
+FNE	1000-9999	1	189	r146	1250	qp1ok	-	-	-	0
+FNE	1000-9999	1	190	r252	1250	qp1ok	-	-	-	0
+FNE	1000-9999	1	191	r368	1250	qp2ok	-	-	-	0
 FNE	10000-500000	1	1	r352	1	sine_auto	-	-	q1	7
 FNE	10000-500000	1	2	r255	1	qp1ok	-	-	-	3
 FNE	10000-500000	1	3	r141	1	queryok qp1ok	-	-	-	3
@@ -3622,71 +3622,71 @@ FNE	10000-500000	1	88	r149	1250	queryok	-	-	-	1
 FNE	10000-500000	1	89	r143	1	qp1ok	-	-	-	6
 FNE	10000-500000	1	90	r143	10	qp1ok	-	-	-	6
 FNE	10000-500000	1	91	r143	50	qp1ok	-	-	-	6
-FNE	10000-500000	1	92	r341	1	-	-	-	-	0
-FNE	10000-500000	1	93	r160	1	-	-	-	-	0
-FNE	10000-500000	1	94	r341	10	-	-	-	-	0
-FNE	10000-500000	1	95	r160	10	-	-	-	-	0
-FNE	10000-500000	1	96	r341	50	-	-	-	-	0
-FNE	10000-500000	1	97	r160	50	-	-	-	-	0
-FNE	10000-500000	1	98	r185	1	queryok qp1ok	-	-	-	0
-FNE	10000-500000	1	99	r368	1	qp2ok	-	-	-	0
-FNE	10000-500000	1	100	r153	1	queryok	-	-	-	0
+FNE	10000-500000	1	92	r163	1	queryok qp2ok	-	-	-	0
+FNE	10000-500000	1	93	r185	1	queryok qp1ok	-	-	-	0
+FNE	10000-500000	1	94	r353	1	sine_auto	queryok qp1ok	-	-	0
+FNE	10000-500000	1	95	r356	1	sine_auto	queryok qp1ok	-	-	0
+FNE	10000-500000	1	96	r359	1	-	-	-	-	0
+FNE	10000-500000	1	97	r367	1	-	-	-	-	0
+FNE	10000-500000	1	98	r368	1	qp2ok	-	-	-	0
+FNE	10000-500000	1	99	r153	1	queryok	-	-	-	0
+FNE	10000-500000	1	100	r154	1	queryok qp1ok	-	-	-	0
 FNE	10000-500000	1	101	r248	1	-	-	-	-	0
 FNE	10000-500000	1	102	r156	1	-	-	-	-	0
-FNE	10000-500000	1	103	r147	1	queryok qp1ok	-	-	-	0
-FNE	10000-500000	1	104	r150	1	qp1ok	-	-	-	0
-FNE	10000-500000	1	105	r346	1	queryok qp1ok	-	-	-	0
-FNE	10000-500000	1	106	r185	10	queryok qp1ok	-	-	-	0
-FNE	10000-500000	1	107	r368	10	qp2ok	-	-	-	0
-FNE	10000-500000	1	108	r153	10	queryok	-	-	-	0
-FNE	10000-500000	1	109	r248	10	-	-	-	-	0
-FNE	10000-500000	1	110	r156	10	-	-	-	-	0
-FNE	10000-500000	1	111	r147	10	queryok qp1ok	-	-	-	0
-FNE	10000-500000	1	112	r150	10	qp1ok	-	-	-	0
-FNE	10000-500000	1	113	r346	10	queryok qp1ok	-	-	-	0
-FNE	10000-500000	1	114	r185	50	queryok qp1ok	-	-	-	0
-FNE	10000-500000	1	115	r368	50	qp2ok	-	-	-	0
-FNE	10000-500000	1	116	r153	50	queryok	-	-	-	0
-FNE	10000-500000	1	117	r248	50	-	-	-	-	0
-FNE	10000-500000	1	118	r156	50	-	-	-	-	0
-FNE	10000-500000	1	119	r147	50	queryok qp1ok	-	-	-	0
-FNE	10000-500000	1	120	r150	50	qp1ok	-	-	-	0
-FNE	10000-500000	1	121	r346	50	queryok qp1ok	-	-	-	0
-FNE	10000-500000	1	122	r185	250	queryok qp1ok	-	-	-	0
-FNE	10000-500000	1	123	r368	250	qp2ok	-	-	-	0
-FNE	10000-500000	1	124	r185	1250	queryok qp1ok	-	-	-	0
-FNE	10000-500000	1	125	r368	1250	qp2ok	-	-	-	0
-FNE	10000-500000	1	126	r163	1	queryok qp2ok	-	-	-	0
-FNE	10000-500000	1	127	r353	1	sine_auto	queryok qp1ok	-	-	0
-FNE	10000-500000	1	128	r356	1	sine_auto	queryok qp1ok	-	-	0
-FNE	10000-500000	1	129	r359	1	-	-	-	-	0
-FNE	10000-500000	1	130	r154	1	queryok qp1ok	-	-	-	0
-FNE	10000-500000	1	131	r366	1	qp2ok	-	-	-	0
-FNE	10000-500000	1	132	r163	10	queryok qp2ok	-	-	-	0
-FNE	10000-500000	1	133	r353	10	sine_auto	queryok qp1ok	-	-	0
-FNE	10000-500000	1	134	r356	10	sine_auto	queryok qp1ok	-	-	0
-FNE	10000-500000	1	135	r359	10	-	-	-	-	0
-FNE	10000-500000	1	136	r154	10	queryok qp1ok	-	-	-	0
-FNE	10000-500000	1	137	r366	10	qp2ok	-	-	-	0
-FNE	10000-500000	1	138	r163	50	queryok qp2ok	-	-	-	0
-FNE	10000-500000	1	139	r353	50	sine_auto	queryok qp1ok	-	-	0
-FNE	10000-500000	1	140	r359	50	-	-	-	-	0
-FNE	10000-500000	1	141	r154	50	queryok qp1ok	-	-	-	0
-FNE	10000-500000	1	142	r366	50	qp2ok	-	-	-	0
-FNE	10000-500000	1	143	r163	250	queryok qp2ok	-	-	-	0
-FNE	10000-500000	1	144	r353	250	sine_auto	queryok qp1ok	-	-	0
-FNE	10000-500000	1	145	r359	250	-	-	-	-	0
-FNE	10000-500000	1	146	r163	1250	queryok qp2ok	-	-	-	0
-FNE	10000-500000	1	147	r353	1250	sine_auto	queryok qp1ok	-	-	0
-FNE	10000-500000	1	148	r359	1250	-	-	-	-	0
-FNE	10000-500000	1	149	r367	1	-	-	-	-	0
-FNE	10000-500000	1	150	r342	1	-	-	-	-	0
-FNE	10000-500000	1	151	r367	10	-	-	-	-	0
-FNE	10000-500000	1	152	r342	10	-	-	-	-	0
-FNE	10000-500000	1	153	r367	50	-	-	-	-	0
-FNE	10000-500000	1	154	r342	50	-	-	-	-	0
-FNE	10000-500000	1	155	r367	250	-	-	-	-	0
-FNE	10000-500000	1	156	r367	1250	-	-	-	-	0
+FNE	10000-500000	1	103	r341	1	-	-	-	-	0
+FNE	10000-500000	1	104	r342	1	-	-	-	-	0
+FNE	10000-500000	1	105	r366	1	qp2ok	-	-	-	0
+FNE	10000-500000	1	106	r160	1	-	-	-	-	0
+FNE	10000-500000	1	107	r147	1	queryok qp1ok	-	-	-	0
+FNE	10000-500000	1	108	r150	1	qp1ok	-	-	-	0
+FNE	10000-500000	1	109	r346	1	queryok qp1ok	-	-	-	0
+FNE	10000-500000	1	110	r163	10	queryok qp2ok	-	-	-	0
+FNE	10000-500000	1	111	r185	10	queryok qp1ok	-	-	-	0
+FNE	10000-500000	1	112	r353	10	sine_auto	queryok qp1ok	-	-	0
+FNE	10000-500000	1	113	r356	10	sine_auto	queryok qp1ok	-	-	0
+FNE	10000-500000	1	114	r359	10	-	-	-	-	0
+FNE	10000-500000	1	115	r367	10	-	-	-	-	0
+FNE	10000-500000	1	116	r368	10	qp2ok	-	-	-	0
+FNE	10000-500000	1	117	r153	10	queryok	-	-	-	0
+FNE	10000-500000	1	118	r154	10	queryok qp1ok	-	-	-	0
+FNE	10000-500000	1	119	r248	10	-	-	-	-	0
+FNE	10000-500000	1	120	r156	10	-	-	-	-	0
+FNE	10000-500000	1	121	r341	10	-	-	-	-	0
+FNE	10000-500000	1	122	r342	10	-	-	-	-	0
+FNE	10000-500000	1	123	r366	10	qp2ok	-	-	-	0
+FNE	10000-500000	1	124	r160	10	-	-	-	-	0
+FNE	10000-500000	1	125	r147	10	queryok qp1ok	-	-	-	0
+FNE	10000-500000	1	126	r150	10	qp1ok	-	-	-	0
+FNE	10000-500000	1	127	r346	10	queryok qp1ok	-	-	-	0
+FNE	10000-500000	1	128	r163	50	queryok qp2ok	-	-	-	0
+FNE	10000-500000	1	129	r185	50	queryok qp1ok	-	-	-	0
+FNE	10000-500000	1	130	r353	50	sine_auto	queryok qp1ok	-	-	0
+FNE	10000-500000	1	131	r359	50	-	-	-	-	0
+FNE	10000-500000	1	132	r367	50	-	-	-	-	0
+FNE	10000-500000	1	133	r368	50	qp2ok	-	-	-	0
+FNE	10000-500000	1	134	r153	50	queryok	-	-	-	0
+FNE	10000-500000	1	135	r154	50	queryok qp1ok	-	-	-	0
+FNE	10000-500000	1	136	r248	50	-	-	-	-	0
+FNE	10000-500000	1	137	r156	50	-	-	-	-	0
+FNE	10000-500000	1	138	r341	50	-	-	-	-	0
+FNE	10000-500000	1	139	r342	50	-	-	-	-	0
+FNE	10000-500000	1	140	r366	50	qp2ok	-	-	-	0
+FNE	10000-500000	1	141	r160	50	-	-	-	-	0
+FNE	10000-500000	1	142	r147	50	queryok qp1ok	-	-	-	0
+FNE	10000-500000	1	143	r150	50	qp1ok	-	-	-	0
+FNE	10000-500000	1	144	r346	50	queryok qp1ok	-	-	-	0
+FNE	10000-500000	1	145	r163	250	queryok qp2ok	-	-	-	0
+FNE	10000-500000	1	146	r185	250	queryok qp1ok	-	-	-	0
+FNE	10000-500000	1	147	r353	250	sine_auto	queryok qp1ok	-	-	0
+FNE	10000-500000	1	148	r359	250	-	-	-	-	0
+FNE	10000-500000	1	149	r367	250	-	-	-	-	0
+FNE	10000-500000	1	150	r368	250	qp2ok	-	-	-	0
+FNE	10000-500000	1	151	r163	1250	queryok qp2ok	-	-	-	0
+FNE	10000-500000	1	152	r185	1250	queryok qp1ok	-	-	-	0
+FNE	10000-500000	1	153	r353	1250	sine_auto	queryok qp1ok	-	-	0
+FNE	10000-500000	1	154	r359	1250	-	-	-	-	0
+FNE	10000-500000	1	155	r367	1250	-	-	-	-	0
+FNE	10000-500000	1	156	r368	1250	qp2ok	-	-	-	0
 FNE	>500000	1	1	r358	50	queryok qp1ok probsize<100000000	-	-	-	5
 FNE	>500000	1	2	r223	1	ordinary_fo	-	-	-	1
 FNE	>500000	1	3	r121	50	probsize<100000000	-	-	-	23
@@ -3778,71 +3778,71 @@ FNE	>500000	1	88	r149	62500	queryok probsize<100000000	-	-	-	1
 FNE	>500000	1	89	r143	50	qp1ok probsize<100000000	-	-	-	6
 FNE	>500000	1	90	r143	500	qp1ok probsize<100000000	-	-	-	6
 FNE	>500000	1	91	r143	2500	qp1ok probsize<100000000	-	-	-	6
-FNE	>500000	1	92	r341	50	probsize<100000000	-	-	-	0
-FNE	>500000	1	93	r160	50	probsize<100000000	-	-	-	0
-FNE	>500000	1	94	r341	500	probsize<100000000	-	-	-	0
-FNE	>500000	1	95	r160	500	probsize<100000000	-	-	-	0
-FNE	>500000	1	96	r341	2500	probsize<100000000	-	-	-	0
-FNE	>500000	1	97	r160	2500	probsize<100000000	-	-	-	0
-FNE	>500000	1	98	r185	50	queryok qp1ok probsize<100000000	-	-	-	0
-FNE	>500000	1	99	r368	50	qp2ok probsize<100000000	-	-	-	0
-FNE	>500000	1	100	r153	50	queryok probsize<100000000	-	-	-	0
+FNE	>500000	1	92	r163	50	queryok qp2ok probsize<100000000	-	-	-	0
+FNE	>500000	1	93	r185	50	queryok qp1ok probsize<100000000	-	-	-	0
+FNE	>500000	1	94	r353	50	sine_auto probsize<100000000	queryok qp1ok	-	-	0
+FNE	>500000	1	95	r356	50	sine_auto probsize<100000000	queryok qp1ok	-	-	0
+FNE	>500000	1	96	r359	50	probsize<100000000	-	-	-	0
+FNE	>500000	1	97	r367	50	probsize<100000000	-	-	-	0
+FNE	>500000	1	98	r368	50	qp2ok probsize<100000000	-	-	-	0
+FNE	>500000	1	99	r153	50	queryok probsize<100000000	-	-	-	0
+FNE	>500000	1	100	r154	50	queryok qp1ok probsize<100000000	-	-	-	0
 FNE	>500000	1	101	r248	50	probsize<100000000	-	-	-	0
 FNE	>500000	1	102	r156	50	probsize<100000000	-	-	-	0
-FNE	>500000	1	103	r147	50	queryok qp1ok probsize<100000000	-	-	-	0
-FNE	>500000	1	104	r150	50	qp1ok probsize<100000000	-	-	-	0
-FNE	>500000	1	105	r346	50	queryok qp1ok probsize<100000000	-	-	-	0
-FNE	>500000	1	106	r185	500	queryok qp1ok probsize<100000000	-	-	-	0
-FNE	>500000	1	107	r368	500	qp2ok probsize<100000000	-	-	-	0
-FNE	>500000	1	108	r153	500	queryok probsize<100000000	-	-	-	0
-FNE	>500000	1	109	r248	500	probsize<100000000	-	-	-	0
-FNE	>500000	1	110	r156	500	probsize<100000000	-	-	-	0
-FNE	>500000	1	111	r147	500	queryok qp1ok probsize<100000000	-	-	-	0
-FNE	>500000	1	112	r150	500	qp1ok probsize<100000000	-	-	-	0
-FNE	>500000	1	113	r346	500	queryok qp1ok probsize<100000000	-	-	-	0
-FNE	>500000	1	114	r185	2500	queryok qp1ok probsize<100000000	-	-	-	0
-FNE	>500000	1	115	r368	2500	qp2ok probsize<100000000	-	-	-	0
-FNE	>500000	1	116	r153	2500	queryok probsize<100000000	-	-	-	0
-FNE	>500000	1	117	r248	2500	probsize<100000000	-	-	-	0
-FNE	>500000	1	118	r156	2500	probsize<100000000	-	-	-	0
-FNE	>500000	1	119	r147	2500	queryok qp1ok probsize<100000000	-	-	-	0
-FNE	>500000	1	120	r150	2500	qp1ok probsize<100000000	-	-	-	0
-FNE	>500000	1	121	r346	2500	queryok qp1ok probsize<100000000	-	-	-	0
-FNE	>500000	1	122	r185	12500	queryok qp1ok probsize<100000000	-	-	-	0
-FNE	>500000	1	123	r368	12500	qp2ok probsize<100000000	-	-	-	0
-FNE	>500000	1	124	r185	62500	queryok qp1ok probsize<100000000	-	-	-	0
-FNE	>500000	1	125	r368	62500	qp2ok probsize<100000000	-	-	-	0
-FNE	>500000	1	126	r163	50	queryok qp2ok probsize<100000000	-	-	-	0
-FNE	>500000	1	127	r353	50	sine_auto probsize<100000000	queryok qp1ok	-	-	0
-FNE	>500000	1	128	r356	50	sine_auto probsize<100000000	queryok qp1ok	-	-	0
-FNE	>500000	1	129	r359	50	probsize<100000000	-	-	-	0
-FNE	>500000	1	130	r154	50	queryok qp1ok probsize<100000000	-	-	-	0
-FNE	>500000	1	131	r366	50	qp2ok probsize<100000000	-	-	-	0
-FNE	>500000	1	132	r163	500	queryok qp2ok probsize<100000000	-	-	-	0
-FNE	>500000	1	133	r353	500	sine_auto probsize<100000000	queryok qp1ok	-	-	0
-FNE	>500000	1	134	r356	500	sine_auto probsize<100000000	queryok qp1ok	-	-	0
-FNE	>500000	1	135	r359	500	probsize<100000000	-	-	-	0
-FNE	>500000	1	136	r154	500	queryok qp1ok probsize<100000000	-	-	-	0
-FNE	>500000	1	137	r366	500	qp2ok probsize<100000000	-	-	-	0
-FNE	>500000	1	138	r163	2500	queryok qp2ok probsize<100000000	-	-	-	0
-FNE	>500000	1	139	r353	2500	sine_auto probsize<100000000	queryok qp1ok	-	-	0
-FNE	>500000	1	140	r359	2500	probsize<100000000	-	-	-	0
-FNE	>500000	1	141	r154	2500	queryok qp1ok probsize<100000000	-	-	-	0
-FNE	>500000	1	142	r366	2500	qp2ok probsize<100000000	-	-	-	0
-FNE	>500000	1	143	r163	12500	queryok qp2ok probsize<100000000	-	-	-	0
-FNE	>500000	1	144	r353	12500	sine_auto probsize<100000000	queryok qp1ok	-	-	0
-FNE	>500000	1	145	r359	12500	probsize<100000000	-	-	-	0
-FNE	>500000	1	146	r163	62500	queryok qp2ok probsize<100000000	-	-	-	0
-FNE	>500000	1	147	r353	62500	sine_auto probsize<100000000	queryok qp1ok	-	-	0
-FNE	>500000	1	148	r359	62500	probsize<100000000	-	-	-	0
-FNE	>500000	1	149	r367	50	probsize<100000000	-	-	-	0
-FNE	>500000	1	150	r342	50	probsize<100000000	-	-	-	0
-FNE	>500000	1	151	r367	500	probsize<100000000	-	-	-	0
-FNE	>500000	1	152	r342	500	probsize<100000000	-	-	-	0
-FNE	>500000	1	153	r367	2500	probsize<100000000	-	-	-	0
-FNE	>500000	1	154	r342	2500	probsize<100000000	-	-	-	0
-FNE	>500000	1	155	r367	12500	probsize<100000000	-	-	-	0
-FNE	>500000	1	156	r367	62500	probsize<100000000	-	-	-	0
+FNE	>500000	1	103	r341	50	probsize<100000000	-	-	-	0
+FNE	>500000	1	104	r342	50	probsize<100000000	-	-	-	0
+FNE	>500000	1	105	r366	50	qp2ok probsize<100000000	-	-	-	0
+FNE	>500000	1	106	r160	50	probsize<100000000	-	-	-	0
+FNE	>500000	1	107	r147	50	queryok qp1ok probsize<100000000	-	-	-	0
+FNE	>500000	1	108	r150	50	qp1ok probsize<100000000	-	-	-	0
+FNE	>500000	1	109	r346	50	queryok qp1ok probsize<100000000	-	-	-	0
+FNE	>500000	1	110	r163	500	queryok qp2ok probsize<100000000	-	-	-	0
+FNE	>500000	1	111	r185	500	queryok qp1ok probsize<100000000	-	-	-	0
+FNE	>500000	1	112	r353	500	sine_auto probsize<100000000	queryok qp1ok	-	-	0
+FNE	>500000	1	113	r356	500	sine_auto probsize<100000000	queryok qp1ok	-	-	0
+FNE	>500000	1	114	r359	500	probsize<100000000	-	-	-	0
+FNE	>500000	1	115	r367	500	probsize<100000000	-	-	-	0
+FNE	>500000	1	116	r368	500	qp2ok probsize<100000000	-	-	-	0
+FNE	>500000	1	117	r153	500	queryok probsize<100000000	-	-	-	0
+FNE	>500000	1	118	r154	500	queryok qp1ok probsize<100000000	-	-	-	0
+FNE	>500000	1	119	r248	500	probsize<100000000	-	-	-	0
+FNE	>500000	1	120	r156	500	probsize<100000000	-	-	-	0
+FNE	>500000	1	121	r341	500	probsize<100000000	-	-	-	0
+FNE	>500000	1	122	r342	500	probsize<100000000	-	-	-	0
+FNE	>500000	1	123	r366	500	qp2ok probsize<100000000	-	-	-	0
+FNE	>500000	1	124	r160	500	probsize<100000000	-	-	-	0
+FNE	>500000	1	125	r147	500	queryok qp1ok probsize<100000000	-	-	-	0
+FNE	>500000	1	126	r150	500	qp1ok probsize<100000000	-	-	-	0
+FNE	>500000	1	127	r346	500	queryok qp1ok probsize<100000000	-	-	-	0
+FNE	>500000	1	128	r163	2500	queryok qp2ok probsize<100000000	-	-	-	0
+FNE	>500000	1	129	r185	2500	queryok qp1ok probsize<100000000	-	-	-	0
+FNE	>500000	1	130	r353	2500	sine_auto probsize<100000000	queryok qp1ok	-	-	0
+FNE	>500000	1	131	r359	2500	probsize<100000000	-	-	-	0
+FNE	>500000	1	132	r367	2500	probsize<100000000	-	-	-	0
+FNE	>500000	1	133	r368	2500	qp2ok probsize<100000000	-	-	-	0
+FNE	>500000	1	134	r153	2500	queryok probsize<100000000	-	-	-	0
+FNE	>500000	1	135	r154	2500	queryok qp1ok probsize<100000000	-	-	-	0
+FNE	>500000	1	136	r248	2500	probsize<100000000	-	-	-	0
+FNE	>500000	1	137	r156	2500	probsize<100000000	-	-	-	0
+FNE	>500000	1	138	r341	2500	probsize<100000000	-	-	-	0
+FNE	>500000	1	139	r342	2500	probsize<100000000	-	-	-	0
+FNE	>500000	1	140	r366	2500	qp2ok probsize<100000000	-	-	-	0
+FNE	>500000	1	141	r160	2500	probsize<100000000	-	-	-	0
+FNE	>500000	1	142	r147	2500	queryok qp1ok probsize<100000000	-	-	-	0
+FNE	>500000	1	143	r150	2500	qp1ok probsize<100000000	-	-	-	0
+FNE	>500000	1	144	r346	2500	queryok qp1ok probsize<100000000	-	-	-	0
+FNE	>500000	1	145	r163	12500	queryok qp2ok probsize<100000000	-	-	-	0
+FNE	>500000	1	146	r185	12500	queryok qp1ok probsize<100000000	-	-	-	0
+FNE	>500000	1	147	r353	12500	sine_auto probsize<100000000	queryok qp1ok	-	-	0
+FNE	>500000	1	148	r359	12500	probsize<100000000	-	-	-	0
+FNE	>500000	1	149	r367	12500	probsize<100000000	-	-	-	0
+FNE	>500000	1	150	r368	12500	qp2ok probsize<100000000	-	-	-	0
+FNE	>500000	1	151	r163	62500	queryok qp2ok probsize<100000000	-	-	-	0
+FNE	>500000	1	152	r185	62500	queryok qp1ok probsize<100000000	-	-	-	0
+FNE	>500000	1	153	r353	62500	sine_auto probsize<100000000	queryok qp1ok	-	-	0
+FNE	>500000	1	154	r359	62500	probsize<100000000	-	-	-	0
+FNE	>500000	1	155	r367	62500	probsize<100000000	-	-	-	0
+FNE	>500000	1	156	r368	62500	qp2ok probsize<100000000	-	-	-	0
 UEQ	<10	1	1	r003	1	eqwrun	-	-	-	7
 UEQ	<10	1	2	r001	1	eqwrun	-	-	-	8
 UEQ	<10	1	3	r004	1	eqwrun	-	-	-	5
@@ -3898,110 +3898,110 @@ UEQ	<10	1	52	r068	1	-	-	-	-	0
 UEQ	<10	1	53	r069	1	-	-	-	-	0
 UEQ	<10	1	54	r070	1	-	-	-	-	0
 UEQ	<10	1	55	r071	1	-	-	-	-	0
-UEQ	<10	1	56	r075	1	-	-	-	-	0
-UEQ	<10	1	57	r087	1	-	-	-	-	0
-UEQ	<10	1	58	r088	1	-	-	-	-	0
-UEQ	<10	1	59	r012	10	-	-	-	-	0
-UEQ	<10	1	60	r013	10	-	-	-	-	0
-UEQ	<10	1	61	r014	10	-	-	-	-	0
-UEQ	<10	1	62	r015	10	-	-	-	-	0
-UEQ	<10	1	63	r067	10	-	-	-	-	0
-UEQ	<10	1	64	r068	10	-	-	-	-	0
-UEQ	<10	1	65	r069	10	-	-	-	-	0
-UEQ	<10	1	66	r070	10	-	-	-	-	0
-UEQ	<10	1	67	r071	10	-	-	-	-	0
-UEQ	<10	1	68	r075	10	-	-	-	-	0
-UEQ	<10	1	69	r087	10	-	-	-	-	0
-UEQ	<10	1	70	r088	10	-	-	-	-	0
-UEQ	<10	1	71	r012	50	-	-	-	-	0
-UEQ	<10	1	72	r013	50	-	-	-	-	0
-UEQ	<10	1	73	r014	50	-	-	-	-	0
-UEQ	<10	1	74	r015	50	-	-	-	-	0
-UEQ	<10	1	75	r067	50	-	-	-	-	0
-UEQ	<10	1	76	r068	50	-	-	-	-	0
-UEQ	<10	1	77	r069	50	-	-	-	-	0
-UEQ	<10	1	78	r070	50	-	-	-	-	0
-UEQ	<10	1	79	r071	50	-	-	-	-	0
-UEQ	<10	1	80	r075	50	-	-	-	-	0
-UEQ	<10	1	81	r087	50	-	-	-	-	0
-UEQ	<10	1	82	r088	50	-	-	-	-	0
-UEQ	<10	1	83	r012	250	-	-	-	-	0
-UEQ	<10	1	84	r013	250	-	-	-	-	0
-UEQ	<10	1	85	r014	250	-	-	-	-	0
-UEQ	<10	1	86	r015	250	-	-	-	-	0
-UEQ	<10	1	87	r067	250	-	-	-	-	0
-UEQ	<10	1	88	r068	250	-	-	-	-	0
-UEQ	<10	1	89	r069	250	-	-	-	-	0
-UEQ	<10	1	90	r070	250	-	-	-	-	0
-UEQ	<10	1	91	r071	250	-	-	-	-	0
-UEQ	<10	1	92	r075	250	-	-	-	-	0
-UEQ	<10	1	93	r087	250	-	-	-	-	0
-UEQ	<10	1	94	r088	250	-	-	-	-	0
-UEQ	<10	1	95	r012	1250	-	-	-	-	0
-UEQ	<10	1	96	r013	1250	-	-	-	-	0
-UEQ	<10	1	97	r014	1250	-	-	-	-	0
-UEQ	<10	1	98	r015	1250	-	-	-	-	0
-UEQ	<10	1	99	r067	1250	-	-	-	-	0
-UEQ	<10	1	100	r068	1250	-	-	-	-	0
-UEQ	<10	1	101	r069	1250	-	-	-	-	0
-UEQ	<10	1	102	r070	1250	-	-	-	-	0
-UEQ	<10	1	103	r071	1250	-	-	-	-	0
-UEQ	<10	1	104	r075	1250	-	-	-	-	0
-UEQ	<10	1	105	r087	1250	-	-	-	-	0
-UEQ	<10	1	106	r088	1250	-	-	-	-	0
-UEQ	<10	1	107	r072	1	-	-	-	-	0
-UEQ	<10	1	108	r076	1	-	-	-	-	0
-UEQ	<10	1	109	r077	1	-	-	-	-	0
-UEQ	<10	1	110	r078	1	-	-	-	-	0
-UEQ	<10	1	111	r079	1	-	-	-	-	0
-UEQ	<10	1	112	r080	1	-	-	-	-	0
-UEQ	<10	1	113	r083	1	-	-	-	-	0
-UEQ	<10	1	114	r085	1	-	-	-	-	0
-UEQ	<10	1	115	r086	1	-	-	-	-	0
-UEQ	<10	1	116	r089	1	-	-	-	-	0
-UEQ	<10	1	117	r091	1	-	-	-	-	0
-UEQ	<10	1	118	r072	10	-	-	-	-	0
-UEQ	<10	1	119	r076	10	-	-	-	-	0
-UEQ	<10	1	120	r077	10	-	-	-	-	0
-UEQ	<10	1	121	r078	10	-	-	-	-	0
-UEQ	<10	1	122	r079	10	-	-	-	-	0
-UEQ	<10	1	123	r080	10	-	-	-	-	0
-UEQ	<10	1	124	r083	10	-	-	-	-	0
-UEQ	<10	1	125	r085	10	-	-	-	-	0
-UEQ	<10	1	126	r086	10	-	-	-	-	0
-UEQ	<10	1	127	r089	10	-	-	-	-	0
-UEQ	<10	1	128	r091	10	-	-	-	-	0
-UEQ	<10	1	129	r072	50	-	-	-	-	0
-UEQ	<10	1	130	r076	50	-	-	-	-	0
-UEQ	<10	1	131	r077	50	-	-	-	-	0
-UEQ	<10	1	132	r078	50	-	-	-	-	0
-UEQ	<10	1	133	r079	50	-	-	-	-	0
-UEQ	<10	1	134	r080	50	-	-	-	-	0
-UEQ	<10	1	135	r083	50	-	-	-	-	0
-UEQ	<10	1	136	r085	50	-	-	-	-	0
-UEQ	<10	1	137	r086	50	-	-	-	-	0
-UEQ	<10	1	138	r089	50	-	-	-	-	0
-UEQ	<10	1	139	r091	50	-	-	-	-	0
-UEQ	<10	1	140	r072	250	-	-	-	-	0
-UEQ	<10	1	141	r076	250	-	-	-	-	0
-UEQ	<10	1	142	r077	250	-	-	-	-	0
-UEQ	<10	1	143	r078	250	-	-	-	-	0
-UEQ	<10	1	144	r079	250	-	-	-	-	0
-UEQ	<10	1	145	r080	250	-	-	-	-	0
-UEQ	<10	1	146	r083	250	-	-	-	-	0
-UEQ	<10	1	147	r085	250	-	-	-	-	0
-UEQ	<10	1	148	r086	250	-	-	-	-	0
-UEQ	<10	1	149	r089	250	-	-	-	-	0
-UEQ	<10	1	150	r091	250	-	-	-	-	0
-UEQ	<10	1	151	r072	1250	-	-	-	-	0
-UEQ	<10	1	152	r076	1250	-	-	-	-	0
-UEQ	<10	1	153	r077	1250	-	-	-	-	0
-UEQ	<10	1	154	r078	1250	-	-	-	-	0
-UEQ	<10	1	155	r079	1250	-	-	-	-	0
-UEQ	<10	1	156	r080	1250	-	-	-	-	0
-UEQ	<10	1	157	r083	1250	-	-	-	-	0
-UEQ	<10	1	158	r085	1250	-	-	-	-	0
-UEQ	<10	1	159	r086	1250	-	-	-	-	0
+UEQ	<10	1	56	r072	1	-	-	-	-	0
+UEQ	<10	1	57	r075	1	-	-	-	-	0
+UEQ	<10	1	58	r076	1	-	-	-	-	0
+UEQ	<10	1	59	r077	1	-	-	-	-	0
+UEQ	<10	1	60	r078	1	-	-	-	-	0
+UEQ	<10	1	61	r079	1	-	-	-	-	0
+UEQ	<10	1	62	r080	1	-	-	-	-	0
+UEQ	<10	1	63	r083	1	-	-	-	-	0
+UEQ	<10	1	64	r085	1	-	-	-	-	0
+UEQ	<10	1	65	r086	1	-	-	-	-	0
+UEQ	<10	1	66	r087	1	-	-	-	-	0
+UEQ	<10	1	67	r088	1	-	-	-	-	0
+UEQ	<10	1	68	r089	1	-	-	-	-	0
+UEQ	<10	1	69	r091	1	-	-	-	-	0
+UEQ	<10	1	70	r012	10	-	-	-	-	0
+UEQ	<10	1	71	r013	10	-	-	-	-	0
+UEQ	<10	1	72	r014	10	-	-	-	-	0
+UEQ	<10	1	73	r015	10	-	-	-	-	0
+UEQ	<10	1	74	r067	10	-	-	-	-	0
+UEQ	<10	1	75	r068	10	-	-	-	-	0
+UEQ	<10	1	76	r069	10	-	-	-	-	0
+UEQ	<10	1	77	r070	10	-	-	-	-	0
+UEQ	<10	1	78	r071	10	-	-	-	-	0
+UEQ	<10	1	79	r072	10	-	-	-	-	0
+UEQ	<10	1	80	r075	10	-	-	-	-	0
+UEQ	<10	1	81	r076	10	-	-	-	-	0
+UEQ	<10	1	82	r077	10	-	-	-	-	0
+UEQ	<10	1	83	r078	10	-	-	-	-	0
+UEQ	<10	1	84	r079	10	-	-	-	-	0
+UEQ	<10	1	85	r080	10	-	-	-	-	0
+UEQ	<10	1	86	r083	10	-	-	-	-	0
+UEQ	<10	1	87	r085	10	-	-	-	-	0
+UEQ	<10	1	88	r086	10	-	-	-	-	0
+UEQ	<10	1	89	r087	10	-	-	-	-	0
+UEQ	<10	1	90	r088	10	-	-	-	-	0
+UEQ	<10	1	91	r089	10	-	-	-	-	0
+UEQ	<10	1	92	r091	10	-	-	-	-	0
+UEQ	<10	1	93	r012	50	-	-	-	-	0
+UEQ	<10	1	94	r013	50	-	-	-	-	0
+UEQ	<10	1	95	r014	50	-	-	-	-	0
+UEQ	<10	1	96	r015	50	-	-	-	-	0
+UEQ	<10	1	97	r067	50	-	-	-	-	0
+UEQ	<10	1	98	r068	50	-	-	-	-	0
+UEQ	<10	1	99	r069	50	-	-	-	-	0
+UEQ	<10	1	100	r070	50	-	-	-	-	0
+UEQ	<10	1	101	r071	50	-	-	-	-	0
+UEQ	<10	1	102	r072	50	-	-	-	-	0
+UEQ	<10	1	103	r075	50	-	-	-	-	0
+UEQ	<10	1	104	r076	50	-	-	-	-	0
+UEQ	<10	1	105	r077	50	-	-	-	-	0
+UEQ	<10	1	106	r078	50	-	-	-	-	0
+UEQ	<10	1	107	r079	50	-	-	-	-	0
+UEQ	<10	1	108	r080	50	-	-	-	-	0
+UEQ	<10	1	109	r083	50	-	-	-	-	0
+UEQ	<10	1	110	r085	50	-	-	-	-	0
+UEQ	<10	1	111	r086	50	-	-	-	-	0
+UEQ	<10	1	112	r087	50	-	-	-	-	0
+UEQ	<10	1	113	r088	50	-	-	-	-	0
+UEQ	<10	1	114	r089	50	-	-	-	-	0
+UEQ	<10	1	115	r091	50	-	-	-	-	0
+UEQ	<10	1	116	r012	250	-	-	-	-	0
+UEQ	<10	1	117	r013	250	-	-	-	-	0
+UEQ	<10	1	118	r014	250	-	-	-	-	0
+UEQ	<10	1	119	r015	250	-	-	-	-	0
+UEQ	<10	1	120	r067	250	-	-	-	-	0
+UEQ	<10	1	121	r068	250	-	-	-	-	0
+UEQ	<10	1	122	r069	250	-	-	-	-	0
+UEQ	<10	1	123	r070	250	-	-	-	-	0
+UEQ	<10	1	124	r071	250	-	-	-	-	0
+UEQ	<10	1	125	r072	250	-	-	-	-	0
+UEQ	<10	1	126	r075	250	-	-	-	-	0
+UEQ	<10	1	127	r076	250	-	-	-	-	0
+UEQ	<10	1	128	r077	250	-	-	-	-	0
+UEQ	<10	1	129	r078	250	-	-	-	-	0
+UEQ	<10	1	130	r079	250	-	-	-	-	0
+UEQ	<10	1	131	r080	250	-	-	-	-	0
+UEQ	<10	1	132	r083	250	-	-	-	-	0
+UEQ	<10	1	133	r085	250	-	-	-	-	0
+UEQ	<10	1	134	r086	250	-	-	-	-	0
+UEQ	<10	1	135	r087	250	-	-	-	-	0
+UEQ	<10	1	136	r088	250	-	-	-	-	0
+UEQ	<10	1	137	r089	250	-	-	-	-	0
+UEQ	<10	1	138	r091	250	-	-	-	-	0
+UEQ	<10	1	139	r012	1250	-	-	-	-	0
+UEQ	<10	1	140	r013	1250	-	-	-	-	0
+UEQ	<10	1	141	r014	1250	-	-	-	-	0
+UEQ	<10	1	142	r015	1250	-	-	-	-	0
+UEQ	<10	1	143	r067	1250	-	-	-	-	0
+UEQ	<10	1	144	r068	1250	-	-	-	-	0
+UEQ	<10	1	145	r069	1250	-	-	-	-	0
+UEQ	<10	1	146	r070	1250	-	-	-	-	0
+UEQ	<10	1	147	r071	1250	-	-	-	-	0
+UEQ	<10	1	148	r072	1250	-	-	-	-	0
+UEQ	<10	1	149	r075	1250	-	-	-	-	0
+UEQ	<10	1	150	r076	1250	-	-	-	-	0
+UEQ	<10	1	151	r077	1250	-	-	-	-	0
+UEQ	<10	1	152	r078	1250	-	-	-	-	0
+UEQ	<10	1	153	r079	1250	-	-	-	-	0
+UEQ	<10	1	154	r080	1250	-	-	-	-	0
+UEQ	<10	1	155	r083	1250	-	-	-	-	0
+UEQ	<10	1	156	r085	1250	-	-	-	-	0
+UEQ	<10	1	157	r086	1250	-	-	-	-	0
+UEQ	<10	1	158	r087	1250	-	-	-	-	0
+UEQ	<10	1	159	r088	1250	-	-	-	-	0
 UEQ	<10	1	160	r089	1250	-	-	-	-	0
 UEQ	<10	1	161	r091	1250	-	-	-	-	0
 UEQ	10-500000	1	1	r001	1	eqwrun	-	-	-	8
@@ -4059,138 +4059,138 @@ UEQ	10-500000	1	52	r068	1	-	-	-	-	0
 UEQ	10-500000	1	53	r069	1	-	-	-	-	0
 UEQ	10-500000	1	54	r070	1	-	-	-	-	0
 UEQ	10-500000	1	55	r071	1	-	-	-	-	0
-UEQ	10-500000	1	56	r075	1	-	-	-	-	0
-UEQ	10-500000	1	57	r087	1	-	-	-	-	0
-UEQ	10-500000	1	58	r088	1	-	-	-	-	0
-UEQ	10-500000	1	59	r012	10	-	-	-	-	0
-UEQ	10-500000	1	60	r013	10	-	-	-	-	0
-UEQ	10-500000	1	61	r014	10	-	-	-	-	0
-UEQ	10-500000	1	62	r015	10	-	-	-	-	0
-UEQ	10-500000	1	63	r067	10	-	-	-	-	0
-UEQ	10-500000	1	64	r068	10	-	-	-	-	0
-UEQ	10-500000	1	65	r069	10	-	-	-	-	0
-UEQ	10-500000	1	66	r070	10	-	-	-	-	0
-UEQ	10-500000	1	67	r071	10	-	-	-	-	0
-UEQ	10-500000	1	68	r075	10	-	-	-	-	0
-UEQ	10-500000	1	69	r087	10	-	-	-	-	0
-UEQ	10-500000	1	70	r088	10	-	-	-	-	0
-UEQ	10-500000	1	71	r012	50	-	-	-	-	0
-UEQ	10-500000	1	72	r013	50	-	-	-	-	0
-UEQ	10-500000	1	73	r014	50	-	-	-	-	0
-UEQ	10-500000	1	74	r015	50	-	-	-	-	0
-UEQ	10-500000	1	75	r067	50	-	-	-	-	0
-UEQ	10-500000	1	76	r068	50	-	-	-	-	0
-UEQ	10-500000	1	77	r069	50	-	-	-	-	0
-UEQ	10-500000	1	78	r070	50	-	-	-	-	0
-UEQ	10-500000	1	79	r071	50	-	-	-	-	0
-UEQ	10-500000	1	80	r075	50	-	-	-	-	0
-UEQ	10-500000	1	81	r087	50	-	-	-	-	0
-UEQ	10-500000	1	82	r088	50	-	-	-	-	0
-UEQ	10-500000	1	83	r012	250	-	-	-	-	0
-UEQ	10-500000	1	84	r013	250	-	-	-	-	0
-UEQ	10-500000	1	85	r014	250	-	-	-	-	0
-UEQ	10-500000	1	86	r015	250	-	-	-	-	0
-UEQ	10-500000	1	87	r067	250	-	-	-	-	0
-UEQ	10-500000	1	88	r068	250	-	-	-	-	0
-UEQ	10-500000	1	89	r069	250	-	-	-	-	0
-UEQ	10-500000	1	90	r070	250	-	-	-	-	0
-UEQ	10-500000	1	91	r071	250	-	-	-	-	0
-UEQ	10-500000	1	92	r075	250	-	-	-	-	0
-UEQ	10-500000	1	93	r087	250	-	-	-	-	0
-UEQ	10-500000	1	94	r088	250	-	-	-	-	0
-UEQ	10-500000	1	95	r012	1250	-	-	-	-	0
-UEQ	10-500000	1	96	r013	1250	-	-	-	-	0
-UEQ	10-500000	1	97	r014	1250	-	-	-	-	0
-UEQ	10-500000	1	98	r015	1250	-	-	-	-	0
-UEQ	10-500000	1	99	r067	1250	-	-	-	-	0
-UEQ	10-500000	1	100	r068	1250	-	-	-	-	0
-UEQ	10-500000	1	101	r069	1250	-	-	-	-	0
-UEQ	10-500000	1	102	r070	1250	-	-	-	-	0
-UEQ	10-500000	1	103	r071	1250	-	-	-	-	0
-UEQ	10-500000	1	104	r075	1250	-	-	-	-	0
-UEQ	10-500000	1	105	r087	1250	-	-	-	-	0
-UEQ	10-500000	1	106	r088	1250	-	-	-	-	0
-UEQ	10-500000	1	107	r072	1	-	-	-	-	0
-UEQ	10-500000	1	108	r076	1	-	-	-	-	0
-UEQ	10-500000	1	109	r077	1	-	-	-	-	0
-UEQ	10-500000	1	110	r078	1	-	-	-	-	0
-UEQ	10-500000	1	111	r079	1	-	-	-	-	0
-UEQ	10-500000	1	112	r080	1	-	-	-	-	0
-UEQ	10-500000	1	113	r083	1	-	-	-	-	0
-UEQ	10-500000	1	114	r085	1	-	-	-	-	0
-UEQ	10-500000	1	115	r086	1	-	-	-	-	0
-UEQ	10-500000	1	116	r089	1	-	-	-	-	0
-UEQ	10-500000	1	117	r091	1	-	-	-	-	0
-UEQ	10-500000	1	118	r102	1	-	-	-	-	0
-UEQ	10-500000	1	119	r103	1	-	-	-	-	0
-UEQ	10-500000	1	120	r104	1	-	-	-	-	0
-UEQ	10-500000	1	121	r105	1	-	-	-	-	0
-UEQ	10-500000	1	122	r106	1	-	-	-	-	0
-UEQ	10-500000	1	123	r107	1	-	-	-	-	0
-UEQ	10-500000	1	124	r114	1	-	-	-	-	0
-UEQ	10-500000	1	125	r072	10	-	-	-	-	0
-UEQ	10-500000	1	126	r076	10	-	-	-	-	0
-UEQ	10-500000	1	127	r077	10	-	-	-	-	0
-UEQ	10-500000	1	128	r078	10	-	-	-	-	0
-UEQ	10-500000	1	129	r079	10	-	-	-	-	0
-UEQ	10-500000	1	130	r080	10	-	-	-	-	0
-UEQ	10-500000	1	131	r083	10	-	-	-	-	0
-UEQ	10-500000	1	132	r085	10	-	-	-	-	0
-UEQ	10-500000	1	133	r086	10	-	-	-	-	0
-UEQ	10-500000	1	134	r089	10	-	-	-	-	0
-UEQ	10-500000	1	135	r091	10	-	-	-	-	0
-UEQ	10-500000	1	136	r102	10	-	-	-	-	0
-UEQ	10-500000	1	137	r103	10	-	-	-	-	0
-UEQ	10-500000	1	138	r104	10	-	-	-	-	0
-UEQ	10-500000	1	139	r105	10	-	-	-	-	0
-UEQ	10-500000	1	140	r106	10	-	-	-	-	0
-UEQ	10-500000	1	141	r107	10	-	-	-	-	0
-UEQ	10-500000	1	142	r114	10	-	-	-	-	0
-UEQ	10-500000	1	143	r072	50	-	-	-	-	0
-UEQ	10-500000	1	144	r076	50	-	-	-	-	0
-UEQ	10-500000	1	145	r077	50	-	-	-	-	0
-UEQ	10-500000	1	146	r078	50	-	-	-	-	0
-UEQ	10-500000	1	147	r079	50	-	-	-	-	0
-UEQ	10-500000	1	148	r080	50	-	-	-	-	0
-UEQ	10-500000	1	149	r083	50	-	-	-	-	0
-UEQ	10-500000	1	150	r085	50	-	-	-	-	0
-UEQ	10-500000	1	151	r086	50	-	-	-	-	0
-UEQ	10-500000	1	152	r089	50	-	-	-	-	0
-UEQ	10-500000	1	153	r091	50	-	-	-	-	0
-UEQ	10-500000	1	154	r102	50	-	-	-	-	0
-UEQ	10-500000	1	155	r103	50	-	-	-	-	0
-UEQ	10-500000	1	156	r104	50	-	-	-	-	0
-UEQ	10-500000	1	157	r105	50	-	-	-	-	0
-UEQ	10-500000	1	158	r106	50	-	-	-	-	0
-UEQ	10-500000	1	159	r107	50	-	-	-	-	0
-UEQ	10-500000	1	160	r114	50	-	-	-	-	0
-UEQ	10-500000	1	161	r072	250	-	-	-	-	0
-UEQ	10-500000	1	162	r076	250	-	-	-	-	0
-UEQ	10-500000	1	163	r077	250	-	-	-	-	0
-UEQ	10-500000	1	164	r078	250	-	-	-	-	0
-UEQ	10-500000	1	165	r079	250	-	-	-	-	0
-UEQ	10-500000	1	166	r080	250	-	-	-	-	0
-UEQ	10-500000	1	167	r083	250	-	-	-	-	0
-UEQ	10-500000	1	168	r085	250	-	-	-	-	0
-UEQ	10-500000	1	169	r086	250	-	-	-	-	0
-UEQ	10-500000	1	170	r089	250	-	-	-	-	0
-UEQ	10-500000	1	171	r091	250	-	-	-	-	0
-UEQ	10-500000	1	172	r102	250	-	-	-	-	0
-UEQ	10-500000	1	173	r103	250	-	-	-	-	0
-UEQ	10-500000	1	174	r104	250	-	-	-	-	0
-UEQ	10-500000	1	175	r105	250	-	-	-	-	0
-UEQ	10-500000	1	176	r106	250	-	-	-	-	0
-UEQ	10-500000	1	177	r107	250	-	-	-	-	0
-UEQ	10-500000	1	178	r114	250	-	-	-	-	0
-UEQ	10-500000	1	179	r072	1250	-	-	-	-	0
-UEQ	10-500000	1	180	r076	1250	-	-	-	-	0
-UEQ	10-500000	1	181	r077	1250	-	-	-	-	0
-UEQ	10-500000	1	182	r078	1250	-	-	-	-	0
-UEQ	10-500000	1	183	r079	1250	-	-	-	-	0
-UEQ	10-500000	1	184	r080	1250	-	-	-	-	0
-UEQ	10-500000	1	185	r083	1250	-	-	-	-	0
-UEQ	10-500000	1	186	r085	1250	-	-	-	-	0
-UEQ	10-500000	1	187	r086	1250	-	-	-	-	0
+UEQ	10-500000	1	56	r072	1	-	-	-	-	0
+UEQ	10-500000	1	57	r075	1	-	-	-	-	0
+UEQ	10-500000	1	58	r076	1	-	-	-	-	0
+UEQ	10-500000	1	59	r077	1	-	-	-	-	0
+UEQ	10-500000	1	60	r078	1	-	-	-	-	0
+UEQ	10-500000	1	61	r079	1	-	-	-	-	0
+UEQ	10-500000	1	62	r080	1	-	-	-	-	0
+UEQ	10-500000	1	63	r083	1	-	-	-	-	0
+UEQ	10-500000	1	64	r085	1	-	-	-	-	0
+UEQ	10-500000	1	65	r086	1	-	-	-	-	0
+UEQ	10-500000	1	66	r087	1	-	-	-	-	0
+UEQ	10-500000	1	67	r088	1	-	-	-	-	0
+UEQ	10-500000	1	68	r089	1	-	-	-	-	0
+UEQ	10-500000	1	69	r091	1	-	-	-	-	0
+UEQ	10-500000	1	70	r102	1	-	-	-	-	0
+UEQ	10-500000	1	71	r103	1	-	-	-	-	0
+UEQ	10-500000	1	72	r104	1	-	-	-	-	0
+UEQ	10-500000	1	73	r105	1	-	-	-	-	0
+UEQ	10-500000	1	74	r106	1	-	-	-	-	0
+UEQ	10-500000	1	75	r107	1	-	-	-	-	0
+UEQ	10-500000	1	76	r114	1	-	-	-	-	0
+UEQ	10-500000	1	77	r012	10	-	-	-	-	0
+UEQ	10-500000	1	78	r013	10	-	-	-	-	0
+UEQ	10-500000	1	79	r014	10	-	-	-	-	0
+UEQ	10-500000	1	80	r015	10	-	-	-	-	0
+UEQ	10-500000	1	81	r067	10	-	-	-	-	0
+UEQ	10-500000	1	82	r068	10	-	-	-	-	0
+UEQ	10-500000	1	83	r069	10	-	-	-	-	0
+UEQ	10-500000	1	84	r070	10	-	-	-	-	0
+UEQ	10-500000	1	85	r071	10	-	-	-	-	0
+UEQ	10-500000	1	86	r072	10	-	-	-	-	0
+UEQ	10-500000	1	87	r075	10	-	-	-	-	0
+UEQ	10-500000	1	88	r076	10	-	-	-	-	0
+UEQ	10-500000	1	89	r077	10	-	-	-	-	0
+UEQ	10-500000	1	90	r078	10	-	-	-	-	0
+UEQ	10-500000	1	91	r079	10	-	-	-	-	0
+UEQ	10-500000	1	92	r080	10	-	-	-	-	0
+UEQ	10-500000	1	93	r083	10	-	-	-	-	0
+UEQ	10-500000	1	94	r085	10	-	-	-	-	0
+UEQ	10-500000	1	95	r086	10	-	-	-	-	0
+UEQ	10-500000	1	96	r087	10	-	-	-	-	0
+UEQ	10-500000	1	97	r088	10	-	-	-	-	0
+UEQ	10-500000	1	98	r089	10	-	-	-	-	0
+UEQ	10-500000	1	99	r091	10	-	-	-	-	0
+UEQ	10-500000	1	100	r102	10	-	-	-	-	0
+UEQ	10-500000	1	101	r103	10	-	-	-	-	0
+UEQ	10-500000	1	102	r104	10	-	-	-	-	0
+UEQ	10-500000	1	103	r105	10	-	-	-	-	0
+UEQ	10-500000	1	104	r106	10	-	-	-	-	0
+UEQ	10-500000	1	105	r107	10	-	-	-	-	0
+UEQ	10-500000	1	106	r114	10	-	-	-	-	0
+UEQ	10-500000	1	107	r012	50	-	-	-	-	0
+UEQ	10-500000	1	108	r013	50	-	-	-	-	0
+UEQ	10-500000	1	109	r014	50	-	-	-	-	0
+UEQ	10-500000	1	110	r015	50	-	-	-	-	0
+UEQ	10-500000	1	111	r067	50	-	-	-	-	0
+UEQ	10-500000	1	112	r068	50	-	-	-	-	0
+UEQ	10-500000	1	113	r069	50	-	-	-	-	0
+UEQ	10-500000	1	114	r070	50	-	-	-	-	0
+UEQ	10-500000	1	115	r071	50	-	-	-	-	0
+UEQ	10-500000	1	116	r072	50	-	-	-	-	0
+UEQ	10-500000	1	117	r075	50	-	-	-	-	0
+UEQ	10-500000	1	118	r076	50	-	-	-	-	0
+UEQ	10-500000	1	119	r077	50	-	-	-	-	0
+UEQ	10-500000	1	120	r078	50	-	-	-	-	0
+UEQ	10-500000	1	121	r079	50	-	-	-	-	0
+UEQ	10-500000	1	122	r080	50	-	-	-	-	0
+UEQ	10-500000	1	123	r083	50	-	-	-	-	0
+UEQ	10-500000	1	124	r085	50	-	-	-	-	0
+UEQ	10-500000	1	125	r086	50	-	-	-	-	0
+UEQ	10-500000	1	126	r087	50	-	-	-	-	0
+UEQ	10-500000	1	127	r088	50	-	-	-	-	0
+UEQ	10-500000	1	128	r089	50	-	-	-	-	0
+UEQ	10-500000	1	129	r091	50	-	-	-	-	0
+UEQ	10-500000	1	130	r102	50	-	-	-	-	0
+UEQ	10-500000	1	131	r103	50	-	-	-	-	0
+UEQ	10-500000	1	132	r104	50	-	-	-	-	0
+UEQ	10-500000	1	133	r105	50	-	-	-	-	0
+UEQ	10-500000	1	134	r106	50	-	-	-	-	0
+UEQ	10-500000	1	135	r107	50	-	-	-	-	0
+UEQ	10-500000	1	136	r114	50	-	-	-	-	0
+UEQ	10-500000	1	137	r012	250	-	-	-	-	0
+UEQ	10-500000	1	138	r013	250	-	-	-	-	0
+UEQ	10-500000	1	139	r014	250	-	-	-	-	0
+UEQ	10-500000	1	140	r015	250	-	-	-	-	0
+UEQ	10-500000	1	141	r067	250	-	-	-	-	0
+UEQ	10-500000	1	142	r068	250	-	-	-	-	0
+UEQ	10-500000	1	143	r069	250	-	-	-	-	0
+UEQ	10-500000	1	144	r070	250	-	-	-	-	0
+UEQ	10-500000	1	145	r071	250	-	-	-	-	0
+UEQ	10-500000	1	146	r072	250	-	-	-	-	0
+UEQ	10-500000	1	147	r075	250	-	-	-	-	0
+UEQ	10-500000	1	148	r076	250	-	-	-	-	0
+UEQ	10-500000	1	149	r077	250	-	-	-	-	0
+UEQ	10-500000	1	150	r078	250	-	-	-	-	0
+UEQ	10-500000	1	151	r079	250	-	-	-	-	0
+UEQ	10-500000	1	152	r080	250	-	-	-	-	0
+UEQ	10-500000	1	153	r083	250	-	-	-	-	0
+UEQ	10-500000	1	154	r085	250	-	-	-	-	0
+UEQ	10-500000	1	155	r086	250	-	-	-	-	0
+UEQ	10-500000	1	156	r087	250	-	-	-	-	0
+UEQ	10-500000	1	157	r088	250	-	-	-	-	0
+UEQ	10-500000	1	158	r089	250	-	-	-	-	0
+UEQ	10-500000	1	159	r091	250	-	-	-	-	0
+UEQ	10-500000	1	160	r102	250	-	-	-	-	0
+UEQ	10-500000	1	161	r103	250	-	-	-	-	0
+UEQ	10-500000	1	162	r104	250	-	-	-	-	0
+UEQ	10-500000	1	163	r105	250	-	-	-	-	0
+UEQ	10-500000	1	164	r106	250	-	-	-	-	0
+UEQ	10-500000	1	165	r107	250	-	-	-	-	0
+UEQ	10-500000	1	166	r114	250	-	-	-	-	0
+UEQ	10-500000	1	167	r012	1250	-	-	-	-	0
+UEQ	10-500000	1	168	r013	1250	-	-	-	-	0
+UEQ	10-500000	1	169	r014	1250	-	-	-	-	0
+UEQ	10-500000	1	170	r015	1250	-	-	-	-	0
+UEQ	10-500000	1	171	r067	1250	-	-	-	-	0
+UEQ	10-500000	1	172	r068	1250	-	-	-	-	0
+UEQ	10-500000	1	173	r069	1250	-	-	-	-	0
+UEQ	10-500000	1	174	r070	1250	-	-	-	-	0
+UEQ	10-500000	1	175	r071	1250	-	-	-	-	0
+UEQ	10-500000	1	176	r072	1250	-	-	-	-	0
+UEQ	10-500000	1	177	r075	1250	-	-	-	-	0
+UEQ	10-500000	1	178	r076	1250	-	-	-	-	0
+UEQ	10-500000	1	179	r077	1250	-	-	-	-	0
+UEQ	10-500000	1	180	r078	1250	-	-	-	-	0
+UEQ	10-500000	1	181	r079	1250	-	-	-	-	0
+UEQ	10-500000	1	182	r080	1250	-	-	-	-	0
+UEQ	10-500000	1	183	r083	1250	-	-	-	-	0
+UEQ	10-500000	1	184	r085	1250	-	-	-	-	0
+UEQ	10-500000	1	185	r086	1250	-	-	-	-	0
+UEQ	10-500000	1	186	r087	1250	-	-	-	-	0
+UEQ	10-500000	1	187	r088	1250	-	-	-	-	0
 UEQ	10-500000	1	188	r089	1250	-	-	-	-	0
 UEQ	10-500000	1	189	r091	1250	-	-	-	-	0
 UEQ	10-500000	1	190	r102	1250	-	-	-	-	0
@@ -4240,138 +4240,138 @@ UEQ	>500000	1	37	r068	50	-	-	-	-	0
 UEQ	>500000	1	38	r069	50	-	-	-	-	0
 UEQ	>500000	1	39	r070	50	-	-	-	-	0
 UEQ	>500000	1	40	r071	50	-	-	-	-	0
-UEQ	>500000	1	41	r075	50	-	-	-	-	0
-UEQ	>500000	1	42	r087	50	-	-	-	-	0
-UEQ	>500000	1	43	r088	50	-	-	-	-	0
-UEQ	>500000	1	44	r012	500	-	-	-	-	0
-UEQ	>500000	1	45	r013	500	-	-	-	-	0
-UEQ	>500000	1	46	r014	500	-	-	-	-	0
-UEQ	>500000	1	47	r015	500	-	-	-	-	0
-UEQ	>500000	1	48	r067	500	-	-	-	-	0
-UEQ	>500000	1	49	r068	500	-	-	-	-	0
-UEQ	>500000	1	50	r069	500	-	-	-	-	0
-UEQ	>500000	1	51	r070	500	-	-	-	-	0
-UEQ	>500000	1	52	r071	500	-	-	-	-	0
-UEQ	>500000	1	53	r075	500	-	-	-	-	0
-UEQ	>500000	1	54	r087	500	-	-	-	-	0
-UEQ	>500000	1	55	r088	500	-	-	-	-	0
-UEQ	>500000	1	56	r012	2500	-	-	-	-	0
-UEQ	>500000	1	57	r013	2500	-	-	-	-	0
-UEQ	>500000	1	58	r014	2500	-	-	-	-	0
-UEQ	>500000	1	59	r015	2500	-	-	-	-	0
-UEQ	>500000	1	60	r067	2500	-	-	-	-	0
-UEQ	>500000	1	61	r068	2500	-	-	-	-	0
-UEQ	>500000	1	62	r069	2500	-	-	-	-	0
-UEQ	>500000	1	63	r070	2500	-	-	-	-	0
-UEQ	>500000	1	64	r071	2500	-	-	-	-	0
-UEQ	>500000	1	65	r075	2500	-	-	-	-	0
-UEQ	>500000	1	66	r087	2500	-	-	-	-	0
-UEQ	>500000	1	67	r088	2500	-	-	-	-	0
-UEQ	>500000	1	68	r012	12500	-	-	-	-	0
-UEQ	>500000	1	69	r013	12500	-	-	-	-	0
-UEQ	>500000	1	70	r014	12500	-	-	-	-	0
-UEQ	>500000	1	71	r015	12500	-	-	-	-	0
-UEQ	>500000	1	72	r067	12500	-	-	-	-	0
-UEQ	>500000	1	73	r068	12500	-	-	-	-	0
-UEQ	>500000	1	74	r069	12500	-	-	-	-	0
-UEQ	>500000	1	75	r070	12500	-	-	-	-	0
-UEQ	>500000	1	76	r071	12500	-	-	-	-	0
-UEQ	>500000	1	77	r075	12500	-	-	-	-	0
-UEQ	>500000	1	78	r087	12500	-	-	-	-	0
-UEQ	>500000	1	79	r088	12500	-	-	-	-	0
-UEQ	>500000	1	80	r012	62500	-	-	-	-	0
-UEQ	>500000	1	81	r013	62500	-	-	-	-	0
-UEQ	>500000	1	82	r014	62500	-	-	-	-	0
-UEQ	>500000	1	83	r015	62500	-	-	-	-	0
-UEQ	>500000	1	84	r067	62500	-	-	-	-	0
-UEQ	>500000	1	85	r068	62500	-	-	-	-	0
-UEQ	>500000	1	86	r069	62500	-	-	-	-	0
-UEQ	>500000	1	87	r070	62500	-	-	-	-	0
-UEQ	>500000	1	88	r071	62500	-	-	-	-	0
-UEQ	>500000	1	89	r075	62500	-	-	-	-	0
-UEQ	>500000	1	90	r087	62500	-	-	-	-	0
-UEQ	>500000	1	91	r088	62500	-	-	-	-	0
-UEQ	>500000	1	92	r072	50	-	-	-	-	0
-UEQ	>500000	1	93	r076	50	-	-	-	-	0
-UEQ	>500000	1	94	r077	50	-	-	-	-	0
-UEQ	>500000	1	95	r078	50	-	-	-	-	0
-UEQ	>500000	1	96	r079	50	-	-	-	-	0
-UEQ	>500000	1	97	r080	50	-	-	-	-	0
-UEQ	>500000	1	98	r083	50	-	-	-	-	0
-UEQ	>500000	1	99	r085	50	-	-	-	-	0
-UEQ	>500000	1	100	r086	50	-	-	-	-	0
-UEQ	>500000	1	101	r089	50	-	-	-	-	0
-UEQ	>500000	1	102	r091	50	-	-	-	-	0
-UEQ	>500000	1	103	r102	50	-	-	-	-	0
-UEQ	>500000	1	104	r103	50	-	-	-	-	0
-UEQ	>500000	1	105	r104	50	-	-	-	-	0
-UEQ	>500000	1	106	r105	50	-	-	-	-	0
-UEQ	>500000	1	107	r106	50	-	-	-	-	0
-UEQ	>500000	1	108	r107	50	-	-	-	-	0
-UEQ	>500000	1	109	r114	50	-	-	-	-	0
-UEQ	>500000	1	110	r072	500	-	-	-	-	0
-UEQ	>500000	1	111	r076	500	-	-	-	-	0
-UEQ	>500000	1	112	r077	500	-	-	-	-	0
-UEQ	>500000	1	113	r078	500	-	-	-	-	0
-UEQ	>500000	1	114	r079	500	-	-	-	-	0
-UEQ	>500000	1	115	r080	500	-	-	-	-	0
-UEQ	>500000	1	116	r083	500	-	-	-	-	0
-UEQ	>500000	1	117	r085	500	-	-	-	-	0
-UEQ	>500000	1	118	r086	500	-	-	-	-	0
-UEQ	>500000	1	119	r089	500	-	-	-	-	0
-UEQ	>500000	1	120	r091	500	-	-	-	-	0
-UEQ	>500000	1	121	r102	500	-	-	-	-	0
-UEQ	>500000	1	122	r103	500	-	-	-	-	0
-UEQ	>500000	1	123	r104	500	-	-	-	-	0
-UEQ	>500000	1	124	r105	500	-	-	-	-	0
-UEQ	>500000	1	125	r106	500	-	-	-	-	0
-UEQ	>500000	1	126	r107	500	-	-	-	-	0
-UEQ	>500000	1	127	r114	500	-	-	-	-	0
-UEQ	>500000	1	128	r072	2500	-	-	-	-	0
-UEQ	>500000	1	129	r076	2500	-	-	-	-	0
-UEQ	>500000	1	130	r077	2500	-	-	-	-	0
-UEQ	>500000	1	131	r078	2500	-	-	-	-	0
-UEQ	>500000	1	132	r079	2500	-	-	-	-	0
-UEQ	>500000	1	133	r080	2500	-	-	-	-	0
-UEQ	>500000	1	134	r083	2500	-	-	-	-	0
-UEQ	>500000	1	135	r085	2500	-	-	-	-	0
-UEQ	>500000	1	136	r086	2500	-	-	-	-	0
-UEQ	>500000	1	137	r089	2500	-	-	-	-	0
-UEQ	>500000	1	138	r091	2500	-	-	-	-	0
-UEQ	>500000	1	139	r102	2500	-	-	-	-	0
-UEQ	>500000	1	140	r103	2500	-	-	-	-	0
-UEQ	>500000	1	141	r104	2500	-	-	-	-	0
-UEQ	>500000	1	142	r105	2500	-	-	-	-	0
-UEQ	>500000	1	143	r106	2500	-	-	-	-	0
-UEQ	>500000	1	144	r107	2500	-	-	-	-	0
-UEQ	>500000	1	145	r114	2500	-	-	-	-	0
-UEQ	>500000	1	146	r072	12500	-	-	-	-	0
-UEQ	>500000	1	147	r076	12500	-	-	-	-	0
-UEQ	>500000	1	148	r077	12500	-	-	-	-	0
-UEQ	>500000	1	149	r078	12500	-	-	-	-	0
-UEQ	>500000	1	150	r079	12500	-	-	-	-	0
-UEQ	>500000	1	151	r080	12500	-	-	-	-	0
-UEQ	>500000	1	152	r083	12500	-	-	-	-	0
-UEQ	>500000	1	153	r085	12500	-	-	-	-	0
-UEQ	>500000	1	154	r086	12500	-	-	-	-	0
-UEQ	>500000	1	155	r089	12500	-	-	-	-	0
-UEQ	>500000	1	156	r091	12500	-	-	-	-	0
-UEQ	>500000	1	157	r102	12500	-	-	-	-	0
-UEQ	>500000	1	158	r103	12500	-	-	-	-	0
-UEQ	>500000	1	159	r104	12500	-	-	-	-	0
-UEQ	>500000	1	160	r105	12500	-	-	-	-	0
-UEQ	>500000	1	161	r106	12500	-	-	-	-	0
-UEQ	>500000	1	162	r107	12500	-	-	-	-	0
-UEQ	>500000	1	163	r114	12500	-	-	-	-	0
-UEQ	>500000	1	164	r072	62500	-	-	-	-	0
-UEQ	>500000	1	165	r076	62500	-	-	-	-	0
-UEQ	>500000	1	166	r077	62500	-	-	-	-	0
-UEQ	>500000	1	167	r078	62500	-	-	-	-	0
-UEQ	>500000	1	168	r079	62500	-	-	-	-	0
-UEQ	>500000	1	169	r080	62500	-	-	-	-	0
-UEQ	>500000	1	170	r083	62500	-	-	-	-	0
-UEQ	>500000	1	171	r085	62500	-	-	-	-	0
-UEQ	>500000	1	172	r086	62500	-	-	-	-	0
+UEQ	>500000	1	41	r072	50	-	-	-	-	0
+UEQ	>500000	1	42	r075	50	-	-	-	-	0
+UEQ	>500000	1	43	r076	50	-	-	-	-	0
+UEQ	>500000	1	44	r077	50	-	-	-	-	0
+UEQ	>500000	1	45	r078	50	-	-	-	-	0
+UEQ	>500000	1	46	r079	50	-	-	-	-	0
+UEQ	>500000	1	47	r080	50	-	-	-	-	0
+UEQ	>500000	1	48	r083	50	-	-	-	-	0
+UEQ	>500000	1	49	r085	50	-	-	-	-	0
+UEQ	>500000	1	50	r086	50	-	-	-	-	0
+UEQ	>500000	1	51	r087	50	-	-	-	-	0
+UEQ	>500000	1	52	r088	50	-	-	-	-	0
+UEQ	>500000	1	53	r089	50	-	-	-	-	0
+UEQ	>500000	1	54	r091	50	-	-	-	-	0
+UEQ	>500000	1	55	r102	50	-	-	-	-	0
+UEQ	>500000	1	56	r103	50	-	-	-	-	0
+UEQ	>500000	1	57	r104	50	-	-	-	-	0
+UEQ	>500000	1	58	r105	50	-	-	-	-	0
+UEQ	>500000	1	59	r106	50	-	-	-	-	0
+UEQ	>500000	1	60	r107	50	-	-	-	-	0
+UEQ	>500000	1	61	r114	50	-	-	-	-	0
+UEQ	>500000	1	62	r012	500	-	-	-	-	0
+UEQ	>500000	1	63	r013	500	-	-	-	-	0
+UEQ	>500000	1	64	r014	500	-	-	-	-	0
+UEQ	>500000	1	65	r015	500	-	-	-	-	0
+UEQ	>500000	1	66	r067	500	-	-	-	-	0
+UEQ	>500000	1	67	r068	500	-	-	-	-	0
+UEQ	>500000	1	68	r069	500	-	-	-	-	0
+UEQ	>500000	1	69	r070	500	-	-	-	-	0
+UEQ	>500000	1	70	r071	500	-	-	-	-	0
+UEQ	>500000	1	71	r072	500	-	-	-	-	0
+UEQ	>500000	1	72	r075	500	-	-	-	-	0
+UEQ	>500000	1	73	r076	500	-	-	-	-	0
+UEQ	>500000	1	74	r077	500	-	-	-	-	0
+UEQ	>500000	1	75	r078	500	-	-	-	-	0
+UEQ	>500000	1	76	r079	500	-	-	-	-	0
+UEQ	>500000	1	77	r080	500	-	-	-	-	0
+UEQ	>500000	1	78	r083	500	-	-	-	-	0
+UEQ	>500000	1	79	r085	500	-	-	-	-	0
+UEQ	>500000	1	80	r086	500	-	-	-	-	0
+UEQ	>500000	1	81	r087	500	-	-	-	-	0
+UEQ	>500000	1	82	r088	500	-	-	-	-	0
+UEQ	>500000	1	83	r089	500	-	-	-	-	0
+UEQ	>500000	1	84	r091	500	-	-	-	-	0
+UEQ	>500000	1	85	r102	500	-	-	-	-	0
+UEQ	>500000	1	86	r103	500	-	-	-	-	0
+UEQ	>500000	1	87	r104	500	-	-	-	-	0
+UEQ	>500000	1	88	r105	500	-	-	-	-	0
+UEQ	>500000	1	89	r106	500	-	-	-	-	0
+UEQ	>500000	1	90	r107	500	-	-	-	-	0
+UEQ	>500000	1	91	r114	500	-	-	-	-	0
+UEQ	>500000	1	92	r012	2500	-	-	-	-	0
+UEQ	>500000	1	93	r013	2500	-	-	-	-	0
+UEQ	>500000	1	94	r014	2500	-	-	-	-	0
+UEQ	>500000	1	95	r015	2500	-	-	-	-	0
+UEQ	>500000	1	96	r067	2500	-	-	-	-	0
+UEQ	>500000	1	97	r068	2500	-	-	-	-	0
+UEQ	>500000	1	98	r069	2500	-	-	-	-	0
+UEQ	>500000	1	99	r070	2500	-	-	-	-	0
+UEQ	>500000	1	100	r071	2500	-	-	-	-	0
+UEQ	>500000	1	101	r072	2500	-	-	-	-	0
+UEQ	>500000	1	102	r075	2500	-	-	-	-	0
+UEQ	>500000	1	103	r076	2500	-	-	-	-	0
+UEQ	>500000	1	104	r077	2500	-	-	-	-	0
+UEQ	>500000	1	105	r078	2500	-	-	-	-	0
+UEQ	>500000	1	106	r079	2500	-	-	-	-	0
+UEQ	>500000	1	107	r080	2500	-	-	-	-	0
+UEQ	>500000	1	108	r083	2500	-	-	-	-	0
+UEQ	>500000	1	109	r085	2500	-	-	-	-	0
+UEQ	>500000	1	110	r086	2500	-	-	-	-	0
+UEQ	>500000	1	111	r087	2500	-	-	-	-	0
+UEQ	>500000	1	112	r088	2500	-	-	-	-	0
+UEQ	>500000	1	113	r089	2500	-	-	-	-	0
+UEQ	>500000	1	114	r091	2500	-	-	-	-	0
+UEQ	>500000	1	115	r102	2500	-	-	-	-	0
+UEQ	>500000	1	116	r103	2500	-	-	-	-	0
+UEQ	>500000	1	117	r104	2500	-	-	-	-	0
+UEQ	>500000	1	118	r105	2500	-	-	-	-	0
+UEQ	>500000	1	119	r106	2500	-	-	-	-	0
+UEQ	>500000	1	120	r107	2500	-	-	-	-	0
+UEQ	>500000	1	121	r114	2500	-	-	-	-	0
+UEQ	>500000	1	122	r012	12500	-	-	-	-	0
+UEQ	>500000	1	123	r013	12500	-	-	-	-	0
+UEQ	>500000	1	124	r014	12500	-	-	-	-	0
+UEQ	>500000	1	125	r015	12500	-	-	-	-	0
+UEQ	>500000	1	126	r067	12500	-	-	-	-	0
+UEQ	>500000	1	127	r068	12500	-	-	-	-	0
+UEQ	>500000	1	128	r069	12500	-	-	-	-	0
+UEQ	>500000	1	129	r070	12500	-	-	-	-	0
+UEQ	>500000	1	130	r071	12500	-	-	-	-	0
+UEQ	>500000	1	131	r072	12500	-	-	-	-	0
+UEQ	>500000	1	132	r075	12500	-	-	-	-	0
+UEQ	>500000	1	133	r076	12500	-	-	-	-	0
+UEQ	>500000	1	134	r077	12500	-	-	-	-	0
+UEQ	>500000	1	135	r078	12500	-	-	-	-	0
+UEQ	>500000	1	136	r079	12500	-	-	-	-	0
+UEQ	>500000	1	137	r080	12500	-	-	-	-	0
+UEQ	>500000	1	138	r083	12500	-	-	-	-	0
+UEQ	>500000	1	139	r085	12500	-	-	-	-	0
+UEQ	>500000	1	140	r086	12500	-	-	-	-	0
+UEQ	>500000	1	141	r087	12500	-	-	-	-	0
+UEQ	>500000	1	142	r088	12500	-	-	-	-	0
+UEQ	>500000	1	143	r089	12500	-	-	-	-	0
+UEQ	>500000	1	144	r091	12500	-	-	-	-	0
+UEQ	>500000	1	145	r102	12500	-	-	-	-	0
+UEQ	>500000	1	146	r103	12500	-	-	-	-	0
+UEQ	>500000	1	147	r104	12500	-	-	-	-	0
+UEQ	>500000	1	148	r105	12500	-	-	-	-	0
+UEQ	>500000	1	149	r106	12500	-	-	-	-	0
+UEQ	>500000	1	150	r107	12500	-	-	-	-	0
+UEQ	>500000	1	151	r114	12500	-	-	-	-	0
+UEQ	>500000	1	152	r012	62500	-	-	-	-	0
+UEQ	>500000	1	153	r013	62500	-	-	-	-	0
+UEQ	>500000	1	154	r014	62500	-	-	-	-	0
+UEQ	>500000	1	155	r015	62500	-	-	-	-	0
+UEQ	>500000	1	156	r067	62500	-	-	-	-	0
+UEQ	>500000	1	157	r068	62500	-	-	-	-	0
+UEQ	>500000	1	158	r069	62500	-	-	-	-	0
+UEQ	>500000	1	159	r070	62500	-	-	-	-	0
+UEQ	>500000	1	160	r071	62500	-	-	-	-	0
+UEQ	>500000	1	161	r072	62500	-	-	-	-	0
+UEQ	>500000	1	162	r075	62500	-	-	-	-	0
+UEQ	>500000	1	163	r076	62500	-	-	-	-	0
+UEQ	>500000	1	164	r077	62500	-	-	-	-	0
+UEQ	>500000	1	165	r078	62500	-	-	-	-	0
+UEQ	>500000	1	166	r079	62500	-	-	-	-	0
+UEQ	>500000	1	167	r080	62500	-	-	-	-	0
+UEQ	>500000	1	168	r083	62500	-	-	-	-	0
+UEQ	>500000	1	169	r085	62500	-	-	-	-	0
+UEQ	>500000	1	170	r086	62500	-	-	-	-	0
+UEQ	>500000	1	171	r087	62500	-	-	-	-	0
+UEQ	>500000	1	172	r088	62500	-	-	-	-	0
 UEQ	>500000	1	173	r089	62500	-	-	-	-	0
 UEQ	>500000	1	174	r091	62500	-	-	-	-	0
 UEQ	>500000	1	175	r102	62500	-	-	-	-	0
