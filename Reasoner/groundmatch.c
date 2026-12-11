@@ -179,28 +179,15 @@ static gint wr_gm_sym(glb* g, gint atom) {
   return ((gptr)decode_record(g->db,atom))[RECORD_HEADER_GINTS+(g->unify_funpos)];
 }
 
+static int wr_gr_signs(glb* g);
+
 /* the signs of the ground clauses made since the last call, and the two
    indexes: all atoms with a sign, and those new since the last round */
 static int wr_gm_update(glb* g) {
-  void* db=g->db; cvec clauses=rotp(g,g->prop_clauses), gr=rotp(g,g->prop_groundings);
-  int i, k, n, top=(int)(g->prop_counter), cnt;
+  void* db=g->db; cvec gr=rotp(g,g->prop_groundings);
+  int i, top=(int)(g->prop_counter), cnt;
   UNUSED(db);
-  if (top+1>wr_gm_signcap) {
-    int nc=2*top+1024;
-    unsigned char* ns=(unsigned char*)sys_realloc(wr_gm_sign,nc);
-    if (!ns) return -1;
-    for(i=wr_gm_signcap;i<nc;i++) ns[i]=0;
-    wr_gm_sign=ns; wr_gm_signcap=nc;
-  }
-  for(i=wr_gm_clauses_done;i<CVEC_NEXT(clauses);i++) {
-    gptr rec=rotp(g,clauses[i]);
-    n=wg_count_prop_clause_atoms(db,rec);
-    for(k=0;k<n;k++) {
-      gint l=wg_get_prop_clause_atom(db,rec,k);
-      if (l>0 && l<top) wr_gm_sign[l]|=1; else if (l<0 && -l<top) wr_gm_sign[-l]|=2;
-    }
-  }
-  wr_gm_clauses_done=CVEC_NEXT(clauses);
+  if (wr_gr_signs(g)<0) return -1;
   // the index of all atoms with a sign; an atom with a variable (from a clause
   // grounded with g->prop_constant) is left out
   if (wr_gm_all) sys_free(wr_gm_all);
@@ -726,8 +713,9 @@ static long wr_gr_afirst(gint sym, int pos, gint val) {
   return lo;
 }
 
-/* the signs of the ground clauses made since the last call (as in
-   wr_gm_update, without its lists) */
+/* the signs of the ground clauses made since the last call: bit 1 for a
+   positive, bit 2 for a negative occurrence of an atom (wr_gm_update also
+   builds its lists from them) */
 static int wr_gr_signs(glb* g) {
   void* db=g->db; cvec clauses=rotp(g,g->prop_clauses);
   int i, k, n, top=(int)(g->prop_counter);
