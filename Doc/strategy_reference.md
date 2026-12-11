@@ -677,6 +677,14 @@ read no strategy, and they keep `cnf_naming` and `cnf_eq_res_del` at 0.
   with an answer literal stay. Each step prints in a proof as a
   `reflexivity` step from the clause before it, with the role of the input
   clause.
+* `cnf_neg_eqv` 1 (test switch, default 0): a negated equivalence
+  `~(A <=> B)` becomes `(A | B) & (~A | ~B)`, with no disjunction of
+  conjunctions for the distribution. Read before parsing, as the keys above.
+* `cnf_def_onedir` 1 (test switch, default 0): a definition of
+  `cnf_naming` gets only the clauses `~def | part` (one direction, as by
+  Plaisted and Greenbaum); `def | ~part` and its nested definitions are left
+  out. The proof print keeps the equivalence of the definition. Read before
+  parsing.
 
 ### The goal and equality run keys: `eq_unfold`, `flatten_goal`, `ineq_split`
 
@@ -1442,6 +1450,38 @@ including parsed includes, before clausification. It uses goals and
 hypotheses, tolerance 1.5 and three expansion layers. This selection
 affects the input to all runs in the invocation. The default `0` uses
 the full input.
+
+Four keys change the selection of `pre_sine`; they are read before parsing,
+as `pre_sine`:
+
+- `pre_sine_tol` (1 to 1000, default 15): the tolerance in tenths; 15 is 1.5.
+- `pre_sine_depth` (0 to 20, default 3): the number of expansion layers.
+- `pre_sine_g` (0 to 1000, default 0): every symbol that occurs in at most
+  this many formulas is a trigger for all of them, as `sine_g`.
+- `pre_sine_scope` (1 or 2, default 1): `1` seeds the conjectures, negated
+  conjectures, hypotheses and assumptions; `2` also seeds every formula of
+  the problem file itself (not of an included axiom file).
+
+### The special block: `special_block`
+
+Some keys act on the whole input and are read before parsing, for example
+`pre_sine` and `cnf_naming`; a run of the schedule cannot hold them. The
+special block runs such keys in helper processes. In a call of at least four
+processes (`-parallel 4` or more), the last fork starts the stages of the
+block one after the other, after the 1 s block of the schedule. Each stage is
+a new gkc process on the same input, with the keys of the stage and one run.
+A stage is used only for the problems of its size class. A proof of a stage
+prints the line `by special stage N input keys {...}` before the `by run`
+line. The stages are in `special_stages` of `Reasoner/makeguide.c`.
+
+- `special_block` (0, 1 or 2; default 1, 0 in the browser build): `0` leaves
+  the block out; `2` uses every stage, whatever the size class of the
+  problem (for tests). Read before parsing.
+- `special_exe` (a file name): the gkc program that the helpers start; by
+  default the running program. For tests.
+- `helper_fd` and `helper_stage`: set by gkc in the strategy of a helper
+  process: the descriptor of the pipe of the print token, which lets only one
+  process print its proof, and the number of the stage. Not for use in a strategy.
 
 ### `sine_auto`
 
