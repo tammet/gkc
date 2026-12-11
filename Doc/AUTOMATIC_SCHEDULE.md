@@ -1,7 +1,7 @@
 # The automatic schedule: how it is generated, changed and shown
 
 This guide explains how gkc builds its automatic schedule ("auto guide") from tables. It also gives recipes for
-changes and ways to look at a schedule. It describes gkc 1.0.5 and later.
+changes and ways to look at a schedule. It describes gkc 2.0.
 
 Related documents:
 - `Reasoner/schedule/README.md`: the short reference of the table columns.

@@ -9,7 +9,8 @@ GKC executables and the paths the build outputs use:
 | Windows x86-64 | `bin/gkc-windows-x64.exe` |
 | WebAssembly | `html/gkcjs.wasm` and `html/gkcjs.js` |
 
-The macOS, Windows, and WebAssembly files are checked in. The Linux file is
+The macOS, Windows, and WebAssembly files are checked in. The macOS and Windows files
+in this folder are builds of version 1.0.5; they are rebuilt by the workflows below. The Linux file is
 produced by `compile.sh`, which links it statically at `gkc`.
 
 Every binary takes the same command-line arguments. Run one with `-help` for
