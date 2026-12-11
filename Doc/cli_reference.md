@@ -249,6 +249,35 @@ Read strategy JSON directly from the command line.
 See `Doc/strategy_reference.md` for accepted keys. Unknown strategy settings
 are warnings, not silently ignored.
 
+### `-addkeys '<json object>'`
+
+Add strategy keys to every run: to the top level of the strategy and to each
+run of its `runs` list, also of the automatic schedule. A key that a run
+already has gets the new value. A `runs` key in the object is ignored. The
+option is meant for tests: for example, one key for all runs of the automatic
+mode.
+
+```sh
+./gkc Examples/example1.txt -addkeys '{"max_given":100}'
+```
+
+The key `ground_block` in this object chooses the propositional block of the
+automatic schedule: `0` leaves the block out, `1` (the default) puts it after
+the 1 s block, and `2` gives a schedule with this block alone. See
+`ground_block` in `Doc/strategy_reference.md`. The value must be a JSON
+object: for another value gkc prints an error and does no search.
+
+### `-compactstrats`
+
+Leave out the runs of the automatic schedule that have no known proof: it
+sets the strategy key `compactstrats` to 1. See "The order of the runs,
+`compactstrats` and the browser build" in `Doc/strategy_reference.md` and
+`Doc/AUTOMATIC_SCHEDULE.md`.
+
+```sh
+./gkc Examples/example1.txt -compactstrats
+```
+
 Arithmetic instantiation has no separate command-line switch. Conservative
 mode 1 is the strategy default. Use `-strategy` or `-strategytext` with
 `"arith_instantiation":0` to disable it or `"arith_instantiation":2` for the
