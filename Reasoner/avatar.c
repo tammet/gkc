@@ -629,6 +629,25 @@ static int component(glb *g, gptr clause, const avatar_key *key) {
   return neg ? -id : id;
 }
 
+/* the keys of the n parts of a clause of len literals: the literals and the
+   variables of the part of each root of roots, in the canonical form; 0 when a
+   part has more than AV_MAX_VARS variables or the budget of the canonical form
+   runs out, else 1 */
+static int part_keys(glb *g, gptr clause, avatar_partition *p, int *roots, int n, int len,
+                     avatar_key *keys, int *budget) {
+  for(int c=0;c<n;c++) {
+    avatar_key *k=&keys[c];
+    k->length=k->count=k->nvars=0;
+    for(int i=0;i<len;i++) if (root(p,i)==roots[c]) k->members[k->count++]=i;
+    for(int i=0;i<p->nvars;i++) if (root(p,p->owner[i])==roots[c]) {
+      if (k->nvars==AV_MAX_VARS) return 0;
+      k->vars[k->nvars++]=p->variables[i];
+    }
+    if (!canonical(g,clause,k,budget)) return 0;
+  }
+  return 1;
+}
+
 int wr_avatar_split(glb *g, gptr clause) {
   struct wr_avatar_state *s=g->avatar_state;
   avatar_partition p={0};
@@ -650,16 +669,7 @@ int wr_avatar_split(glb *g, gptr clause) {
   if (components<2) return 0;
   avatar_key *keys=sys_malloc((size_t)components*sizeof(*keys));
   if (!keys) { s->failed=1; return -1; }
-  for(int c=0;c<components;c++) {
-    avatar_key *k=&keys[c];
-    k->length=k->count=k->nvars=0;
-    for(int i=0;i<len;i++) if (root(&p,i)==roots[c]) k->members[k->count++]=i;
-    for(int i=0;i<p.nvars;i++) if (root(&p,p.owner[i])==roots[c]) {
-      if (k->nvars==AV_MAX_VARS) { sys_free(keys); s->limited++; return 0; }
-      k->vars[k->nvars++]=p.variables[i];
-    }
-    if (!canonical(g,clause,k,&budget)) { sys_free(keys); s->limited++; return 0; }
-  }
+  if (!part_keys(g,clause,&p,roots,components,len,keys,&budget)) { sys_free(keys); s->limited++; return 0; }
   for(int c=0;c<components;c++) {
     signs[c]=component(g,clause,&keys[c]);
     if (!signs[c]) { sys_free(keys); s->failed=1; return -1; }
@@ -846,16 +856,7 @@ static int csplit(glb *g, gptr clause, gptr *out) {
   if (nonground<2 && !(nonground==1 && ground_other && (g->clause_split_ground))) return 0;
   avatar_key *keys=sys_malloc((size_t)nonground*sizeof(*keys));
   if (!keys) return 0;
-  for(int c=0;c<nonground;c++) {
-    avatar_key *k=&keys[c];
-    k->length=k->count=k->nvars=0;
-    for(int i=0;i<len;i++) if (root(&p,i)==roots[c]) k->members[k->count++]=i;
-    for(int i=0;i<p.nvars;i++) if (root(&p,p.owner[i])==roots[c]) {
-      if (k->nvars==AV_MAX_VARS) { sys_free(keys); s->limited++; return 0; }
-      k->vars[k->nvars++]=p.variables[i];
-    }
-    if (!canonical(g,clause,k,&budget)) { sys_free(keys); s->limited++; return 0; }
-  }
+  if (!part_keys(g,clause,&p,roots,nonground,len,keys,&budget)) { sys_free(keys); s->limited++; return 0; }
   for(int c=0;c<nonground;c++) {
     int fresh, id=cs_component(g,clause,&keys[c],&fresh);
     if (!id) { sys_free(keys); s->failed=1; return 0; }
