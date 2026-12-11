@@ -183,6 +183,10 @@ struct ti_index_s {
   int failed;
 };
 
+/* a new node with the symbol tok and no children, entries or prefix; the
+   node array (and in the compressed form the prefix arrays) doubles when
+   full. Returns the node number, or -1 on a failed allocation. */
+
 static int32_t ti_new_node(ti_index* x, uint64_t tok) {
   int32_t n;
   if (x->ncnt>=x->ncap) {
@@ -208,19 +212,23 @@ static int32_t ti_new_node(ti_index* x, uint64_t tok) {
   return n;
 }
 
-/* cells: the first cell of the variable bank of the tree (its cells are
-   UNASSIGNED between walks) */
-
 #ifdef GKC_TI_TWIN_CHECK
 /* the check build: every tree has a twin in the other form; every insert
    goes to both and every lookup is compared (the entry, its bindings) */
 static long twin_lookups=0, twin_diff=0, twin_first=0, twin_first_diff=0, twin_first_other=0;
 static int twin_making=0;
+/* at the exit of the check build: the counts of the compared lookups */
 static void twin_report(void) {
   fprintf(stderr,"TI_TWIN lookups %ld differences %ld first_lookups %ld first_differences %ld first_other_entry %ld\n",twin_lookups,twin_diff,twin_first,twin_first_diff,twin_first_other);
 }
 __attribute__((constructor)) static void twin_init(void) { atexit(twin_report); }
 #endif
+
+/* a new empty tree: the root node 0 and the first arrays (1024 nodes, 256
+   extensions, 64 skip list nodes, 512 entries, 256 symbols).
+   cells: the first cell of the variable bank of the tree (its cells are
+   UNASSIGNED between walks); compress 1 gives the compressed form.
+   Returns NULL on a failed allocation. */
 
 ti_index* ti_new(gptr cells, int compress) {
   ti_index* x=sys_malloc(sizeof(ti_index));
@@ -257,6 +265,9 @@ ti_index* ti_new(gptr cells, int compress) {
   }
   return x;
 }
+
+/* frees the tree and all its arrays; the cells of the variable bank belong
+   to the caller */
 
 void ti_free(ti_index* x) {
   if (x->fr) sys_free(x->fr);
@@ -295,6 +306,9 @@ static int32_t ti_sl_new(ti_index* x, uint64_t tok, int32_t child) {
   return n;
 }
 
+/* the child with the symbol tok in the skip list from head, or -1; the
+   list is sorted by the symbol */
+
 static int32_t ti_sl_find(ti_index* x, int32_t head, uint64_t tok) {
   int32_t cur=head, lv, nx;
   for(lv=TI_SL_LEVELS-1; lv>=0; lv--) {
@@ -304,6 +318,11 @@ static int32_t ti_sl_find(ti_index* x, int32_t head, uint64_t tok) {
   if (nx>=0 && x->sln[nx].tok==tok) return x->sln[nx].child;
   return -1;
 }
+
+/* adds the child with the symbol tok to the skip list from head, at its
+   place in the order; the height of the new skip list node is random
+   (xorshift), one more level with the chance 1/4. Returns 0 on a failed
+   allocation. */
 
 static int ti_sl_insert(ti_index* x, int32_t head, uint64_t tok, int32_t child) {
   int32_t upd[TI_SL_LEVELS], cur=head, lv, nx, n, h=1;
@@ -456,6 +475,11 @@ static int32_t ti_preorder_aux(glb* g, ti_index* x, gint t, int32_t n, int store
   return n;
 }
 
+/* copies a query term into the symbol arrays of the tree (syms, skip,
+   terms): the symbols in preorder. Returns their number, or -1 when the
+   arrays cannot grow. ti_pre_end and ti_pre_term read the arrays: the
+   end of the subterm at i, and the subterm at i. */
+
 int32_t ti_preorder(glb* g, ti_index* x, gint term) {
   x->tnv=0;
   x->sn=ti_preorder_aux(g,x,term,0,0);
@@ -492,14 +516,14 @@ static int32_t ti_pool_add(ti_index* x, int32_t i, int32_t n) {
   return st;
 }
 
+#define TI_MAXE(a,r) { if ((r)>(a)) (a)=(r); } // a: the greater of a and r
+
 /* the compressed form (as the index of Twee): a node holds a prefix, the
    run of symbols that every stored term below it has after the symbol of the
    node. An insert follows the symbols through the prefixes; at the first
    symbol that differs from a prefix the node is split (a new node takes the
    rest of the prefix and everything below), and the rest of the term
    becomes the prefix of a new leaf. Returns the node of the entry, or -1. */
-
-#define TI_MAXE(a,r) { if ((r)>(a)) (a)=(r); }
 
 static int32_t ti_insert_c(ti_index* x, int32_t n, int32_t e) {
   int32_t cur=0, i=0, j, pl, po, m, nx, st;
@@ -546,6 +570,8 @@ static int32_t ti_insert_c(ti_index* x, int32_t n, int32_t e) {
     i++;
   }
 }
+
+/* stores term with the payload and aux; its rank is its insert number */
 
 int ti_insert(glb* g, ti_index* x, gint term, gint payload, gint aux) {
   return ti_insert_ranked(g,x,term,payload,aux,-1);
@@ -636,6 +662,11 @@ static int ti_is_renaming(ti_index* x) {
   return 1;
 }
 
+/* the walk at a leaf: with a visit function, each entry is given to it;
+   otherwise the first entry (in falling rank) that is above the best rank so
+   far, passes the renaming condition and is accepted becomes the best, with
+   a copy of the bindings. With first set the walk then stops. */
+
 static void ti_leaf(glb* g, ti_index* x, int32_t node) {
   int32_t e;
   for(e=x->nodes[node].entries; e>=0; e=x->ents[e].next) {
@@ -657,6 +688,10 @@ static void ti_leaf(glb* g, ti_index* x, int32_t node) {
 }
 
 static void ti_walk_node(glb* g, ti_index* x, int32_t node, int32_t i, int32_t end);
+
+/* the walk at node with the query symbols [i,end): a subtree whose greatest
+   rank is not above the best entry so far is skipped; in the compressed
+   form the prefix of the node is matched first */
 
 static void ti_walk(glb* g, ti_index* x, int32_t node, int32_t i, int32_t end) {
   (x->steps)++;
@@ -747,6 +782,8 @@ static void ti_walk_node(glb* g, ti_index* x, int32_t node, int32_t i, int32_t e
 
 static void ti_twalk(glb* g, ti_index* x, int32_t node, ti_cur c);
 
+/* the query subterm at the cursor c (the two sides of swaprec exchanged) */
+
 static gint ti_cur_term(ti_index* x, ti_cur c) {
   int32_t p=c.pos;
   if (c.rec==x->swaprec) { if (p==x->swp1) p=x->swp2; else if (p==x->swp2) p=x->swp1; }
@@ -808,6 +845,10 @@ static ti_cur ti_cur_step(glb* g, ti_index* x, ti_cur c, gint q) {
   return ti_cur_next(x,c);
 }
 
+/* ti_walk_node with the cursor c in place of the symbol arrays: a leaf at
+   the end of the query, else the child of the query symbol and the slot
+   children; the frames pushed below are popped (frn) after each child */
+
 static void ti_twalk_node(glb* g, ti_index* x, int32_t node, ti_cur c) {
   int32_t ch, k, fr0=x->frn;
   gint q;
@@ -841,6 +882,9 @@ static void ti_twalk_node(glb* g, ti_index* x, int32_t node, ti_cur c) {
     }
   }
 }
+
+/* ti_walk with the cursor c: the rank test, the prefix of the node, then
+   ti_twalk_node */
 
 static void ti_twalk(glb* g, ti_index* x, int32_t node, ti_cur c) {
   (x->steps)++;
@@ -907,8 +951,8 @@ int ti_match_first_term(glb* g, ti_index* x, gint term, int swapped,
   return 1;
 }
 
-/* the newest stored term that matches the query subterm at symbols
-   [start,end) of the last ti_preorder and passes the tests: accept (when not
+/* the stored term with the highest rank (by default the newest) that
+   matches the query subterm at symbols [start,end) of the last ti_preorder and passes the tests: accept (when not
    NULL) and, with norenaming, a substitution that is not a renaming.
    Returns 1 and sets *payload, *aux, *nv (the number of slots) and *vals
    (the values of the slots 0..nv-1, valid until the next call); 0 when
@@ -1003,6 +1047,7 @@ int32_t ti_term_vars(glb* g, ti_index* x, gint term, gint** vars) {
   return x->tnv;
 }
 
+/* the count of variables of the tree bank found in query terms (expected 0) */
 long ti_query_tree_vars(ti_index* x) { return x->qtreevars; }
 
 /* a copy of the term t into buf (a cvec of the reasoner) with the variable
@@ -1103,6 +1148,11 @@ static void ti_cand_skip(glb* g, ti_index* x, int32_t node, int32_t rem, int32_t
   }
 }
 
+/* the candidate walk at node with the query symbols [i,end), binding
+   nothing: a slot child takes any query subterm; with unify a variable of
+   the query takes any stored subterm (ti_cand_skip). Each entry at the end
+   of the query goes to the visit function. */
+
 static void ti_cand_walk(glb* g, ti_index* x, int32_t node, int32_t i, int32_t end, int unify) {
   int32_t c, e;
   gint q;
@@ -1160,10 +1210,14 @@ typedef struct {
 
 #define TI_TEST_DIFF(t) { ((t)->diffs)++; wr_printf("TI_TEST difference: "); }
 
+/* the self test: the filter that rejects every third stored term */
+
 static int ti_test_accept(glb* g, gint payload) {
   UNUSED(g);
   return (payload%3)!=2;
 }
+
+/* the self test: records a match of ti_match_all, with a copy of its values */
 
 static void ti_test_visit(glb* g, void* ctx, gint payload, int32_t nv, gint* vals) {
   ti_test* t=(ti_test*)ctx;
@@ -1334,6 +1388,8 @@ static gint ti_test_renamed(glb* g, gint q) {
   return ti_rename_copy(g,q,vars,nv,1*NROF_VARSINBANK,g->queue_termbuf);
 }
 
+/* the self test: records a candidate of ti_candidates */
+
 static void ti_test_cand_visit(glb* g, void* ctx, gint payload, int32_t nv, gint* vals) {
   ti_test* t=(ti_test*)ctx;
   UNUSED(g); UNUSED(nv); UNUSED(vals);
@@ -1345,8 +1401,6 @@ static void ti_test_cand_visit(glb* g, void* ctx, gint payload, int32_t nv, gint
   t->found[t->nfound++]=(int)payload;
 }
 
-/* does a stored atom unify with q: the candidates of the filter, each tested with wr_unify_term */
-
 // the self-test: prints " ok" or " WRONG, expected E"; returns 1 when wrong
 static int ti_test_report(glb* g, int ok, gint e) {
   if (ok) { wr_printf(" ok\n"); return 0; }
@@ -1355,6 +1409,8 @@ static int ti_test_report(glb* g, int ok, gint e) {
   wr_printf("\n");
   return 1;
 }
+
+/* does a stored atom unify with q: the candidates of the filter, each tested with wr_unify_term */
 
 static int ti_test_unify_any(glb* g, ti_index* x, ti_test* t, gint q) {
   gint r=ti_test_renamed(g,q);
@@ -1414,6 +1470,12 @@ static void ti_test_subterms(glb* g, ti_index* x, ti_test* t, gint a) {
   }
   sys_free(subs); sys_free(ends);
 }
+
+/* the strategy key ti_selftest: builds a tree from the input clauses and
+   runs the test described above. The value 2 asks for any match (the
+   first in the walk order, expected yes or none); the value 3 asks whether a
+   stored atom unifies with the query, and compares the candidates of
+   unification in place of the matches. */
 
 void wr_ti_selftest(glb* g) {
   void* db=g->db;
@@ -1563,6 +1625,8 @@ void ti_stats(ti_index* x, ti_stat* s) {
 }
 
 #else
+
+/* a build without USE_TERM_INDEX: the self test only says so */
 
 void wr_ti_selftest(glb* g) {
   UNUSED(g);
