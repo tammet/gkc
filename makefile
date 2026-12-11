@@ -25,9 +25,9 @@
 # - run as: ASAN_SYMBOLIZER_PATH=/usr/lib/llvm-6.0/bin/llvm-symbolizer ./gkc 
 
 CC = gcc # clang # gcc
-#CFLAGS = -O2 -Wall -static -Wmissing-field-initializers  # normal compilation
+CFLAGS = -O3 -flto=auto -Wall -Wmissing-field-initializers -static # normal compilation, as compile.sh
 #CFLAGS = -O0 -Wall  -fsanitize=address  # for clang with memory leaks detection
-CFLAGS = -O2 -Wall -pg -Wmissing-field-initializers # for gprof
+#CFLAGS = -O2 -Wall -pg -Wmissing-field-initializers # for gprof
 LIBS = -lm
 
 TESTING = true
@@ -94,7 +94,11 @@ endif
 
 objects = $(subst .c,.o,$(sources))
 
-dependencies =  $(commonheaders) $(subst .c,.h,$(sources))
+# the header of a source, when it has one (Main/gkc.c and the files split from
+# a larger source, such as Reasoner/order.c, have none), and all headers of
+# Reasoner/: a missing prerequisite would make make skip the rule below
+
+dependencies =  $(commonheaders) $(wildcard $(subst .c,.h,$(sources))) $(wildcard Reasoner/*.h)
 
 parserobjects = $(subst .c,.o,$(parsersources))
 
@@ -114,13 +118,21 @@ Picosat/picosat.o: Picosat/picosat.c Picosat/picosat.h
 
 # here flex and bison are invoked to generate some parser sources
 
-Parser/dbotter.tab.c Parser/dbotter.tab.h: Parser/dbotter.y Parser/dbotterparse.h Parser/dbgenparse.h
+# one bison call makes both files; with make -j a rule with two targets would run twice
+
+Parser/dbotter.tab.h: Parser/dbotter.tab.c
+
+Parser/dbotter.tab.c: Parser/dbotter.y Parser/dbotterparse.h Parser/dbgenparse.h
 	$(BISON)  -pwg_yyotter -d -v Parser/dbotter.y -o Parser/dbotter.tab.c
 
 Parser/dbotter.yy.c: Parser/dbotter.l Parser/dbotter.tab.h Parser/dbotterparse.h Parser/dbgenparse.h
 	$(LEX) -Pwg_yyotter -oParser/dbotter.yy.c Parser/dbotter.l
 
-Parser/dbprolog.tab.c Parser/dbprolog.tab.h: Parser/dbprolog.y Parser/dbprologparse.h Parser/dbgenparse.h
+# one bison call makes both files; with make -j a rule with two targets would run twice
+
+Parser/dbprolog.tab.h: Parser/dbprolog.tab.c
+
+Parser/dbprolog.tab.c: Parser/dbprolog.y Parser/dbprologparse.h Parser/dbgenparse.h
 	$(BISON) -pwg_yyprolog -d -v Parser/dbprolog.y -o Parser/dbprolog.tab.c
 
 Parser/dbprolog.yy.c: Parser/dbprolog.l Parser/dbprolog.tab.h Parser/dbprologparse.h Parser/dbgenparse.h
@@ -131,5 +143,6 @@ Parser/dbprolog.yy.c: Parser/dbprolog.l Parser/dbprolog.tab.h Parser/dbprologpar
 .PHONY: clean
 
 clean:
-	rm $(objects) $(parserobjects) $(parsergensources) $(parsergenheaders)
+	rm -f gkc Picosat/picosat.o $(objects) $(parserobjects) $(parsergensources) $(parsergenheaders) \
+	  Parser/dbotter.output Parser/dbprolog.output
 
