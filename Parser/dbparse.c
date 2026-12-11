@@ -1055,7 +1055,7 @@ void* wr_preprocess_tptp_fof_clause(glb* g, void* mpool, void* cl, void* clname)
   wg_mpool_print(db,cl); 
   printf("\n");
 #endif   
-  (g->in_has_fof)=1;
+  (g->in_has_fof)|=1;
   // insert to source list
   //printf("\n(g->in_has_fof) %d\n",(g->in_has_fof));
   cltype=wg_first(db,wg_rest(db,wg_rest(db,cl)));
@@ -1071,6 +1071,7 @@ void* wr_preprocess_tptp_fof_clause(glb* g, void* mpool, void* cl, void* clname)
   printf("\n");
 #endif 
   if (!strcmp(wg_atomstr1(db,cltype),"conjecture")) {
+    (g->in_has_fof)|=2; // the SZS status of a proof is Theorem (Reasoner/history.c)
     // must be negated
     // clpart=wg_mkpair(db,mpool,wg_makelogneg(db,mpool),clpart); // old
     clpart=wg_mklist2(db,mpool,wg_makelogneg(db,mpool),clpart);
@@ -1283,8 +1284,10 @@ void* wr_process_tptp_import_clause(glb* g, void* mpool, void* cl) {
   printf("\nfilename %s\n",filename);
 #endif   
   tmp=(g->parse_is_included_file);
+  int has_fof=(g->in_has_fof); // wr_import_otter_file clears it for the included file
   if (!wr_import_otter_file(g,filename,NULL,NULL,1)) wr_included_files_with_clauses++;
   (g->parse_is_included_file)=tmp;
+  (g->in_has_fof)|=has_fof;
   return NULL;
 }
 

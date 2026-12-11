@@ -758,7 +758,7 @@ typedef struct glb {
 
   /* input clause set analysis */
 
-  int in_has_fof;
+  int in_has_fof; // bit 1: the input has fof formulas; bit 2: it has a conjecture
   int in_has_nonground_arithmetic;
 
   int in_clause_count;

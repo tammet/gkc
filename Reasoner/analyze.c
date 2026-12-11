@@ -1520,7 +1520,7 @@ void make_sum_input_stats(glb* g, glb* kb_g) {
 
   if (kb_g) {
 
-    if (kb_g->in_has_fof) (g->in_has_fof)=1;
+    (g->in_has_fof)|=(kb_g->in_has_fof);
     if (kb_g->in_has_nonground_arithmetic) (g->sin_has_nonground_arithmetic)=1;
 
     (g->sin_clause_count)+=(kb_g->in_clause_count);
@@ -1586,7 +1586,7 @@ void make_sum_input_stats(glb* g, glb* kb_g) {
 
 void wr_copy_sin_stats(glb* fromg, glb* tog) {
 
-  if (fromg->in_has_fof) (tog->in_has_fof)=1;
+  (tog->in_has_fof)|=(fromg->in_has_fof);
   (tog->sin_has_nonground_arithmetic)=(fromg->in_has_nonground_arithmetic);
   if (fromg->kb_g && ((glb*)fromg->kb_g)->in_has_nonground_arithmetic)
     (tog->sin_has_nonground_arithmetic)=1;

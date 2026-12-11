@@ -1610,7 +1610,7 @@ int wg_import_otter_file(void *db, char* filename, int iskb, int* informat) {
     wg_show_db_error(db);
     res=1;
   }
-  if (g->in_has_fof) *informat=1;
+  if (g->in_has_fof) *informat|=(g->in_has_fof);
   sys_free(g); // no complex values given to glb elements
   //dprintf("wg_import_otterfile ends with res\n",res); 
   return res;  
@@ -1638,7 +1638,7 @@ int wg_import_otter_string(void *db, char* instr, int iskb, int* informat) {
     wg_show_db_error(db);
     res=1;
   } 
-  if (g->in_has_fof) *informat=1;
+  if (g->in_has_fof) *informat|=(g->in_has_fof);
   sys_free(g); // no complex values given to glb elements
   //dprintf("wg_import_otterfile ends with res\n",res); 
   return res;  
