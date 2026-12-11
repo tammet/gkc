@@ -12,15 +12,10 @@ To change the schedule:
 3. Commit the tables and the header together.
 
 `python3 Reasoner/schedule/gen.py --check` fails when the header differs from
-the tables. `Test/schedule/run.sh` runs this check. It also compares the
-schedule with the code of before the tables (`Test/schedule/makeguide_old.c`)
-on a grid of input facts. The mode of the comparison (see
-`Test/schedule/schedgrid.c`) follows the changes of the tables: `exact` for
-the tables as extracted, `norepeat` after the removal of the repeated runs,
-`sameset` after the change of the order inside the blocks. It also checks
-the lists with compactstrats and the browser lists by the modes `subset` and
-`compact`. Run it after a
-change of the tables; it is not part of `Test/regress.py`.
+the tables. Before the change to the tables, the schedule written from them
+was compared with the code of before on 206 848 combinations of input facts,
+also for the browser build and with compactstrats; that comparison is not in
+this repository.
 
 ## The key compactstrats
 
@@ -63,7 +58,7 @@ One line per run text.
 One line per row of a list. A list holds the runs of one division, one size
 class and one block, in the order of the schedule. `order_web.tsv` holds the
 lists of the browser build (`__EMSCRIPTEN__`): one list per division and size
-class, all in block 1. The browser build runs one run after another, so its
+class, all in block 1, made of the rows of `order.tsv` of all blocks. The browser build runs one run after another, so its
 list starts with the runs most likely to give a proof soon: the rows are
 ordered by the known proofs per second of their limit, with the levels of the
 order above; the rows without any count come after them, by the limit, then in

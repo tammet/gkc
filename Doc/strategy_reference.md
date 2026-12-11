@@ -768,7 +768,7 @@ automatic schedule (`make_auto_guide` in `Reasoner/analyze.c`); a strategy of
 the same clauses. It applies only with equality, without arithmetic, without an
 attached KB and not in the LTB mode.
 
-* Unit equality (native build only): `eq_unfold` 2 on every run. When a goal
+* Unit equality: `eq_unfold` 2 on every run. When a goal
   clause has a ground compound subterm, also `flatten_goal` 2 by the input
   clause count: up to 5 clauses, 4 more runs with `flatten_goal` 2 in each
   iteration; 6 to 15 clauses, `flatten_goal` 2 on every run and 4 runs
@@ -797,7 +797,7 @@ the precedences `unary_first`, `arity` or `invfreqconjmax`) are added; from 50
 input clauses on (not unit equality) LPO with `arity` is the ordering of the
 runs, with a backup block of KBO runs:
 
-* Unit equality (native build only): 8 runs (9 with `sine` 1 from 10 input
+* Unit equality: 8 runs (9 with `sine` 1 from 10 input
   clauses) in each of the first two iterations, 4 in the third, 2 later. They
   get the keys `eq_unfold` and `flatten_goal` of `eqpre_auto` as the other runs.
 * Other problems with equality under 50 input clauses: 5 runs (6 with `sine`)
