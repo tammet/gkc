@@ -212,8 +212,8 @@ order_kbo_precw_group	Examples/group.txt -addkeys '{"kbo_scheme":"precedence"}'	
 # a constant rewritten to a ground compound term, then by a demodulator with a variable (wr_rewrite_constant)
 rw_const_compound_precw	-print 51 -strategytext '{"max_given":40,"strategy":["negative_pref"],"query_preference":0,"kbo_scheme":"precedence"}' Test/ordering/rw_const_compound.p	output:rewriter kept lf 1: =(c,h(a,a));;derived by = from: u(k(a),k(b));;!u(k(X;;search finished without proof	10
 rw_const_compound_lpo_invfreq	-print 51 -strategytext '{"max_given":40,"strategy":["negative_pref"],"query_preference":0,"term_ordering":"lpo","term_precedence":"invfreq"}' Test/ordering/rw_const_compound.p	output:rewriter kept lf 1: =(c,h(a,a));;derived by = from: u(k(a),k(b));;!u(k(X;;search finished without proof	10
-rw_const_compound_auto_precw	-tptp -seconds 3 -addkeys '{"kbo_scheme":"precedence"}' Test/ordering/rw_const_compound.p	output:time limit, proof not found;;!SZS status Unsatisfiable	10
-rw_const_compound_auto_lpo_invfreq	-tptp -seconds 3 -addkeys '{"term_ordering":"lpo","term_precedence":"invfreq"}' Test/ordering/rw_const_compound.p	output:time limit, proof not found;;!SZS status Unsatisfiable	10
+rw_const_compound_auto_precw	-tptp -seconds 3 -addkeys '{"kbo_scheme":"precedence"}' Test/ordering/rw_const_compound.p	output:SZS status Timeout;;!SZS status Unsatisfiable	10
+rw_const_compound_auto_lpo_invfreq	-tptp -seconds 3 -addkeys '{"term_ordering":"lpo","term_precedence":"invfreq"}' Test/ordering/rw_const_compound.p	output:SZS status Timeout;;!SZS status Unsatisfiable	10
 # Test/ordering/, minimal problems with equality that gkc proves (automatic mode)
 ord_u1_comm_under_fun	Test/ordering/u1_comm_under_fun.p	proof	10
 ord_u2_comm_both	Test/ordering/u2_comm_both.p	proof	10
@@ -535,7 +535,7 @@ match_m13_check_reverse	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,
 match_m5_sat_phase	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"ground_cc_check":1,"ground_sat_input_ms":2000,"ground_sat_input_only":1,"ground_match":5,"ground_const_order":"freq_question_assumption_rest","ground_trig_noskolem":1,"ground_trig_order":1,"ground_seed_ground_only":1,"max_given":1,"strategy":["negative_pref"],"max_dseconds":1,"ground_sat_phase":0}' Test/match/m5_nested_class_unsat.p	output:stat_ground_sat_input_proofs: 1;;stat_ground_cc_check_diff: 0	10
 # the key ground_block: the block of propositional methods in the automatic schedule (2: the block alone)
 block_b1_feq	-tptp -print 16 -addkeys '{"ground_block":2}' Test/block/b1_feq.p	output:% ground_check_run: run 1, fork 0: 3 ground clauses;;by run 1 strategy;;SZS status Theorem	10
-block_b2_fne_none	-tptp -print 15 -addkeys '{"ground_block":2}' Test/block/b2_fne.p	output:SZS status Timeout	10
+block_b2_fne_none	-tptp -print 15 -addkeys '{"ground_block":2}' Test/block/b2_fne.p	output:SZS status GaveUp	10
 block_b3_ueq	-tptp -print 16 -addkeys '{"ground_block":2}' Test/block/b3_ueq.p	output:% ground_check_run: run 1, fork 0: 3 ground clauses;;SZS status Unsatisfiable	10
 block_b4_nofun	-tptp -print 16 -addkeys '{"ground_block":2}' Test/block/b4_nofun.p	output:% ground_check_run: run 1, fork 0: 4 ground clauses;;SZS status Unsatisfiable	10
 block_b5_nofun_eq	-tptp -print 16 -addkeys '{"ground_block":2}' Test/block/b5_nofun_eq.p	output:% ground_check_run: run 1, fork 0;;SZS status Unsatisfiable	10
@@ -552,10 +552,10 @@ block_b1_value_above_two	-tptp -print 16 -addkeys '{"ground_block":4}' Test/bloc
 block_b1_default_on	-tptp -print 13 Test/block/b1_feq.p	output:"ground_check_run":1, "ground_sat":20;;"ground_check_reverse":1;;SZS status Theorem	10
 block_b1_off	-tptp -print 13 -addkeys '{"ground_block":0}' Test/block/b1_feq.p	output:!"ground_check_run";;SZS status Theorem	10
 # ground_check_all: every run of the block runs, also after a proof (the FEQ problem: all four check runs prove it)
-block_b1_check_all	-tptp -print 16 -addkeys '{"ground_block":2,"ground_check_all":1}' Test/block/b1_feq.p	output:run 1, fork 0: 3 ground clauses;;run 2, fork 0;;run 3, fork 0;;run 4, fork 0;;SZS status Timeout	10
+block_b1_check_all	-tptp -print 16 -addkeys '{"ground_block":2,"ground_check_all":1}' Test/block/b1_feq.p	output:run 1, fork 0: 3 ground clauses;;run 2, fork 0;;run 3, fork 0;;run 4, fork 0;;SZS status GaveUp	10
 # 4 forks: a fork with no run of the block exits without a proof; a proof ends the other forks and names its run
 block_b4_four_forks	-tptp -print 15 -parallel 4 -addkeys '{"ground_block":2}' Test/block/b4_nofun.p	output:by run;;SZS status Unsatisfiable	10
-block_b2_four_forks_none	-tptp -print 15 -parallel 4 -addkeys '{"ground_block":2}' Test/block/b2_fne.p	output:SZS status Timeout	10
+block_b2_four_forks_none	-tptp -print 15 -parallel 4 -addkeys '{"ground_block":2}' Test/block/b2_fne.p	output:SZS status GaveUp	10
 # ground_match 7: grounding over the reachable atoms (the negative literals against atoms with a positive sign)
 reach_r1_chain_m3	-print 15 -strategytext '{"ground_sat":20,"ground_cc_check":1,"ground_sat_input_ms":2000,"ground_sat_input_only":1,"ground_const_order":"freq_question_assumption_rest","ground_sat_max_len":1000,"ground_sat_clauses":3000000,"max_given":1,"strategy":["negative_pref"],"max_dseconds":1,"ground_match":3}' Test/reach/r1_chain_unsat.p	output:result: proof not found.	10
 reach_r1_chain	-print 15 -strategytext '{"ground_sat":20,"ground_cc_check":1,"ground_sat_input_ms":2000,"ground_sat_input_only":1,"ground_const_order":"freq_question_assumption_rest","ground_sat_max_len":1000,"ground_sat_clauses":3000000,"max_given":1,"strategy":["negative_pref"],"max_dseconds":1,"ground_match":7}' Test/reach/r1_chain_unsat.p	output:stat_ground_sat_input_proofs: 1;;stat_ground_match_rounds: 9	10
