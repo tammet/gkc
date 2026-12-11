@@ -65,6 +65,12 @@ extern "C" {
 #include "../Db/dballoc.h"  // for ACONST_TRUE/FALSE
 #include "../Db/dbmpool.h"
 
+/* the parts of the statistics that wr_show_stats prints */
+
+#define SHOW_SUBSUME_STATS
+#define SHOW_MEM_STATS
+#define SHOW_HASH_CUT_STATS
+
 
 /* ------------------------
 

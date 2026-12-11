@@ -103,9 +103,6 @@ void wr_store_offset_termhash(glb* g, gint* hasharr, int pos);
 // this define adds clauses into the shared kb's own unit hashes from a query
 // process, i.e. writes into the read-only kb segment
 
-#define SHOW_SUBSUME_STATS
-#define SHOW_MEM_STATS
-#define SHOW_HASH_CUT_STATS
 
 #define SUBSFLAG_CLAUSE_COUNT_LIMIT 10000 // no subs with active clauses if more active clauses
 #define SINEORDER  
