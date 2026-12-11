@@ -104,6 +104,20 @@ still passes through parser/import normalization.
 | `prob.c`, `prob.h` | Probability/weight helper code used by strategies. |
 | `printerrutils.c`, `printerrutils.h` | Printing and error utility functions. |
 | `rincludes.h`, `types.h` | Common reasoner include hub and basic type aliases. |
+| `rstats.c` | The print settings of a run and the statistics printed at its end (split from `rmain.c`). |
+| `histprint.c` | The proof text in the plain, JSON and TPTP forms (split from `history.c`); see `Doc/OUTPUT_FORMATS.md`. |
+| `order.c` | The term orderings KBO and LPO with their weights and precedences (split from `strat.c`). |
+| `termindex.c`, `termindex.h` | The perfect discrimination tree of terms (64-bit builds); see `Doc/INDEXES_AND_CUTS.md`. |
+| `cutindex.c` | The double cut on the picked clause and the index of the strong cut (split from `subsume.c`). |
+| `backdemod.c`, `backdemod.h` | Backward demodulation and its index of the terms of the active clauses. |
+| `gjoin.c`, `gjoin.h` | Ground joinability of unit equations. |
+| `cnfsimp.c` | The simplifications of the input clauses: `cnf_pure`, `cnf_pred_elim`, `cnf_eq_res_del`. |
+| `eqpreproc.c`, `eqpreproc.h` | The run keys `eq_unfold`, `flatten_goal` and `ineq_split`, with a clause list for each combination. |
+| `sine.c`, `sine.h` | Formula-level SInE selection (`sine_v2`, `pre_sine`). |
+| `conjweight.c`, `conjweight.h` | The lower weight of goal symbols (`conj_sym_weight`). |
+| `groundsat.c`, `groundmatch.c`, `instgen.c`, `satsolver.c` | The ground step with PicoSAT, matching, congruence closure, Inst-Gen; see `Doc/GROUND_METHODS.md`. |
+| `avatar.c`, `avatarproof.c` | AVATAR and splitting by new predicates; see `Doc/AVATAR_AND_SPLITTING.md`. |
+| `schedule/` | The tables of the automatic schedule and `gen.py`; see `Doc/AUTOMATIC_SCHEDULE.md`. |
 
 ### `Db/`
 
