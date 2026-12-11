@@ -77,6 +77,12 @@ int wr_derived_weight_check(glb* g, double avg, int weight,  int size, int depth
 
 gint wr_add_cl_to_unithash(glb* g, gptr cl, gint clmeta);
 void wr_up_derive_shorter(glb* g, gptr ucl, gptr ycl, int k);
+
+/* Reasoner/instgen.c: the dismatching constraints of instgen_dismatch, used by
+   wr_process_instgen_result */
+extern gptr wr_dm_lastcl;
+int wr_dm_check(glb* g, gptr cl, gptr key, int atomnr);
+void wr_dm_store_last(glb* g);
 gint wr_add_cl_to_doublehash(glb* g, gptr cl);
 gint wr_add_cl_to_unithash_h(glb* g, gptr cl, gint clmeta, gint* lithash);
 gint wr_add_cl_to_doublehash_h(glb* g, gptr cl, gint* lithash);

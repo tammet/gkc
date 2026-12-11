@@ -36,7 +36,7 @@ ${CC} -Wall -Wmissing-field-initializers -Wno-unused-variable -O2 \
   Db/dbjson.c Db/dbschema.c \
   json/yajl_all.c \
   cjson/cjson.c \
-  Reasoner/build.c Reasoner/arithinst.c Reasoner/clstore.c Reasoner/clterm.c Reasoner/derive.c  \
+  Reasoner/build.c Reasoner/arithinst.c Reasoner/clstore.c Reasoner/clterm.c Reasoner/derive.c Reasoner/instgen.c  \
   Reasoner/glb.c  Reasoner/mem.c  \
   Reasoner/printerrutils.c  Reasoner/rgenloop.c  Reasoner/rmain.c  Reasoner/subsume.c Reasoner/cutindex.c  Reasoner/termindex.c  Reasoner/unify.c \
   Reasoner/resolve.c Reasoner/simp.c Reasoner/strat.c Reasoner/order.c Reasoner/rewrite.c Reasoner/gjoin.c Reasoner/history.c \
