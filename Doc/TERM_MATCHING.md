@@ -338,6 +338,11 @@ Common call patterns:
 | `hash.c` | Uses `wr_equal_term()` after hash-bucket lookup to confirm an indexed term/atom match. |
 | `prop.c` | Uses `wr_equal_mod_vars_term()` for equality modulo variable-bank differences. |
 | `history.c` | Uses `wr_equal_term()` when comparing answers and proof terms. |
+| `termindex.c` | The walk of the discrimination tree binds the variables of the tree bank (`TREE_VARBANK`) with `SETVAR` and clears them on backtracking with `wr_clear_varstack_topslice()`; it compares a repeated variable with `wr_equal_term()`. `wr_match_term()` and `wr_unify_term()` occur only in the self-test, as the reference for the walk. |
+| `cutindex.c` | The strong cut tests each candidate unit with `wr_match_term()` or `wr_unify_term()` and clears the varstack after each test. |
+| `groundmatch.c` | `ground_match`: matches a literal of a clause against a ground atom with `wr_match_term()`, the two sides of an equality in both orders; clears the top slice of the varstack on backtracking. |
+| `backdemod.c` | `back_demod`: matches the left side of the given unit equation against the subterms of the active clauses with `wr_match_term()`. |
+| `gjoin.c` | `ground_join`: for each order of the variables, compares the two sides with `wr_equal_term()`, first as they are, then after rewriting each side to its normal form. |
 
 This division is intentional: hash equality, literal metadata, and functor
 matching narrow the candidate set, but the final semantic relation is still one
