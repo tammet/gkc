@@ -1263,78 +1263,20 @@ static int make_ground_block(glb* g, char* buf, int pos, int eq, int ueq) {
   return pos;
 }
 
-static int append_selection_run(char* buf, int pos, int dsecs, const char* selector,
-                                const char* strategy, int query_preference, const char* extra) {
-  return pos+sprintf(buf+pos,
-    "{\"max_dseconds\":%d,\"literal_selection\":\"%s\",\"strategy\":[\"%s\"],\"query_preference\":%d%s},\n",
-    dsecs,selector,strategy,query_preference,extra);
-}
 
-/* The short selection runs use the number of input clauses after clausification. */
-static int make_selection_block(char* buf, int pos, int dsecs, int probsize, int eq) {
-  if (probsize>=1000) return pos;
-  if (dsecs==50 && eq && probsize<100)
-    return append_selection_run(buf,pos,dsecs,"best_negative","negative_pref",1,"");
-  if (dsecs!=1 && dsecs!=10) return pos;
-
-  if (eq) {
-    pos=append_selection_run(buf,pos,dsecs,"best_negative","negative_pref",1,"");
-    pos=append_selection_run(buf,pos,dsecs,"best_negative","positive_pref",0,",\"length_penalty\":100");
-    pos=append_selection_run(buf,pos,dsecs,"best_negative","negative_pref",1,",\"sine\":5");
-    pos=append_selection_run(buf,pos,dsecs,"complex_horn","query_focus",1,
-                             ",\"weight_select_ratio\":30,\"depth_penalty\":100");
-    pos=append_selection_run(buf,pos,dsecs,"best_negative","query_focus",2,",\"sine\":1");
-    pos=append_selection_run(buf,pos,dsecs,"best_negative","query_focus",2,"");
-  } else {
-    pos=append_selection_run(buf,pos,dsecs,"first_negative","unit",0,
-                             ",\"repeat_var_weight\":1,\"depth_penalty\":100");
-    pos=append_selection_run(buf,pos,dsecs,"first_negative","max_ground_weight",0,"");
-    pos=append_selection_run(buf,pos,dsecs,"first_negative","query_focus",1,"");
-    pos=append_selection_run(buf,pos,dsecs,"best_negative","unit",0,"");
-    if (probsize<100)
-      pos=append_selection_run(buf,pos,dsecs,"first_negative","unit",0,
-                               ",\"var_weight\":1,\"repeat_var_weight\":1,\"depth_penalty\":100");
-  }
-  return pos;
-}
-
-/* Additional ordinary first-order runs apply to every input size. */
-static int append_short_selection_runs(char* buf, int pos, int dsecs, int eq) {
-  if (!eq) {
-    if (dsecs==1) return append_selection_run(buf,pos,dsecs,"fewest_inferences","negative_pref",1,"");
-    return pos;
-  }
-  if (dsecs!=1 && dsecs!=10 && dsecs!=50) return pos;
-
-  if (dsecs==1) {
-    pos=append_selection_run(buf,pos,dsecs,"fewest_inferences","negative_pref",2,",\"depth_penalty\":50");
-    pos+=sprintf(buf+pos,
-      "{\"max_dseconds\":%d,\"literal_selection\":\"fewest_inferences\","
-      "\"strategy\":[\"negative_pref\",\"hornpref\",\"max_weight\"],\"query_preference\":0,"
-      "\"length_penalty\":100,\"depth_penalty\":100,\"max_depth\":2},\n",dsecs);
-  }
-  pos+=sprintf(buf+pos,
-    "{\"max_dseconds\":%d,\"literal_selection\":\"single_best\","
-    "\"strategy\":[\"negative_pref\",\"prohibit_nested_para\",\"prohibit_unordered_para\","
-    "\"prohibit_deep_para\"],\"query_preference\":0},\n",dsecs);
-  pos=append_selection_run(buf,pos,dsecs,"fewest_inferences","negative_pref",0,
-                           ",\"weight_select_ratio\":100,\"depth_penalty\":100,\"length_penalty\":100");
-  if (dsecs!=50) {
-    pos+=sprintf(buf+pos,
-      "{\"max_dseconds\":%d,\"literal_selection\":\"single_best\","
-      "\"strategy\":[\"query_focus\",\"prohibit_nested_para\"],\"query_preference\":1,"
-      "\"weight_select_ratio\":100,\"var_weight\":70,\"repeat_var_weight\":70,\"length_penalty\":100},\n",dsecs);
-  }
-  pos=append_selection_run(buf,pos,dsecs,"fewest_inferences","negative_pref",1,"");
-  return append_selection_run(buf,pos,dsecs,"single_best","negative_pref",0,"");
+/* the prop block, called by make_auto_runs (Reasoner/makeguide.c) after the
+   runs of the second iteration */
+static int make_ground_block_cb(void* ctx, char* buf, int pos, int eq, int ueq) {
+  return make_ground_block((glb*)ctx,buf,pos,eq,ueq);
 }
 
 char* make_auto_guide(glb* g, glb* kb_g, int guideparam) { 
   void* db=g->db;
   char *buf=NULL,*pref; 
-  int i,j,pos,iterations=5,dsecs,runs_start=0,bufsize;
-  int probsize,eq,ueq,depth,length,size; //,bigratio;
-  int iteration, queryok=1, qp1ok=1, qp2ok=1, qp3ok=1, sineok=1; // query preference strats default ok
+  int j,pos,iterations=5,dsecs,runs_start=0,bufsize;
+  int special_pos=-1;
+  int probsize,eq,ueq; //,bigratio;
+  int queryok=1, qp1ok=1, qp2ok=1, qp3ok=1, sineok=1; // query preference strats default ok
   int tmp;
 
   if (kb_g &&  !(g->outfilename)) {
@@ -1383,7 +1325,7 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
      16384 more for the keys and runs of back_demod_auto,
      16384 more for the runs of sine_auto, 4096 more for the runs of long_auto and gj_auto,
      8192 more for the runs of eqw_auto (21 runs) */
-  bufsize=(wr_ground_block ? 60000 : 50000)+8192+16384+16384+32768+16384+16384+4096+8192;
+  bufsize=(wr_ground_block ? 60000 : 50000)+8192+16384+16384+32768+16384+16384+4096+8192+8*AVATAR_RUNS_MAXTEXT;
   buf=(char*)wr_malloc(g,bufsize);
   //buf=(char*)wr_malloc(g,5000000);
 
@@ -1434,9 +1376,6 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
   } else {
     dsecs=1;
   }
-  depth=2;
-  length=(g->sin_min_length);
-  size=3;
   if ((g->sin_clause_count)>50) sineok=1;
   else sineok=0;
 
@@ -1493,65 +1432,31 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
   int eqwrun=(wr_eqw_auto && ueqauto); // the key eqw_auto (Reasoner/makeguide.c), on by default
   int urr_auto=wr_urr_auto && eq && ordinary_fo && wr_ground_block!=2 &&
     !g->sin_answer_clause_count && g->sin_unit_clause_count>0 && g->sin_max_length>=2;
-  for(i=0;i<iterations;i++) { 
-    if (i<min_strat_timeloop_nr) goto BLOCKEND;
-    if (i>max_strat_timeloop_nr) break;
-    // start of a block
-    //printf("\nstrat timeloop %d starts\n",i);
-    iteration=i+1;  
+  guide_facts facts;
+  facts.probsize=probsize; facts.eq=eq; facts.ueq=ueq; facts.kb=(kb_g ? 1 : 0); facts.guideparam=guideparam;
+  facts.queryok=queryok; facts.qp1ok=qp1ok; facts.qp2ok=qp2ok; facts.qp3ok=qp3ok; facts.sineok=sineok;
+  facts.eqpre=eqpre; facts.eqpre_feq=eqpre_feq; facts.lpo=lpo; facts.bd=bd; facts.sine_auto=sine_auto;
+  facts.longrun=longrun; facts.gjrun=gjrun; facts.eqwrun=eqwrun; facts.urr_auto=urr_auto;
+  facts.ordinary_fo=ordinary_fo; facts.ground_block=wr_ground_block;
+  facts.min_loop=min_strat_timeloop_nr; facts.max_loop=max_strat_timeloop_nr;
+  facts.start_dsecs=dsecs; facts.iterations=iterations;
+  pos=make_auto_runs(buf,pos,bufsize,&facts,make_ground_block_cb,g,&special_pos);
 
-    if (!(wr_ground_block==2 && guideparam!=1 && !kb_g)) {
-      /* Very large inputs start the main templates at 5 s. */
-      if (ordinary_fo && i==0 && dsecs==50) {
-        pos=append_short_selection_runs(buf,pos,1,eq);
-        pos=append_short_selection_runs(buf,pos,10,eq);
-      }
-      if (urr_auto && i<2) pos=make_guide_urr(buf,pos,bufsize,iteration,probsize);
-      // the key eqw_auto: runs at the time limit of the iteration before its other
-      // runs, each up to its own largest limit (Reasoner/makeguide.h)
-      if (eqwrun && dsecs<=EQW_AUTO_MAX_DSECS) pos=make_guide_eqw_ueq(buf,pos,bufsize,dsecs);
-      int itstart=pos;
-      pos=make_guide(buf,pos,bufsize,iteration,dsecs,probsize,eq,ueq,queryok,qp1ok,qp2ok,qp3ok,sineok,eqpre,lpo,bd,sine_auto,longrun,gjrun);
-      if (!ueq && !kb_g) {
-        int selstart=pos;
-        pos=make_selection_block(buf,pos,dsecs,probsize,eq);
-        if (ordinary_fo) pos=append_short_selection_runs(buf,pos,dsecs,eq);
-        // the key lpo_auto, 50 input clauses or more: these runs also have LPO with arity
-        if (lpo && probsize>=50) pos=make_guide_add_keys(buf,selstart,pos,bufsize,LPO_AUTO_FEQ_LARGE_KEYS);
-      }
-      if (eqpre_feq) pos=make_guide_add_keys(buf,itstart,pos,bufsize,", \"flatten_goal\": 1");
+  // the special block (Reasoner/makeguide.h): its stages for this input and the
+  // number of the first run after the 1 s block (each run is one line)
+  wr_special_stages=0;
+  wr_special_start_run=-1;
+  if (wr_special_block && ordinary_fo && !kb_g && guideparam!=1 && special_pos>=0) {
+    wr_special_stages=make_guide_special_stages(probsize,eq,wr_special_block==2);
+    if (wr_special_stages) {
+      int k, nr=0;
+      for(k=runs_start;k<special_pos;k++) if (buf[k]=='{' && (k==runs_start || buf[k-1]=='\n')) nr++;
+      wr_special_start_run=nr;
     }
-    // the key ground_block: the block of propositional methods after the runs of
-    // the second iteration (1 s per run)
-    if (wr_ground_block && guideparam!=1 && !kb_g && iteration==2) pos=make_ground_block(g,buf,pos,eq,ueq);
-
-    //pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"query_preference\":0},\n",1);
-    //pos+=sprintf(buf+pos, "{\"max_dseconds\":%d, \"strategy\":[\"unit\"], \"query_preference\":0},\n",1);
-    //i=iterations;
-
-BLOCKEND:
-
-    //printf("\nat iteration end %d buf: \n%s\n",i,buf);
-
-    // end of one block
-    if (i<iterations-1) {
-      pos+=sprintf(buf+pos,"\n");      
-    }
-    // limit mods
-    if (i==0) {
-      dsecs=dsecs*10;      
-    } else {
-      dsecs=dsecs*5;
-      if (((g->in_max_depth)>1) && (g->sin_max_depth)>1) {
-        depth=depth+1;
-      } 
-      length=length+1; 
-      size=size*2;
-    }  
+    if ((dbmemsegh(db)->printlevel)>15)
+      printf("%% special block: stages %d, first run after the 1 s block %d\n",wr_special_stages,wr_special_start_run);
   }
-
   // overwrite last comma
-
   for(j=pos;j>runs_start;j--) {
     if (*(buf+j)==',') {
       *(buf+j)=' ';

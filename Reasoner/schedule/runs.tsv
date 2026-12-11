@@ -1,0 +1,371 @@
+run	text	note
+r001	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "eq_unfold": 2, "back_demod": 1, "flatten_goal": 2, "term_precedence": "invfreq", "kbo_weights": "invfreqrank", "eq_side_weight": 9, "eq_rule_div": 1}	eqw_auto run 1
+r002	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "eq_unfold": 2, "back_demod": 1, "flatten_goal": 2, "term_precedence": "invfreq", "kbo_weights": "invfreqrank", "deriv_depth_weight": 20}	eqw_auto run 2
+r003	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "eq_unfold": 2, "back_demod": 1, "weight_select_ratio": 1000000, "eq_side_weight": 4, "eq_rule_div": 1, "deriv_depth_weight": 20}	eqw_auto run 3
+r004	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "eq_unfold": 2, "back_demod": 1, "flatten_goal": 2, "term_precedence": "invfreq", "kbo_weights": "invfreqrank", "eq_side_weight": 1, "eq_rule_div": 1}	eqw_auto run 4
+r005	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "eq_unfold": 2, "back_demod": 1, "weight_select_ratio": 1000000, "eq_side_weight": 2, "eq_rule_div": 1}	eqw_auto run 5
+r006	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "eq_unfold": 2, "back_demod": 1, "flatten_goal": 2, "term_precedence": "invfreq", "kbo_weights": "invfreqrank"}	eqw_auto run 6
+r007	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1}	base schedule
+r008	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0}	base schedule
+r009	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "var_weight": 1, "weight_select_ratio":100, "repeat_var_weight":1}	base schedule
+r010	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":100}	base schedule
+r011	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "var_weight": 1, "weight_select_ratio":20, "repeat_var_weight":1, "depth_penalty":100}	base schedule; eqpre_auto
+r012	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "weight_select_ratio":20}	base schedule
+r013	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "weight_select_ratio":20}	base schedule
+r014	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "weight_select_ratio":20,"depth_penalty":50}	base schedule
+r015	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":50}	base schedule
+r016	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2, "flatten_goal": 2}	eqpre_auto
+r017	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "eq_unfold": 2, "flatten_goal": 2}	eqpre_auto
+r018	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "var_weight": 1, "weight_select_ratio":100, "repeat_var_weight":1, "eq_unfold": 2, "flatten_goal": 2}	eqpre_auto
+r019	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":100, "eq_unfold": 2, "flatten_goal": 2}	eqpre_auto
+r020	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2}	eqpre_auto
+r021	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":100, "eq_unfold": 2}	eqpre_auto
+r022	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":100, "eq_unfold": 2}	eqpre_auto
+r023	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "weight_select_ratio":20, "depth_penalty":50, "eq_unfold": 2, "flatten_goal": 2}	eqpre_auto
+r024	{"max_dseconds": %d, "strategy":["unit","prohibit_unordered_para"], "query_preference": 1, "eq_unfold": 2, "flatten_goal": 2}	eqpre_auto
+r025	{"max_dseconds": %d, "strategy":["unit","prohibit_unordered_para"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":100, "eq_unfold": 2, "flatten_goal": 2}	eqpre_auto
+r026	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "term_ordering":"lpo", "term_precedence":"unary_first"}	lpo_auto
+r027	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":100, "term_ordering":"lpo", "term_precedence":"unary_first"}	lpo_auto
+r028	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para"], "query_preference": 1, "weight_select_ratio":20, "term_ordering":"lpo", "term_precedence":"unary_first"}	lpo_auto
+r029	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "var_weight": 1, "weight_select_ratio":100, "repeat_var_weight":1, "term_ordering":"lpo", "term_precedence":"unary_first"}	lpo_auto
+r030	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "term_ordering":"lpo", "term_precedence":"invfreqconjmax"}	lpo_auto
+r031	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para"], "query_preference": 0, "var_weight": 1, "weight_select_ratio":100, "repeat_var_weight":1, "term_ordering":"lpo", "term_precedence":"invfreqconjmax"}	lpo_auto
+r032	{"max_dseconds": %d, "strategy":["unit","prohibit_unordered_para"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":100, "term_ordering":"lpo", "term_precedence":"invfreqconjmax"}	lpo_auto
+r033	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "weight_select_ratio":2, "term_ordering":"lpo", "term_precedence":"arity"}	lpo_auto
+r034	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1{F}, "back_demod": 0}	back_demod_auto
+r035	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "term_ordering":"lpo", "term_precedence":"unary_first", "back_demod": 0}	back_demod_auto
+r036	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "var_weight": 1, "weight_select_ratio":100, "repeat_var_weight":1{F}, "back_demod": 0}	back_demod_auto
+r037	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "weight_select_ratio":2, "term_ordering":"lpo", "term_precedence":"arity", "back_demod": 0}	back_demod_auto
+r038	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para"], "query_preference": 1, "weight_select_ratio":20, "term_ordering":"lpo", "term_precedence":"unary_first", "back_demod": 0}	back_demod_auto
+r039	{"max_dseconds": %d, "strategy":["query_focus"], "query_preference": 1, "back_demod": 0}	back_demod_auto
+r040	{"max_dseconds": %d, "strategy":["unit","prohibit_unordered_para"], "query_preference": 1}	base schedule
+r041	{"max_dseconds": %d, "strategy":["unit","prohibit_unordered_para"], "query_preference": 0}	base schedule
+r042	{"max_dseconds": %d, "strategy":["unit","prohibit_unordered_para"], "query_preference": 0, "var_weight": 1, "weight_select_ratio":100, "repeat_var_weight":1}	base schedule
+r043	{"max_dseconds": %d, "strategy":["unit","prohibit_unordered_para"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":100}	base schedule
+r044	{"max_dseconds": %d, "strategy":["unit","prohibit_unordered_para"], "query_preference": 0, "var_weight": 1, "weight_select_ratio":20, "repeat_var_weight":1, "depth_penalty":100}	base schedule
+r045	{"max_dseconds": %d, "strategy":["unit","prohibit_unordered_para"], "query_preference": 1, "weight_select_ratio":20}	base schedule
+r046	{"max_dseconds": %d, "strategy":["unit","prohibit_unordered_para"], "query_preference": 0, "weight_select_ratio":20}	base schedule
+r047	{"max_dseconds": %d, "strategy":["unit","prohibit_unordered_para"], "query_preference": 1, "weight_select_ratio":20,"depth_penalty":50}	base schedule
+r048	{"max_dseconds": %d, "strategy":["unit","prohibit_unordered_para"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":50}	base schedule
+r049	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para"], "query_preference": 1}	base schedule
+r050	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para"], "query_preference": 0}	base schedule
+r051	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para"], "query_preference": 0, "var_weight": 1, "weight_select_ratio":100, "repeat_var_weight":1}	base schedule
+r052	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":100}	base schedule
+r053	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para"], "query_preference": 0, "var_weight": 1, "weight_select_ratio":20, "repeat_var_weight":1, "depth_penalty":100}	base schedule
+r054	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para"], "query_preference": 1, "weight_select_ratio":20}	base schedule
+r055	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para"], "query_preference": 0, "weight_select_ratio":20}	base schedule
+r056	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para"], "query_preference": 1, "weight_select_ratio":20,"depth_penalty":50}	base schedule
+r057	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":50}	base schedule
+r058	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para","prohibit_unordered_para"], "query_preference": 1}	base schedule
+r059	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para","prohibit_unordered_para"], "query_preference": 0}	base schedule
+r060	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para","prohibit_unordered_para"], "query_preference": 0, "var_weight": 1, "weight_select_ratio":100, "repeat_var_weight":1}	base schedule
+r061	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para","prohibit_unordered_para"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":100}	base schedule
+r062	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para","prohibit_unordered_para"], "query_preference": 0, "var_weight": 1, "weight_select_ratio":20, "repeat_var_weight":1, "depth_penalty":100}	base schedule
+r063	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para","prohibit_unordered_para"], "query_preference": 1, "weight_select_ratio":20}	base schedule
+r064	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para","prohibit_unordered_para"], "query_preference": 0, "weight_select_ratio":20}	base schedule
+r065	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para","prohibit_unordered_para"], "query_preference": 1, "weight_select_ratio":20,"depth_penalty":50}	base schedule
+r066	{"max_dseconds": %d, "strategy":["unit","prohibit_deep_para","prohibit_unordered_para"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":50}	base schedule
+r067	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "rewrite":0}	base schedule
+r068	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "weight_select_ratio":20, "rewrite":0}	base schedule
+r069	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "weight_select_ratio":2}	base schedule
+r070	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "weight_select_ratio":20,"depth_penalty":50, "var_weight":1, "repeat_var_weight":1}	base schedule
+r071	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":50, "var_weight":1, "repeat_var_weight":1}	base schedule
+r072	{"max_dseconds": %d, "strategy":["query_focus"], "query_preference": 0}	base schedule
+r073	{"max_dseconds": %d, "strategy":["query_focus"], "query_preference": 1}	base schedule
+r074	{"max_dseconds": %d, "strategy":["query_focus"], "query_preference": 2}	base schedule
+r075	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "reverse_clauselist": 1}	base schedule
+r076	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "max_depth": 2}	base schedule
+r077	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "max_depth": 4}	base schedule
+r078	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "max_depth": 6}	base schedule
+r079	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "max_depth": 8}	base schedule
+r080	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "max_depth": 10}	base schedule
+r081	{"max_dseconds": %d,"strategy":["unit"],"query_preference":0,"max_size":10}	base schedule
+r082	{"max_dseconds": %d,"strategy":["unit"],"query_preference":0,"max_size":15}	base schedule
+r083	{"max_dseconds": %d,"strategy":["unit"],"query_preference":0,"max_size":20}	base schedule
+r084	{"max_dseconds": %d,"strategy":["unit"],"query_preference":0,"max_size":20, "weight_select_ratio":2}	base schedule
+r085	{"max_dseconds": %d,"strategy":["unit"],"query_preference":0,"max_size":30}	base schedule
+r086	{"max_dseconds": %d,"strategy":["unit"],"query_preference":0,"max_size":40}	base schedule
+r087	{"max_dseconds": %d,"strategy":["unit"],"query_preference":0,"var_weight":1}	base schedule
+r088	{"max_dseconds": %d,"strategy":["unit"],"query_preference":0,"var_weight":1, "repeat_var_weight":1}	base schedule
+r089	{"max_dseconds": %d,"strategy":["unit"],"query_preference":0,"max_size":30,"depth_penalty":50}	base schedule
+r090	{"max_dseconds": %d,"strategy":["unit","prohibit_nested_para"],"query_preference":1,"reverse_clauselist":1}	base schedule
+r091	{"max_dseconds": %d,"strategy":["unit","prohibit_nested_para"],"query_preference":1,"depth_penalty":100}	base schedule
+r092	{"max_dseconds": %d,"strategy":["unit"],"var_weight":70,"repeat_var_weight":70,"depth_penalty":100,"query_preference":0}	base schedule
+r093	{"max_dseconds": %d,"strategy":["unit"],"var_weight":70,"repeat_var_weight":70,"query_preference":1}	base schedule
+r094	{"max_dseconds": %d,"strategy":["unit"],"var_weight":70,"repeat_var_weight":70,"query_preference":0,"weight_select_ratio":20}	base schedule
+r095	{"max_dseconds": %d,"strategy":["unit","prohibit_nested_para"],"var_weight":70,"repeat_var_weight":70,"depth_penalty":100}	base schedule
+r096	{"max_dseconds": %d,"strategy":["unit"],"var_weight":70,"repeat_var_weight":70,"query_preference":0,"max_depth": 4}	base schedule
+r097	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "var_weight": 1, "weight_select_ratio":20, "repeat_var_weight":1, "depth_penalty":100, "eq_unfold": 2, "flatten_goal": 2, "back_demod": 1}	long_auto or gj_auto
+r098	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2, "flatten_goal": 0, "term_ordering":"lpo", "term_precedence":"freq", "back_demod": 2, "demod_unoriented": 1, "ground_join": 1}	long_auto or gj_auto
+r099	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2, "flatten_goal": 2, "back_demod": 1, "demod_unoriented": 1, "ground_join": 1}	long_auto or gj_auto
+r100	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2, "flatten_goal": 2, "term_ordering":"lpo", "term_precedence":"unary_first", "back_demod": 1, "demod_unoriented": 1, "ground_join": 1}	long_auto or gj_auto
+r101	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "sine":1, "weight_select_ratio":20, "term_ordering":"lpo", "term_precedence":"arity"}	lpo_auto
+r102	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "sine":1}	base schedule
+r103	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "sine":1, "rewrite":0}	base schedule
+r104	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "sine":1, "weight_select_ratio":2}	base schedule
+r105	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "sine":2}	base schedule
+r106	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "sine":2}	base schedule
+r107	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "sine":1}	base schedule
+r108	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "sine":3}	base schedule
+r109	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "sine":3}	base schedule
+r110	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "sine":4}	base schedule
+r111	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "sine":4}	base schedule
+r112	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 0, "sine":5}	base schedule
+r113	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "sine":5}	base schedule
+r114	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "sine":1, "depth_penalty":50}	base schedule
+r115	{"max_dseconds": %d, "strategy":["unit"], "query_preference": 1, "sine":1, "var_weight": 1, "weight_select_ratio":100, "repeat_var_weight":1}	base schedule
+r116	{"max_dseconds": %d, "strategy":["unit"], "var_weight":70,"repeat_var_weight":70,"query_preference":1, "sine":1}	base schedule
+r117	{"max_dseconds":%d,"strategy":["query_focus"],"query_preference":1,"unit_resulting_resolution":2,"urr_suppress":2,"urr_search":2,"urr_equality":2,"urr_budget":4096,"urr_width":32,"sine_v2":1,"sine_scope":1,"sine_depth":3,"sine_tol":15,"sine_g":16}	urr_auto
+r118	{"max_dseconds":%d,"strategy":["negative_pref"],"query_preference":0,"unit_resulting_resolution":2,"urr_suppress":2,"urr_search":2,"urr_equality":2,"urr_budget":4096,"urr_width":32}	urr_auto
+r119	{"max_dseconds":%d,"strategy":["hardness_pref"],"query_preference":0,"unit_resulting_resolution":1,"urr_suppress":0,"term_ordering":"lpo","term_precedence":"arity","urr_equality":2,"urr_budget":4096,"urr_width":32}	urr_auto
+r120	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":0}	base schedule
+r121	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":0, "weight_select_ratio":100, "depth_penalty":100, "length_penalty":100}	base schedule
+r122	{"max_dseconds":%d, "strategy":["negative_pref","prohibit_unordered_para"], "query_preference":0}	base schedule
+r123	{"max_dseconds":%d, "strategy":["unit", "prohibit_nested_para"], "query_preference":1, "reverse_clauselist":1}	base schedule
+r124	{"max_dseconds":%d, "strategy":["unit","prohibit_unordered_para"], "query_preference":0}	base schedule
+r125	{"max_dseconds":%d, "strategy":["hardness_pref","prohibit_unordered_para","prohibit_deep_para"], "query_preference":0}	base schedule
+r126	{"max_dseconds":%d, "strategy":["unit","prohibit_unordered_para","prohibit_deep_para"], "query_preference":0}	base schedule
+r127	{"max_dseconds":%d, "strategy":["negative_pref","prohibit_unordered_para","prohibit_deep_para"], "query_preference":0}	base schedule
+r128	{"max_dseconds":%d, "strategy":["negative_pref","prohibit_nested_para","prohibit_unordered_para","prohibit_deep_para"], "query_preference":0}	base schedule
+r129	{"max_dseconds":%d, "strategy":["unit","prohibit_nested_para","prohibit_unordered_para","prohibit_deep_para"], "query_preference":0}	base schedule
+r130	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":0}	base schedule
+r131	{"max_dseconds":%d, "strategy":["unit"], "query_preference":0}	base schedule
+r132	{"max_dseconds":%d, "strategy":["hardness_pref","prohibit_unordered_para","prohibit_deep_para"], "query_preference":{Q}, "term_ordering":"lpo", "term_precedence":"arity"}	lpo_auto
+r133	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":0, "term_ordering":"lpo", "term_precedence":"arity"}	lpo_auto
+r134	{"max_dseconds":%d, "strategy":["negative_pref","prohibit_unordered_para","prohibit_deep_para"], "depth_penalty":50, "query_preference":{Q}, "term_ordering":"lpo", "term_precedence":"arity"}	lpo_auto
+r135	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":0, "weight_select_ratio":100, "depth_penalty":100, "length_penalty":100, "term_ordering":"lpo", "term_precedence":"invfreqconjmax"}	lpo_auto
+r136	{"max_dseconds":%d, "strategy":["unit"], "query_preference":{Q}, "term_ordering":"lpo", "term_precedence":"unary_first"}	lpo_auto
+r137	{"max_dseconds":%d, "strategy":["hardness_pref", "posunitpara"], "query_preference":0}	base schedule
+r138	{"max_dseconds":%d, "strategy":["negative_pref"], "weight_select_ratio":20}	base schedule
+r139	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":1}	base schedule
+r140	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":1}	base schedule
+r141	{"max_dseconds":%d, "strategy":["query_focus", "unit"], "query_preference":1}	base schedule
+r142	{"max_dseconds":%d, "strategy":["hardness_pref", "posunitpara"], "query_preference":1}	base schedule
+r143	{"max_dseconds":%d, "strategy":["unit"], "query_preference":1}	base schedule
+r144	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":1, "weight_select_ratio":1, "depth_penalty":50, "length_penalty":100}	base schedule
+r145	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":3}	base schedule
+r146	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":1}	base schedule
+r147	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":1, "depth_penalty":100}	base schedule
+r148	{"max_dseconds":%d, "strategy":["unit", "pure_unit"], "max_size":30, "max_depth":10, "max_weight":300, "weight_select_ratio":1, "rewrite":0}	base schedule
+r149	{"max_dseconds":%d, "strategy":["query_focus", "unit"], "query_preference":0}	base schedule
+r150	{"max_dseconds":%d, "strategy":["unit"], "query_preference":1, "reverse_clauselist":1}	base schedule
+r151	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":2}	base schedule
+r152	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":0, "weight_select_ratio":1, "depth_penalty":50, "length_penalty":100}	base schedule
+r153	{"max_dseconds":%d, "strategy":["query_focus", "positive_pref"], "query_preference":0}	base schedule
+r154	{"max_dseconds":%d, "strategy":["query_focus", "max_ground_weight"], "query_preference":1}	base schedule
+r155	{"max_dseconds":%d, "strategy":["unit"], "query_preference":0, "depth_penalty":100}	base schedule
+r156	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":0, "weight_select_ratio":20, "depth_penalty":50, "length_penalty":100}	base schedule
+r157	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":1, "rewrite":0}	base schedule
+r158	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":1, "var_weight":1, "weight_select_ratio":100, "repeat_var_weight":1}	base schedule
+r159	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":0, "rewrite":0}	base schedule
+r160	{"max_dseconds":%d, "strategy":["positive_pref"], "query_preference":0}	base schedule
+r161	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":0, "max_depth":4}	base schedule
+r162	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":0, "weight_select_ratio":1, "depth_penalty":50, "length_penalty":100}	base schedule
+r163	{"max_dseconds":%d, "strategy":["query_focus", "unit"], "query_preference":2}	base schedule
+r164	{"max_dseconds":%d, "strategy":["unit"], "query_preference":0, "var_weight":1, "depth_penalty":100, "repeat_var_weight":1}	base schedule
+r165	{"max_dseconds":%d, "strategy":["positive_pref"], "query_preference":0, "reverse_clauselist":1, "length_penalty":100}	base schedule
+r166	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":1, "length_penalty":100}	base schedule
+r167	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":0, "max_depth":3}	base schedule
+r168	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":1, "var_weight":1, "weight_select_ratio":30, "depth_penalty":100}	base schedule
+r169	{"max_dseconds":%d, "strategy":["negative_pref", "posunitpara"], "query_preference":1, "max_depth":2, "depth_penalty":50, "length_penalty":100}	base schedule
+r170	{"max_dseconds":%d, "strategy":["negative_pref", "prohibit_nested_para"], "query_preference":0}	base schedule
+r171	{"max_dseconds":%d, "strategy":["unit", "pure_unit"], "query_preference":0}	base schedule
+r172	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":0, "max_depth":1}	base schedule
+r173	{"max_dseconds":%d, "strategy":["query_focus", "double"], "query_preference":1}	base schedule
+r174	{"depth_penalty":50, "query_preference":2, "strategy":["negative_pref"], "max_dseconds":%d}	base schedule
+r175	{"max_dseconds":%d, "strategy":["unit"], "query_preference":0, "rewrite":0}	base schedule
+r176	{"max_depth":0, "length_penalty":100, "query_preference":2, "strategy":["hardness_pref", "posunitpara"], "max_dseconds":%d}	base schedule
+r177	{"weight_select_ratio":100, "query_preference":1, "strategy":["negative_pref"], "max_dseconds":%d}	base schedule
+r178	{"max_dseconds":%d, "strategy":["unit"], "query_preference":1, "max_depth":2}	base schedule
+r179	{"max_dseconds":%d, "strategy":["unit"], "query_preference":0, "max_depth":6, "var_weight":1}	base schedule
+r180	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":1, "var_weight":1, "repeat_var_weight":1}	base schedule
+r181	{"var_weight":70, "repeat_var_weight":70, "depth_penalty":50, "query_preference":0, "strategy":["hardness_pref"], "max_dseconds":%d}	base schedule
+r182	{"max_dseconds":%d, "strategy":["unit", "pure_unit"], "weight_select_ratio":1, "query_preference":0}	base schedule
+r183	{"weight_select_ratio":100, "var_weight":70, "repeat_var_weight":70, "rewrite":0, "query_preference":0, "strategy":["query_focus", "posunitpara"], "max_dseconds":%d}	base schedule
+r184	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":0, "max_depth":2}	base schedule
+r185	{"max_dseconds":%d, "strategy":["query_focus", "positive_pref"], "query_preference":1}	base schedule
+r186	{"var_weight":70, "repeat_var_weight":70, "rewrite":0, "length_penalty":100, "depth_penalty":100, "query_preference":0, "strategy":["hardness_pref", "max_weight"], "max_dseconds":%d}	base schedule
+r187	{"max_depth":0, "depth_penalty":100, "query_preference":0, "strategy":["unit", "posunitpara"], "max_dseconds":%d}	base schedule
+r188	{"depth_penalty":100, "query_preference":0, "strategy":["unit", "posunitpara"], "max_dseconds":%d}	base schedule
+r189	{"max_dseconds":%d, "strategy":["hardness_pref", "posunitpara"], "query_preference":0, "depth_penalty":50, "length_penalty":100}	base schedule
+r190	{"weight_select_ratio":100, "var_weight":70, "repeat_var_weight":70, "rewrite":0, "query_preference":1, "strategy":["query_focus", "max_weight"], "max_dseconds":%d}	base schedule
+r191	{"weight_select_ratio":100, "query_preference":0, "strategy":["negative_pref", "max_weight"], "max_dseconds":%d}	base schedule
+r192	{"weight_select_ratio":100, "var_weight":70, "repeat_var_weight":70, "query_preference":0, "strategy":["hardness_pref"], "max_dseconds":%d}	base schedule
+r193	{"var_weight":70, "repeat_var_weight":70, "depth_penalty":50, "query_preference":1, "strategy":["positive_pref", "unit"], "max_dseconds":%d}	base schedule
+r194	{"var_weight":70, "repeat_var_weight":70, "length_penalty":100, "depth_penalty":100, "query_preference":1, "strategy":["positive_pref", "unit"], "max_dseconds":%d}	base schedule
+r195	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":1, "max_depth":2}	base schedule
+r196	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":1, "equality":0}	base schedule
+r197	{"max_dseconds":%d, "strategy":["hardness_pref", "max_ground_weight"], "query_preference":0}	base schedule
+r198	{"max_dseconds":%d, "strategy":["positive_pref"], "query_preference":0, "reverse_clauselist":1}	base schedule
+r199	{"var_weight":70, "repeat_var_weight":70, "query_preference":0, "strategy":["positive_pref"], "max_dseconds":%d}	base schedule
+r200	{"length_penalty":100, "depth_penalty":100, "query_preference":0, "strategy":["negative_pref", "hornpref", "max_weight"], "max_dseconds":%d}	base schedule
+r201	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":1, "var_weight":1, "repeat_var_weight":1}	base schedule
+r202	{"max_dseconds":%d, "strategy":["query_focus", "posunitpara"], "query_preference":1, "depth_penalty":50, "length_penalty":100}	base schedule
+r203	{"var_weight":70, "repeat_var_weight":70, "length_penalty":100, "depth_penalty":100, "query_preference":1, "strategy":["query_focus"], "max_dseconds":%d}	base schedule
+r204	{"depth_penalty":50, "query_preference":1, "strategy":["hardness_pref", "hornpref", "max_weight"], "max_dseconds":%d}	base schedule
+r205	{"rewrite":0, "depth_penalty":50, "query_preference":1, "strategy":["query_focus", "hornpref"], "max_dseconds":%d}	base schedule
+r206	{"weight_select_ratio":100, "var_weight":70, "repeat_var_weight":70, "length_penalty":100, "query_preference":1, "strategy":["query_focus", "prohibit_nested_para"], "max_dseconds":%d}	base schedule
+r207	{"query_preference":1, "strategy":["unit", "max_weight"], "max_dseconds":%d}	base schedule
+r208	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":1, "weight_select_ratio":30, "depth_penalty":100, "length_penalty":100}	base schedule
+r209	{"max_dseconds":%d, "strategy":["unit"], "query_preference":0, "max_depth":4}	base schedule
+r210	{"length_penalty":100, "query_preference":1, "strategy":["positive_pref", "posunitpara"], "max_dseconds":%d}	base schedule
+r211	{"weight_select_ratio":100, "rewrite":0, "depth_penalty":100, "query_preference":0, "strategy":["unit", "posunitpara"], "max_dseconds":%d}	base schedule
+r212	{"max_dseconds":%d,"literal_selection":"best_negative","strategy":["negative_pref"],"query_preference":1}	selection run
+r213	{"max_dseconds":%d,"literal_selection":"best_negative","strategy":["positive_pref"],"query_preference":0,"length_penalty":100}	selection run
+r214	{"max_dseconds":%d,"literal_selection":"best_negative","strategy":["negative_pref"],"query_preference":1,"sine":5}	selection run
+r215	{"max_dseconds":%d,"literal_selection":"complex_horn","strategy":["query_focus"],"query_preference":1,"weight_select_ratio":30,"depth_penalty":100}	selection run
+r216	{"max_dseconds":%d,"literal_selection":"best_negative","strategy":["query_focus"],"query_preference":2,"sine":1}	selection run
+r217	{"max_dseconds":%d,"literal_selection":"best_negative","strategy":["query_focus"],"query_preference":2}	selection run
+r218	{"max_dseconds":%d,"literal_selection":"fewest_inferences","strategy":["negative_pref"],"query_preference":2,"depth_penalty":50}	selection run
+r219	{"max_dseconds":%d,"literal_selection":"fewest_inferences","strategy":["negative_pref","hornpref","max_weight"],"query_preference":0,"length_penalty":100,"depth_penalty":100,"max_depth":2}	selection run
+r220	{"max_dseconds":%d,"literal_selection":"single_best","strategy":["negative_pref","prohibit_nested_para","prohibit_unordered_para","prohibit_deep_para"],"query_preference":0}	selection run
+r221	{"max_dseconds":%d,"literal_selection":"fewest_inferences","strategy":["negative_pref"],"query_preference":0,"weight_select_ratio":100,"depth_penalty":100,"length_penalty":100}	selection run
+r222	{"max_dseconds":%d,"literal_selection":"single_best","strategy":["query_focus","prohibit_nested_para"],"query_preference":1,"weight_select_ratio":100,"var_weight":70,"repeat_var_weight":70,"length_penalty":100}	selection run
+r223	{"max_dseconds":%d,"literal_selection":"fewest_inferences","strategy":["negative_pref"],"query_preference":1}	selection run
+r224	{"max_dseconds":%d,"literal_selection":"single_best","strategy":["negative_pref"],"query_preference":0}	selection run
+r225	{"max_dseconds":%d,"strategy":["negative_pref"],"weight_select_ratio":100,"query_preference":0,"avatar":1,"avatar_split_keep":0,"avatar_kept_reduce":1,"avatar_simp":7,"avatar_min_model":1,"avatar_cond_reduce":0}	avatar table: SYO606+1 (58 clauses, no equality): 0.01 s
+r226	{"max_dseconds":%d,"strategy":["unit"],"query_preference":0,"depth_penalty":100,"literal_selection":"first_negative","repeat_var_weight":1,"avatar":1,"avatar_split_keep":1,"avatar_kept_reduce":1,"avatar_simp":7,"avatar_min_model":1,"avatar_cond_reduce":0}	avatar table: LCL393+2 (3 clauses, no equality): 8.2 s, splitting at keep time
+r227	{"max_dseconds":%d,"strategy":["negative_pref"],"query_preference":0,"unit_resulting_resolution":2,"urr_suppress":2,"urr_search":2,"urr_equality":2,"urr_budget":4096,"urr_width":32,"sine_v2":1,"sine_scope":1,"sine_depth":3,"sine_tol":15,"sine_g":16}	urr_auto
+r228	{"max_dseconds":%d, "sine":5, "strategy":["negative_pref"], "query_preference":1}	base schedule
+r229	{"max_dseconds":%d, "strategy":["unit","prohibit_unordered_para"], "query_preference":1}	base schedule
+r230	{"max_dseconds":%d, "strategy":["unit","prohibit_nested_para","prohibit_deep_para","prohibit_unordered_para"], "query_preference":0}	base schedule
+r231	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":{Q}, "term_ordering":"kbo"}	lpo_auto
+r232	{"max_dseconds":%d, "strategy":["negative_pref"], "depth_penalty":50, "query_preference":{Q}, "term_ordering":"kbo"}	lpo_auto
+r233	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":{Q}, "term_ordering":"kbo"}	lpo_auto
+r234	{"max_dseconds":%d, "strategy":["unit"], "query_preference":0, "term_ordering":"kbo"}	lpo_auto
+r235	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":0, "depth_penalty":50, "length_penalty":100, "sine":2, "term_ordering":"kbo"}	lpo_auto
+r236	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":{Q}, "term_ordering":"lpo", "term_precedence":"invfreqconjmax"}	lpo_auto
+r237	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":0, "max_depth":4, "sine_v2":1, "sine_scope":1, "sine_depth":5, "sine_tol":20}	sine_auto
+r238	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":{Q}, "sine_v2":1, "sine_scope":2, "sine_depth":3, "sine_tol":15}	sine_auto
+r239	{"max_dseconds":%d, "strategy":["hardness_pref", "prohibit_unordered_para"], "query_preference":{Q}, "sine_v2":1, "sine_scope":1, "sine_depth":2, "sine_tol":15}	sine_auto
+r240	{"max_dseconds":%d, "strategy":["query_focus", "unit"], "query_preference":1, "sine_v2":1, "sine_scope":1, "sine_depth":5, "sine_tol":20}	sine_auto
+r241	{"max_dseconds":%d, "strategy":["unit"], "query_preference":0, "sine_v2":1, "sine_scope":1, "sine_depth":5, "sine_tol":20}	sine_auto
+r242	{"max_dseconds":%d, "strategy":["hardness_pref","prohibit_unordered_para","prohibit_deep_para"], "query_preference":1}	base schedule
+r243	{"max_dseconds":%d, "strategy":["hardness_pref","prohibit_deep_para"], "query_preference":1}	base schedule
+r244	{"sine":1, "var_weight":70, "repeat_var_weight":70, "length_penalty":100, "query_preference":2, "strategy":["unit"], "max_dseconds":%d}	base schedule
+r245	{"max_dseconds":%d, "strategy":["unit", "prohibit_nested_para","prohibit_unordered_para"], "query_preference":1, "reverse_clauselist":1}	base schedule
+r246	{"sine":1, "var_weight":70, "repeat_var_weight":70, "query_preference":2, "strategy":["unit"], "max_dseconds":%d}	base schedule
+r247	{"sine":1, "var_weight":70, "repeat_var_weight":70, "query_preference":0, "strategy":["negative_pref", "max_weight"], "max_dseconds":%d}	base schedule
+r248	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":0, "sine":1}	base schedule
+r249	{"sine":1, "var_weight":70, "repeat_var_weight":70, "depth_penalty":50, "query_preference":1, "strategy":["query_focus", "max_weight"], "max_dseconds":%d}	base schedule
+r250	{"max_dseconds":%d, "strategy":["unit", "prohibit_nested_para"], "query_preference":1, "reverse_clauselist":1, "max_size":17}	base schedule
+r251	{"max_dseconds":%d, "sine":5, "strategy":["hardness_pref", "posunitpara"], "query_preference":1}	base schedule
+r252	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":1, "sine":1}	base schedule
+r253	{"max_dseconds":%d, "strategy":["query_focus", "posunitpara"], "query_preference":1, "depth_penalty":50, "length_penalty":100, "sine":1}	base schedule
+r254	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":0, "sine":1}	base schedule
+r255	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":1, "sine":2}	base schedule
+r256	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":1, "sine":2}	base schedule
+r257	{"max_dseconds":%d, "strategy":["unit"], "query_preference":0, "sine":1}	base schedule
+r258	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":0, "depth_penalty":100, "sine":1}	base schedule
+r259	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":2, "sine":1}	base schedule
+r260	{"max_dseconds":%d, "strategy":["query_focus", "unit"], "query_preference":0, "sine":2}	base schedule
+r261	{"max_dseconds":%d, "strategy":["unit","prohibit_unordered_para"], "query_preference":0, "max_depth":6, "var_weight":1}	base schedule
+r262	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":1, "sine":1}	base schedule
+r263	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":0, "weight_select_ratio":1, "depth_penalty":50, "length_penalty":100, "sine":2}	base schedule
+r264	{"sine":1, "rewrite":0, "length_penalty":100, "query_preference":1, "strategy":["query_focus"], "max_dseconds":%d}	base schedule
+r265	{"max_dseconds":%d, "strategy":["hardness_pref", "posunitpara"], "query_preference":1, "sine":1}	base schedule
+r266	{"max_dseconds":%d, "strategy":["negative_pref", "max_ground_weight"], "query_preference":0}	base schedule
+r267	{"length_penalty":100, "depth_penalty":100, "query_preference":0, "strategy":["negative_pref", "hornpref", "max_weight","prohibit_unordered_para"], "max_dseconds":%d}	base schedule
+r268	{"sine":1, "var_weight":70, "repeat_var_weight":70, "rewrite":0, "depth_penalty":50, "query_preference":0, "strategy":["hardness_pref"], "max_dseconds":%d}	base schedule
+r269	{"sine":1, "var_weight":70, "repeat_var_weight":70, "depth_penalty":50, "query_preference":1, "strategy":["unit"], "max_dseconds":%d}	base schedule
+r270	{"sine":1, "rewrite":0, "depth_penalty":50, "query_preference":2, "strategy":["hardness_pref", "posunitpara"], "max_dseconds":%d}	base schedule
+r271	{"sine":2, "weight_select_ratio":100, "var_weight":70, "repeat_var_weight":70, "rewrite":0, "depth_penalty":50, "query_preference":1, "strategy":["query_focus"], "max_dseconds":%d}	base schedule
+r272	{"sine":2, "query_preference":0, "strategy":["unit"], "max_dseconds":%d}	base schedule
+r273	{"depth_penalty":50, "query_preference":2, "strategy":["negative_pref"], "max_dseconds":%d, "sine":2}	base schedule
+r274	{"max_dseconds":%d,"strategy":["hardness_pref"],"query_preference":0,"sine":1,"term_ordering":"lpo","term_precedence":"arity","avatar":1,"avatar_split_keep":0,"avatar_kept_reduce":1,"avatar_simp":7,"avatar_min_model":1,"avatar_cond_reduce":0}	avatar table: ITP021+1 (132 clauses): 0.07 s, with its setup 0.11 s
+r275	{"max_dseconds":%d,"strategy":["query_focus"],"query_preference":1,"var_weight":70,"repeat_var_weight":70,"length_penalty":100,"depth_penalty":100,"flatten_goal":1}	avatar table: SEV581+1 (80 clauses): 0.05 s
+r276	{"max_dseconds":%d,"strategy":["negative_pref","prohibit_unordered_para","prohibit_deep_para"],"query_preference":1,"depth_penalty":50,"term_ordering":"lpo","term_precedence":"arity","flatten_goal":1,"sine_v2":1,"sine_scope":1,"sine_depth":0,"sine_tol":10,"sine_g":0}	avatar table: SEV563+1 (80 clauses): 0.42 s
+r277	{"max_dseconds":%d,"strategy":["hardness_pref"],"query_preference":1,"term_ordering":"lpo","term_precedence":"arity"}	avatar table: ITP002+2 (47 clauses): 2.05 s; from 50 clauses the schedule has this run in every block, by the LPO keys of lpo_auto
+r278	{"max_dseconds":%d,"strategy":["hardness_pref"],"query_preference":0,"unit_resulting_resolution":1,"urr_suppress":0,"term_ordering":"lpo","term_precedence":"arity","urr_equality":2,"urr_budget":4096,"urr_width":32,"sine_v2":1,"sine_scope":1,"sine_depth":3,"sine_tol":15,"sine_g":16}	urr_auto
+r279	{"max_dseconds":%d, "sine":3, "strategy":["hardness_pref"], "query_preference":0}	base schedule
+r280	{"max_dseconds":%d, "sine":5, "strategy":["hardness_pref"], "query_preference":0}	base schedule
+r281	{"max_dseconds":%d, "sine":5, "strategy":["negative_pref"], "query_preference":0}	base schedule
+r282	{"max_dseconds":%d, "strategy":["hardness_pref","prohibit_unordered_para"], "query_preference":1}	base schedule
+r283	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":0, "depth_penalty":50, "length_penalty":100, "sine":{S}, "term_ordering":"kbo"}	lpo_auto
+r284	{"max_dseconds":%d, "strategy":["hardness_pref", "posunitpara"], "query_preference":{Q}, "sine_v2":1, "sine_scope":1, "sine_depth":5, "sine_tol":20}	sine_auto
+r285	{"max_dseconds":%d, "strategy":["hardness_pref", "posunitpara"], "query_preference":{Q}, "sine_v2":1, "sine_scope":2, "sine_depth":3, "sine_tol":15}	sine_auto
+r286	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":0, "sine_v2":1, "sine_scope":1, "sine_depth":3, "sine_tol":15, "sine_g":16}	sine_auto
+r287	{"max_dseconds":%d, "strategy":["hardness_pref", "prohibit_unordered_para"], "query_preference":{Q}, "sine_v2":1, "sine_scope":1, "sine_depth":5, "sine_tol":20}	sine_auto
+r288	{"max_dseconds":%d, "strategy":["hardness_pref", "prohibit_unordered_para"], "query_preference":{Q}, "sine_v2":1, "sine_scope":1, "sine_depth":3, "sine_tol":15}	sine_auto
+r289	{"max_dseconds":%d, "strategy":["negative_pref"], "depth_penalty":50, "query_preference":{Q}, "sine_v2":1, "sine_scope":1, "sine_depth":2, "sine_tol":15}	sine_auto
+r290	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":1, "rewrite":0, "sine_v2":1, "sine_scope":1, "sine_depth":3, "sine_tol":15, "sine_g":16}	sine_auto
+r291	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":0, "sine_v2":1, "sine_scope":1, "sine_depth":3, "sine_tol":15, "sine_g":16}	sine_auto
+r292	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":3, "sine_v2":1, "sine_scope":1, "sine_depth":5, "sine_tol":20}	sine_auto
+r293	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":0, "sine_v2":1, "sine_scope":1, "sine_depth":5, "sine_tol":20}	sine_auto
+r294	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":3, "sine_v2":1, "sine_scope":1, "sine_depth":3, "sine_tol":15}	sine_auto
+r295	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":{Q}, "sine_v2":1, "sine_scope":1, "sine_depth":3, "sine_tol":15}	sine_auto
+r296	{"max_dseconds":%d, "strategy":["unit"], "query_preference":{Q}, "reverse_clauselist":1, "sine_v2":1, "sine_scope":2, "sine_depth":3, "sine_tol":15}	sine_auto
+r297	{"max_dseconds":%d, "sine":3, "strategy":["hardness_pref"], "query_preference":0, "weight_select_ratio":1, "depth_penalty":50, "length_penalty":100}	base schedule
+r298	{"max_dseconds":%d, "strategy":["hardness_pref","prohibit_unordered_para"], "query_preference":0, "weight_select_ratio":1, "depth_penalty":50, "length_penalty":100}	base schedule
+r299	{"max_dseconds":%d, "strategy":["hardness_pref","prohibit_deep_para"], "query_preference":0, "rewrite":0}	base schedule
+r300	{"weight_select_ratio":100, "var_weight":70, "repeat_var_weight":70, "rewrite":0, "query_preference":1, "strategy":["query_focus", "max_weight"], "max_dseconds":%d, "max_size":15}	base schedule
+r301	{"max_depth":0, "length_penalty":100, "query_preference":2, "strategy":["hardness_pref", "posunitpara","prohibit_unordered_para"], "max_dseconds":%d}	base schedule
+r302	{"var_weight":70, "repeat_var_weight":70, "depth_penalty":50,  "sine":3, "query_preference":0, "strategy":["hardness_pref"], "max_dseconds":%d}	base schedule
+r303	{"max_dseconds":%d, "sine":4, "strategy":["hardness_pref", "max_ground_weight"], "query_preference":0}	base schedule
+r304	{"max_dseconds":%d, "strategy":["negative_pref", "max_ground_weight"], "query_preference":1}	base schedule
+r305	{"weight_select_ratio":20, "length_penalty":100, "query_preference":1, "strategy":["query_focus"], "max_dseconds":%d}	base schedule
+r306	{"length_penalty":100, "depth_penalty":100, "query_preference":0, "strategy":["negative_pref", "hornpref", "max_weight"], "max_depth":2, "max_dseconds":%d}	base schedule
+r307	{"depth_penalty":50, "sine":3, "query_preference":1, "strategy":["hardness_pref", "hornpref", "max_weight"], "max_dseconds":%d}	base schedule
+r308	{"max_dseconds":%d, "sine":5, "strategy":["negative_pref"], "query_preference":0, "max_depth":4}	base schedule
+r309	{"sine":1, "var_weight":70, "repeat_var_weight":70, "length_penalty":100, "query_preference":2, "strategy":["unit"], "max_depth":2, "max_dseconds":%d}	base schedule
+r310	{"max_dseconds":%d,"strategy":["hardness_pref"],"query_preference":1,"sine_v2":1,"sine_scope":1,"sine_depth":3,"sine_tol":15,"term_ordering":"lpo","term_precedence":"arity","avatar":1,"avatar_split_keep":0,"avatar_kept_reduce":1,"avatar_simp":7,"avatar_min_model":1,"avatar_cond_reduce":0}	avatar table: GEO330+1 (303 clauses): 0.76 s
+r311	{"max_dseconds":%d,"strategy":["hardness_pref"],"query_preference":0,"term_ordering":"lpo","term_precedence":"arity","unit_resulting_resolution":1,"urr_budget":4096,"urr_equality":2,"urr_suppress":0,"urr_width":32,"sine_v2":1,"sine_scope":1,"sine_depth":3,"sine_tol":15,"sine_g":16,"avatar":1,"avatar_split_keep":0,"avatar_kept_reduce":1,"avatar_simp":7,"avatar_min_model":1,"avatar_cond_reduce":0}	avatar table: GEO310+1, GEO317+1 (about 300 clauses): 3.7 s and 3.1 s
+r312	{"max_dseconds":%d,"strategy":["hardness_pref"],"query_preference":0,"term_ordering":"lpo","term_precedence":"arity","unit_resulting_resolution":1,"urr_budget":4096,"urr_equality":2,"urr_suppress":0,"urr_width":32,"sine_v2":1,"sine_scope":1,"sine_depth":3,"sine_tol":15,"sine_g":16,"avatar":1,"avatar_split_keep":1,"avatar_kept_reduce":1,"avatar_simp":7,"avatar_min_model":1,"avatar_cond_reduce":0}	avatar table: GEO311+1 (297 clauses): 11.1 s, splitting at keep time
+r313	{"max_dseconds":%d,"strategy":["negative_pref"],"query_preference":0,"sine":5,"term_ordering":"lpo","term_precedence":"arity","sine_v2":1,"sine_scope":1,"sine_depth":3,"sine_tol":10,"sine_g":0}	avatar table: SCT124+1 (725 clauses): 0.49 s
+r314	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":0, "sine":5}	base schedule
+r315	{"max_dseconds":%d, "strategy":["query_focus", "max_ground_weight","prohibit_unordered_para"], "query_preference":1}	base schedule
+r316	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":0, "depth_penalty":50, "length_penalty":100, "sine":5, "term_ordering":"kbo"}	lpo_auto
+r317	{"max_dseconds":%d, "strategy":["unit","prohibit_unordered_para","prohibit_deep_para"], "query_preference":1}	base schedule
+r318	{"max_dseconds":%d, "strategy":["negative_pref","prohibit_unordered_para","prohibit_deep_para"], "query_preference":1}	base schedule
+r319	{"max_dseconds":%d, "strategy":["hardness_pref","prohibit_nested_para","prohibit_unordered_para","prohibit_deep_para"], "query_preference":1}	base schedule
+r320	{"sine":4, "var_weight":70, "repeat_var_weight":70, "depth_penalty":50, "query_preference":1, "strategy":["query_focus", "max_weight"], "max_dseconds":%d}	base schedule
+r321	{"sine":4, "var_weight":70, "repeat_var_weight":70, "depth_penalty":50, "query_preference":1, "strategy":["query_focus", "max_weight","prohibit_unordered_para"], "max_dseconds":%d}	base schedule
+r322	{"weight_select_ratio":20, "length_penalty":100, "query_preference":1, "strategy":["query_focus"], "sine":1, "max_dseconds":%d}	base schedule
+r323	{"max_dseconds":%d,"strategy":["negative_pref"],"query_preference":0,"sine_v2":1,"sine_scope":1,"sine_depth":5,"sine_tol":30,"sine_g":0}	avatar table: CSR248+1 (10 749 clauses): 7.1 s
+r324	{"max_dseconds":%d,"strategy":["hardness_pref"],"query_preference":0,"term_ordering":"lpo","term_precedence":"arity","unit_resulting_resolution":1,"urr_budget":4096,"urr_equality":2,"urr_suppress":0,"urr_width":32,"sine_v2":1,"sine_scope":1,"sine_depth":5,"sine_tol":30,"sine_g":0}	avatar table: CSR219+1 (10 751 clauses): 13.6 s
+r325	{"max_dseconds":%d,"strategy":["negative_pref"],"query_preference":0,"sine_v2":1,"sine_scope":1,"sine_depth":2,"sine_tol":15}	avatar table: ALG215+2 (7 608 clauses): 3.3 s; SEU425+3 (51 699 clauses): 16.5 s
+r326	{"max_dseconds":%d,"strategy":["hardness_pref"],"query_preference":0,"term_ordering":"lpo","term_precedence":"arity","unit_resulting_resolution":1,"urr_budget":4096,"urr_equality":2,"urr_suppress":0,"urr_width":32,"sine_v2":1,"sine_scope":2,"sine_depth":1,"sine_tol":10,"sine_g":0}	avatar table: SEV626+1 (7 588 clauses): 3.31 s
+r327	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":2, "sine":4}	base schedule
+r328	{"max_dseconds":%d, "strategy":["unit", "pure_unit","prohibit_unordered_para"], "query_preference":0}	base schedule
+r329	{"depth_penalty":50, "query_preference":2, "strategy":["negative_pref","prohibit_deep_para"], "max_dseconds":%d}	base schedule
+r330	{"depth_penalty":50, "query_preference":2, "strategy":["negative_pref","prohibit_deep_para","prohibit_unordered_para"], "max_dseconds":%d}	base schedule
+r331	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":3, "sine":2}	base schedule
+r332	{"max_depth":0, "sine":5, "depth_penalty":100, "query_preference":0, "strategy":["unit", "posunitpara"], "max_dseconds":%d}	base schedule
+r333	{"max_dseconds":%d, "strategy":["negative_pref", "max_ground_weight"], "query_preference":2}	base schedule
+r334	{"sine":2, "weight_select_ratio":100, "var_weight":70, "repeat_var_weight":70, "rewrite":0, "depth_penalty":50, "query_preference":1, "strategy":["query_focus","prohibit_unordered_para"], "max_dseconds":%d}	base schedule
+r335	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":0, "var_weight":70, "repeat_var_weight":70}	base schedule
+r336	{"max_dseconds":%d, "strategy":["negative_pref"],  "weight_select_ratio":100, "query_preference":0}	base schedule
+r337	{"max_dseconds":%d, "strategy":["hardness_pref"],  "weight_select_ratio":100, "query_preference":0}	base schedule
+r338	{"max_dseconds":%d, "strategy":["unit"],  "weight_select_ratio":100, "query_preference":0}	base schedule
+r339	{"max_dseconds":%d, "strategy":["negative_pref"],  "weight_select_ratio":100, "query_preference":0, "var_weight":70, "repeat_var_weight":70}	base schedule
+r340	{"max_dseconds":%d, "strategy":["unit"], "query_preference":0, "weight_select_ratio":100, "depth_penalty":100, "length_penalty":100}	base schedule
+r341	{"length_penalty":100, "query_preference":0, "strategy":["negative_pref"], "max_dseconds":%d}	base schedule
+r342	{"strategy":["hardness_pref", "max_weight"], "length_penalty":100, "depth_penalty":50, "max_depth":3, "var_weight":10, "repeat_var_weight":10, "max_dseconds":%d}	base schedule
+r343	{"var_weight":70, "repeat_var_weight":70, "max_depth":3, "query_preference":0, "strategy":["negative_pref"], "max_dseconds":%d}	base schedule
+r344	{"max_dseconds":%d, "strategy":["negative_pref"], "max_depth":5, "query_preference":0}	base schedule
+r345	{"max_dseconds":%d, "strategy":["negative_pref"], "max_weight":40, "query_preference":0}	base schedule
+r346	{"weight_select_ratio":100, "length_penalty":100, "query_preference":1, "strategy":["query_focus"], "max_dseconds":%d}	base schedule
+r347	{"max_dseconds":%d,"literal_selection":"first_negative","strategy":["unit"],"query_preference":0,"repeat_var_weight":1,"depth_penalty":100}	selection run
+r348	{"max_dseconds":%d,"literal_selection":"first_negative","strategy":["max_ground_weight"],"query_preference":0}	selection run
+r349	{"max_dseconds":%d,"literal_selection":"first_negative","strategy":["query_focus"],"query_preference":1}	selection run
+r350	{"max_dseconds":%d,"literal_selection":"best_negative","strategy":["unit"],"query_preference":0}	selection run
+r351	{"max_dseconds":%d,"literal_selection":"first_negative","strategy":["unit"],"query_preference":0,"var_weight":1,"repeat_var_weight":1,"depth_penalty":100}	selection run
+r352	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":{Q}, "sine_v2":1, "sine_scope":1, "sine_depth":5, "sine_tol":20}	sine_auto
+r353	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":0, "sine_v2":1, "sine_scope":1, "sine_depth":5, "sine_tol":20}	sine_auto
+r354	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":0, "sine_v2":1, "sine_scope":1, "sine_depth":2, "sine_tol":15}	sine_auto
+r355	{"max_dseconds":%d, "strategy":["query_focus"], "query_preference":1, "sine_v2":1, "sine_scope":2, "sine_depth":3, "sine_tol":15}	sine_auto
+r356	{"max_dseconds":%d, "strategy":["unit"], "query_preference":0, "sine_v2":1, "sine_scope":2, "sine_depth":3, "sine_tol":15}	sine_auto
+r357	{"sine":2, "var_weight":70, "repeat_var_weight":70, "length_penalty":100, "query_preference":2, "strategy":["unit"], "max_dseconds":%d}	base schedule
+r358	{"max_dseconds":%d, "strategy":["query_focus", "unit"], "query_preference":1, "sine":1}	base schedule
+r359	{"max_dseconds":%d, "strategy":["unit"], "query_preference":0, "sine":2}	base schedule
+r360	{"max_dseconds":%d, "sine":5, "strategy":["unit"], "query_preference":0}	base schedule
+r361	{"max_dseconds":%d, "strategy":["unit"], "query_preference":2}	base schedule
+r362	{"max_dseconds":%d, "strategy":["hardness_pref"], "var_weight":70, "repeat_var_weight":70, "query_preference":0}	base schedule
+r363	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":2, "sine":1}	base schedule
+r364	{"max_dseconds":%d, "strategy":["hardness_pref"], "sine":1, "query_preference":1}	base schedule
+r365	{"max_dseconds":%d, "strategy":["hardness_pref"], "sine":2, "query_preference":1}	base schedule
+r366	{"sine":2, "var_weight":70, "repeat_var_weight":70, "max_depth":0, "length_penalty":100, "query_preference":2, "strategy":["unit"], "max_dseconds":%d}	base schedule
+r367	{"max_dseconds":%d, "strategy":["unit", "posunitpara"], "query_preference":0, "sine":2}	base schedule
+r368	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":2, "sine":2}	base schedule
+r369	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":2}	base schedule
+r370	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":0, "sine":5}	base schedule

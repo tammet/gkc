@@ -50,6 +50,7 @@ extern "C" {
 
 #include "rincludes.h"
 #include "../Parser/dbparse.h"
+#include "makeguide.h"
   
 /* ====== Private headers and defs ======== */
 
@@ -150,6 +151,7 @@ gint wr_build_resolve_history(glb* g, gptr cl1, gptr cl2, int pos1, int pos2, gp
       wr_set_history_record_field(g,rec,datalen+i,wg_encode_record(db,(gptr)(cut_clvec[i+1])));
     }      
     wr_set_history_record_derived_order(g,rec);
+    if (WR_AVATAR(g)) wr_avatar_history(g,rec);
     return wg_encode_record(db,rec); 
     //return wg_encode_int(g->db,g->stat_built_cl); 
   } else {
@@ -426,6 +428,7 @@ gint wr_build_factorial_history(glb* g, gptr cl1, int pos1, int pos2, gptr cut_c
       wr_set_history_record_field(g,rec,datalen+i,wg_encode_record(db,(gptr)(cut_clvec[i+1])));
     }
     wr_set_history_record_derived_order(g,rec);
+    if (WR_AVATAR(g)) wr_avatar_history(g,rec);
     return wg_encode_record(db,rec);     
   } else {
     return wg_encode_int(g->db,1);
@@ -514,6 +517,7 @@ gint wr_build_urr_history(glb* g, gptr const* parents, int n, gptr cuts) {
   wr_set_history_record_field(g,rec,HISTORY_PRIORITY_POS,
     wr_encode_priority(g,role|(((gint)urrdepth)<<WR_HISTORY_DEPTH_SHIFT)));
   wr_set_history_record_derived_order(g,rec);
+  if (WR_AVATAR(g)) wr_avatar_history(g,rec);
   return wg_encode_record(db,rec);
 }
 
@@ -649,6 +653,7 @@ gint wr_build_para_history(glb* g, gptr cl1, gptr cl2, int pos1, int pos2, gptr 
       wr_set_history_record_field(g,rec,datalen+i,wg_encode_record(db,(gptr)(cut_clvec[i+1])));
     }
     wr_set_history_record_derived_order(g,rec);
+    if (WR_AVATAR(g)) wr_avatar_history(g,rec);
     return wg_encode_record(db,rec); 
     //return wg_encode_int(g->db,g->stat_built_cl); 
   } else {
@@ -691,7 +696,8 @@ gint wr_build_simplify_history(glb* g, gptr cl1, gptr cut_clvec, gptr rewrite_cl
       wr_set_history_record_field(g,rec,datalen+i+j,wg_encode_record(db,(gptr)(rewrite_clvec[j+2])));
     }
     wr_set_history_record_derived_order(g,rec);
-     return wg_encode_record(db,rec); 
+    if (WR_AVATAR(g)) wr_avatar_history(g,rec);
+    return wg_encode_record(db,rec);
     //return wg_encode_int(g->db,g->stat_built_cl); 
   } else {
     return wg_encode_int(g->db,1);
@@ -1053,6 +1059,7 @@ static void wr_flat_frame_init(glb* g, wr_flat_frame* f, gint history) {
              f->tag==WR_HISTORY_TAG_SIMPLIFY || f->tag==WR_HISTORY_TAG_PROPAGATE ||
              f->tag==WR_HISTORY_TAG_PROPINST || f->tag==WR_HISTORY_TAG_INSTGEN ||
              f->tag==WR_HISTORY_TAG_GROUNDSAT || f->tag==WR_HISTORY_TAG_URR ||
+             f->tag==WR_HISTORY_TAG_AVATAR ||
              f->tag==WR_HISTORY_TAG_GROUNDSPLIT) {
     f->kind=3;
     if (f->tag==WR_HISTORY_TAG_PARA) f->i=HISTORY_PARA_PARENT1_POS;
@@ -1614,6 +1621,17 @@ void wr_print_clause_name_history(glb* g, gint history) {
 /* --------- printing history to a string --------- */
 
 
+/* the print token (Reasoner/rmain.c): a process that does not get it prints
+   nothing and exits with 3, which the parent of the forks reads as no proof */
+static void wr_print_token_or_exit(glb* g, char* buf) {
+  if (wr_take_print_token()) return;
+  if (buf) wr_free(g,buf);
+  fflush(stdout);
+#ifndef _WIN32
+  _exit(3);
+#endif
+}
+
 int wr_show_result(glb* g, gint history) {
   void* db=g->db;
   int htype;
@@ -1625,37 +1643,12 @@ int wr_show_result(glb* g, gint history) {
   char* buf;
   int ansnr, blen, bpos;
   FILE* outfile; 
-  int sleepi;
-  gint sleept, coeff, limit_low, limit_high, usecs;
   /*
   printf("\n%d\n",(dbmemsegh(db)->tptp));
   printf("\n%d\n",(g->print_tptp));
   printf("\n%d\n",(g->print_clauses_tptp));
   printf("\n%d\n",(g->print_proof_tptp));
   */
- #ifndef _WIN32 
-  struct timeval now;
-  // selecting a timeslot for proof output  
-  if ((dbmemsegh(g->local_db)->max_forks)>1) {    
-    coeff=(gint)(1000000.0/((dbmemsegh(g->local_db)->max_forks))); 
-    sleept=1000;
-    limit_low=(g->current_fork_nr)*coeff;
-    limit_high=((g->current_fork_nr)+1)*coeff;
-    //printf("\ng->current_fork_nr %d coeff %ld limit_low  %ld limit_high %ld\n",
-    //         g->current_fork_nr,coeff,limit_low,limit_high);
-    for(sleepi=0;sleepi<2000;sleepi++) {
-      gettimeofday(&now, NULL);
-      usecs=now.tv_usec;
-      if (limit_low<usecs && usecs<limit_high) {
-        //printf("\ng->current_fork_nr %d found slot at usecs %ld\n",g->current_fork_nr,usecs);
-        break;
-      } 
-      usleep(sleept); 
-    }
-    //printf("\nsleepi iterations done: %d\n",sleepi);
-  }
-#endif      
-
   // create buf for printing
   namebuf[0]=0;
   blen=1000;
@@ -1703,6 +1696,11 @@ int wr_show_result(glb* g, gint history) {
         "for %s\n",(g->filename));
     }
     if (g->print_history_extra) {
+      if (wr_helper_stage>0) {
+        bpos+=snprintf(buf+bpos,blen-bpos,
+          "by special stage %d input keys {%s}\n",
+          wr_helper_stage,special_stage_callkeys(wr_helper_stage-1));
+      }
       if (dbmemsegh(g->local_db)->max_forks) {            
         if (*(g->guidetext)!=0) { 
           bpos+=snprintf(buf+bpos,blen-bpos,
@@ -1744,6 +1742,7 @@ int wr_show_result(glb* g, gint history) {
     } else if (g->print_tptp) {
       bpos+=snprintf(buf+bpos,blen-bpos,"\n");
     }       
+    wr_print_token_or_exit(g,buf);
     printf("%s",buf);
     fflush(stdout);
     if (buf) wr_free(g,buf);
@@ -1886,6 +1885,7 @@ int wr_show_result(glb* g, gint history) {
 #endif        
     //bpos+=snprintf(buf+bpos,blen-bpos,"\n");
   }  
+  wr_print_token_or_exit(g,buf);
   if (g->outfilename) {
     outfile=fopen(g->outfilename, "w");
     if (!outfile) {
@@ -2344,6 +2344,10 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
   // print inputs
   for(i=0;i<inputcount;i++) {
     //printf("\ninput i %d: %s",i,inputs[i]);      
+    /* The input and any definitions come before the Skolem step in
+       the certificate. Input storage itself is a reverse list. */
+    int passes=WR_AVATAR(g) ? 2 : 1;
+    for(int pass=0;pass<passes;pass++) {
     cell=(dbmemsegh(child_db)->infrmlist); 
     n=0;
     while(cell) {
@@ -2355,7 +2359,7 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
         inputstr=inputs[i];
         inpslen=strlen(inputstr);
         atomstr=wg_atomstr1(child_db,wg_nth(child_db,frm,1));  
-        if (!strcmp(inputstr,atomstr)) {   
+        if (!pass && !strcmp(inputstr,atomstr)) {
           // exact str match, original input           
           //wg_mpool_print(child_db,frm);
           //printf("\n");
@@ -2388,7 +2392,7 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
             }            
           }
           n++;
-        } else if (!strncmp(atomstr,inputstr,inpslen) && !strncmp(atomstr+inpslen,"_$df",4)) {
+        } else if (!pass && !strncmp(atomstr,inputstr,inpslen) && !strncmp(atomstr+inpslen,"_$df",4)) {
           // a definition, stored as an equivalence: printed when the proof uses it
           if (!df_is_used(atomstr) || df_mark_printed(atomstr)) {
             // not used by this proof, or printed already
@@ -2398,7 +2402,7 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
           }
           // not counted: the loop ends after the input and its skolem step (n>1),
           // and the definitions come between them in the list
-        } else {
+        } else if (passes==1 || pass) {
           slen=strlen(atomstr);
           //printf("\n** sk compare atomstr %s ",atomstr,)
           minlen=inpslen;
@@ -2457,7 +2461,8 @@ int wr_strprint_inputs(glb* g, int inputcount, char** inputs,
       //wg_mpool_print(child_db,frm);
       cell=cellptr->cdr;               
       if (n>1) break;
-    }   
+    }
+    }
   }
   // the used definitions that the loop did not print: a shared definition of a
   // formula that is not an input of the proof (its entry has the name of that formula)
@@ -2600,6 +2605,17 @@ int wr_strprint_one_history
               // equality and has no input formula
               bpos=wr_hprintf(g,buf,blen,bpos,
                 ",\n  introduced(tautology,[equality_axiom]))");
+            } else if (g->print_proof_tptp && WR_AVATAR(g) && !df_entry(db,namestr)) {
+              /* Raw CNF inputs have no retained FOF conversion node. */
+              if (!g->filename || !wr_str_guarantee_space(g,buf,blen,
+                  bpos+2*strlen(g->filename)+2*strlen(namestr)+40)) return -1;
+              bpos=wr_hprintf(g,buf,blen,bpos,",\n  file(");
+              if (bpos<0) return bpos;
+              bpos+=wg_print_quoted(buf,*blen,bpos,g->filename);
+              bpos=wr_hprintf(g,buf,blen,bpos,",");
+              if (bpos<0) return bpos;
+              bpos+=wg_print_quoted(buf,*blen,bpos,namestr);
+              bpos=wr_hprintf(g,buf,blen,bpos,"))");
             } else if (g->print_proof_tptp) {
               bpos=wr_hprintf(g,buf,blen,bpos,
                 ",\n  inference(cnf_transformation,[],['%s']))",namestr);
@@ -2815,9 +2831,13 @@ int wr_strprint_one_history
       bpos=wr_hprintf(g,buf,blen,bpos,",\n  introduced(tautology,[congruence])).");
       return bpos;
     }
+    if ((WR_AVATAR(g) || (g->clause_split)) && tag==WR_HISTORY_TAG_AVATAR)
+      return wr_avatar_print_node(g,buf,blen,bpos,history,cl,clns,*assoc);
     // print out
     bpos=wr_hprintf(g,buf,blen,bpos,"\ncnf('%s', plain, ",clns);
-    bpos=wr_strprint_clause(g,cl,buf,blen,bpos);  
+    if (WR_AVATAR(g)) bpos=wr_avatar_print_clause(g,cl,history,buf,blen,bpos);
+    else bpos=wr_strprint_clause(g,cl,buf,blen,bpos);
+    if (bpos<0) return bpos;
     if (!wr_str_guarantee_space(g,buf,blen,bpos+100)) return -1;
     if (tag==WR_HISTORY_TAG_PROPINST) {
       // a ground instance: the substitution (every variable gets the constant)
@@ -3421,6 +3441,7 @@ int wr_register_answer(glb* g, gptr cl, gint history) {
   gint i;
 
   if (!(g->store_history)) return 0;
+  if (WR_AVATAR(g) && !cl && wr_avatar_conflict(g,history)) return 0;
   answers=(g->answers);
   count=(g->answers)[1];
   if (count>0) {
@@ -3441,6 +3462,7 @@ int wr_register_answer(glb* g, gptr cl, gint history) {
 
   hcopy=wr_copy_raw_history_record(g,wg_decode_record(db,history),g->queue_termbuf);
   if (hcopy==NULL) return -1;
+  if (WR_AVATAR(g) && !wr_avatar_copy_history(g,history,wg_encode_record(db,hcopy))) return -1;
   (g->answers)=wr_cvec_store(g,answers,count,(gint)cl);
   if (!(g->answers)) return -1;
   (g->answers)=wr_cvec_store(g,answers,count+1,wg_encode_record(db,hcopy));
@@ -3449,6 +3471,7 @@ int wr_register_answer(glb* g, gptr cl, gint history) {
 }
 
 int wr_enough_answers(glb* g) {
+  if (WR_AVATAR(g) && wr_avatar_conflicted(g)) return 1;
   if (!(g->store_history)) return 1;
   if (!(g->answers)) return 1;
   //printf("\n answer count %ld\n",((((g->answers)[1])-2)/2));

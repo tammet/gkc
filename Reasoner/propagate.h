@@ -45,7 +45,8 @@ gptr wr_up_get_repl(glb* g, gptr longer);
 
 /* back_demod: the set of the removed active clauses. WR_BD_DEAD costs one
    test when no clause is removed (always with back_demod 0). */
-#define WR_BD_DEAD(g,cl) ((g)->bd_n && wr_bd_dead((g),(cl)))
+#define WR_BD_DEAD(g,cl) (((g)->bd_n && wr_bd_dead((g),(cl))) || \
+                         (WR_AVATAR(g) && wr_avatar_dead((g),(cl))))
 /* how the processing of the rewritten form of a removed clause ended: set
    at the exits of wr_process_paramodulate_result and the functions it calls,
    only while a back_demod call is open (bd_open). Kept, redundant and proof

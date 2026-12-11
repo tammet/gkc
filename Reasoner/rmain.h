@@ -39,6 +39,19 @@
 void sig_usr(int signo, siginfo_t *sinfo, void *context);
 */
 
+/* the print token (Reasoner/rmain.c) */
+extern int wr_print_token_fd;
+int wr_take_print_token(void);
+/* 1 in a helper of the special block with a print token; 2 in a helper
+   without a valid one (it prints nothing) */
+extern int wr_helper_mode;
+extern int wr_helper_stage;
+void wr_helper_quiet(void);
+/* the wall time of the start of the call (Main/gkc.c) */
+#include <time.h>
+extern time_t wr_call_start_time;
+extern int wr_call_mbsize;
+
 int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,  
                     char* outfilename, char* guidestr);
 int wg_run_converter(void *db, char* inputname, char* stratfile, int informat, 

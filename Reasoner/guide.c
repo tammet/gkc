@@ -39,6 +39,10 @@ extern "C" {
 
 #include "rincludes.h"
 #include "sine.h"
+#include "makeguide.h"
+#ifndef _WIN32
+#include <sys/stat.h>
+#endif
  
 // #include "../cjson/cjson.h"
 
@@ -274,6 +278,41 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       // rewritten with the demodulators before the cuts; 0: only the picked
       // clause is rewritten
       (g->demod_derived)=(json_valueint(elem) ? 1 : 0);
+    } else if (!strcmp(key,"avatar")) {
+      if (!cJSON_IsNumber(elem) || (json_valueint(elem)!=0 && json_valueint(elem)!=1))
+        wr_errprint("avatar requires 0 or 1");
+      else g->avatar=json_valueint(elem);
+    } else if (!strcmp(key,"avatar_split_keep") || !strcmp(key,"avatar_cond_reduce") ||
+               !strcmp(key,"avatar_kept_reduce") || !strcmp(key,"avatar_min_model")) {
+      // the options of the key avatar, each 0 or 1 (Doc/strategy_reference.md)
+      if (!cJSON_IsNumber(elem) || (json_valueint(elem)!=0 && json_valueint(elem)!=1)) {
+        wr_errprint2("the value must be 0 or 1 for the key",key);
+      } else if (!strcmp(key,"avatar_split_keep")) {
+        g->avatar_split_keep=json_valueint(elem);
+      } else if (!strcmp(key,"avatar_cond_reduce")) {
+        g->avatar_cond_reduce=json_valueint(elem);
+      } else if (!strcmp(key,"avatar_kept_reduce")) {
+        g->avatar_kept_reduce=json_valueint(elem);
+      } else {
+        g->avatar_min_model=json_valueint(elem);
+      }
+    } else if (!strcmp(key,"clause_split")) {
+      // 1 input clauses, 2 also kept derived clauses, 3 input clauses and the
+      // picked clause: the parts that share no variable get names (avatar.c,
+      // Doc/strategy_reference.md)
+      if (!cJSON_IsNumber(elem) || json_valueint(elem)<0 || json_valueint(elem)>3)
+        wr_errprint("clause_split requires 0, 1, 2 or 3");
+      else g->clause_split=json_valueint(elem);
+    } else if (!strcmp(key,"clause_split_ground")) {
+      // 1: with clause_split, one part that is not ground and ground literals also split
+      if (!cJSON_IsNumber(elem) || (json_valueint(elem)!=0 && json_valueint(elem)!=1))
+        wr_errprint("clause_split_ground requires 0 or 1");
+      else g->clause_split_ground=json_valueint(elem);
+    } else if (!strcmp(key,"avatar_simp")) {
+      // bits: 1 matched unit cut and unit subsumption, 2 double cut, 4 unit-resulting resolution
+      if (!cJSON_IsNumber(elem) || json_valueint(elem)<0 || json_valueint(elem)>7)
+        wr_errprint("avatar_simp requires a number from 0 to 7");
+      else g->avatar_simp=json_valueint(elem);
     } else if (!strcmp(key,"demod_unoriented")) {
       // 1: an unorientable positive unit equation is filed with both sides,
       // and a side rewrites a term when the instance is oriented under the
@@ -335,8 +374,9 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
     } else if (!strcmp(key,"cnf_naming") || !strcmp(key,"cnf_pure") || !strcmp(key,"cnf_pred_elim") ||
                !strcmp(key,"cnf_eq_res_del") || !strcmp(key,"cnf_neg_eqv") || !strcmp(key,"cnf_def_onedir") ||
                !strcmp(key,"eqpre_auto") || !strcmp(key,"lpo_auto") || !strcmp(key,"back_demod_auto") ||
-               !strcmp(key,"sine_auto") || !strcmp(key,"long_auto") || !strcmp(key,"gj_auto") || !strcmp(key,"urr_auto") ||
-               !strcmp(key,"eqw_auto") ||
+               !strcmp(key,"sine_auto") || !strcmp(key,"long_auto") || !strcmp(key,"gj_auto") || !strcmp(key,"urr_auto") || !strcmp(key,"compactstrats") ||
+               !strcmp(key,"eqw_auto") || !strcmp(key,"special_block") || !strcmp(key,"special_exe") ||
+               !strcmp(key,"helper_fd") || !strcmp(key,"helper_stage") ||
                !strcmp(key,"presat") || !strcmp(key,"presat_min_clauses") || !strcmp(key,"cnf_eq_axioms")) {
       // read before the input is parsed (wr_set_clausify_keys); no effect here
     } else if (!strcmp(key,"eq_unfold") || !strcmp(key,"flatten_goal")) {
@@ -405,7 +445,7 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
     } else if (!strcmp(key,"kbo_precedence") || !strcmp(key,"term_precedence")) {
       // the precedence of KBO and of LPO; term_precedence is the same key:
       // "fields_gint", "invfreq", "invfreqconstmin", "invfreqconjmax",
-      // "unary_first", "arity" or "freq". Both keys with different values are an error.
+      // "unary_first", "arity", "freq" or "occurrence". Both keys with different values are an error.
       const char* v=(json_isstring(elem) ? json_valuestring(elem) : NULL);
       int prec=-1;
       if (v && !strcmp(v,"fields_gint")) prec=KBO_PREC_FIELDS_GINT;
@@ -415,11 +455,12 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       else if (v && !strcmp(v,"unary_first")) prec=KBO_PREC_UNARY_FIRST;
       else if (v && !strcmp(v,"arity")) prec=KBO_PREC_ARITY;
       else if (v && !strcmp(v,"freq")) prec=KBO_PREC_FREQ;
+      else if (v && !strcmp(v,"occurrence")) prec=KBO_PREC_OCCURRENCE;
       if (prec<0) {
         if (!strcmp(key,"kbo_precedence"))
-          wr_errprint("unknown value of kbo_precedence in the strategy: use fields_gint, invfreq, invfreqconstmin, invfreqconjmax, unary_first, arity or freq");
+          wr_errprint("unknown value of kbo_precedence in the strategy: use fields_gint, invfreq, invfreqconstmin, invfreqconjmax, unary_first, arity, freq or occurrence");
         else
-          wr_errprint("unknown value of term_precedence in the strategy: use fields_gint, invfreq, invfreqconstmin, invfreqconjmax, unary_first, arity or freq");
+          wr_errprint("unknown value of term_precedence in the strategy: use fields_gint, invfreq, invfreqconstmin, invfreqconjmax, unary_first, arity, freq or occurrence");
         return -1;
       }
       if ((g->kbo_precedence_set) && (g->kbo_precedence)!=prec) {
@@ -574,7 +615,8 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       else if (!strcmp(key,"sine_max_occ")) g->sine_max_occ=value;
       else if (!strcmp(key,"sine_scope")) g->sine_scope=value;
       else g->sine_max_clauses=value;
-    } else if (!strcmp(key,"pre_sine")) {
+    } else if (!strcmp(key,"pre_sine") || !strcmp(key,"pre_sine_tol") || !strcmp(key,"pre_sine_depth") ||
+               !strcmp(key,"pre_sine_g") || !strcmp(key,"pre_sine_scope")) {
       // Input-wide selection was configured before parsing.
     }
 
@@ -1000,6 +1042,17 @@ int wr_set_clausify_keys(char* text) {
       if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_pre_sine=it->valueint;
       else { wr_errprint("the value of pre_sine must be 0 or 1"); res=-1; }
     }
+    {
+      const char* pk[4]={"pre_sine_tol","pre_sine_depth","pre_sine_g","pre_sine_scope"};
+      int* pv[4]={&wr_pre_sine_tol,&wr_pre_sine_depth,&wr_pre_sine_g,&wr_pre_sine_scope};
+      int pmax[4]={1000,20,1000,2}, pmin[4]={1,0,0,1}, k;
+      for(k=0;k<4;k++) {
+        it=cJSON_GetObjectItem(obj,pk[k]);
+        if (!it) continue;
+        if (cJSON_IsNumber(it) && it->valueint>=pmin[k] && it->valueint<=pmax[k]) *(pv[k])=it->valueint;
+        else { wr_errprint("the value of a pre_sine key is out of range"); res=-1; }
+      }
+    }
     it=cJSON_GetObjectItem(obj,"sine_auto");
     if (it) {
       if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_sine_auto=it->valueint;
@@ -1015,6 +1068,31 @@ int wr_set_clausify_keys(char* text) {
       if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_gj_auto=it->valueint;
       else { wr_errprint("the value of gj_auto must be 0 or 1"); res=-1; }
     }
+    it=cJSON_GetObjectItem(obj,"special_block");
+    if (it) {
+      if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=2) wr_special_block=it->valueint;
+      else { wr_errprint("the value of special_block must be 0, 1 or 2"); res=-1; }
+    }
+    it=cJSON_GetObjectItem(obj,"special_exe");
+    if (it) {
+      if (cJSON_IsString(it) && it->valuestring[0]) wr_special_exe=strdup(it->valuestring);
+      else { wr_errprint("the value of special_exe must be a file name"); res=-1; }
+    }
+    it=cJSON_GetObjectItem(obj,"helper_fd");
+    if (it) {
+      // a helper of the special block (Reasoner/rmain.c): the descriptor of the
+      // print token of its call; not a pipe: the helper prints nothing
+      wr_helper_mode=2;
+#ifndef _WIN32
+      struct stat sb;
+      if (cJSON_IsNumber(it) && it->valueint>2 && !fstat(it->valueint,&sb) && S_ISFIFO(sb.st_mode)) {
+        wr_print_token_fd=it->valueint;
+        wr_helper_mode=1;
+      }
+#endif
+    }
+    it=cJSON_GetObjectItem(obj,"helper_stage");
+    if (it && cJSON_IsNumber(it) && it->valueint>0) wr_helper_stage=it->valueint;
     it=cJSON_GetObjectItem(obj,"eqw_auto");
     if (it) {
       if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_eqw_auto=it->valueint;
@@ -1024,6 +1102,11 @@ int wr_set_clausify_keys(char* text) {
     if (it) {
       if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_urr_auto=it->valueint;
       else { wr_errprint("the value of urr_auto must be 0 or 1"); res=-1; }
+    }
+    it=cJSON_GetObjectItem(obj,"compactstrats");
+    if (it) {
+      if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_compactstrats=it->valueint;
+      else { wr_errprint("the value of compactstrats must be 0 or 1"); res=-1; }
     }
   }
   cJSON_Delete(obj);

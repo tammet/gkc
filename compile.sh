@@ -42,7 +42,7 @@ ${CC} -O3 -flto=auto -Wall -Wmissing-field-initializers -static -o gkc \
   Reasoner/prob.c Reasoner/hash.c \
   Reasoner/clmeta.c Reasoner/guide.c  Reasoner/propagate.c Reasoner/backdemod.c Reasoner/init.c \
   Reasoner/analyze.c Reasoner/sine.c Reasoner/chains.c Reasoner/prop.c Reasoner/makeguide.c\
-  Reasoner/satsolver.c Reasoner/groundsat.c Reasoner/conjweight.c Reasoner/eqpreproc.c Picosat/picosat.o \
+  Reasoner/avatar.c Reasoner/avatarproof.c Reasoner/satsolver.c Reasoner/groundsat.c Reasoner/conjweight.c Reasoner/eqpreproc.c Picosat/picosat.o \
   Printer/dbotterprint.c \
   Builtparser/dbotter.tab.c  Builtparser/dbotter.yy.c  Builtparser/dbparse.c  Builtparser/dbprolog.tab.c \
   Builtparser/dbprolog.yy.c Builtparser/dbclausify.c Builtparser/jsparse.c \

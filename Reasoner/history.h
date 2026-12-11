@@ -112,6 +112,7 @@ where
 #define WR_HISTORY_TAG_GROUNDCC 14 // the key ground_cc: a conflict clause of the congruence closure (valid in logic with equality)
 #define WR_HISTORY_TAG_GOALDEF 15 // the key flatten_goal: the definition t = $gfK of a new symbol (Reasoner/eqpreproc.c)
 #define WR_HISTORY_TAG_INEQDEF 17 // the key ineq_split: a definition clause -p(X) | X = t or p(X) | X != t of a new predicate p (Reasoner/eqpreproc.c)
+#define WR_HISTORY_TAG_AVATAR 18 // the key avatar: a split or a propositional step of the SAT refutation (Reasoner/avatar.c)
 
 #define HISTORY_ARITH_PARENT_POS (HISTORY_PREFIX_LEN+1)
 #define HISTORY_ARITH_SUBST_COUNT_POS (HISTORY_PREFIX_LEN+2)
@@ -124,7 +125,7 @@ where
 #define WR_HISTORY_TAG_SHIFT 20
 #define WR_HISTORY_EXTRA_SHIFT 16
 #define WR_HISTORY_POS1_SHIFT 8
-#define WR_HISTORY_TAG_URR 16 // the tags 1 to 17 are in use (see the list above); a new tag takes 18 or more, at most WR_HISTORY_TAG_BITS
+#define WR_HISTORY_TAG_URR 16 // the tags 1 to 18 are in use (see the list above); a new tag takes 19 or more, at most WR_HISTORY_TAG_BITS
 #define WR_HISTORY_TAG_BITS 31
 #define WR_HISTORY_POS_BITS 255 // a resolved position: the encoders clamp pos1 and pos2 to 8 bits
 #define WR_HISTORY_EXTRA_BITS 15

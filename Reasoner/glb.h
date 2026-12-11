@@ -108,6 +108,7 @@
 #define KBO_PREC_ARITY 3           // "arity" (Vampire -sp arity, E arity): a higher arity is greater; then more occurrences smaller; then the first occurrence
 #define KBO_PREC_UNARY_FIRST 4     // "unary_first" (E PUnaryFirstFreq): the constants smallest, the unary symbols greatest, the others between; then as invfreq
 #define KBO_PREC_INVFREQCONJMAX 5  // "invfreqconjmax" (E PByInvFreqConjMax): the symbols of goal and assumption clauses greater; then as invfreq
+#define KBO_PREC_OCCURRENCE 7      // "occurrence" (Vampire -sp occurrence): the order in which the symbols were created, a later symbol greater
 #define KBO_PREC_FREQ 6            // "freq" (E PByFrequency): the constants smallest; then more occurrences greater; then the arity, the first occurrence
 #define KBO_SCHEME_EQUAL 0          // strategy key kbo_scheme "equal": kbo_weights equal, kbo_precedence fields_gint
 #define KBO_SCHEME_INVFREQ 1        // "invfreq": invfreqrank with invfreq, the main pair of E
@@ -872,6 +873,15 @@ typedef struct glb {
   long stat_deriv_depth_sum; // deriv_depth_weight: the sum of the derivation depths of the kept derived clauses
   long stat_deriv_depth_max; // deriv_depth_weight: the largest derivation depth of a kept derived clause
   void* dmi_index;         // index of the demodulators of hash_rewrite_terms, NULL, or 1 after a failed allocation
+  int avatar;
+  struct wr_avatar_state* avatar_state;
+  int avatar_split_keep;   // strategy key avatar_split_keep: 1 a clause is split when it is kept (input clauses too), not only at its pick
+  int avatar_cond_reduce;  // strategy key avatar_cond_reduce: 1 a cut or rewrite by a clause outside the support gives the result the joined support
+  int avatar_kept_reduce;  // strategy key avatar_kept_reduce: 1 a kept clause reduces before its pick
+  int avatar_simp;         // strategy key avatar_simp: bits 1 matched unit cut and unit subsumption, 2 double cut, 4 unit-resulting resolution
+  int avatar_min_model;    // strategy key avatar_min_model: 1 a component that the SAT model makes true is asserted only when a SAT clause needs it
+  int clause_split_ground; // strategy key clause_split_ground: 1 with clause_split, a clause with one part that is not ground and at least one ground literal also splits
+  int clause_split;        // strategy key clause_split: 1 an input clause with two or more parts that share no variable becomes a clause of names and the definitions of the parts, 2 also a kept derived clause, 3 the input clauses and the picked clause
   int demod_unoriented;    // strategy key demod_unoriented: 1 unorientable unit equations rewrite with their oriented instances
   gint hash_rewrite_terms_u; // demod_unoriented: the hash list of the sides of unorientable equations (the nodes of the tree), or 0
   void* dmu_index;         // demod_unoriented: the tree of the sides of unorientable equations, NULL, or 1 after a failure

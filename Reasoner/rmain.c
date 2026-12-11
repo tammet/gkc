@@ -49,6 +49,8 @@
 #endif
 #include <sys/wait.h> 
 #include <unistd.h> 
+#include <errno.h>
+#include <fcntl.h>
 //#include <sys/signal.h>
 #include <signal.h>
 #ifdef __linux__
@@ -65,6 +67,7 @@
 #include "groundsat.h"
 #include "conjweight.h"
 #include "eqpreproc.h"
+#include "makeguide.h"
 
 static int wr_ground_sat_input_checked=0; // the key ground_sat: the input clauses were checked in this process
 
@@ -145,6 +148,185 @@ void sig_usr(int signo, siginfo_t *sinfo, void *context){
   }
 }
 */
+#endif
+
+/* The print token: when a call has forks, the parent makes a pipe before the
+   forks, writes one byte into it and closes the write end. Every process with a
+   result reads from the read end before it prints (wr_take_print_token): the
+   kernel gives the one byte to one reader only, the byte does not come back,
+   and an empty pipe without a writer returns 0 at once. So one call prints one
+   result. The pipe has no name, only the processes of this call have it, and
+   the kernel frees it when the last of them ends. -1: no token (no forks) */
+int wr_print_token_fd=-1;
+
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+/* the pipe of the print token; on a failure the call runs without a token */
+static void wr_make_print_token(void) {
+  int fds[2], fl;
+  char c=1;
+  ssize_t n;
+  wr_print_token_fd=-1;
+  if (pipe(fds)) return;
+  do { n=write(fds[1],&c,1); } while (n<0 && errno==EINTR);
+  close(fds[1]);
+  if (fds[0]<3) {
+    // a call without standard input gets the read end as descriptor 0, which
+    // a helper (a new gkc) treats as its input: move it to 3 or above
+    int moved=fcntl(fds[0],F_DUPFD,3);
+    close(fds[0]);
+    if (moved<0) return;
+    fds[0]=moved;
+  }
+  fl=fcntl(fds[0],F_GETFL);
+  // non-blocking: a read can never wait, also if a write end stays open by mistake
+  if (n!=1 || fl<0 || fcntl(fds[0],F_SETFL,fl|O_NONBLOCK)<0) { close(fds[0]); return; }
+  wr_print_token_fd=fds[0];
+}
+#endif
+
+/* a helper of the special block writes nothing but its proof: its standard
+   output goes to /dev/null (wr_helper_quiet) and comes back when the helper
+   gets the print token. -1: the output is not changed */
+static int wr_helper_stdout=-1;
+static int wr_helper_printing=0; // 1: the helper has the token and its output
+
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+/* at the exit of a helper: the exit code 0 tells the fork that started it that
+   a proof is printed, so a helper without the token never ends with 0 */
+static void wr_helper_atexit(void) {
+  if (wr_helper_mode && !wr_helper_printing) _exit(1);
+}
+#endif
+
+void wr_helper_quiet(void) {
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+  int nul;
+  atexit(wr_helper_atexit);
+  fflush(stdout);
+  // above 2: gkc treats a descriptor 0 as its input
+  wr_helper_stdout=fcntl(1,F_DUPFD,3);
+  if (wr_helper_stdout<0) return;
+  nul=open("/dev/null",O_WRONLY);
+  if (nul<0 || dup2(nul,1)<0) {
+    if (nul>=0) close(nul);
+    close(wr_helper_stdout); wr_helper_stdout=-1;
+    return;
+  }
+  close(nul);
+#endif
+}
+
+/* 1 when this process may print its result: it read the byte of the print
+   token, or the call has no token. From here on SIGALRM stays blocked, so that
+   a time limit does not cut the print */
+int wr_take_print_token(void) {
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+  sigset_t set;
+  char c;
+  ssize_t n;
+  if (wr_print_token_fd<0) return 1;
+  // a helper whose saved output is gone could not print: it leaves the token
+  if (wr_helper_mode && (wr_helper_stdout<0 || fcntl(wr_helper_stdout,F_GETFD)<0)) return 0;
+  sigemptyset(&set);
+  sigaddset(&set,SIGALRM);
+  sigprocmask(SIG_BLOCK,&set,NULL);
+  do { n=read(wr_print_token_fd,&c,1); } while (n<0 && errno==EINTR);
+  if (n<0 && errno!=EAGAIN) fprintf(stderr,"print token: read error %d\n",errno);
+  if (n==1 && wr_helper_mode) {
+    // a helper with the token: its proof goes to the output of the call
+    fflush(stdout);
+    if (dup2(wr_helper_stdout,1)>=0) wr_helper_printing=1;
+    close(wr_helper_stdout);
+    wr_helper_stdout=-1;
+  }
+  return n==1;
+#else
+  return 1;
+#endif
+}
+
+int wr_helper_mode=0;
+int wr_helper_stage=0; // a helper: its stage of the special block, from 1 (key helper_stage)
+time_t wr_call_start_time=0; // set in main (Main/gkc.c), before the input is read
+int wr_call_mbsize=0; // -mbsize of the call (Main/gkc.c), passed on to a helper
+
+#ifdef __linux__
+/* The special block (Reasoner/makeguide.c): the last fork runs the stages of
+   this call one after the other, each in a helper. The fork makes a child; the
+   child asks the kernel for SIGKILL when the fork ends (PR_SET_PDEATHSIG, which
+   stays after execv), ends at once when the fork has already ended, and
+   becomes a new gkc by execv: one process, the same input and print options,
+   the strategy text of the stage and the descriptor of the print token, and no
+   time limit of its own (its runs have limits; the end of the call ends it
+   with the fork). The fork waits for each helper without using the processor.
+   Returns 1 when a helper printed a proof (its exit code 0), else 0: also
+   when fork or execv fails or a helper crashes; the fork then goes on with its
+   own runs. A stage starts only when the call has 20 s left */
+#define SPECIAL_MIN_SECONDS_LEFT 20
+/* the wall time of all helpers of a call together: each helper gets the rest
+   as an alarm before execv; the alarm stays after execv, a helper has no
+   handler for it (no -seconds), so it ends without output; it is blocked
+   while a helper prints (wr_take_print_token) */
+#define SPECIAL_HELPER_SECONDS 20
+
+static int wr_run_special_helpers(void* db, char* inputname) {
+  int i, k, st;
+  pid_t me=getpid(), c, w;
+  char text[SPECIAL_STAGE_MAXTEXT], pl[24], names[4096], *nm;
+  char* argv[80];
+  const char* exe=(wr_special_exe ? wr_special_exe : "/proc/self/exe");
+  char mb[24];
+  long maxsec=(long)(dbmemsegh(db)->max_seconds), left;
+  time_t start=time(NULL);
+  for(i=0;i<special_stage_count();i++) {
+    if (!(wr_special_stages & (1<<i))) continue;
+    left=SPECIAL_HELPER_SECONDS-(long)(time(NULL)-start);
+    if (left<1) {
+      if ((dbmemsegh(db)->printlevel)>11) printf("\n%% special stage %d: not started, the %d s of the helpers are used\n",i+1,SPECIAL_HELPER_SECONDS);
+      return 0;
+    }
+    if (maxsec && maxsec-(long)(time(NULL)-wr_call_start_time)<SPECIAL_MIN_SECONDS_LEFT) {
+      if ((dbmemsegh(db)->printlevel)>11) printf("\n%% special stage %d: not started, under %d s left\n",i+1,SPECIAL_MIN_SECONDS_LEFT);
+      return 0;
+    }
+    if (special_stage_text(i,text,SPECIAL_STAGE_MAXTEXT,wr_print_token_fd)<0) continue;
+    k=0;
+    argv[k++]="gkc";
+    if (dbmemsegh(db)->tptp) argv[k++]="-tptp";
+    if (dbmemsegh(db)->json) argv[k++]="-json";
+    argv[k++]="-parallel"; argv[k++]="1";
+    if (wr_call_mbsize>0) {
+      snprintf(mb,sizeof(mb),"%d",wr_call_mbsize);
+      argv[k++]="-mbsize"; argv[k++]=mb;
+    }
+    snprintf(pl,sizeof(pl),"%d",(int)(dbmemsegh(db)->printlevel));
+    argv[k++]="-print"; argv[k++]=pl;
+    argv[k++]="-strategytext"; argv[k++]=text;
+    if (wr_addkeys_text) { argv[k++]="-addkeys"; argv[k++]=wr_addkeys_text; }
+    // the input: gkc joins its input files with spaces (Main/gkc.c)
+    if (strlen(inputname)>=sizeof(names)) return 0;
+    strcpy(names,inputname);
+    for(nm=strtok(names," ");nm && k<78;nm=strtok(NULL," ")) argv[k++]=nm;
+    argv[k]=NULL;
+    fflush(stdout);
+    c=fork();
+    if (c<0) return 0;
+    if (c==0) {
+      if (prctl(PR_SET_PDEATHSIG,SIGKILL)==-1 || getppid()!=me) _exit(1);
+      signal(SIGALRM,SIG_DFL);
+      alarm((unsigned int)left);
+      execv(exe,argv);
+      _exit(127);
+    }
+    do { w=waitpid(c,&st,0); } while (w<0 && errno==EINTR);
+    if (w==c && WIFEXITED(st) && WEXITSTATUS(st)==0) return 1;
+    if ((dbmemsegh(db)->printlevel)>11) {
+      if (w==c && WIFEXITED(st)) printf("\n%% special stage %d: no proof, exit %d\n",i+1,WEXITSTATUS(st));
+      else if (w==c && WIFSIGNALED(st)) printf("\n%% special stage %d: no proof, signal %d\n",i+1,WTERMSIG(st));
+    }
+  }
+  return 0;
+}
 #endif
 
 static int wr_apply_addkeys(cJSON* guide); // the test option -addkeys
@@ -315,10 +497,15 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       if (guide==NULL) {  return -1; } 
     } else {
       { // the key ground_block of -addkeys, which the schedule builder reads;
-        // default 1: the block is in the automatic schedule
+        // default 1: the block is in the automatic schedule; the browser
+        // build has no prop block
         extern int wr_ground_block;
         cJSON *ak=(wr_addkeys_text ? cJSON_Parse(wr_addkeys_text) : NULL), *gb;
+#ifdef __EMSCRIPTEN__
+        wr_ground_block=0;
+#else
         wr_ground_block=1;
+#endif
         if (ak) {
           gb=cJSON_GetObjectItem(ak,"ground_block");
           if (gb && cJSON_IsNumber(gb) && gb->valueint>=0) wr_ground_block=(gb->valueint>2 ? 2 : gb->valueint);
@@ -351,6 +538,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
   }
   
   int pid=1,stat;
+  int special_done=0; // the special block has been run by this fork
   forkscreated=0;
   forkslive=0;  
 #if defined(_WIN32) || defined(__EMSCRIPTEN__)
@@ -371,6 +559,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
   //      dbmemsegh(db)->max_forks, dbmemsegh(local_db)->max_forks); 
   if (maxforks>64) maxforks=64;
   if (maxforks==1) maxforks=0;
+  if (maxforks>1) wr_make_print_token();
   setbuf(stdout, 0);
   for(forknr=0; forknr<maxforks; forknr++) {
     pid=fork();
@@ -452,6 +641,8 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
           }
         }
         if (err==0) {
+          // a fork printed a proof: no time-limit line may follow it
+          alarm(0);
           //printf("\nerr==0\n");
           // proof found, kill all children
           for(i=0;i<forkscreated;i++) {
@@ -474,7 +665,8 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
 
     //printf("\nout of forkslive loop\n");
     //fflush(stdout);
-
+    // every fork has ended: the token of this call is no longer needed
+    if (wr_print_token_fd>=0) { close(wr_print_token_fd); wr_print_token_fd=-1; }
   }
 #endif
   for(iter=0; 1; iter++) { 
@@ -492,6 +684,18 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     // child should only take some iters and pass others:
     //printf("\niter %d pid %d maxforks %d forknr %d (iter div maxforks) %d\n",iter,pid,maxforks,forknr,(iter % maxforks));
 #if !defined(_WIN32) && !defined(__EMSCRIPTEN__)     
+#ifdef __linux__
+    // the special block: the last fork of a call of four processes or more
+    // runs its stages at its first run after the 1 s block
+    if (!pid && maxforks>=4 && forknr==maxforks-1 && wr_special_stages && !special_done &&
+        wr_special_start_run>=0 && iter>=wr_special_start_run && (iter % maxforks)==forknr) {
+      special_done=1;
+      if (inputname && !outfilename && wr_print_token_fd>=0 && wr_run_special_helpers(db,inputname)) {
+        fflush(stdout);
+        exit(0);
+      }
+    }
+#endif
     if (!pid && maxforks && ((iter % maxforks)!=forknr)) continue; 
 #endif        
 #ifdef DEBUG    
@@ -692,6 +896,49 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     (g->cl_keep_sizelimit)=(g->cl_maxkeep_sizelimit);
     (g->cl_keep_depthlimit)=(g->cl_maxkeep_depthlimit);
     (g->cl_keep_lengthlimit)=(g->cl_maxkeep_lengthlimit);   
+    if (WR_AVATAR(g)) {
+      if (kb_g || db!=child_db || guideres==10 || g->in_answer_clause_count ||
+          !g->store_history || !g->print_proof_tptp || g->print_json) {
+        g->avatar=0;
+      } else {
+        g->ground_sat=0;
+        g->ground_check_run=0;
+        g->ground_sat_input_only=0;
+        g->ground_join=0;
+        g->propagate=0;
+        g->propgen_strat=0;
+        g->instgen_strat=0;
+        g->arith_instantiation=0;
+        g->unit_propagate=0;
+        g->unit_backsubsume=0;
+        // avatar_simp bit 4: unit-resulting resolution stays, with the joined support of its parents
+        if (!((g->avatar_simp)&4)) g->unit_resulting_resolution=0;
+        g->use_strong_unit_cutoff=0;
+        g->double_cut_exact=0;
+        g->double_cut_pick_match=0;
+        g->demod_unoriented=0;
+        // avatar_simp bit 1: the matched unit cut and unit subsumption stay, under the support test
+        if (!((g->avatar_simp)&1)) {
+          g->unit_cut_match=0;
+          g->unit_subsume_match=0;
+        }
+        g->demod_source=0;
+        g->hyperres_strat=0;
+        g->relaxed_hyperres_strat=0;
+        if (!wr_avatar_init(g)) {
+          wr_glb_free_local_simple(g);
+          sys_free(g);
+          return -1;
+        }
+      }
+    }
+    // clause_split: without the key avatar; the names are kept in the state of the key avatar
+    if (g->clause_split) {
+      if (WR_AVATAR(g) || kb_g || db!=child_db || guideres==10 || g->in_answer_clause_count ||
+          !g->store_history || !g->print_proof_tptp || g->print_json || !wr_csplit_init(g)) {
+        g->clause_split=0;
+      }
+    }
     tmp=wr_glb_init_shared_complex(g); // creates and fills in shared tables, substructures, etc: 0.03 secs
     if (tmp) {
       wr_errprint("cannot init shared complex datastructures");
@@ -904,6 +1151,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
 
           seqguideres=wr_parse_guide_section(g,guide,iter,&guidetext1,seqnr); 
           if (g->urr_equality==1) g->urr_equality=0;
+          if (!g->avatar_state) g->avatar=0;
           if (kb_g) (g->conj_sym_weight)=0; // off with an attached kb, as above
           wr_arithinst_configure(g);
           wr_arithinst_reset_run(g);
@@ -959,6 +1207,12 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       } else {  
       //printf("\nwg_run_reasoner about to call wr_genloop now db is %lx and db->kb_db is %lx and g->db is %lx\n",
       //  (unsigned long int)db,(unsigned long int)(dbmemsegh(db)->kb_db),(unsigned long int)(g->db));   
+        // the start of the run for the two checks below, which come before
+        // wr_genloop or replace it: the new glb has the start 0, so without
+        // this line their run time ("this run seconds") and the run limit in
+        // wr_ground_sat_deadline count from the start of the process;
+        // wr_genloop sets the start again when it begins
+        (g->run_start_clock)=curclock;
         if ((g->ground_check_run) && db==child_db) {
           // the key ground_check_run: a check of the input clauses in this run,
           // whichever process it is, from a clean state and with no search; its
@@ -1042,6 +1296,8 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       res=0-2;
     }
 
+    if (WR_AVATAR(g)) wr_avatar_stats(g);
+    else if (g->clause_split) wr_csplit_stats(g);
     //printf("\nwr_genloop exited, showing database details\n");
     //wr_show_database_details(g,NULL,"local g");
     //printf("\n res is %d\n",res);
@@ -1125,7 +1381,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       break;
     }
     // no proof found here
-    if (g->arith_instantiation && g->print_flag) wr_show_stats(g,1);
+    if ((g->arith_instantiation || WR_AVATAR(g)) && g->print_flag) wr_show_stats(g,1);
     if (local_db) (dbmemsegh(local_db)->local_g)=NULL;
     wr_glb_free(g);        
     if ((iter+1)>=guideres) break;      
@@ -1617,6 +1873,11 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
       return 0;
     }     
     
+    if ((g->print_flag) && (g->print_level_flag)>15 && (g->sine_strat_used) && (g->sine_k_values) && (g->sine_k_bytes)) {
+      // above the default level of -tptp: the input formula of each input clause, kept or cut by SInE
+      const char* sname=wr_sine_input_name(g,rec);
+      wr_printf("%% sine_input %s %s\n",sname ? sname : "-",wr_get_cl_sine_k(g,rec) ? "kept" : "cut");
+    }
     if ((g->sine_strat_used) && (g->sine_k_values) && (g->sine_k_bytes) 
         && !wr_get_cl_sine_k(g,rec)) {
       // take next element
@@ -1691,7 +1952,7 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
         }
       }
 
-      if (g->queryfocus_strat && wr_initial_select_active_cl(g,(gptr)rec)) {   
+      if (g->queryfocus_strat && !WR_AVATAR(g) && wr_initial_select_active_cl(g,(gptr)rec)) {
         // calculate resolvability: (g->tmp_resolvability_vec)       
         wr_calc_clause_resolvability(g,rec,1,0);      
         given_cl=wr_process_given_cl(g,(gptr)rec, g->given_termbuf);
@@ -1736,6 +1997,12 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
           wr_cl_is_goal(g,rec));
         wr_print_clause(g,rec);          
 #endif
+        // avatar_split_keep: an input clause with parts that share no variable
+        // becomes a SAT clause over the components of the parts
+        // (a failed split stops the run at the first update of the model)
+        if (WR_AVATAR(g) && (g->avatar_split_keep) && wr_avatar_split_kept(g,rec)>0) goto LOOPEND;
+        // clause_split: the clause of names and the definition clauses replace the input clause
+        if ((g->clause_split) && wr_csplit_store(g,rec)) goto LOOPEND;
         if (g->use_strong_unit_cutoff) wr_cl_store_res_units(g,rec);
         wr_push_cl_clpick_queues(g,(g->clpick_queues),rec,weight); // -1 means we do not know weight
         if ((g->demod_source)==2) wr_demod_file_kept(g,rec); // an input equation is a demodulator now
@@ -1768,7 +2035,7 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
       wr_printf("\nhash_pos_groundunits\n");
       wr_print_termhash(g,rotp(g,g->hash_pos_groundunits));
 #endif      
-      if (g->queryfocus_strat && wr_initial_select_active_cl(g,(gptr)rec)) {
+      if (g->queryfocus_strat && !WR_AVATAR(g) && wr_initial_select_active_cl(g,(gptr)rec)) {
         wr_calc_clause_resolvability(g,rec,1,0);
         given_cl=wr_process_given_cl(g,(gptr)rec,g->given_termbuf);
         if ( ((gint)given_cl==ACONST_FALSE) || ((gint)given_cl==ACONST_TRUE) ||

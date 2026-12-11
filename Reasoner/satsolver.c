@@ -154,6 +154,12 @@ int wr_sat_in_core(wr_satsolver* s, int clause_index) {
   return picosat_coreclause(s->ps,clause_index) ? 1 : 0;
 }
 
+int wr_sat_write_rup(wr_satsolver* s, FILE* trace) {
+  if (!trace || !s->core || picosat_res(s->ps)!=PICOSAT_UNSATISFIABLE) return 0;
+  picosat_write_rup_trace(s->ps,trace);
+  return fflush(trace)==0 && !ferror(trace) && fseek(trace,0,SEEK_SET)==0;
+}
+
 int wr_sat_clause_count(wr_satsolver* s) { return s->nclauses; }
 
 int wr_sat_var_count(wr_satsolver* s) { return picosat_variables(s->ps); }

@@ -43,72 +43,47 @@
 #define EQPRE_UEQ_SMALL 2
 #define EQPRE_UEQ_MEDIUM 3
 #define EQPRE_UEQ_LARGE 4
-/* the space that the runs of eqpre 2, 3 or 4 after the first nine runs of an
-   iteration need at most (6 runs of under 250 bytes) */
-#define EQPRE_UEQ_MAXTEXT 2048
 
-/* the key lpo_auto (default 1; 0 the schedule as before): runs with the term
-   ordering LPO in the automatic schedule, for problems with equality only
-   (make_auto_guide in Reasoner/analyze.c). The space that the LPO runs of one
-   iteration need at most: under 10 runs of under 300 bytes */
-#define LPO_AUTO_UEQ_MAXTEXT 4096
-#define LPO_AUTO_FEQ_MAXTEXT 4096
-/* equality but not unit equality, 50 input clauses or more: the keys of the
-   runs of the schedule (the default ordering of these runs is LPO with arity) */
+/* the keys added to the runs of the schedule (Reasoner/schedule/order.tsv,
+   the column add_keys): lpo_auto, equality but not unit equality, 50 input
+   clauses or more (lpo); back_demod_auto 1 (bd) */
 #define LPO_AUTO_FEQ_LARGE_KEYS ", \"term_ordering\":\"lpo\", \"term_precedence\":\"arity\""
-extern int wr_lpo_auto;
-/* the key back_demod_auto (default 1; 0 off): unit equality only. 1: the runs of the
-   schedule have back_demod 1, with a block of runs with back_demod 0 after the
-   runs of lpo_auto. The space that the block of one iteration needs at most:
-   under 10 runs of under 300 bytes */
-#define BD_AUTO_UEQ_MAXTEXT 4096
 #define BD_AUTO_KEYS ", \"back_demod\": 1"
-extern int wr_back_demod_auto;
-/* the key sine_auto (default 1; 0 off): non-unit-equality inputs with 50 input
-   clauses or more. Adds a compact block of formula-level multi-tier sine_v2
-   runs after the early baseline runs while keeping all baseline runs intact.
-   At most 11 runs of under 250 bytes per iteration */
-#define SINE_AUTO_MAXTEXT 4096
-extern int wr_sine_auto;
-/* the keys long_auto and gj_auto (default 1; 0 off): unit equality only, after
-   the block of back_demod_auto (with back_demod_auto 0: after the runs of
-   lpo_auto) in the second iteration. long_auto 1: one run at five times the
-   limit of the iteration. gj_auto 1, only for an input with a commutativity
-   axiom f(X,Y)=f(Y,X): three runs with demod_unoriented 1 and ground_join 1,
-   the first at the limit of the iteration, the other two at five times the
-   limit. The space that these runs need at most: 4 runs of under 300 bytes */
-#define LONG_GJ_AUTO_MAXTEXT 2048
-extern int wr_long_auto;
-extern int wr_gj_auto;
-extern int wr_eqw_auto;
-#define EQW_AUTO_MAXTEXT 4096
-/* the largest iteration time limit (max_dseconds) of each run of eqw_auto: runs
-   1 to 3 go into the iterations of 0.1, 1, 5 and 25 s, runs 4 to 6 into those of
-   0.1, 1 and 5 s; none into the 125 s iteration. EQW_AUTO_MAX_DSECS: the largest
-   of them */
-#define EQW_AUTO_RUN_MAX_DSECS 250, 250, 250, 50, 50, 50
-#define EQW_AUTO_MAX_DSECS 250
-/* the runs of eqw_auto, in their order in an iteration: the keys after
-   {"max_dseconds": D, "strategy":["unit"], "query_preference": 0, "eq_unfold": 2,
-   "back_demod": 1 (each text starts with a comma), D the time limit of the
-   iteration. Runs 1 to 3 together prove ten unit equality problems of CASC-J13
-   that the schedule without them did not prove in 180 s on 4 cores (each in a
-   10 s run); runs 4 to 6 are settings of the same screens with short proofs */
-#define EQW_AUTO_RUNS \
-  ", \"flatten_goal\": 2, \"term_precedence\": \"invfreq\", \"kbo_weights\": \"invfreqrank\", \"eq_side_weight\": 9, \"eq_rule_div\": 1", \
-  ", \"flatten_goal\": 2, \"term_precedence\": \"invfreq\", \"kbo_weights\": \"invfreqrank\", \"deriv_depth_weight\": 20", \
-  ", \"weight_select_ratio\": 1000000, \"eq_side_weight\": 4, \"eq_rule_div\": 1, \"deriv_depth_weight\": 20", \
-  ", \"flatten_goal\": 2, \"term_precedence\": \"invfreq\", \"kbo_weights\": \"invfreqrank\", \"eq_side_weight\": 1, \"eq_rule_div\": 1", \
-  ", \"weight_select_ratio\": 1000000, \"eq_side_weight\": 2, \"eq_rule_div\": 1", \
-  ", \"flatten_goal\": 2, \"term_precedence\": \"invfreq\", \"kbo_weights\": \"invfreqrank\""
 
-/* urr_auto (default 1; 0 off): four short UR runs on eligible FEQ inputs
-   without answer literals. */
-extern int wr_urr_auto;
-int make_guide_urr(char* buf, int pos, int bufsize, int iteration, int probsize);
+/* the keys of the automatic schedule (Reasoner/makeguide.c) */
+extern int wr_lpo_auto, wr_back_demod_auto, wr_long_auto, wr_gj_auto, wr_eqw_auto, wr_sine_auto, wr_urr_auto;
+extern int wr_compactstrats;
 
-int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo, int bd, int sine_auto, int longrun, int gjrun);
-int make_guide_eqw_ueq(char* buf, int pos, int bufsize, int dsecs);
-int make_guide_add_keys(char* buf, int start, int pos, int bufsize, const char* keys);
+/* a part of the buffer of the automatic schedule (Reasoner/analyze.c) */
+#define AVATAR_RUNS_MAXTEXT 4096
+
+/* the special block (Reasoner/makeguide.c): the key special_block (default 1;
+   0 off; 2 every stage, a test form), the stages and the first run after the
+   1 s block of this call; special_exe: the program of the helper, a test form */
+extern int wr_special_block, wr_special_stages, wr_special_start_run;
+extern char* wr_special_exe;
+#define SPECIAL_STAGE_MAXTEXT 2048
+int make_guide_special_stages(int probsize, int eq, int force);
+int special_stage_count(void);
+int special_stage_text(int i, char* buf, int bufsize, int fd);
+const char* special_stage_callkeys(int i);
+
+/* the facts of an input that decide the runs of the automatic schedule
+   (computed in make_auto_guide, Reasoner/analyze.c) */
+typedef struct {
+  int probsize;        // the number of input clauses
+  int eq, ueq;         // equality; only unit equalities
+  int kb;              // a shared knowledge base is used
+  int guideparam;      // 1: the schedule of the LTB mode
+  int queryok, qp1ok, qp2ok, qp3ok, sineok;
+  int eqpre, eqpre_feq, lpo, bd, sine_auto, longrun, gjrun, eqwrun, urr_auto, ordinary_fo;
+  int ground_block;    // the key ground_block
+  long min_loop, max_loop; // the first and last iteration (LTB mode)
+  int start_dsecs;     // the limit of the first iteration, in tenths of a second
+  int iterations;
+} guide_facts;
+
+int make_auto_runs(char* buf, int pos, int bufsize, const guide_facts* f,
+                   int (*ground)(void* ctx, char* buf, int pos, int eq, int ueq), void* ctx, int* special_pos);
 
 #endif

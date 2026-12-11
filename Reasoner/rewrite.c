@@ -337,6 +337,7 @@ static int wr_dmi_accept_cl(glb* g, gint node) {
   if ((g->back_subsume) && wr_blocked_clause(g,ycl)) return 0;
   if (ycl==(g->rewrite_self)) return 0;
   if (WR_BD_DEAD(g,ycl)) return 0; // removed by back_demod
+  if (WR_AVATAR(g) && !wr_avatar_rewriter(g,ycl)) return 0;
   return 1;
 }
 
@@ -1350,7 +1351,8 @@ gint wr_rewrite_term(glb* g, gint x) {
       ycl=otp(db,nodeptr[CLTERM_HASHNODE_CL_POS]);        
       if (WR_DMI_FOUND) {
         // the walk of the tree has tested the clause and set the bindings
-      } else if (((g->back_subsume) && wr_blocked_clause(g,ycl)) || ycl==(g->rewrite_self) || WR_BD_DEAD(g,ycl)) {
+      } else if (((g->back_subsume) && wr_blocked_clause(g,ycl)) || ycl==(g->rewrite_self) || WR_BD_DEAD(g,ycl) ||
+                 (WR_AVATAR(g) && !wr_avatar_rewriter(g,ycl))) {
         // a removed clause is unlinked from the local list (back_demod)
         if (!dbused && WR_BD_DEAD(g,ycl) && wr_clterm_hashlist_unlink(g,hashvec,hash,bdprev,node)) bdcur=bdprev;
         node=WR_DMI_NEXT(node);
@@ -1439,6 +1441,7 @@ gint wr_rewrite_term(glb* g, gint x) {
       }
       */
         // store rewriter 
+        if (WR_AVATAR(g)) wr_avatar_join(g,ycl); // avatar_cond_reduce: the result depends on the support of the demodulator
         tmp=(int)((g->rewrite_clvec)[1]);
         if (tmp<NROF_REWRITE_CLVEC_ELS-4) {
           (g->rewrite_clvec)[tmp]=(gint)ycl;
@@ -1578,6 +1581,7 @@ gint wr_rewrite_constant(glb* g, gint x) {
       ycl=otp(db,nodeptr[CLTERM_HASHNODE_CL_POS]);
       (g->tmp_rewrites)++;
       b=wr_dmi_rhs(g,payload); // ground: every variable of a right side is in its left side
+      if (WR_AVATAR(g)) wr_avatar_join(g,ycl); // avatar_cond_reduce: the result depends on the support of the demodulator
       tmp=(int)((g->rewrite_clvec)[1]);
       if (tmp<NROF_REWRITE_CLVEC_ELS-4) {
         (g->rewrite_clvec)[tmp]=(gint)ycl;
@@ -1627,7 +1631,8 @@ gint wr_rewrite_constant(glb* g, gint x) {
       nodeptr=otp(db,node);  
       yterm=nodeptr[CLTERM_HASHNODE_TERM_POS];      
       ycl=otp(db,nodeptr[CLTERM_HASHNODE_CL_POS]);             
-      if (((g->back_subsume) && wr_blocked_clause(g,ycl)) || WR_BD_DEAD(g,ycl)) {
+      if (((g->back_subsume) && wr_blocked_clause(g,ycl)) || WR_BD_DEAD(g,ycl) ||
+                 (WR_AVATAR(g) && !wr_avatar_rewriter(g,ycl))) {
         // a removed clause is unlinked from the local list (back_demod)
         if (!dbused && WR_BD_DEAD(g,ycl) && wr_clterm_hashlist_unlink(g,hashvec,hash,bdprev,node)) bdcur=bdprev;
         node=wr_clterm_hashlist_next(g,hashvec,node);
@@ -1670,6 +1675,7 @@ gint wr_rewrite_constant(glb* g, gint x) {
         wr_printf("\n");
 #endif         
         // store rewriter 
+        if (WR_AVATAR(g)) wr_avatar_join(g,ycl); // avatar_cond_reduce: the result depends on the support of the demodulator
         tmp=(int)((g->rewrite_clvec)[1]);
         if (tmp<NROF_REWRITE_CLVEC_ELS-4) {
           (g->rewrite_clvec)[tmp]=(gint)ycl;

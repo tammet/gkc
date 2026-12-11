@@ -329,7 +329,16 @@ int wr_initial_select_active_cl(glb* g, gptr cl) {
 
 static int wr_select_ordered_literals(glb* g, gptr cl, int len);
 
+static int wr_calc_clause_resolvability_base(glb* g, gptr cl, int allowall, int hyperpartial);
+
 int wr_calc_clause_resolvability(glb* g, gptr cl, int allowall, int hyperpartial) {
+  int res=wr_calc_clause_resolvability_base(g,cl,allowall,hyperpartial);
+  // clause_split: no inference on a positive name while a literal that is not a name is left
+  if ((g->clause_split) && res) wr_csplit_select(g,cl);
+  return res;
+}
+
+static int wr_calc_clause_resolvability_base(glb* g, gptr cl, int allowall, int hyperpartial) {
   void* db=g->db;
   int atomnr,i, polarity, hardness; 
   int max_hardness=MIN_HARDNESS;   
@@ -1116,6 +1125,9 @@ static long kbo_prec_class(long i) {
 
 static int kbo_prec_qcmp(const void* x, const void* y) {
   long i=*(const long*)x, j=*(const long*)y, a, b;
+  // occurrence: the id of the symbol, which grows in the order of creation
+  // (the parse order of the input; Skolem symbols and names come later)
+  if (kbo_sort_mode==KBO_PREC_OCCURRENCE) return (i<j ? -1 : (i>j));
   if (kbo_sort_mode==KBO_PREC_ARITY || kbo_sort_mode==KBO_PREC_UNARY_FIRST ||
       kbo_sort_mode==KBO_PREC_INVFREQCONJMAX || kbo_sort_mode==KBO_PREC_FREQ) {
     a=kbo_prec_class(i); b=kbo_prec_class(j);
@@ -2864,6 +2876,7 @@ static const char* wr_kbo_prec_name(int p) {
   case KBO_PREC_UNARY_FIRST: return "unary_first";
   case KBO_PREC_INVFREQCONJMAX: return "invfreqconjmax";
   case KBO_PREC_FREQ: return "freq";
+  case KBO_PREC_OCCURRENCE: return "occurrence";
   }
   return "fields_gint";
 }

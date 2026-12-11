@@ -89,11 +89,12 @@ The generator derives several gates from those statistics:
 slice, the second multiplies it by 10, and later blocks multiply it by 5. After
 the second template block it adds the block of propositional methods (see
 `ground_block` below), unless `-addkeys '{"ground_block":0}'` is given. Each
-block calls the generated `make_guide()` in `Reasoner/makeguide.c`, which emits
-the concrete portfolio: combinations of unit/query/hardness preferences,
-equality and paramodulation restrictions, rewriting choices, SINE levels,
-queue ratios, term weights, and clause limits. Conditions in that generated
-function omit variants that do not fit the gates above. The generated guide is
+block calls `make_auto_runs()` in `Reasoner/makeguide.c`, which writes the
+runs of the block from the tables of `Reasoner/schedule` (see
+`Reasoner/schedule/README.md`): combinations of unit/query/hardness
+preferences, equality and paramodulation restrictions, rewriting choices, SINE
+levels, queue ratios, term weights, and clause limits. The conditions of the
+rows omit runs that do not fit the gates above. The generated guide is
 an object containing a `runs` array, so normal parallel execution assigns run
 indexes round-robin to worker numbers.
 
@@ -109,11 +110,36 @@ Use `-print 13` or a higher run-printing level to inspect the generated runs.
 ```
 
 The exact run list is implementation-specific. Selection and time growth live
-in `Reasoner/analyze.c`; the concrete generated portfolio lives in
-`Reasoner/makeguide.c`.
+in `Reasoner/analyze.c`; the runs and their order live in the tables of
+`Reasoner/schedule`.
+
+### The order of the runs, `compactstrats` and the browser build
+
+Inside each block the runs are ordered by their known proofs: the problems
+proved by the text of the run in 180 s tests. A run comes earlier when it has
+more proofs in its division and size class at its limit; ties go by the
+neighbouring size classes and time slices, then by the same keys in the
+division, then in all divisions, then by fewer restricting keys. Runs without
+a known proof keep their earlier order after the runs with proofs. A run whose
+limit lies in another time slice than its block keeps its position. The sections
+below say which runs a key adds, not where in the block they stand.
+
+`compactstrats` (0 or 1; the default 0, 1 in the browser build; another value
+is an error) leaves out the runs without any known proof, in any form,
+division, size class or block: 149 of the 370 runs of the tables. It is read
+before the input is parsed, from the guide or with `-addkeys`; the option
+`-compactstrats` sets it to 1. The set of left-out runs is fixed by the
+`proofs` column of the tables and changes when the counts are written again;
+a run added later is kept until it has a count.
+
+The browser (wasm) build runs one run after another. Its schedule is one list
+per division and size class, in the first block, with the runs of all time
+slices: runs with known proofs first, by the known proofs per second of their
+limit, then the runs without a count by their limit. It has no block of
+propositional methods and no special block.
 
 For standalone problems with fewer than 1,000 input clauses after
-clausification, auto appends the following runs to both the 0.1-second and
+clausification, auto adds the following runs to both the 0.1-second and
 1-second template blocks. FEQ means equality is present and the input is
 outside the unit-equality class. FNE means equality is absent.
 
@@ -347,6 +373,81 @@ an equation is filed, the rewriting of derived clauses rebuilds each
 literal in full (the one-pass form looks only at the oriented ones). `0` or
 a missing key: such an equation is not used for rewriting. No effect with
 `query_focus`, in a 32-bit build, or for a constant.
+
+### `avatar` (experimental, default 0)
+
+Set `avatar` to `1` in an explicit standalone TPTP proof-search guide.
+gkc splits eligible given clauses into variable-disjoint components and uses
+an incremental PicoSAT model to select components. Simplification requires
+the simplifier's branch assumptions to be a subset of the target's. Search
+retires clauses whose assumptions cease to hold and keeps unconditional
+clauses available across model changes. The TPTP proof includes component
+definitions, guarded first-order inferences and the reconstructed
+propositional refutation.
+
+This mode uses core resolution, factoring, paramodulation, subsumption,
+demodulation and basic unit cuts. Unit-resulting resolution, strong cut,
+double cut, unoriented demodulation, propagation and ground-SAT extensions
+are disabled for the AVATAR run. Use `-tptp` to enable proof output.
+
+The following keys change the AVATAR run. Each is `0` (default) or `1`,
+except `avatar_simp`. Without the key `avatar` they have no effect. The
+line `% AVATAR options` at the end of a run shows their values and counts.
+
+* `avatar_split_keep`: a clause is split when it is kept (an input clause
+  when it is stored), not only when it is picked. The count is `kept splits`.
+* `avatar_cond_reduce`: a unit cut, a double cut or a rewrite may use a
+  clause whose branch assumptions are not a subset of the target's. The
+  result gets the union of both assumption sets (count `joins`). The
+  unreduced clause is not kept. This loses completeness: when the model
+  drops an assumption of the reducer, the result is retired and the
+  original is gone. Subsumption keeps the subset test.
+* `avatar_kept_reduce`: a kept clause that is not yet picked may cut,
+  rewrite and subsume. Without the key only a picked clause may.
+* `avatar_simp`: bits of simplifications that the key `avatar` switches
+  off, switched on again under the assumption test. `1`: the matched unit
+  cut and unit subsumption (`unit_cut_match`, `unit_subsume_match`). `2`:
+  the double cut. `4`: unit-resulting resolution (`unit_resulting_resolution`
+  as set by the guide); the result gets the union of the assumption sets of
+  all its parents. The value is `0` to `7`.
+* `avatar_min_model`: after each SAT call a component whose value the model
+  would change is asserted only when a SAT clause has no other true
+  literal. An unasserted component gives no clause (count `unasserted`).
+
+### `clause_split` (experimental, default 0)
+
+Splitting by new predicates, without a SAT solver. A clause whose literals
+fall into two or more parts that share no variable, at least two of them
+not ground, is replaced by new clauses:
+
+* the clause of names `~n1 | ... | ~nk | G`, where `G` holds the ground
+  literals of the clause;
+* for each part `L` named for the first time, the definition clause
+  `n | L`.
+
+A name `n` is a new propositional symbol `gkc_split_K`, defined as
+`n <=> ~(! [X] : L)`. A part equal to an earlier part up to the names of
+its variables gets the earlier name; its definition clause is not added
+again. A positive name is not resolvable while its clause has a literal
+that is not a name; when this leaves no resolvable literal, every literal
+that is not a name is resolvable.
+
+`1` splits the input clauses, `2` also the kept derived clauses, `3` the
+input clauses and the picked clause. With `3` a picked clause is split after
+its simplification and subsumption check and before its inferences. It makes
+no inferences itself, and the new clauses go to the pick queues. When E has
+splitting on, it splits in the same place; E's option `--split-aggressive`
+also splits new clauses, as `2` does. The key needs `avatar` `0` (otherwise
+it is set to `0`) and a TPTP proof print. It
+switches no other key off. The proof prints each definition as an
+introduced definition and the steps `split_definition` and
+`split_clause`. The statistics line `% clause_split` gives the count of
+splits, names and reused names.
+
+`clause_split_ground` (default 0): with `1` and `clause_split`, a clause
+with exactly one part that is not ground and at least one ground literal
+also splits, into `n | L` and `~n | G`. A clause of ground literals only
+never splits.
 
 ### `back_demod` (experimental)
 
@@ -667,13 +768,12 @@ automatic schedule (`make_auto_guide` in `Reasoner/analyze.c`); a strategy of
 the same clauses. It applies only with equality, without arithmetic, without an
 attached KB and not in the LTB mode.
 
-* Unit equality (native build only): `eq_unfold` 2 on every run. When a goal
+* Unit equality: `eq_unfold` 2 on every run. When a goal
   clause has a ground compound subterm, also `flatten_goal` 2 by the input
-  clause count: up to 5 clauses, 4 more runs with `flatten_goal` 2 after the
-  first nine runs of each iteration; 6 to 15 clauses, `flatten_goal` 2 on every
-  run and 4 runs without it after the first nine runs; 16 clauses and more, 6
-  more runs with `flatten_goal` 2 after the first nine runs (the last two only
-  in the first three iterations).
+  clause count: up to 5 clauses, 4 more runs with `flatten_goal` 2 in each
+  iteration; 6 to 15 clauses, `flatten_goal` 2 on every run and 4 runs
+  without it; 16 clauses and more, 6 more runs with `flatten_goal` 2 (the last
+  two only in the first three iterations).
 * Other problems with equality and under 50 input clauses, when a goal clause
   has a ground compound subterm: `flatten_goal` 1 on every run of the
   iteration (not on the runs of `ground_block`). This also holds in the wasm
@@ -697,19 +797,16 @@ the precedences `unary_first`, `arity` or `invfreqconjmax`) are added; from 50
 input clauses on (not unit equality) LPO with `arity` is the ordering of the
 runs, with a backup block of KBO runs:
 
-* Unit equality (native build only): after the first nine runs of each
-  iteration (and after the runs of `eqpre_auto`), 8 runs (9 with `sine` 1 from
-  10 input clauses) in the first two iterations, 4 in the third, 2 later. They
+* Unit equality: 8 runs (9 with `sine` 1 from 10 input
+  clauses) in each of the first two iterations, 4 in the third, 2 later. They
   get the keys `eq_unfold` and `flatten_goal` of `eqpre_auto` as the other runs.
-* Other problems with equality under 50 input clauses: in each input size
-  bucket of the schedule, after its first twelve runs, 5 runs (6 with `sine`)
-  in the first two iterations, 3 (4 with `sine`) in the third, 2 later; mostly
+* Other problems with equality under 50 input clauses: 5 runs (6 with `sine`)
+  in each of the first two iterations, 3 (4 with `sine`) in the third, 2 later; mostly
   with the precedence `arity`, two with `invfreqconjmax`, and one with
   `unary_first`.
 * Other problems with equality and 50 input clauses or more: the runs of the
   schedule (also the runs of literal selection) have `term_ordering` `lpo` with
-  `term_precedence` `arity`. After the first twelve runs of the bucket come a
-  backup block of KBO runs (`"term_ordering":"kbo"`: `hardness_pref`,
+  `term_precedence` `arity`. Each iteration also has a backup set of KBO runs (`"term_ordering":"kbo"`: `hardness_pref`,
   `negative_pref`, and in the first three iterations `query_focus` or `unit`
   and with `sine` a run of `hardness_pref` with `sine`) and, in the first two
   iterations, two runs of LPO with `invfreqconjmax`.
@@ -727,14 +824,14 @@ It changes only the automatic schedule of unit equality problems (not with a
 KB, not in the LTB mode, not with `ground_block` 2); other schedules stay as
 they are.
 
-With `1` the runs of the schedule have `"back_demod": 1`, and after the runs
-of `lpo_auto` comes a block of runs with `"back_demod": 0`. In every
-iteration the block has two `unit` runs: KBO, and LPO with `unary_first`. In
-the first three iterations it has four more runs: KBO with `var_weight`, LPO
+With `1` the runs of the schedule have `"back_demod": 1`, and each iteration
+also has runs with `"back_demod": 0`. In every iteration these are two `unit`
+runs: KBO, and LPO with `unary_first`. In
+the first three iterations there are four more runs: KBO with `var_weight`, LPO
 with `arity` and `weight_select_ratio` 2, LPO with `unary_first` and
-`prohibit_deep_para`, and `query_focus`. The KBO `unit` runs of the block get
+`prohibit_deep_para`, and `query_focus`. The KBO `unit` runs of this set get
 `"flatten_goal": 2` when the keys of `eqpre_auto` do not give it (the small
-and the large problems of `eqpre_auto`). The three LPO runs of the block stay
+and the large problems of `eqpre_auto`). The three LPO runs of this set stay
 with `lpo_auto` 0; a unit equality schedule without LPO runs needs
 `{"lpo_auto":0,"back_demod_auto":0,"gj_auto":0}`.
 
@@ -749,9 +846,9 @@ value is an error) are read before the input is parsed, from the guide or with `
 `lpo_auto`. They change only the automatic schedule of unit equality problems
 (not with a KB, not in the LTB mode, not with `ground_block` 2), and only its
 second iteration, whose runs have the limit `max_dseconds` 10 (1 s). The new
-runs come after the block of `back_demod_auto` (with `back_demod_auto` 0:
-after the runs of `lpo_auto`) and before the other runs of the iteration.
-Their texts are fixed: the keys of `eqpre_auto` and `back_demod_auto` are not
+runs at five times the limit keep the places they had before the order by
+known proofs, because their limit lies in another time slice than the
+iteration; the first run of `gj_auto` is ordered with the other runs. Their texts are fixed: the keys of `eqpre_auto` and `back_demod_auto` are not
 put on them.
 
 * `long_auto` 1: one run at five times the limit of the iteration:
@@ -759,8 +856,7 @@ put on them.
   "weight_select_ratio":20, "repeat_var_weight":1, "depth_penalty":100,
   "eq_unfold": 2, "flatten_goal": 2, "back_demod": 1}`.
 * `gj_auto` 1, only when the input has a commutativity axiom (see below):
-  three runs with `"demod_unoriented": 1, "ground_join": 1`, after the run of
-  `long_auto`:
+  three runs with `"demod_unoriented": 1, "ground_join": 1`:
   1. at the limit of the iteration: `{"strategy":["unit"],
      "query_preference": 1, "eq_unfold": 2, "flatten_goal": 0,
      "term_ordering":"lpo", "term_precedence":"freq", "back_demod": 2}`;
@@ -770,8 +866,7 @@ put on them.
      "term_precedence":"unary_first"`.
 
 With both keys (the default) the second iteration takes up to 16 s more for an
-input with a commutativity axiom, and 5 s more for the others. The later runs
-of the iteration start that much later. `{"long_auto":0,"gj_auto":0}` gives
+input with a commutativity axiom, and 5 s more for the others. `{"long_auto":0,"gj_auto":0}` gives
 the schedule without these runs. The keys `ground_join` and
 `demod_unoriented` themselves keep the default 0: only the runs of `gj_auto`
 turn them on.
@@ -794,10 +889,9 @@ is read before the input is parsed, from the guide or with `-addkeys`, like
 `long_auto`. It changes only the automatic schedule of unit equality
 problems. The iterations of that schedule have the time limits 0.1, 1, 5, 25
 and 125 s per run (`max_dseconds` 1, 10, 50, 250, 1250; for a very large input
-they start at 5 s). An iteration starts with runs at its own limit: the
-iterations of 0.1, 1 and 5 s with the six runs below in this order, the
-iteration of 25 s with runs 1 to 3, the iteration of 125 s with none. Each
-run starts with `{"strategy":["unit"], "query_preference": 0, "eq_unfold": 2,
+they start at 5 s). The iterations of 0.1, 1 and 5 s have the six runs
+below at their own limit, the iteration of 25 s runs 1 to 3, the iteration of
+125 s none. Each run starts with `{"strategy":["unit"], "query_preference": 0, "eq_unfold": 2,
 "back_demod": 1`; the rest of the six texts:
 
 1. `"flatten_goal": 2, "term_precedence": "invfreq", "kbo_weights":
@@ -1368,8 +1462,7 @@ only the automatic schedule of non-unit-equality problems with at least
 `ground_block` 2). With `1`, all baseline runs stay intact and a compact
 block of formula-level `sine_v2` runs (`deep5`, `included3`, `hypos2`,
 and for equality with 100 or more clauses `hypos3` and `floor16_d3` with
-`sine_g` 16) is inserted after
-the early baseline runs. Equality runs inherit the schedule's term
+`sine_g` 16) is added to the blocks. Equality runs inherit the schedule's term
 ordering (`lpo` with `arity` when `lpo_auto` is `1`, KBO when `0`).
 Set `sine_auto` to `0` to restore the previous schedule without
 `sine_v2` runs. The default for `pre_sine` is `0`.
@@ -1422,7 +1515,7 @@ UR with ordinary inferences and LPO. The last two first-iteration runs use
 formula SInE on inputs of 100 or more clauses. The second iteration adds one
 0.8 s run of negative-preference pure UR with formula SInE. The formula SInE
 settings are scope 1, depth 3, tolerance 1.5, and generality floor 16. The
-original runs retain their order and settings.
+other runs keep their settings.
 
 ### `instgen`
 

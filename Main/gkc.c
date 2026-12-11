@@ -274,6 +274,8 @@ int gkc_main(int argc, char **argv) {
     return 0;
   }
 #if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+  wr_call_start_time=time(NULL);
+  wr_call_mbsize=mbsize;
   if (seconds) {
     signal(SIGALRM,sig_handler);
     alarm(seconds);
@@ -371,6 +373,10 @@ int gkc_main(int argc, char **argv) {
     // the keys of the clausification are read before the input is parsed
     if (wr_set_clausify_keys(strattext) || wr_set_clausify_keys_file(stratfile) ||
         wr_set_clausify_keys(wr_addkeys_text)) return(1);
+    // a helper of the special block without a valid print token prints nothing
+    if (wr_helper_mode==2) return(1);
+    // a helper writes nothing but its proof (Reasoner/rmain.c)
+    if (wr_helper_mode==1) wr_helper_quiet();
 
     if (lfiles) {      
       for(filenr=0; lfiles[filenr] && !err; filenr++) {
@@ -426,6 +432,8 @@ int gkc_main(int argc, char **argv) {
     } else {      
       err = wg_run_reasoner(shmptr,inputname,stratfile,informat,NULL,strattext);
       if (err) {
+        // a helper of the special block without a proof prints nothing
+        if (wr_helper_mode) return(1);
         if (printlevel>11) printf("\n\n");
         if (json) printf("\n{\"result\": \"proof not found\"}\n");
         else if (tptp)  {          
@@ -928,6 +936,22 @@ int gkc_main(int argc, char **argv) {
 }
 
 void sig_handler(int signum){
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+  // the print token (Reasoner/rmain.c): when a fork holds it, the fork prints
+  // its proof now; wait for its end up to 2 s and end without a line of our
+  // own; when no fork ends with 0 in that time, print the line after all
+  if (!wr_take_print_token()) {
+    int i, st;
+    pid_t c;
+    struct timespec ts={0,10000000};
+    for(i=0;i<200;i++) {
+      c=waitpid(-1,&st,WNOHANG);
+      if (c>0 && WIFEXITED(st) && WEXITSTATUS(st)==0) exit(0);
+      if (c<0 && errno==ECHILD) break;
+      nanosleep(&ts,NULL);
+    }
+  }
+#endif
   fflush(stdout);
   printf("\n{\"result\": \"time limit, proof not found\"}\n");
 #ifdef __EMSCRIPTEN__  
@@ -1083,6 +1107,8 @@ void usage(char *prog) {
          "     if present, convert to clauses only, otherwise search for proof\n"\
          "  -derived\n"\
          "     print out all the derived clauses\n"\
+         "  -compactstrats\n"\
+         "     leave out the runs of the automatic schedule that have no known proof\n"\
          "  -version\n"\
          "     show gkc version\n"\
          "  -help\n"\
@@ -1329,6 +1355,10 @@ char** parse_cmdline(int argc, char **argv, char** cmdstr, int* mbnr, int* mbsiz
         }   
       } else if (!(strncmp(arg,"-derived",8))) {
         *printderived=1;    
+      } else if (!strcmp(arg,"-compactstrats")) {
+        // the automatic schedule without the runs that have no known proof
+        extern int wr_compactstrats;
+        wr_compactstrats=1;
       } else if (!(strncmp(arg,"-tptp",5))) {
         *tptp=1;       
       } else if (!(strncmp(arg,"-json",5))) {

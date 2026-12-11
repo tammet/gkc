@@ -292,7 +292,8 @@ static int wr_fsi_test_entry(glb* g, gptr actptr, gint iactive, gptr given_cl, g
   }
   cl=rotp(g,(actptr[iactive+CLMETABLOCK_CL_POS]));
   if (WR_BD_DEAD(g,cl)) return 0; // removed by back_demod
-  if (cl!=NULL && wr_subsume_cl(g,cl,given_cl,1)) return 1;
+  if (cl!=NULL && (!WR_AVATAR(g) || wr_avatar_subsumes(g,cl,given_cl)) &&
+      wr_subsume_cl(g,cl,given_cl,1)) return 1;
   return 0;
 }
 
@@ -527,6 +528,7 @@ int wr_given_cl_subsumed(glb* g, gptr given_cl, gptr given_cl_metablock) {
           wr_printf("\n"); 
   #endif            
           // try to subsume
+          if (WR_AVATAR(g) && !wr_avatar_subsumes(g,cl,given_cl)) continue;
           sres=wr_subsume_cl(g,cl,given_cl,1);
           if (sres) {
   #ifdef DEBUG1
@@ -661,6 +663,7 @@ int wr_given_cl_backsubsume(glb* g, gptr given_cl, gptr given_cl_metablock) {
 */        
 #endif           
         // try to subsume
+        if (WR_AVATAR(g) && (wr_avatar_dead(g,cl) || !wr_avatar_subsumes(g,given_cl,cl))) continue;
         sres=wr_subsume_cl(g,given_cl,cl,1);
         if (sres) {
           (g->stat_backward_subsumed)++;
@@ -1304,6 +1307,7 @@ static gptr ucm_self=NULL;
 static int wr_ucm_accept(glb* g, gint payload) {
   if (ucm_self && (gptr)payload==ucm_self) return 0;
   if (WR_BD_DEAD(g,(gptr)payload)) return 0; // removed by back_demod
+  if (WR_AVATAR(g) && !wr_avatar_reducer(g,(gptr)payload)) return 0;
   if (g->unit_match_equal) return wr_ucm_accept_equal(g,payload);
   return 1;
 }
@@ -1340,7 +1344,7 @@ static gptr wr_ucm_find_tok(glb* g, gint xatom, int neg) {
   if (n<0) { wr_ucm_fail(g,1); return NULL; }
   (g->stat_ucm_lookups)++;
   ucm_eq_query=xatom;
-  if (ti_match_first(g,x,0,n,(ucm_self || (g->unit_match_equal) || (g->bd_n)) ? wr_ucm_accept : NULL,&payload)) return (gptr)payload;
+  if (ti_match_first(g,x,0,n,(ucm_self || (g->unit_match_equal) || (g->bd_n) || WR_AVATAR(g)) ? wr_ucm_accept : NULL,&payload)) return (gptr)payload;
   if ((g->unit_match_equal) || !wr_equality_atom(g,xatom)) return NULL; // the tables do not swap
   // the equality literal with its two sides swapped
   ap=rotp(g,xatom);
@@ -1358,7 +1362,7 @@ static gptr wr_ucm_find_tok(glb* g, gint xatom, int neg) {
   n=ti_preorder(g,x,rpto(g,sp));
   if (n<0) { wr_ucm_fail(g,1); return NULL; }
   (g->stat_ucm_lookups)++;
-  if (ti_match_first(g,x,0,n,(ucm_self || (g->bd_n)) ? wr_ucm_accept : NULL,&payload)) return (gptr)payload;
+  if (ti_match_first(g,x,0,n,(ucm_self || (g->bd_n) || WR_AVATAR(g)) ? wr_ucm_accept : NULL,&payload)) return (gptr)payload;
   return NULL;
 }
 #endif
@@ -1374,12 +1378,12 @@ static gptr wr_ucm_find(glb* g, gint xatom, int neg) {
   if (!x || x==(void*)1) return NULL;
   (g->stat_ucm_lookups)++;
   ucm_eq_query=xatom;
-  r=ti_match_first_term(g,x,xatom,0,(ucm_self || (g->unit_match_equal) || (g->bd_n)) ? wr_ucm_accept : NULL,&payload);
+  r=ti_match_first_term(g,x,xatom,0,(ucm_self || (g->unit_match_equal) || (g->bd_n) || WR_AVATAR(g)) ? wr_ucm_accept : NULL,&payload);
   if (ti_failed(x)) { wr_ucm_fail(g,1); return NULL; }
   if (!r && !(g->unit_match_equal) && wr_equality_atom(g,xatom)) {
     // the equality literal with its two sides swapped (the tables do not swap)
     (g->stat_ucm_lookups)++;
-    r=ti_match_first_term(g,x,xatom,1,(ucm_self || (g->bd_n)) ? wr_ucm_accept : NULL,&payload);
+    r=ti_match_first_term(g,x,xatom,1,(ucm_self || (g->bd_n) || WR_AVATAR(g)) ? wr_ucm_accept : NULL,&payload);
     if (ti_failed(x)) { wr_ucm_fail(g,1); return NULL; }
   }
 #ifdef GKC_UCM_WALK_CHECK
@@ -1515,7 +1519,7 @@ int wr_derived_cl_cut_and_subsume(glb* g, gptr rptr, int rpos, gptr clhashptr) {
         (g->stat_forward_subsumed)++;
         return -1;
       }
-      bucket=(cutrep ? NULL : wr_find_termhash_unit(g,rotp(g,posunits),xatomptr,uhash));
+      bucket=(cutrep ? NULL : WR_AVATAR_CUT(g,wr_find_termhash_unit(g,rotp(g,posunits),xatomptr,uhash)));
       if (bucket!=NULL) {         
 #ifdef DEBUG        
         wr_printf("\ncutoff by ground hash as neg!\n"); 
@@ -1556,7 +1560,7 @@ int wr_derived_cl_cut_and_subsume(glb* g, gptr rptr, int rpos, gptr clhashptr) {
       }
 
       // unit_cut_match: a positive unit that matches the literal
-      if (ucmok && (g->unit_cut_match) && rptr[tmp+LIT_META_POS] && (bucket=wr_ucm_find(g,xatom,0))!=NULL) {
+      if (ucmok && (g->unit_cut_match) && rptr[tmp+LIT_META_POS] && (bucket=WR_AVATAR_CUT(g,wr_ucm_find(g,xatom,0)))!=NULL) {
         cuts++;
         rptr[tmp+LIT_META_POS]=0; // mark cutoff lit metas as 0
         if ((g->cut_clvec)[0]>cuts+1) {
@@ -1611,7 +1615,7 @@ int wr_derived_cl_cut_and_subsume(glb* g, gptr rptr, int rpos, gptr clhashptr) {
         (g->stat_forward_subsumed)++;
         return -1;
       }
-      bucket=(cutrep ? NULL : wr_find_termhash_unit(g,rotp(g,negunits),xatomptr,uhash));
+      bucket=(cutrep ? NULL : WR_AVATAR_CUT(g,wr_find_termhash_unit(g,rotp(g,negunits),xatomptr,uhash)));
       if (bucket!=NULL) {            
 #ifdef DEBUG        
         wr_printf("\ncutoff by ground hash as pos!\n"); 
@@ -1652,7 +1656,7 @@ int wr_derived_cl_cut_and_subsume(glb* g, gptr rptr, int rpos, gptr clhashptr) {
       }  
     } 
     if (!wg_atom_meta_is_neg(db,xatommeta) && ucmok && (g->unit_cut_match) && rptr[tmp+LIT_META_POS] &&
-        (bucket=wr_ucm_find(g,xatom,1))!=NULL) {
+        (bucket=WR_AVATAR_CUT(g,wr_ucm_find(g,xatom,1)))!=NULL) {
       // unit_cut_match: a negative unit that matches the positive literal
       cuts++;
       rptr[tmp+LIT_META_POS]=0; // mark cutoff lit metas as 0
@@ -1765,8 +1769,8 @@ int wr_atom_cut_and_subsume(glb* g, gint xatom, gint xatommeta, cvec* foundbucke
         }
       }                   
     }  
-    bucket=(cutrep ? wr_ucm_pick(g,xatom,0,0) : wr_find_termhash_unit(g,rotp(g,g->hash_pos_groundunits),xatomptr,uhash));
-      if (bucket==NULL && cutaft) bucket=wr_ucm_pick(g,xatom,0,0);      
+    bucket=WR_AVATAR_CUT(g,(cutrep ? wr_ucm_pick(g,xatom,0,0) : wr_find_termhash_unit(g,rotp(g,g->hash_pos_groundunits),xatomptr,uhash)));
+      if (bucket==NULL && cutaft) bucket=WR_AVATAR_CUT(g,wr_ucm_pick(g,xatom,0,0));      
     if (bucket!=NULL) {         
 #ifdef DEBUG            
       wr_printf("\ncutoff by ground hash as neg!\n"); 
@@ -1819,8 +1823,8 @@ int wr_atom_cut_and_subsume(glb* g, gint xatom, gint xatommeta, cvec* foundbucke
         }
       }       
     }  
-    bucket=(cutrep ? wr_ucm_pick(g,xatom,1,0) : wr_find_termhash_unit(g,rotp(g,g->hash_neg_groundunits),xatomptr,uhash));
-      if (bucket==NULL && cutaft) bucket=wr_ucm_pick(g,xatom,1,0);      
+    bucket=WR_AVATAR_CUT(g,(cutrep ? wr_ucm_pick(g,xatom,1,0) : wr_find_termhash_unit(g,rotp(g,g->hash_neg_groundunits),xatomptr,uhash)));
+      if (bucket==NULL && cutaft) bucket=WR_AVATAR_CUT(g,wr_ucm_pick(g,xatom,1,0));      
     if (bucket!=NULL) {            
 #ifdef DEBUG       
       wr_printf("\ncutoff by ground hash as pos!\n"); 
@@ -2156,6 +2160,9 @@ int wr_atom_doublecut_aux(glb* g, gint xatom, gint xatommeta, gptr xcl, int pos,
   jused=-1;
   ycl=bucket; 
   if (WR_BD_DEAD(g,ycl)) return 0; // removed by back_demod
+  // avatar_simp 2: the double clause cuts when its support is inside the
+  // context, or with avatar_cond_reduce any; the caller joins its support
+  if (WR_AVATAR(g) && !wr_avatar_rewriter(g,ycl)) return 0;
   xcllen=wg_count_clause_atoms(db,xcl);
   for(i=0;i<2;i++) {
     yclmeta=wg_get_rule_clause_atom_meta(db,ycl,i);

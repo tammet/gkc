@@ -752,6 +752,14 @@ int wr_strprint_atom_otter(glb* g, gint rec, int printlevel,char** buf, int *len
   }
   recptr=wg_decode_record(db, rec);
   clen = wg_get_record_len(db, recptr);
+  if (wr_printing_proof && (g->print_clauses_tptp) && !(g->print_clauses_json) && !(g->print_json) && clen==(g->unify_firstuseterm)+2) {
+    // a propositional atom of a TPTP proof, also a unit clause: $pr(p) prints as p
+    gint f=wg_get_field(db,recptr,g->unify_firstuseterm), a=wg_get_field(db,recptr,(g->unify_firstuseterm)+1);
+    if (wg_get_encoded_type(db,f)==WG_URITYPE && wg_decode_uri(db,f) && !strcmp(wg_decode_uri(db,f),"$pr") &&
+        wg_get_encoded_type(db,a)!=WG_RECORDTYPE) {
+      return wr_strprint_simpleterm_otter(g,a,printlevel,buf,len,pos,isneg ? 1 : 0);
+    }
+  }
   if (!wr_str_guarantee_space(g,buf,len,pos+10)) return -1;
   if (g->print_clauses_json) { 
     pos+=snprintf((*buf)+pos,(*len)-pos,"[");
