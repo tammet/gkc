@@ -538,7 +538,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     // instgen make (before the forks: an encoding of a string allocates)
     wr_cnf_eq_axioms_prepare(analyze_g,db);
   }
-  if ((dbmemsegh(db)->printlevel)>15) wr_print_clausify_counts(child_db); // above the default level 15
+  if ((dbmemsegh(db)->printlevel)>15) wr_print_clausify_counts(child_db); // above level 15
   //printf("\nreturned from wr_analyze_clause_list\n");
   if (!givenguide) {
     if (guidestr && !strncmp(guidestr,"LTBSPECIAL",10)) {

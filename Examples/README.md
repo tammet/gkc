@@ -1464,7 +1464,7 @@ respectively. These may be added to the list in addition to the previous strateg
 Other useful parameters, to be used outside the "strategy": [...] list:
  
 *  "print": 0 or 1, where 0 prohibits almost all printing, default 1.
-*  "print_level": integer determining the level of output: useful values are between 0 and 50. The command-line default is 15; the lower-level strategy scalar starts at 10, but the CLI header value normally overrides it.
+*  "print_level": integer determining the level of output: useful values are between 0 and 50. The command-line default is 10; the command-line value overrides the value in the strategy file.
 *  "print_json": 0 or 1, where 0 is default and 1 forces json output.
 *  "print_tptp": 0 or 1; the default follows input/CLI output-format selection, and 1 forces TPTP-style proof output
 *  "max_size", "max_length", "max_depth", "max_weight" indicate limits on kept clauses, defaults are 0.
@@ -1495,10 +1495,10 @@ complete, source-checked strategy reference.
 ### Output detail level
 
 The output level can be set by the `-print N` parameter with bigger N giving cumulatively
-more details. The command-line default level is 15. Sensible levels are:
+more details. The command-line default level is 10. Sensible levels are:
 
 * 1: only show if proof has been found or not
-* 10: show the proof
+* 10: show the proof (the default)
 * 11: show strategy used in the successful run
 * 12: show all runs with their strategies
 * 15: show statistics and the set of all runs planned along with their strategies

@@ -242,7 +242,7 @@ int gkc_main(int argc, char **argv) {
   int clausify=0;
   int seconds=0; // 0 if no time limit, other value for time limit in seconds
   //int islocaldb=0; // lreasoner sets to 1 to avoid detaching db at the end
-  int printlevel=15; // normal default is 10, set to 15 for casc
+  int printlevel=10; // the result and the proof; 15 adds the statistics and the runs
   int printderived=0;
   int askinfo=0;
   int askpolarity=1;
@@ -1092,7 +1092,7 @@ void usage(char *prog) {
          "  -mbsize <megabytes to allocate initially>\n"\
          "     if omitted, 5000 megabytes assumed for UNIX, 1000 for 32-bit Windows\n"\
          "  -print <nr>\n"\
-         "     indicate the amount of output: 15 is default, bigger numbers give more,\n"\
+         "     indicate the amount of output: 10 is default, bigger numbers give more,\n"\
          "     useful values are 1,10,11,12,13,14,20,30,40,50,51\n"\
          "\n"\
          "options without parameters:\n"\

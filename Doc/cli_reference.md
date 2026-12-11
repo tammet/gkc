@@ -206,7 +206,8 @@ Use different `-mbnr` values to keep several shared KBs available at once.
 
 ### `-print <level>`
 
-Set output detail. The command-line default in `gkc_main()` is `15`. A nonzero
+Set output detail. The command-line default in `gkc_main()` is `10`: the result,
+and the proof when one is found. A nonzero
 command-line/header value is reapplied after strategy parsing, so it takes
 precedence over a strategy-file `print_level` in normal CLI use.
 
@@ -215,10 +216,10 @@ Useful levels:
 | Level | Effect |
 | --- | --- |
 | `0` | Suppress almost all printing. |
-| `1` to `10` | Tiny/default proof output. |
+| `1` to `10` | The result and the proof (10 is the default). |
 | `11` | Include extra proof/history detail. |
 | `12` | Show run starts and strategy text. |
-| `13` to `15` | Low-detail run/statistics output; useful for seeing generated strategies. |
+| `13` to `15` | Statistics and the planned runs; useful for seeing generated strategies. |
 | `16` to `20` | Include final given clauses. |
 | `21` to `30` | Include initial/final given clauses and derived clauses. |
 | `31` to `50` | Detailed parser, active/passive, derived, and selection diagnostics. |
