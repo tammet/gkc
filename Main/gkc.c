@@ -128,6 +128,8 @@ extern "C" {
 
 int gkc_main(int argc, char **argv);
 void sig_handler(int signum);
+static int sig_tptp=0;           // -tptp: the time limit prints an SZS status line
+static char* sig_inputname=NULL; // the input names for that line
 void usage(char *prog);
 gint parse_shmsize(char *arg);
 gint parse_flag(char *arg);
@@ -277,6 +279,8 @@ int gkc_main(int argc, char **argv) {
   wr_call_start_time=time(NULL);
   wr_call_mbsize=mbsize;
   if (seconds) {
+    sig_tptp=tptp;
+    sig_inputname=inputname;
     signal(SIGALRM,sig_handler);
     alarm(seconds);
   } 
@@ -408,6 +412,7 @@ int gkc_main(int argc, char **argv) {
       //printf("Data read from %s.\n",cmdfiles[1]);
     } else if(err<-1) {
       err_printf(json,"error when reading file or text");     
+      if (tptp) printf("%% SZS status InputError for %s\n",inputname);
 #ifdef __EMSCRIPTEN__
       if (dbmemsegh(shmptr)->infrm_mpool) wg_free_mpool(shmptr, dbmemsegh(shmptr)->infrm_mpool);
       wg_delete_local_database(shmptr);
@@ -415,6 +420,7 @@ int gkc_main(int argc, char **argv) {
       return(1);   
     } else {
       //err_printf(json,"error when reading file or text");     
+      if (tptp) printf("%% SZS status InputError for %s\n",inputname);
 #ifdef __EMSCRIPTEN__
       if (dbmemsegh(shmptr)->infrm_mpool) wg_free_mpool(shmptr, dbmemsegh(shmptr)->infrm_mpool);
       wg_delete_local_database(shmptr);
@@ -436,8 +442,10 @@ int gkc_main(int argc, char **argv) {
         if (wr_helper_mode) return(1);
         if (printlevel>11) printf("\n\n");
         if (json) printf("\n{\"result\": \"proof not found\"}\n");
-        else if (tptp)  {          
-          printf("%% SZS status Timeout for %s\n",inputname);
+        else if (tptp)  {
+          // the runs ended before the time limit (that prints Timeout in
+          // sig_handler): GaveUp, since a run may be incomplete
+          printf("%% SZS status GaveUp for %s\n",inputname);
         } 
         else  {          
           printf("result: proof not found.\n");
@@ -953,7 +961,8 @@ void sig_handler(int signum){
   }
 #endif
   fflush(stdout);
-  printf("\n{\"result\": \"time limit, proof not found\"}\n");
+  if (sig_tptp && sig_inputname) printf("\n%% SZS status Timeout for %s\n",sig_inputname);
+  else printf("\n{\"result\": \"time limit, proof not found\"}\n");
 #ifdef __EMSCRIPTEN__  
   glb* g;  
   if (global_shmptr) {
