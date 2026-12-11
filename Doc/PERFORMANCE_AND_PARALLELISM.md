@@ -50,6 +50,8 @@ Key mechanics:
    As soon as any child exits with status `0` (proof found), the parent sends
    `kill(forkpids[i], SIGKILL)` to every other live child, frees `analyze_g`,
    and calls `exit(0)`.
+   A fork that ends its runs without a proof exits with status 1, so the
+   parent waits for the other forks.
 7. **Orphan prevention (Linux):** Immediately after `fork()`, each child calls
    `prctl(PR_SET_PDEATHSIG, SIGTERM)` and checks `if (getppid() == 1) exit(1);`
    so workers do not outlive a terminated parent.
@@ -60,6 +62,21 @@ Key mechanics:
      `rmain.c` / `rgenloop.c` use `clock()` (per-worker CPU time).
    * Global CLI `-seconds` and `LTBSPECIAL` timeouts install Unix `alarm()`
      (wall-clock time).
+10. **One result per call (the print token):** Before the forks the parent
+   makes a pipe, writes one byte into it and closes the write end. A process
+   with a result reads the byte before it prints (`wr_take_print_token()` in
+   `rmain.c`). The kernel gives the byte to one reader only. A process that
+   does not get it prints nothing and exits with status 3
+   (`wr_print_token_or_exit()` in `history.c`). From the read on, `SIGALRM`
+   is blocked, so a time limit does not cut the printing of a proof.
+11. **The special block (Linux, 4 processes or more):** The last fork runs the
+   stages of the special block of the automatic schedule, each in a helper
+   process (`wr_run_special_helpers()`): a child that calls `execv` on gkc
+   with the strategy text of the stage. The helper gets `SIGKILL` when its
+   fork ends (`PR_SET_PDEATHSIG`). A stage starts only when the call has at
+   least 20 s left, and all helpers of a call share 20 s of wall time. A
+   helper with a proof takes the print token and prints to the output of the
+   call (`Doc/AUTOMATIC_SCHEDULE.md`).
 
 ### Fork-Safety Rules for Developers
 
