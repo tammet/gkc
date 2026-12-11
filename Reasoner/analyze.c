@@ -1333,6 +1333,7 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
   void* db=g->db;
   char *buf=NULL,*pref; 
   int i,j,pos,iterations=5,dsecs,runs_start=0,bufsize;
+  int special_pos=-1;
   int probsize,eq,ueq,depth,length,size; //,bigratio;
   int iteration, queryok=1, qp1ok=1, qp2ok=1, qp3ok=1, sineok=1; // query preference strats default ok
   int tmp;
@@ -1523,6 +1524,8 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
       // the avatar and SInE runs (Reasoner/makeguide.h), at the end of the block
       if (ordinary_fo) pos=make_guide_avatar(buf,pos,bufsize,dsecs,probsize,eq);
     }
+    // the special block (Reasoner/makeguide.h) starts after the 1 s block
+    if (iteration==2) special_pos=pos;
     // the key ground_block: the block of propositional methods after the runs of
     // the second iteration (1 s per run)
     if (wr_ground_block && guideparam!=1 && !kb_g && iteration==2) pos=make_ground_block(g,buf,pos,eq,ueq);
@@ -1552,8 +1555,21 @@ BLOCKEND:
     }  
   }
 
+  // the special block (Reasoner/makeguide.h): its stages for this input and the
+  // number of the first run after the 1 s block (each run is one line)
+  wr_special_stages=0;
+  wr_special_start_run=-1;
+  if (wr_special_block && ordinary_fo && !kb_g && guideparam!=1 && special_pos>=0) {
+    wr_special_stages=make_guide_special_stages(probsize,eq,wr_special_block==2);
+    if (wr_special_stages) {
+      int k, nr=0;
+      for(k=runs_start;k<special_pos;k++) if (buf[k]=='{' && (k==runs_start || buf[k-1]=='\n')) nr++;
+      wr_special_start_run=nr;
+    }
+    if ((dbmemsegh(db)->printlevel)>15)
+      printf("%% special block: stages %d, first run after the 1 s block %d\n",wr_special_stages,wr_special_start_run);
+  }
   // overwrite last comma
-
   for(j=pos;j>runs_start;j--) {
     if (*(buf+j)==',') {
       *(buf+j)=' ';

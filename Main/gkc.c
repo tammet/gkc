@@ -274,6 +274,7 @@ int gkc_main(int argc, char **argv) {
     return 0;
   }
 #if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+  wr_call_start_time=time(NULL);
   if (seconds) {
     signal(SIGALRM,sig_handler);
     alarm(seconds);
@@ -371,6 +372,10 @@ int gkc_main(int argc, char **argv) {
     // the keys of the clausification are read before the input is parsed
     if (wr_set_clausify_keys(strattext) || wr_set_clausify_keys_file(stratfile) ||
         wr_set_clausify_keys(wr_addkeys_text)) return(1);
+    // a helper of the special block without a valid print token prints nothing
+    if (wr_helper_mode==2) return(1);
+    // a helper writes nothing but its proof (Reasoner/rmain.c)
+    if (wr_helper_mode==1) wr_helper_quiet();
 
     if (lfiles) {      
       for(filenr=0; lfiles[filenr] && !err; filenr++) {
@@ -426,6 +431,8 @@ int gkc_main(int argc, char **argv) {
     } else {      
       err = wg_run_reasoner(shmptr,inputname,stratfile,informat,NULL,strattext);
       if (err) {
+        // a helper of the special block without a proof prints nothing
+        if (wr_helper_mode) return(1);
         if (printlevel>11) printf("\n\n");
         if (json) printf("\n{\"result\": \"proof not found\"}\n");
         else if (tptp)  {          

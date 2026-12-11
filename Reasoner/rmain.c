@@ -67,6 +67,7 @@
 #include "groundsat.h"
 #include "conjweight.h"
 #include "eqpreproc.h"
+#include "makeguide.h"
 
 static int wr_ground_sat_input_checked=0; // the key ground_sat: the input clauses were checked in this process
 
@@ -168,12 +169,52 @@ static void wr_make_print_token(void) {
   if (pipe(fds)) return;
   do { n=write(fds[1],&c,1); } while (n<0 && errno==EINTR);
   close(fds[1]);
+  if (fds[0]<3) {
+    // a call without standard input gets the read end as descriptor 0, which
+    // a helper (a new gkc) treats as its input: move it to 3 or above
+    int moved=fcntl(fds[0],F_DUPFD,3);
+    close(fds[0]);
+    if (moved<0) return;
+    fds[0]=moved;
+  }
   fl=fcntl(fds[0],F_GETFL);
   // non-blocking: a read can never wait, also if a write end stays open by mistake
   if (n!=1 || fl<0 || fcntl(fds[0],F_SETFL,fl|O_NONBLOCK)<0) { close(fds[0]); return; }
   wr_print_token_fd=fds[0];
 }
 #endif
+
+/* a helper of the special block writes nothing but its proof: its standard
+   output goes to /dev/null (wr_helper_quiet) and comes back when the helper
+   gets the print token. -1: the output is not changed */
+static int wr_helper_stdout=-1;
+static int wr_helper_printing=0; // 1: the helper has the token and its output
+
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+/* at the exit of a helper: the exit code 0 tells the fork that started it that
+   a proof is printed, so a helper without the token never ends with 0 */
+static void wr_helper_atexit(void) {
+  if (wr_helper_mode && !wr_helper_printing) _exit(1);
+}
+#endif
+
+void wr_helper_quiet(void) {
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+  int nul;
+  atexit(wr_helper_atexit);
+  fflush(stdout);
+  // above 2: gkc treats a descriptor 0 as its input
+  wr_helper_stdout=fcntl(1,F_DUPFD,3);
+  if (wr_helper_stdout<0) return;
+  nul=open("/dev/null",O_WRONLY);
+  if (nul<0 || dup2(nul,1)<0) {
+    if (nul>=0) close(nul);
+    close(wr_helper_stdout); wr_helper_stdout=-1;
+    return;
+  }
+  close(nul);
+#endif
+}
 
 /* 1 when this process may print its result: it read the byte of the print
    token, or the call has no token. From here on SIGALRM stays blocked, so that
@@ -184,16 +225,89 @@ int wr_take_print_token(void) {
   char c;
   ssize_t n;
   if (wr_print_token_fd<0) return 1;
+  // a helper whose saved output is gone could not print: it leaves the token
+  if (wr_helper_mode && (wr_helper_stdout<0 || fcntl(wr_helper_stdout,F_GETFD)<0)) return 0;
   sigemptyset(&set);
   sigaddset(&set,SIGALRM);
   sigprocmask(SIG_BLOCK,&set,NULL);
   do { n=read(wr_print_token_fd,&c,1); } while (n<0 && errno==EINTR);
   if (n<0 && errno!=EAGAIN) fprintf(stderr,"print token: read error %d\n",errno);
+  if (n==1 && wr_helper_mode) {
+    // a helper with the token: its proof goes to the output of the call
+    fflush(stdout);
+    if (dup2(wr_helper_stdout,1)>=0) wr_helper_printing=1;
+    close(wr_helper_stdout);
+    wr_helper_stdout=-1;
+  }
   return n==1;
 #else
   return 1;
 #endif
 }
+
+int wr_helper_mode=0;
+
+#ifdef __linux__
+/* The special block (Reasoner/makeguide.c): the last fork runs the stages of
+   this call one after the other, each in a helper. The fork makes a child; the
+   child asks the kernel for SIGKILL when the fork ends (PR_SET_PDEATHSIG, which
+   stays after execv), ends at once when the fork has already ended, and
+   becomes a new gkc by execv: one process, the same input and print options,
+   the strategy text of the stage and the descriptor of the print token, and no
+   time limit of its own (its runs have limits; the end of the call ends it
+   with the fork). The fork waits for each helper without using the processor.
+   Returns 1 when a helper printed a proof (its exit code 0), else 0: also
+   when fork or execv fails or a helper crashes; the fork then goes on with its
+   own runs. A stage starts only when the call has 20 s left */
+#define SPECIAL_MIN_SECONDS_LEFT 20
+time_t wr_call_start_time=0; // set in main (Main/gkc.c), before the input is read
+
+static int wr_run_special_helpers(void* db, char* inputname) {
+  int i, k, st;
+  pid_t me=getpid(), c, w;
+  char text[SPECIAL_STAGE_MAXTEXT], pl[24], names[4096], *nm;
+  char* argv[80];
+  const char* exe=(wr_special_exe ? wr_special_exe : "/proc/self/exe");
+  long maxsec=(long)(dbmemsegh(db)->max_seconds);
+  for(i=0;i<special_stage_count();i++) {
+    if (!(wr_special_stages & (1<<i))) continue;
+    if (maxsec && maxsec-(long)(time(NULL)-wr_call_start_time)<SPECIAL_MIN_SECONDS_LEFT) {
+      if ((dbmemsegh(db)->printlevel)>11) printf("\n%% special stage %d: not started, under %d s left\n",i+1,SPECIAL_MIN_SECONDS_LEFT);
+      return 0;
+    }
+    if (special_stage_text(i,text,SPECIAL_STAGE_MAXTEXT,wr_print_token_fd)<0) continue;
+    k=0;
+    argv[k++]="gkc";
+    if (dbmemsegh(db)->tptp) argv[k++]="-tptp";
+    if (dbmemsegh(db)->json) argv[k++]="-json";
+    argv[k++]="-parallel"; argv[k++]="1";
+    snprintf(pl,sizeof(pl),"%d",(int)(dbmemsegh(db)->printlevel));
+    argv[k++]="-print"; argv[k++]=pl;
+    argv[k++]="-strategytext"; argv[k++]=text;
+    if (wr_addkeys_text) { argv[k++]="-addkeys"; argv[k++]=wr_addkeys_text; }
+    // the input: gkc joins its input files with spaces (Main/gkc.c)
+    if (strlen(inputname)>=sizeof(names)) return 0;
+    strcpy(names,inputname);
+    for(nm=strtok(names," ");nm && k<78;nm=strtok(NULL," ")) argv[k++]=nm;
+    argv[k]=NULL;
+    fflush(stdout);
+    c=fork();
+    if (c<0) return 0;
+    if (c==0) {
+      if (prctl(PR_SET_PDEATHSIG,SIGKILL)==-1 || getppid()!=me) _exit(1);
+      execv(exe,argv);
+      _exit(127);
+    }
+    do { w=waitpid(c,&st,0); } while (w<0 && errno==EINTR);
+    if (w==c && WIFEXITED(st) && WEXITSTATUS(st)==0) return 1;
+    if ((dbmemsegh(db)->printlevel)>11) {
+      if (w==c && WIFEXITED(st)) printf("\n%% special stage %d: no proof, exit %d\n",i+1,WEXITSTATUS(st));
+      else if (w==c && WIFSIGNALED(st)) printf("\n%% special stage %d: no proof, signal %d\n",i+1,WTERMSIG(st));
+    }
+  }
+  return 0;
+}
+#endif
 
 static int wr_apply_addkeys(cJSON* guide); // the test option -addkeys
 
@@ -399,6 +513,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
   }
   
   int pid=1,stat;
+  int special_done=0; // the special block has been run by this fork
   forkscreated=0;
   forkslive=0;  
 #if defined(_WIN32) || defined(__EMSCRIPTEN__)
@@ -544,6 +659,18 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     // child should only take some iters and pass others:
     //printf("\niter %d pid %d maxforks %d forknr %d (iter div maxforks) %d\n",iter,pid,maxforks,forknr,(iter % maxforks));
 #if !defined(_WIN32) && !defined(__EMSCRIPTEN__)     
+#ifdef __linux__
+    // the special block: the last fork of a call of four processes or more
+    // runs its stages at its first run after the 1 s block
+    if (!pid && maxforks>=4 && forknr==maxforks-1 && wr_special_stages && !special_done &&
+        wr_special_start_run>=0 && iter>=wr_special_start_run && (iter % maxforks)==forknr) {
+      special_done=1;
+      if (inputname && !outfilename && wr_print_token_fd>=0 && wr_run_special_helpers(db,inputname)) {
+        fflush(stdout);
+        exit(0);
+      }
+    }
+#endif
     if (!pid && maxforks && ((iter % maxforks)!=forknr)) continue; 
 #endif        
 #ifdef DEBUG    

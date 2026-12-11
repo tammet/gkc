@@ -311,6 +311,73 @@ int make_guide_avatar(char* buf, int pos, int bufsize, int dsecs, int probsize, 
   return pos;
 }
 
+/* The special block. A stage is a set of keys that act on the whole input
+   (read before the input is parsed, so a run of the schedule cannot hold
+   them) and one run that proved a CASC problem with them, at up to three
+   limits, the smallest first. The last fork of a call of at
+   least four processes starts the stages one after the other, each in a
+   helper: a new gkc process on the same input with these keys
+   (Reasoner/rmain.c). A stage is used only for the problems of its size class.
+   wr_special_stages: a bit for each stage used in this call; 0: no block.
+   wr_special_start_run: the number of the first run after the 1 s block */
+int wr_special_block=1;
+int wr_special_stages=0;
+int wr_special_start_run=-1;
+char* wr_special_exe=NULL;
+
+static const struct { const char* callkeys; const char* runkeys; int lims[3]; int minsize, maxsize, eq; } special_stages[]={
+  /* LAT303+4: pre_sine keeps 4988 of 34685 formulas; 0.05 s at 0.1 s */
+  {"\"pre_sine\":1,\"pre_sine_scope\":2,\"pre_sine_tol\":10,\"pre_sine_depth\":1,\"pre_sine_g\":0",
+   "\"strategy\":[\"negative_pref\"],\"query_preference\":1,\"weight_select_ratio\":1,\"depth_penalty\":50,\"length_penalty\":100,\"term_ordering\":\"lpo\",\"term_precedence\":\"arity\"",
+   {1, 10, 0}, 10000, 500000, 1},
+  /* SEU427+4: pre_sine keeps 7627 of 71108 formulas; 0.10 s at 0.1 s, 0.92 s at 1 s */
+  {"\"pre_sine\":1,\"pre_sine_scope\":1,\"pre_sine_tol\":10,\"pre_sine_depth\":3,\"pre_sine_g\":16",
+   "\"strategy\":[\"hardness_pref\"],\"query_preference\":0,\"weight_select_ratio\":1,\"depth_penalty\":50,\"length_penalty\":100,\"sine\":2,\"term_ordering\":\"lpo\",\"term_precedence\":\"arity\"",
+   {1, 10, 0}, 10000, 500000, 1},
+  /* LCL652+1.010: the clause conversion with cnf_naming 4; 1.24 s at 5 s; also
+     at 0.1 s and 1 s */
+  {"\"cnf_naming\":4",
+   "\"strategy\":[\"unit\"],\"query_preference\":0,\"weight_select_ratio\":100,\"depth_penalty\":100,\"length_penalty\":100",
+   {1, 10, 50}, 100, 999, 0},
+  /* LCL688+1.015: pre_sine keeps 2 of 3 formulas; 0.18 s at 1 s, 1.92 s at 5 s;
+     also at 0.1 s */
+  {"\"pre_sine\":1",
+   "\"sine\":5,\"strategy\":[\"hardness_pref\"],\"query_preference\":0",
+   {1, 10, 50}, 100, 999, 0},
+  /* SCT170+3: presat 0, so that the ground check sees the input clauses as
+     they are; 1.29 s at 5 s */
+  {"\"presat\":0",
+   "\"strategy\":[\"negative_pref\"],\"query_preference\":0,\"ground_check_run\":1,\"ground_sat\":20,\"ground_sat_input_ms\":5000,\"ground_sat_input_only\":1,\"ground_cc\":1,\"ground_const_order\":\"freq_question_assumption_rest\",\"ground_match\":5,\"ground_trig_noskolem\":2,\"ground_trig_multi\":1,\"ground_trig_order\":1,\"ground_seed_ground_only\":1,\"ground_eq_res\":1,\"sine_v2\":1,\"sine_scope\":2,\"sine_tol\":30,\"sine_depth\":4,\"sine_g\":16",
+   {50, 0, 0}, 1000, 10000, 1}
+};
+
+/* the stages of the special block for a problem of probsize input clauses, with
+   (eq 1) or without equality: a bit for each stage; force: every stage */
+int make_guide_special_stages(int probsize, int eq, int force) {
+  int i, res=0;
+  for(i=0;i<(int)(sizeof(special_stages)/sizeof(special_stages[0]));i++) {
+    if (!force && (probsize<special_stages[i].minsize || probsize>special_stages[i].maxsize ||
+                   special_stages[i].eq!=(eq ? 1 : 0))) continue;
+    res|=(1<<i);
+  }
+  return res;
+}
+
+int special_stage_count(void) {
+  return (int)(sizeof(special_stages)/sizeof(special_stages[0]));
+}
+
+/* the strategy text of stage i for a helper that reads the print token from
+   the descriptor fd; -1 when buf is too short */
+int special_stage_text(int i, char* buf, int bufsize, int fd) {
+  int j, n;
+  n=snprintf(buf,bufsize,"{\"helper_fd\":%d,%s,\"runs\":[",fd,special_stages[i].callkeys);
+  for(j=0;j<3 && special_stages[i].lims[j] && n>=0 && n<bufsize;j++)
+    n+=snprintf(buf+n,bufsize-n,"%s{\"max_dseconds\":%d,%s}",(j ? "," : ""),special_stages[i].lims[j],special_stages[i].runkeys);
+  if (n>=0 && n<bufsize) n+=snprintf(buf+n,bufsize-n,"]}");
+  return (n<0 || n>=bufsize) ? -1 : n;
+}
+
 /* The two early UR blocks use fixed limits separate from the main template. */
 int make_guide_urr(char* buf, int pos, int bufsize, int iteration, int probsize) {
   const char* common="\"urr_equality\":2,\"urr_budget\":4096,\"urr_width\":32";

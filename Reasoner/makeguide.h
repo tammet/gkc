@@ -111,6 +111,16 @@ int make_guide_urr(char* buf, int pos, int bufsize, int iteration, int probsize)
    without them did not prove, each at the end of the blocks up to its own
    slot and only in its size class (Reasoner/makeguide.c) */
 #define AVATAR_RUNS_MAXTEXT 4096
+
+/* the special block (Reasoner/makeguide.c): the key special_block (default 1;
+   0 off; 2 every stage, a test form), the stages and the first run after the
+   1 s block of this call; special_exe: the program of the helper, a test form */
+extern int wr_special_block, wr_special_stages, wr_special_start_run;
+extern char* wr_special_exe;
+#define SPECIAL_STAGE_MAXTEXT 2048
+int make_guide_special_stages(int probsize, int eq, int force);
+int special_stage_count(void);
+int special_stage_text(int i, char* buf, int bufsize, int fd);
 int make_guide_avatar(char* buf, int pos, int bufsize, int dsecs, int probsize, int eq);
 
 int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo, int bd, int sine_auto, int longrun, int gjrun);

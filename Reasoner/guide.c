@@ -39,6 +39,10 @@ extern "C" {
 
 #include "rincludes.h"
 #include "sine.h"
+#include "makeguide.h"
+#ifndef _WIN32
+#include <sys/stat.h>
+#endif
  
 // #include "../cjson/cjson.h"
 
@@ -371,7 +375,8 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
                !strcmp(key,"cnf_eq_res_del") || !strcmp(key,"cnf_neg_eqv") || !strcmp(key,"cnf_def_onedir") ||
                !strcmp(key,"eqpre_auto") || !strcmp(key,"lpo_auto") || !strcmp(key,"back_demod_auto") ||
                !strcmp(key,"sine_auto") || !strcmp(key,"long_auto") || !strcmp(key,"gj_auto") || !strcmp(key,"urr_auto") ||
-               !strcmp(key,"eqw_auto") ||
+               !strcmp(key,"eqw_auto") || !strcmp(key,"special_block") || !strcmp(key,"special_exe") ||
+               !strcmp(key,"helper_fd") ||
                !strcmp(key,"presat") || !strcmp(key,"presat_min_clauses") || !strcmp(key,"cnf_eq_axioms")) {
       // read before the input is parsed (wr_set_clausify_keys); no effect here
     } else if (!strcmp(key,"eq_unfold") || !strcmp(key,"flatten_goal")) {
@@ -1062,6 +1067,29 @@ int wr_set_clausify_keys(char* text) {
     if (it) {
       if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_gj_auto=it->valueint;
       else { wr_errprint("the value of gj_auto must be 0 or 1"); res=-1; }
+    }
+    it=cJSON_GetObjectItem(obj,"special_block");
+    if (it) {
+      if (cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=2) wr_special_block=it->valueint;
+      else { wr_errprint("the value of special_block must be 0, 1 or 2"); res=-1; }
+    }
+    it=cJSON_GetObjectItem(obj,"special_exe");
+    if (it) {
+      if (cJSON_IsString(it) && it->valuestring[0]) wr_special_exe=strdup(it->valuestring);
+      else { wr_errprint("the value of special_exe must be a file name"); res=-1; }
+    }
+    it=cJSON_GetObjectItem(obj,"helper_fd");
+    if (it) {
+      // a helper of the special block (Reasoner/rmain.c): the descriptor of the
+      // print token of its call; not a pipe: the helper prints nothing
+      wr_helper_mode=2;
+#ifndef _WIN32
+      struct stat sb;
+      if (cJSON_IsNumber(it) && it->valueint>2 && !fstat(it->valueint,&sb) && S_ISFIFO(sb.st_mode)) {
+        wr_print_token_fd=it->valueint;
+        wr_helper_mode=1;
+      }
+#endif
     }
     it=cJSON_GetObjectItem(obj,"eqw_auto");
     if (it) {
