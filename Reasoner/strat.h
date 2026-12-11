@@ -69,6 +69,9 @@ int wr_calc_atom_hardness_aux(glb* g, gint x, int depth, int pos,
       atom_hardnesscalc* hptr, int polarity, int haveextdb);
 
 int wr_order_eqterms(glb* g, gint a, gint b, gptr vb);
+/* Reasoner/order.c: KBO and LPO on two terms or atoms: 0 equal, 1 a greater, 2 b greater, 3 incomparable */
+int wr_kbo_cmp(glb* g, gint a, gint b, gptr vb);
+int wr_lpo_cmp(glb* g, gint a, gint b, gptr vb);
 int wr_order_eqterms_lex(glb* g, gint x, gint y, gptr vb);
 void wr_order_selftest(glb* g);
 int wr_kbo_scheme_init(glb* g, int haskb);
