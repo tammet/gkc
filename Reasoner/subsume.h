@@ -65,6 +65,10 @@ gptr strongly_cut_atom_lists(glb* g, gint xatom, vec hashvec, int usematch);
 #ifdef USE_SCUT_INDEX
 void wr_sci_insert(glb* g, gint atom, gptr cl, int neg, int preflen);
 gptr wr_sci_cut_atom(glb* g, gint xatom, int neg, int usematch, int* used, vec hashvec);
+#ifdef GKC_SCUT_CHECK
+// the counters of the check build (cutindex.c), counted also in strongly_cut_atom (subsume.c)
+extern long sci_check_calls, sci_check_answer_diff, sci_check_cutter_diff, sci_check_dirty;
+#endif
 #endif
 void wr_sci_free(glb* g);
 int wr_derived_cl_cut_and_subsume(glb* g, gptr rptr, int rpos,  gptr clhashptr);

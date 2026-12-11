@@ -425,7 +425,7 @@ static int wr_dc_current_cut_aux(glb* g, gptr lits, int n, gptr skipcl, int exac
 
 #ifdef GKC_SCUT_CHECK
 /* the check build: both lookups, the answer of the lists, the differences on stderr */
-static long sci_check_calls=0, sci_check_answer_diff=0, sci_check_cutter_diff=0, sci_check_dirty=0;
+long sci_check_calls=0, sci_check_answer_diff=0, sci_check_cutter_diff=0, sci_check_dirty=0;
 static void sci_check_report(void) {
   fprintf(stderr,"SCI_CHECK lookups %ld answer_differences %ld cutter_differences %ld dirty_varstack %ld\n",
           sci_check_calls,sci_check_answer_diff,sci_check_cutter_diff,sci_check_dirty);
