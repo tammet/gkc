@@ -529,7 +529,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     if ((dbmemsegh(db)->printlevel)>15) printf("%% cnf_pred_elim: eliminated %d predicates\n",nelim);
   }
   if (wr_presat && db==child_db && kb_g==NULL) {
-    // the key presat: the input presaturation (Reasoner/analyze.c), before the analysis
+    // the key presat: the input presaturation (Reasoner/cnfsimp.c), before the analysis
     wr_presat_clauses(analyze_g,db,wr_presat,(dbmemsegh(db)->printlevel)>15);
   }
   tmp=wr_analyze_clause_list(analyze_g,db,child_db);
