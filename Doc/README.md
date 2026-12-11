@@ -18,6 +18,7 @@ contains maintained references and implementation documentation.
 | Document | Purpose |
 | --- | --- |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Source map and end-to-end parser, strategy, search, inference, history, and shared-memory flow. |
+| [`INPUT_PROCESSING.md`](INPUT_PROCESSING.md) | The steps from the parsed input to the clauses of a run: selection, clausification, input simplifications, goal transformations, weights. |
 | [`SEARCH_AND_DERIVATION_PIPELINE.md`](SEARCH_AND_DERIVATION_PIPELINE.md) | Step-by-step given-clause loop, multi-queue selection, simplification, activation, and derived-clause pipeline. |
 | [`DEVELOPMENT_GUIDE.md`](DEVELOPMENT_GUIDE.md) | Practical change patterns, test commands, and review checklists. |
 | [`DATA_REPRESENTATION.md`](DATA_REPRESENTATION.md) | Encoded values, records, clauses, terms, vectors, histories, queues, and run state. |
