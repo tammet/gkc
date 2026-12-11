@@ -160,6 +160,11 @@ immediately if:
         unrewritten unit clause (`len < 2` and no rewrites occurred), passes
         `subsflag = 0` so a passive unit cannot subsume itself against its own
         entry in `hash_*_groundunits`.
+        In a 64-bit build the defaults `unit_cut_match` 1 and
+        `pick_full_simplify` 1 add the trees of the active units: they find
+        the more general units that the hash tables miss, and the rewriting
+        and cutting repeat until nothing changes, at most 8 rounds
+        (`Doc/INDEXES_AND_CUTS.md`).
      3. For `len > 1` (if no unit cut/subsumption occurred and no doublecut was
         yet found), tries `wr_atom_doublecut()` against
         `hash_{pos,neg}_grounddoubles`.
@@ -244,6 +249,101 @@ All generating inferences unify `given_cl` (**Bank 1**) against Active clauses
    `prohibit_nested_para` on a paramodulation-derived given clause). Each
    ordering-allowed unifying pair invokes `wr_process_paramodulate_result()`,
    then clears `g->varstack`.
+
+### Step 2.8: Steps of Further Keys, in the Order of the Loop
+
+Sections 2.1 to 2.7 describe the loop with the default keys. The keys below
+add steps to `wr_genloop()`. Most are off by default; the default of each
+key is given. The keys are described in `Doc/strategy_reference.md`.
+
+Before the loop:
+
+* `wr_ig_reset()`: clears the Inst-Gen state of the last run.
+* `wr_qwl_reset()` (`queue_weight_limit`, default 0): starts the weight limit
+  of the queues.
+
+At the top of each iteration, before the time checks:
+
+* `wr_avatar_pending()` and `wr_avatar_update()` (`avatar`, default 0): after
+  a new split or an empty clause with split assertions, the SAT solver of the
+  assertions runs first. Without a model the run ends with a proof. A failure
+  or a limit of the solver ends the run with the return code of a time limit
+  (`Doc/AVATAR_AND_SPLITTING.md`).
+* `ground_sat` (default 0) with `wr_ground_sat_active()`: the run stops when
+  the loop has used its share of the time. The ground step after the loop gets
+  the rest (`Doc/GROUND_METHODS.md`).
+* `max_given` (default 0): the run stops after this many given clauses, with
+  the return code of a time limit.
+* `wr_qwl_update()` (`queue_weight_limit`): updates the weight limit from the
+  time used.
+
+Before the pick:
+
+* `wr_up_run()` (`unit_propagate`, `unit_backsubsume`, default 0): unit
+  propagation with the units kept since the last pick.
+* `wr_instgen_solver_check()` and `wr_instgen_reselect()` (`instgen` 3 or
+  more, with `ground_sat`): the SAT solver runs on the ground set. Active
+  clauses whose selected literal is false in a new model get a new selected
+  literal.
+
+The pick:
+
+* `wr_bd_queue_pop()` (`back_demod`, default 0): the active clauses rewritten
+  by back demodulation are picked before the other queues.
+* `wr_ig5_pick()` (`instgen` 5): the pick alternates between the resolvents
+  and the instances, `instgen_ratio` instances per resolvent.
+* `wr_avatar_pick()` (`avatar`): a clause picked before, or one whose split
+  assertions do not hold in the current model, is skipped.
+
+The filters of Step 2.3 have two more cases:
+
+* `WR_BD_DEAD()`: the clause is a queue copy of an active clause that back
+  demodulation removed.
+* `wr_up_unusable()` and `wr_up_get_repl()` (`unit_propagate`): unit
+  propagation made the clause unusable. Its shorter replacement is picked in
+  its place, after at most 64 steps of replacements.
+
+Between the forward subsumption of Step 2.5 and the activation:
+
+* `wr_avatar_context()` (`avatar`) sets the split assertions of the clause.
+  With `instgen` 3 or more there is no forward subsumption of the picked
+  clause.
+* `wr_avatar_split()` (`avatar`): a clause with two or more parts without
+  shared variables is split. The parts go to the queues.
+* `wr_csplit_store()` (`clause_split` 3): the clause of the names and the
+  definition clauses of the new names go to the queues in place of the clause.
+* `wr_gj_test()` (`ground_join`, default 0): a positive unit equation whose
+  sides join in every order of its variables is dropped.
+* `wr_instgen_select()` (`instgen` 3 or more): the literal that is true in the
+  model is selected. With `instgen` 5 both this literal and the literals of the
+  strategy are selected.
+
+After the activation of Step 2.6:
+
+* `wr_bdi_insert()` (`back_demod`): the active copy enters the index of the
+  active terms.
+* `wr_ig_record()` and `wr_ig5_put()` (`instgen`): the selected literal of the
+  active copy is recorded.
+* `wr_cl_create_propinst()` (`ground_sat` with `ground_inst_kind` or a ground
+  instance budget): the active copy is grounded again with the limits of an
+  active clause.
+* `wr_up_mark()` and `wr_up_register()` (`unit_propagate`,
+  `unit_backsubsume`): the picked clause is marked, and its active copy can be
+  cut later.
+* `wr_add_cl_to_doublehash()`: with `double_cut_exact` bit 1 or
+  `double_cut_pick_match`, also a two-literal clause that a rewrite changed
+  at the same length enters the double hash (`Doc/INDEXES_AND_CUTS.md`).
+* `wr_back_demod_given()` (`back_demod`, with equality, not in the end game):
+  the given unit equation rewrites the active clauses before the inferences.
+* `wr_urr_generate()` (`unit_resulting_resolution`, default 0): unit resulting
+  resolution with the active copy as the nucleus or as a unit.
+
+The generating inferences of Step 2.7 change with `instgen` 3 or more: there
+is no factoring, except with `instgen` 5.
+
+With `avatar`, each place where a proof is found calls
+`wr_avatar_conflicted()` first. When the empty clause depends on split
+assertions, the loop goes on with a new model and does not return.
 
 ---
 
