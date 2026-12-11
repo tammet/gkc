@@ -40,12 +40,12 @@
 void wr_dmi_insert(glb* g, gint term, gint node);
 int wr_dmu_insert(glb* g, gint term, gint node);
 int wr_dmi_best(glb* g, gint x, gint* node, gint* rhs);
-int wr_match_is_renaming(glb* g);
 int wr_demod_derived(glb* g, gptr rptr, int rpos);
 int wr_demod_repair(glb* g, gptr rptr, int* rpos);
 gint wr_demod_norm(glb* g, gint t, int eqatom);
 void wr_demod_add_rewriters(glb* g, int cuts);
 #endif
+int wr_match_is_renaming(glb* g);
 void wr_dmi_free(glb* g);
 gint wr_rewrite_term(glb* g, gint x); 
 gint wr_rewrite_constant(glb* g, gint x);
