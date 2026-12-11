@@ -1071,7 +1071,7 @@ void* wr_preprocess_tptp_fof_clause(glb* g, void* mpool, void* cl, void* clname)
   printf("\n");
 #endif 
   if (!strcmp(wg_atomstr1(db,cltype),"conjecture")) {
-    (g->in_has_fof)|=2; // the SZS status of a proof is Theorem (Reasoner/history.c)
+    (g->in_has_fof)|=4; // the SZS status of a proof is Theorem (Reasoner/history.c)
     // must be negated
     // clpart=wg_mkpair(db,mpool,wg_makelogneg(db,mpool),clpart); // old
     clpart=wg_mklist2(db,mpool,wg_makelogneg(db,mpool),clpart);

@@ -1716,7 +1716,7 @@ int wr_show_result(glb* g, gint history) {
       }    
     }  
     if ((g->print_tptp)) {
-      if ((g->in_has_fof)&2) { // a conjecture: Theorem; else Unsatisfiable (SZS ontology)
+      if ((g->in_has_fof)&4) { // a conjecture: Theorem; else Unsatisfiable (SZS ontology)
         bpos+=snprintf(buf+bpos,blen-bpos,"%% SZS status Theorem for %s",g->filename);            
       } else { 
         bpos+=snprintf(buf+bpos,blen-bpos,"%% SZS status Unsatisfiable for %s",g->filename);          
