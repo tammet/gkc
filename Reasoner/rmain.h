@@ -78,6 +78,14 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* kb_db);
 void wr_activate_from_termhash(glb* g, gint* hasharr);
 
 void wr_show_stats(glb* g, int show_local_complex);
+/* Reasoner/rstats.c: the print settings by the print level */
+void wr_set_no_printout(glb* g);
+void wr_set_tiny_printout(glb* g);
+void wr_set_tiny_extra_printout(glb* g);
+void wr_set_tiny_runs_printout(glb* g);
+void wr_set_low_printout(glb* g);
+void wr_set_normal_printout(glb* g);
+void wr_set_medium_printout(glb* g);
 void wr_set_detailed_printout(glb* g);
 void wr_set_detailed_plus_printout(glb* g);
 
