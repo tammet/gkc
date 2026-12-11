@@ -107,15 +107,11 @@ extern int wr_eqw_auto;
 extern int wr_urr_auto;
 int make_guide_urr(char* buf, int pos, int bufsize, int iteration, int probsize);
 
-/* avatar_auto (default 0; 1 on): runs with the key avatar or with SInE settings
-   that proved CASC problems which the schedule without them did not prove in
-   180 s on 4 cores. Each run has a largest limit; it is written in every block
-   whose limit is at most that largest limit. A run whose largest limit is 5 s or
-   more is written in the block of 0.1 s and once at that limit, at the start of
-   the block of 1 s */
-extern int wr_avatar_auto;
-#define AVATAR_AUTO_MAXTEXT 4096
-int make_guide_avatar(char* buf, int pos, int bufsize, int dsecs, int probsize, int first);
+/* the avatar and SInE runs: runs that proved CASC problems which the schedule
+   without them did not prove, each at the end of the blocks up to its own
+   slot and only in its size class (Reasoner/makeguide.c) */
+#define AVATAR_RUNS_MAXTEXT 4096
+int make_guide_avatar(char* buf, int pos, int bufsize, int dsecs, int probsize, int eq);
 
 int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo, int bd, int sine_auto, int longrun, int gjrun);
 int make_guide_eqw_ueq(char* buf, int pos, int bufsize, int dsecs);

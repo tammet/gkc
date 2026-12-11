@@ -250,56 +250,51 @@ int wr_sine_auto=1;
 /* the key urr_auto, read before the input is parsed */
 int wr_urr_auto=1;
 
-/* the key avatar_auto, read before the input is parsed (Reasoner/makeguide.h) */
-int wr_avatar_auto=0;
-
 #define AV_KEYS(keep) "\"avatar\":1,\"avatar_split_keep\":" #keep ",\"avatar_kept_reduce\":1,\"avatar_simp\":7,\"avatar_min_model\":1,\"avatar_cond_reduce\":0"
 #define G1_KEYS "\"strategy\":[\"hardness_pref\"],\"query_preference\":0,\"term_ordering\":\"lpo\",\"term_precedence\":\"arity\",\"unit_resulting_resolution\":1,\"urr_budget\":4096,\"urr_equality\":2,\"urr_suppress\":0,\"urr_width\":32"
 #define SINE_G16 "\"sine_v2\":1,\"sine_scope\":1,\"sine_depth\":3,\"sine_tol\":15,\"sine_g\":16"
-/* the runs of the key avatar_auto: the keys, the largest limit, 1 when the run
-   has SInE keys (only for 50 input clauses or more) */
-static const struct { const char* keys; int max_dsecs; int sine; } avatar_auto_runs[]={
-  /* GEO310+1, GEO317+1: 3-4 s */
-  {G1_KEYS "," SINE_G16 "," AV_KEYS(0), 50, 1},
-  /* GEO311+1: 9-15 s, splitting at keep time */
-  {G1_KEYS "," SINE_G16 "," AV_KEYS(1), 120, 1},
-  /* LCL393+2: 8.6 s, splitting at keep time */
-  {"\"strategy\":[\"unit\"],\"query_preference\":0,\"depth_penalty\":100,\"literal_selection\":\"first_negative\",\"repeat_var_weight\":1," AV_KEYS(1), 110, 0},
-  /* GEO330+1: 0.8 s */
-  {"\"strategy\":[\"hardness_pref\"],\"query_preference\":1,\"sine_v2\":1,\"sine_scope\":1,\"sine_depth\":3,\"sine_tol\":15,\"term_ordering\":\"lpo\",\"term_precedence\":\"arity\"," AV_KEYS(0), 10, 1},
-  /* ITP021+1: 0.1 s */
-  {"\"strategy\":[\"hardness_pref\"],\"query_preference\":0,\"sine\":1,\"term_ordering\":\"lpo\",\"term_precedence\":\"arity\"," AV_KEYS(0), 10, 1},
-  /* SYO606+1: 0.1 s */
-  {"\"strategy\":[\"negative_pref\"],\"weight_select_ratio\":100,\"query_preference\":0," AV_KEYS(0), 10, 0},
-  /* ALG215+2 (3 s), SEU425+3 (18 s): SInE depth 2, tolerance 15 */
-  {"\"strategy\":[\"negative_pref\"],\"query_preference\":0,\"sine_v2\":1,\"sine_scope\":1,\"sine_depth\":2,\"sine_tol\":15", 220, 1},
-  /* CSR219+1 (14 s): SInE depth 5, tolerance 30 */
-  {G1_KEYS ",\"sine_v2\":1,\"sine_scope\":1,\"sine_depth\":5,\"sine_tol\":30,\"sine_g\":0", 170, 1},
-  /* CSR248+1 (8 s) */
-  {"\"strategy\":[\"negative_pref\"],\"query_preference\":0,\"sine_v2\":1,\"sine_scope\":1,\"sine_depth\":5,\"sine_tol\":30,\"sine_g\":0", 110, 1}
+/* The size classes of these runs: the input clause count (probsize), from the
+   thresholds the schedule uses elsewhere */
+#define AVR_ANY 0   /* with or without equality */
+#define AVR_EQ 1    /* only with equality */
+/* The avatar and SInE runs: runs that proved CASC problems which the schedule
+   without them did not prove. slot: the limit of the block where the run
+   proves its problems also on a machine twice as slow (the smallest block of
+   at least twice the time of the proving run, its setup included); the run is
+   also in every block with a smaller limit, there with that limit. A run is in
+   the problems of its size class only. */
+static const struct { const char* keys; int slot; int minsize, maxsize, eqonly; } avatar_runs[]={
+  /* SYO606+1 (58 clauses, no equality): 0.01 s */
+  {"\"strategy\":[\"negative_pref\"],\"weight_select_ratio\":100,\"query_preference\":0," AV_KEYS(0), 1, 0, 499, AVR_ANY},
+  /* ITP021+1 (132 clauses): 0.07 s, with its setup 0.11 s */
+  {"\"strategy\":[\"hardness_pref\"],\"query_preference\":0,\"sine\":1,\"term_ordering\":\"lpo\",\"term_precedence\":\"arity\"," AV_KEYS(0), 10, 50, 999, AVR_EQ},
+  /* GEO330+1 (303 clauses): 0.76 s */
+  {"\"strategy\":[\"hardness_pref\"],\"query_preference\":1,\"sine_v2\":1,\"sine_scope\":1,\"sine_depth\":3,\"sine_tol\":15,\"term_ordering\":\"lpo\",\"term_precedence\":\"arity\"," AV_KEYS(0), 50, 100, 999, AVR_EQ},
+  /* GEO310+1, GEO317+1 (about 300 clauses): 3.7 s and 3.1 s */
+  {G1_KEYS "," SINE_G16 "," AV_KEYS(0), 250, 100, 999, AVR_EQ},
+  /* GEO311+1 (297 clauses): 11.1 s, splitting at keep time */
+  {G1_KEYS "," SINE_G16 "," AV_KEYS(1), 250, 100, 999, AVR_EQ},
+  /* LCL393+2 (3 clauses, no equality): 8.2 s, splitting at keep time */
+  {"\"strategy\":[\"unit\"],\"query_preference\":0,\"depth_penalty\":100,\"literal_selection\":\"first_negative\",\"repeat_var_weight\":1," AV_KEYS(1), 250, 0, 499, AVR_ANY},
+  /* CSR248+1 (10 749 clauses): 7.1 s */
+  {"\"strategy\":[\"negative_pref\"],\"query_preference\":0,\"sine_v2\":1,\"sine_scope\":1,\"sine_depth\":5,\"sine_tol\":30,\"sine_g\":0", 250, 1000, 500000, AVR_EQ},
+  /* CSR219+1 (10 751 clauses): 13.6 s */
+  {G1_KEYS ",\"sine_v2\":1,\"sine_scope\":1,\"sine_depth\":5,\"sine_tol\":30,\"sine_g\":0", 1250, 1000, 500000, AVR_EQ},
+  /* ALG215+2 (7 608 clauses): 3.3 s; SEU425+3 (51 699 clauses): 16.5 s */
+  {"\"strategy\":[\"negative_pref\"],\"query_preference\":0,\"sine_v2\":1,\"sine_scope\":1,\"sine_depth\":2,\"sine_tol\":15", 1250, 1000, 500000, AVR_EQ}
 };
 
-/* the runs of the key avatar_auto for the block with the limit dsecs (first: 1
-   for the first block of the schedule). Nothing is
-   written when buf has less than AVATAR_AUTO_MAXTEXT bytes left */
-int make_guide_avatar(char* buf, int pos, int bufsize, int dsecs, int probsize, int first) {
-  int i, lim;
-  if (pos+AVATAR_AUTO_MAXTEXT>=bufsize) return pos;
-  for(i=0;i<(int)(sizeof(avatar_auto_runs)/sizeof(avatar_auto_runs[0]));i++) {
-    if (avatar_auto_runs[i].sine && probsize<50) continue;
-    lim=avatar_auto_runs[i].max_dsecs;
-    if (lim>=50) {
-      // the long run: at the block limit in the block of 0.1 s; once, at its
-      // own limit, at the start of the block of 1 s (or of the first block
-      // when the schedule starts at 5 s), so that it ends early in a run of
-      // 80 s on 3 or 4 cores
-      if (dsecs<10) lim=dsecs;
-      else if (!(dsecs==10 || (dsecs==50 && first))) continue;
-    } else {
-      if (dsecs>lim) continue;
-      lim=dsecs;
-    }
-    pos+=sprintf(buf+pos,"{\"max_dseconds\":%d,%s},\n",lim,avatar_auto_runs[i].keys);
+/* the avatar and SInE runs of the block with the limit dsecs, written at the
+   end of the block. Nothing is written when buf has less than
+   AVATAR_RUNS_MAXTEXT bytes left */
+int make_guide_avatar(char* buf, int pos, int bufsize, int dsecs, int probsize, int eq) {
+  int i;
+  if (pos+AVATAR_RUNS_MAXTEXT>=bufsize) return pos;
+  for(i=0;i<(int)(sizeof(avatar_runs)/sizeof(avatar_runs[0]));i++) {
+    if (dsecs>avatar_runs[i].slot) continue;
+    if (probsize<avatar_runs[i].minsize || probsize>avatar_runs[i].maxsize) continue;
+    if (avatar_runs[i].eqonly && !eq) continue;
+    pos+=sprintf(buf+pos,"{\"max_dseconds\":%d,%s},\n",dsecs,avatar_runs[i].keys);
   }
   return pos;
 }
