@@ -55,6 +55,13 @@ from fixing the symptom in the loop while leaving the real owner unchanged.
 | Matching, unification, subsumption | `Reasoner/unify.c`, `Reasoner/subsume.c`, `Doc/TERM_MATCHING.md` | Direction and varstack cleanup are usually the failure points. |
 | Active/passive indexes | `Reasoner/clstore.c`, `Reasoner/hash.c` | Shared KB indexes are read through `r_kb_g(g)` during query. |
 | Shared-memory KB behavior | `Db/dbmem.c`, `Db/dballoc.h`, `Db/dbdata.c`, `Reasoner/rmain.c`, `Doc/SHARED_MEMORY.md` | Query-time writes must go to `g->local_db` or be skipped for KB-resident objects. |
+| Automatic schedule | `Reasoner/makeguide.c`, `Reasoner/schedule/` (tables and `gen.py`), `Reasoner/schedule_tables.h` | Edit the tables and run `gen.py`; see `Doc/AUTOMATIC_SCHEDULE.md`. |
+| Input simplification before the search | `Reasoner/cnfsimp.c` (`cnf_pure`, `cnf_pred_elim`, `cnf_eq_res_del`), `Reasoner/eqpreproc.c` (`eq_unfold`, `flatten_goal`), `Reasoner/sine.c` (`sine_v2`, `pre_sine`), `Reasoner/conjweight.c` (`conj_sym_weight`) | These act on the input clauses or formulas once, before the runs or at the start of a run. |
+| Term orderings | `Reasoner/order.c` | KBO and LPO, their weights and precedences (`term_ordering`, `term_precedence`). |
+| Term index and cuts | `Reasoner/termindex.c` (the perfect discrimination tree), `Reasoner/cutindex.c` (the double cut and the strong cut), `Reasoner/backdemod.c` (`back_demod`), `Reasoner/rewrite.c` (demodulation) | 64-bit builds use the trees; a 32-bit build uses the lists (see the build macros in section 3). |
+| Ground and propositional methods | `Reasoner/prop.c` (the grounder), `Reasoner/groundsat.c` (`ground_sat`, congruence closure), `Reasoner/groundmatch.c` (`ground_match`), `Reasoner/satsolver.c` (the PicoSAT interface), `Reasoner/instgen.c` (Inst-Gen), `Reasoner/gjoin.c` (`ground_join`) | A ground step prints in a proof with the ground instances it used. |
+| AVATAR and clause splitting | `Reasoner/avatar.c`, `Reasoner/avatarproof.c` (the proof of a split refutation) | Keys `avatar` and `clause_split`. |
+| Proof printing and statistics | `Reasoner/history.c`, `Reasoner/histprint.c` (the proof text: plain, TPTP, JSON), `Reasoner/rstats.c` (the print settings and the statistics of a run) | The default output (level 10) has the result and the proof; statistics start above level 12. |
 
 Keep the process boundaries clear:
 
@@ -79,17 +86,58 @@ The simplest build path is:
 ./compile.sh
 ```
 
-When adding a translation unit, update every applicable explicit source list:
-`compile.sh`, `compile_osx.sh`, `compile_wasm.sh`, `compile.bat`, and the
-simple `makefile`. The simple Makefile's
-header dependencies are incomplete, so use `make -B USEBISON=false` when a
-fresh no-generator build is needed without deleting generated parser files.
-
 or:
 
 ```sh
 make
 ```
+
+When adding a source file, update the five build files and the two CI
+workflows:
+
+* `compile.sh`: Linux, the default build;
+* `compile_osx.sh`: macOS;
+* `compile_wasm.sh`: the browser build (32-bit WebAssembly, no forks, no
+  shared memory);
+* `compile.bat`: Windows;
+* `makefile`: an alternative Linux build;
+* `.github/workflows/windows-build.yml` and `.github/workflows/macos-build.yml`
+  have their own copies of the source list.
+
+The parser is built in one of two ways. `compile.sh` and the others use the
+generated files of `Builtparser/` and need no flex or bison. The `makefile`
+with `USEBISON = true` (its default) runs flex and bison on the `.l` and `.y`
+files of `Parser/`; `make USEBISON=false` uses `Builtparser/`. After a change
+of the grammar, regenerate the files and copy them to `Builtparser/`. The
+`makefile` does not know the header dependencies: after a change of an `.h`
+file run `make clean` first, or `make -B`.
+
+Build macros for checks and tests (add `-DNAME` to the compiler call). A check
+build compares a fast path with a slow path on every call and prints the
+counts at the end; none of them is for production.
+
+* `GKC_UCM_CHECK`: a unit found by the unit tables must also be found by the
+  tree of its sign.
+* `GKC_UCM_WALK_CHECK`: the tree lookup over the preorder array against the
+  walk that reads the term.
+* `GKC_DC_CHECK`: the double cut by the index against an exhaustive scan of the
+  filed binary clauses.
+* `GKC_DC_COUNT`: counts and times the double cut lookups.
+* `GKC_DEMOD_CHECK`: the demodulator found by the tree against the list.
+* `GKC_DEMOD_NORM_CHECK`: the one-pass normal form against a full rebuild.
+* `GKC_SCUT_CHECK`: the strong cut by the trees against the lists.
+* `GKC_SEL_CHECK`: the resolution candidates of a literal against a walk over
+  every bucket.
+* `GKC_SEL_TIMING`: times the literal selection.
+* `GKC_TI_TWIN_CHECK`: each term tree is kept in both forms (compressed and
+  plain) and the answers are compared.
+* `GKC_UCM_FAIL_TEST=N`: the unit trees stop after N filed units, as after a
+  failed allocation.
+* `GKC_WEIGHT_DROP_PLACE=1`: the weight rules also drop a derived clause right
+  after its build, before the cuts.
+* `GKC_OLD_LIT_HASH`, `GKC_NO_TERM_INDEX`, `GKC_NO_DEMOD_INDEX`,
+  `GKC_NO_SCUT_INDEX`: the 32-bit behavior on a 64-bit build: the old literal
+  hash, and the lists in place of the trees.
 
 Useful smoke tests:
 
@@ -107,9 +155,9 @@ vary.
 
 Useful print levels:
 
-* `-print 10`: compact proof output.
+* `-print 10`: the result and the proof (the default).
 * `-print 11`: proof plus successful strategy.
-* `-print 15`: stats and planned runs.
+* `-print 15`: statistics and planned runs.
 * `-print 20`: final given clauses.
 * `-print 30`: initial active/passive lists, initial/final given clauses, and derived clauses.
 * `-print 40` or `-print 50`: parser and detailed derivation diagnostics.
@@ -581,7 +629,7 @@ Use existing print flags or `#ifdef DEBUG` style local diagnostics.
 ### Regression script
 
 `Test/regress.py` runs the cases of `Test/regress_cases.tsv` (Python 3,
-standard library only, about 20 seconds):
+standard library only; about 770 cases, about 4 minutes):
 
 ```sh
 python3 Test/regress.py                         # tests ./gkc
@@ -591,7 +639,10 @@ python3 Test/regress.py --only kb --verbose     # cases whose name contains kb
 
 Each case gives the gkc arguments, the expected outcome and a timeout. The
 outcomes are `proof`, `noproof`, `answer:A1;;A2` (every answer text must occur
-in an answer line) and `error:TEXT`. Every case runs with `-parallel 0`; the
+in an answer line), `error:TEXT` and `output:T1;;T2` (every text must occur in
+the output; a text that starts with `!` must not occur; `\n` in a text stands
+for a line end). Many cases use `output:` to check proof steps or printed
+statistics; a case that reads statistics needs `-print 15` or more. Every case runs with `-parallel 0`; the
 script kills the whole process group at the timeout. It prints one line per
 failed case and a final count. The exit code is 0 only when all cases pass.
 
@@ -606,6 +657,10 @@ of the shared memory segment, runs the query with `-usekb`, computes the
 checksum again and deletes the segment. Equal checksums show that the query
 did not write into the KB. The check reads `/proc/sysvipc/shm` and is skipped
 on platforms without it.
+
+The case kind `kbdump` checks a round trip: `-readkb`, `-writekb` to a
+temporary file, `-deletekb`, `-loadkb` of the file and a `-usekb` query that
+must find a proof. The dump file has about 1 GB and is removed at the end.
 
 The script also calls `Test/arithmetic/check_arithmetic_instantiation.py`.
 That driver always tests `./gkc`, so `regress.py` skips it for another binary.
