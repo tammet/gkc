@@ -704,7 +704,6 @@ void wr_cl_store_unoriented_rewriter(glb* g, gptr cl, gint a, int atype, gint b,
       // ground_join alone: no rewriting pass of the normal simplification
       // for an unorientable equation (only the tests of the key use it)
       if (g->demod_unoriented) (g->have_rewrite_terms)=1;
-      (g->gj_have_dmu)=1;
     }
   }
 #else

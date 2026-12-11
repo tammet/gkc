@@ -898,7 +898,6 @@ typedef struct glb {
   int gj_top_vgu;          // ground_join: 1 when gj_top_v is greater than gj_top_x under the order
   int gj_top_check;        // ground_join: 1 during the top lookup of gj_top_x
   gint gj_top_orig;        // ground_join: the side of the tested equation before equal variables were merged
-  int gj_have_dmu;         // ground_join: 1 when an unorientable equation was filed in dmu_index
   int gj_overflow;         // ground_join: 1 when the buffer of the test was full
   cvec gj_termbuf;         // ground_join: the buffer of the instances and normal forms of a test, or NULL
   long stat_gj_tests;      // ground_join: equations tested

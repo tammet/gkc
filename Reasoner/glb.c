@@ -505,7 +505,6 @@ int wr_glb_init_simple(glb* g) {
   (g->gj_top_v)=0;
   (g->gj_top_vgu)=0;
   (g->gj_top_check)=0;
-  (g->gj_have_dmu)=0;
   (g->gj_overflow)=0;
   (g->stat_gj_tests)=0;
   (g->stat_gj_tests_keep)=0;
