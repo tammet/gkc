@@ -258,11 +258,12 @@ int wr_urr_auto=1;
 #define AVR_ANY 0   /* with or without equality */
 #define AVR_EQ 1    /* only with equality */
 /* The avatar and SInE runs: runs that proved CASC problems which the schedule
-   without them did not prove. slot: the limit of the block where the run
-   proves its problems also on a machine twice as slow (the smallest block of
-   at least twice the time of the proving run, its setup included); the run is
-   also in every block with a smaller limit, there with that limit. A run is in
-   the problems of its size class only. */
+   without them did not prove (the first nine from the avatar work, the last
+   five from the tests of 10-11 December 2026). slot: the limit of the block
+   where the run proves its problems also on a machine twice as slow (the
+   smallest block of at least twice the time of the proving run, its setup
+   included); the run is also in every block with a smaller limit, there with
+   that limit. A run is in the problems of its size class only. */
 static const struct { const char* keys; int slot; int minsize, maxsize, eqonly; } avatar_runs[]={
   /* SYO606+1 (58 clauses, no equality): 0.01 s */
   {"\"strategy\":[\"negative_pref\"],\"weight_select_ratio\":100,\"query_preference\":0," AV_KEYS(0), 1, 0, 499, AVR_ANY},
@@ -281,7 +282,18 @@ static const struct { const char* keys; int slot; int minsize, maxsize, eqonly; 
   /* CSR219+1 (10 751 clauses): 13.6 s */
   {G1_KEYS ",\"sine_v2\":1,\"sine_scope\":1,\"sine_depth\":5,\"sine_tol\":30,\"sine_g\":0", 1250, 1000, 500000, AVR_EQ},
   /* ALG215+2 (7 608 clauses): 3.3 s; SEU425+3 (51 699 clauses): 16.5 s */
-  {"\"strategy\":[\"negative_pref\"],\"query_preference\":0,\"sine_v2\":1,\"sine_scope\":1,\"sine_depth\":2,\"sine_tol\":15", 1250, 1000, 500000, AVR_EQ}
+  {"\"strategy\":[\"negative_pref\"],\"query_preference\":0,\"sine_v2\":1,\"sine_scope\":1,\"sine_depth\":2,\"sine_tol\":15", 1250, 1000, 500000, AVR_EQ},
+  /* SEV581+1 (80 clauses): 0.05 s */
+  {"\"strategy\":[\"query_focus\"],\"query_preference\":1,\"var_weight\":70,\"repeat_var_weight\":70,\"length_penalty\":100,\"depth_penalty\":100,\"flatten_goal\":1", 10, 50, 499, AVR_EQ},
+  /* SEV563+1 (80 clauses): 0.42 s */
+  {"\"strategy\":[\"negative_pref\",\"prohibit_unordered_para\",\"prohibit_deep_para\"],\"query_preference\":1,\"depth_penalty\":50,\"term_ordering\":\"lpo\",\"term_precedence\":\"arity\",\"flatten_goal\":1,\"sine_v2\":1,\"sine_scope\":1,\"sine_depth\":0,\"sine_tol\":10,\"sine_g\":0", 10, 50, 499, AVR_EQ},
+  /* SCT124+1 (725 clauses): 0.49 s */
+  {"\"strategy\":[\"negative_pref\"],\"query_preference\":0,\"sine\":5,\"term_ordering\":\"lpo\",\"term_precedence\":\"arity\",\"sine_v2\":1,\"sine_scope\":1,\"sine_depth\":3,\"sine_tol\":10,\"sine_g\":0", 50, 100, 9999, AVR_EQ},
+  /* ITP002+2 (47 clauses): 2.05 s; from 50 clauses the schedule has this run
+     in every block, by the LPO keys of lpo_auto */
+  {"\"strategy\":[\"hardness_pref\"],\"query_preference\":1,\"term_ordering\":\"lpo\",\"term_precedence\":\"arity\"", 50, 10, 49, AVR_EQ},
+  /* SEV626+1 (7 588 clauses): 3.31 s */
+  {G1_KEYS ",\"sine_v2\":1,\"sine_scope\":2,\"sine_depth\":1,\"sine_tol\":10,\"sine_g\":0", 250, 1000, 500000, AVR_EQ}
 };
 
 /* the avatar and SInE runs of the block with the limit dsecs, written at the

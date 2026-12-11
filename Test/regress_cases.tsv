@@ -352,7 +352,8 @@ eqpre_auto_ueq_medium	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Tes
 eqpre_auto_ueq_large	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/u5_ueq_large.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2, "back_demod": 1},;;{"max_dseconds": 1, "strategy":["unit","prohibit_unordered_para"], "query_preference": 1, "eq_unfold": 2, "flatten_goal": 2, "back_demod": 1},;;SZS status Unsatisfiable	10
 eqpre_auto_ueq_noflat	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1,"long_auto":0,"gj_auto":0,"eqw_auto":0}' Test/eqpre/u4_ueq_noflat.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2, "back_demod": 1},;;!"flatten_goal";;SZS status Unsatisfiable	10
 eqpre_auto_feq_small	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/f1_feq_small.p	output:"query_preference":0, "flatten_goal": 1},;;!"eq_unfold";;SZS status Unsatisfiable	10
-eqpre_auto_feq_large	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/f2_feq_large.p	output:!"flatten_goal";;!"eq_unfold";;SZS status Unsatisfiable	10
+# "flatten_goal": with a space is the text of eqpre_auto; the avatar and SInE runs (makeguide.c avatar_runs) write "flatten_goal":1
+eqpre_auto_feq_large	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/f2_feq_large.p	output:!"flatten_goal": ;;!"eq_unfold";;SZS status Unsatisfiable	10
 eqpre_auto_feq_noflat	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/g3_vars.p	output:!"flatten_goal";;!"eq_unfold";;SZS status Unsatisfiable	10
 eqpre_auto_off	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":0,"long_auto":0,"gj_auto":0,"eqw_auto":0}' Test/eqpre/g2_small.p	output:!"flatten_goal";;!"eq_unfold";;SZS status Unsatisfiable	10
 eqpre_auto_default_ueq	-tptp -print 13 -seconds 5 Test/eqpre/g2_small.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2, "back_demod": 1},;;{"max_dseconds": 1, "strategy":["unit"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":100, "eq_unfold": 2, "flatten_goal": 2, "back_demod": 1},;;SZS status Unsatisfiable	10
@@ -792,7 +793,8 @@ sine_bad_sine_max_occ	-tptp -strategytext '{"presat":0,"cnf_eq_res_del":0,"cnf_p
 sine_bad_sine_max_clauses	-tptp -strategytext '{"presat":0,"cnf_eq_res_del":0,"cnf_pure":0,"cnf_pred_elim":0,"query_preference":0,"strategy":["negative_pref"],"sine_v2":1,"sine_max_clauses":"two"}' Test/sine/depth.p	error:invalid integer value for sine_max_clauses	10
 sine_bad_pre_sine	-tptp -strategytext '{"presat":0,"cnf_eq_res_del":0,"cnf_pure":0,"cnf_pred_elim":0,"query_preference":0,"strategy":["negative_pref"],"sine_v2":1,"pre_sine":2}' Test/sine/depth.p	error:the value of pre_sine must be 0 or 1	10
 sine_auto_feq50	-seconds 3 -print 13 Test/ordering/lpo_auto_feq50.p	output:"sine_v2":1, "sine_scope":1, "sine_depth":5, "sine_tol":20, "term_ordering":"lpo", "term_precedence":"arity"};;"sine_v2":1, "sine_scope":2, "sine_depth":3, "sine_tol":15, "term_ordering":"lpo", "term_precedence":"arity"	15
-sine_auto_feq50_off	-seconds 3 -print 13 -addkeys '{"sine_auto":0,"urr_auto":0}' Test/ordering/lpo_auto_feq50.p	output:auto guide:;;!"sine_v2"	10
+# "sine_v2":1, with a space is the text of sine_auto; the avatar and SInE runs (makeguide.c avatar_runs) write "sine_v2":1,"
+sine_auto_feq50_off	-seconds 3 -print 13 -addkeys '{"sine_auto":0,"urr_auto":0}' Test/ordering/lpo_auto_feq50.p	output:auto guide:;;!"sine_v2":1, 	10
 sine_auto_feq49_none	-seconds 3 -print 13 -addkeys '{"urr_auto":0}' Test/ordering/lpo_auto_feq49.p	output:auto guide:;;!"sine_v2"	10
 sine_auto_ueq_none	-seconds 3 -print 13 Test/ordering/lpo_auto_ueq.p	output:auto guide:;;!"sine_v2"	10
 sine_auto_bad	-seconds 3 -addkeys '{"sine_auto":2}' Test/ordering/lpo_auto_feq50.p	error:the value of sine_auto must be 0 or 1	10
