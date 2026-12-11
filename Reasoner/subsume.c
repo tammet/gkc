@@ -1213,12 +1213,9 @@ static int wr_dc_current_cut_aux(glb* g, gptr lits, int n, gptr skipcl, int exac
 
   The key value 1 looks into the tree after the local tables; the value 2
   looks into the tree in place of them (the tables of an attached KB stay,
-  and the tables answer when the trees are stopped). With unit_match_equal
-  1 the tree accepts only what the tables accept (an equal atom, a variant
-  with unit_variant_hash) and does not swap an equation, so the search is
-  the search of the tables. The tables are still filled: the simplification
-  of the picked clause (wr_atom_cut_and_subsume) and the later runs of a
-  process (wr_activate_from_termhash) read them.
+  and the tables answer when the trees are stopped). The tables are still
+  filled: the simplification of the picked clause (wr_atom_cut_and_subsume)
+  and the later runs of a process (wr_activate_from_termhash) read them.
 */
 
 #ifdef USE_TERM_INDEX
@@ -1267,23 +1264,6 @@ void wr_ucm_insert(glb* g, gptr cl, gptr xatom, int neg) {
   (g->stat_ucm_inserted)++;
 }
 
-/* unit_match_equal: the test of the unit tables on a unit that the walk
-   found (wr_find_termhash_unit): its atom equal to the literal, or a variant
-   with unit_variant_hash. Both tests only compare. */
-
-static gint ucm_eq_query=0;
-
-static int wr_ucm_accept_equal(glb* g, gint payload) {
-  void* db=g->db;
-  gptr cl=(gptr)payload;
-  gint atom;
-  UNUSED(db);
-  if (wg_rec_is_rule_clause(db,cl)) atom=wg_get_rule_clause_atom(db,cl,0);
-  else atom=rpto(g,cl);
-  if (g->unit_variant_hash) return wr_variant_term(g,ucm_eq_query,atom);
-  return wr_equal_term(g,ucm_eq_query,atom,1);
-}
-
 #ifdef GKC_UCM_CHECK
 static void wr_ucm_check_lit(glb* g, gint xatom, gint hash) {
   gint uh=wr_lit_hash_unit(g,xatom,hash);
@@ -1308,7 +1288,6 @@ static int wr_ucm_accept(glb* g, gint payload) {
   if (ucm_self && (gptr)payload==ucm_self) return 0;
   if (WR_BD_DEAD(g,(gptr)payload)) return 0; // removed by back_demod
   if (WR_AVATAR(g) && !wr_avatar_reducer(g,(gptr)payload)) return 0;
-  if (g->unit_match_equal) return wr_ucm_accept_equal(g,payload);
   return 1;
 }
 
@@ -1343,9 +1322,8 @@ static gptr wr_ucm_find_tok(glb* g, gint xatom, int neg) {
   n=ti_preorder(g,x,xatom);
   if (n<0) { wr_ucm_fail(g,1); return NULL; }
   (g->stat_ucm_lookups)++;
-  ucm_eq_query=xatom;
-  if (ti_match_first(g,x,0,n,(ucm_self || (g->unit_match_equal) || (g->bd_n) || WR_AVATAR(g)) ? wr_ucm_accept : NULL,&payload)) return (gptr)payload;
-  if ((g->unit_match_equal) || !wr_equality_atom(g,xatom)) return NULL; // the tables do not swap
+  if (ti_match_first(g,x,0,n,(ucm_self || (g->bd_n) || WR_AVATAR(g)) ? wr_ucm_accept : NULL,&payload)) return (gptr)payload;
+  if (!wr_equality_atom(g,xatom)) return NULL;
   // the equality literal with its two sides swapped
   ap=rotp(g,xatom);
   len=get_record_len(ap);
@@ -1377,11 +1355,10 @@ static gptr wr_ucm_find(glb* g, gint xatom, int neg) {
   int r;
   if (!x || x==(void*)1) return NULL;
   (g->stat_ucm_lookups)++;
-  ucm_eq_query=xatom;
-  r=ti_match_first_term(g,x,xatom,0,(ucm_self || (g->unit_match_equal) || (g->bd_n) || WR_AVATAR(g)) ? wr_ucm_accept : NULL,&payload);
+  r=ti_match_first_term(g,x,xatom,0,(ucm_self || (g->bd_n) || WR_AVATAR(g)) ? wr_ucm_accept : NULL,&payload);
   if (ti_failed(x)) { wr_ucm_fail(g,1); return NULL; }
-  if (!r && !(g->unit_match_equal) && wr_equality_atom(g,xatom)) {
-    // the equality literal with its two sides swapped (the tables do not swap)
+  if (!r && wr_equality_atom(g,xatom)) {
+    // the equality literal with its two sides swapped
     (g->stat_ucm_lookups)++;
     r=ti_match_first_term(g,x,xatom,1,(ucm_self || (g->bd_n) || WR_AVATAR(g)) ? wr_ucm_accept : NULL,&payload);
     if (ti_failed(x)) { wr_ucm_fail(g,1); return NULL; }

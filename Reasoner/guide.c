@@ -367,10 +367,6 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       // the units of the unit trees: 1 every kept unit (at keep time), 2 (the
       // default) the active units only (filed when the clause becomes active)
       (g->unit_tree_units)=(json_valueint(elem)==2 ? 2 : 1);
-    } else if (!strcmp(key,"unit_match_equal")) {
-      // 1: the unit trees accept only what the unit tables accept (an equal
-      // atom, or a variant with unit_variant_hash): the same search as the tables
-      (g->unit_match_equal)=(json_valueint(elem) ? 1 : 0);
     } else if (!strcmp(key,"cnf_naming") || !strcmp(key,"cnf_pure") || !strcmp(key,"cnf_pred_elim") ||
                !strcmp(key,"cnf_eq_res_del") || !strcmp(key,"cnf_neg_eqv") || !strcmp(key,"cnf_def_onedir") ||
                !strcmp(key,"eqpre_auto") || !strcmp(key,"lpo_auto") || !strcmp(key,"back_demod_auto") ||

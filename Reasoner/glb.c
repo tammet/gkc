@@ -553,7 +553,6 @@ int wr_glb_init_simple(glb* g) {
   (g->pick_full_simplify)=0;
 #endif
   (g->unit_subsume_match)=0;
-  (g->unit_match_equal)=0;
   (g->stat_given_subsumed)=0;
   (g->ucm_scratch)=NULL;
   (g->ucm_scratch_cap)=0;

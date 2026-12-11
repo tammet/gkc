@@ -611,16 +611,6 @@ A 32-bit build (wasm) and a build with `-DGKC_NO_TERM_INDEX` have no unit
 trees, and keep the earlier defaults of the four keys `tree_compress`,
 `unit_cut_match`, `pick_full_simplify` and `unit_tree_units`.
 
-### `unit_match_equal` (experimental)
-
-`1`: the unit trees accept only what the unit tables accept: a unit whose
-atom is equal to the literal (a variant with `unit_variant_hash`), not a
-more general one, and an equality only in the order of its sides as stored.
-The trees then give the same cuts and subsumptions as the tables; the key
-serves to compare the two. It needs `unit_cut_match` or
-`unit_subsume_match`. `0` or a missing key: a tree accepts every unit that
-matches, in both orders of an equality.
-
 ### `term_ordering`
 
 The term ordering of the equations (`wr_order_eqterms`, Reasoner/strat.c). It
