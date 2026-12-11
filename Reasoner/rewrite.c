@@ -559,8 +559,6 @@ static void dmi_check(glb* g, gint x, vec hashvec, gint hash) {
 }
 #endif
 
-#ifdef USE_DEMOD_INDEX
-
 /* ---- demod_derived: the rewriting of a derived clause ----
 
   wr_demod_derived rewrites the literals of the half-built clause rptr
@@ -724,6 +722,8 @@ void wr_gj_watch_begin(glb* g, gptr buf, gint steps) {
   (g->demod_rw_wordstop)=0;
   wr_rewrite_watch_points(g);
 }
+
+#ifdef USE_DEMOD_INDEX
 
 /* ---- the one-pass normalisation of a term (demod_derived) ----
 

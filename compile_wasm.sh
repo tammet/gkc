@@ -41,7 +41,7 @@ ${CC} -Wall -Wmissing-field-initializers -Wno-unused-variable -O2 \
   Reasoner/printerrutils.c  Reasoner/rgenloop.c  Reasoner/rmain.c  Reasoner/subsume.c  Reasoner/termindex.c  Reasoner/unify.c \
   Reasoner/resolve.c Reasoner/simp.c Reasoner/strat.c Reasoner/rewrite.c Reasoner/gjoin.c Reasoner/history.c \
   Reasoner/prob.c Reasoner/hash.c \
-  Reasoner/clmeta.c Reasoner/guide.c  Reasoner/propagate.c Reasoner/init.c \
+  Reasoner/clmeta.c Reasoner/guide.c  Reasoner/propagate.c Reasoner/backdemod.c Reasoner/init.c \
   Reasoner/analyze.c Reasoner/sine.c Reasoner/chains.c Reasoner/prop.c Reasoner/makeguide.c\
   Reasoner/avatar.c Reasoner/avatarproof.c Reasoner/satsolver.c Reasoner/groundsat.c Reasoner/conjweight.c Reasoner/eqpreproc.c Picosat/picosat.wasm.o \
   Printer/dbotterprint.c \
