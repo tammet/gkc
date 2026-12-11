@@ -126,6 +126,85 @@ static void* cnf_def_role=NULL;
    equivalence eq, stored as <formula name>_<dname> in the list of input
    formulas (dbmemsegh(db)->infrmlist), as the skolemized formulas are */
 
+/* the pool of the objects that outlive the clausification of one formula,
+   when the formula is clausified in a pool of its own (wr_preprocess_tptp_fof_clause
+   in dbparse.c): the table of shared definitions (cnf_define), the names of the
+   definitions, the stored steps of infrmlist, and the result (copied there by the
+   caller). NULL: one pool for all, as the clausification of a formula without it */
+void* wr_cnf_keep_mpool=NULL;
+#define CNF_KEEP(mpool) (wr_cnf_keep_mpool ? wr_cnf_keep_mpool : (mpool))
+
+/* the atoms of the pool tmp already copied by wr_clausify_copy_out: an open
+   addressing table from the old address to the copy */
+typedef struct { void** from; void** to; gint size; gint n; } cnf_atom_map;
+
+static void* cnf_copy_atom(glb* g, void* keep, void* tmp, void* x, cnf_atom_map* m) {
+  void* db=g->db;
+  gint i, j;
+  void* y;
+  if (!wg_mpool_contains(db,tmp,x)) return x; // an atom of another pool stays
+  if (2*(m->n+1)>m->size) { // a larger table
+    gint nsize=(m->size ? 2*m->size : 1024);
+    void** nf=calloc(nsize,sizeof(void*));
+    void** nt=calloc(nsize,sizeof(void*));
+    if (!nf || !nt) { free(nf); free(nt); return NULL; }
+    for(i=0;i<m->size;i++) if (m->from[i]) {
+      for(j=(((size_t)(m->from[i]))>>1)&(nsize-1); nf[j]; j=(j+1)&(nsize-1)) {}
+      nf[j]=m->from[i]; nt[j]=m->to[i];
+    }
+    free(m->from); free(m->to);
+    m->from=nf; m->to=nt; m->size=nsize;
+  }
+  for(i=(((size_t)x)>>1)&(m->size-1); m->from[i]; i=(i+1)&(m->size-1))
+    if (m->from[i]==x) return m->to[i];
+  y=wg_mkatom(db,keep,wg_atomtype(db,x),wg_atomstr1(db,x),wg_atomstr2(db,x));
+  if (!y) return NULL;
+  m->from[i]=x; m->to[i]=y; m->n++;
+  return y;
+}
+
+static void* cnf_copy_out_aux(glb* g, void* keep, void* tmp, void* x, cnf_atom_map* m) {
+  void* db=g->db;
+  void *res=NULL, *last=NULL, *cell, *el, *y;
+  if (!x) return NULL;
+  if (wg_isatom(db,x)) return cnf_copy_atom(g,keep,tmp,x,m);
+  // the list: its cells in a loop, its elements by recursion
+  for(; x; x=wg_rest(db,x)) {
+    if (wg_isatom(db,x)) { // a tail that is an atom
+      y=cnf_copy_atom(g,keep,tmp,x,m);
+      if (!y) return NULL;
+      wg_replacepair_rest(db,last,y);
+      break;
+    }
+    el=wg_first(db,x);
+    if (el) {
+      y=(wg_ispair(db,el) ? cnf_copy_out_aux(g,keep,tmp,el,m) : cnf_copy_atom(g,keep,tmp,el,m));
+      if (!y) return NULL;
+    } else y=NULL;
+    cell=wg_mkpair(db,keep,y,NULL);
+    if (!cell) return NULL;
+    if (last) wg_replacepair_rest(db,last,cell); else res=cell;
+    last=cell;
+  }
+  return res;
+}
+
+/* x copied from the pool tmp into the pool keep: every pair, and every atom that
+   lies in tmp (an atom met twice gets one copy, so a shared atom stays shared);
+   an atom of another pool is not copied. NULL when keep is full. */
+void* wr_clausify_copy_out(glb* g, void* keep, void* tmp, void* x) {
+  cnf_atom_map m;
+  void* res;
+  if (!x) return NULL;
+  m.from=NULL; m.to=NULL; m.size=0; m.n=0;
+  res=cnf_copy_out_aux(g,keep,tmp,x,&m);
+  free(m.from); free(m.to);
+  if (!res) return show_clausify_warning(g,"memory pool full in copying a clausified formula");
+  return res;
+}
+
+static int cnf_infrm_store(glb* g, void* stored);
+
 static void cnf_store_definition(glb* g, void* mpool, void* skname, void* role, void* dname, void* eq) {
 #ifdef STORE_SKOLEM_STEPS
   void* db=g->db;
@@ -140,19 +219,137 @@ static void cnf_store_definition(glb* g, void* mpool, void* skname, void* role, 
   sl=strlen(sks);
   if (sl<=4 || sl>=900) return;
   snprintf(nb,999,"%.*s_%s",sl-4,sks,ds); // the name of the formula (without _$sk), then _$dfK
-  stored=wg_mklist4(db,mpool,NULL,wg_mkatom(db,mpool,WG_URITYPE,nb,NULL),role,eq);
+  if (wr_cnf_keep_mpool) { eq=wr_clausify_copy_out(g,wr_cnf_keep_mpool,mpool,eq); if (!eq) return; }
+  stored=wg_mklist4(db,CNF_KEEP(mpool),NULL,wg_mkatom(db,CNF_KEEP(mpool),WG_URITYPE,nb,NULL),role,eq);
   if (!stored) return;
-  cell=alloc_listcell(db);
-  if (!cell) return;
-  ((gcell*)offsettoptr(db,cell))->car=(gint)stored;
-  ((gcell*)offsettoptr(db,cell))->cdr=(dbmemsegh(db)->infrmlist);
-  (dbmemsegh(db)->infrmlist)=cell;
+  (void)cell;
+  cnf_infrm_store(g,stored);
 #endif
 }
 
 static cnf_shared* cnf_table=NULL;
 static void* cnf_table_mpool=NULL;
 static void* cnf_eqdefs=NULL; // the new definitions of the formula as equivalences, for the proof print
+
+/* the head of the table of shared definitions, kept and put back by the undo of a
+   clausification (dbparse.c): the entries of a try are at its front */
+void* wr_cnf_table_head(void) { return (void*)cnf_table; }
+void wr_cnf_set_table_head(void* h) { cnf_table=(cnf_shared*)h; }
+
+/* the log of the in-place replacements of wr_clausify_replace_vars while
+   wr_cnf_undo_on: each replaced cell and its old value, so that a clausification
+   can be undone (dbparse.c). cnf_undo_failed: the log could not grow */
+static int wr_cnf_undo_on=0, cnf_undo_failed=0;
+static void** cnf_undo_cell=NULL;
+static void** cnf_undo_val=NULL;
+static gint cnf_undo_n=0, cnf_undo_cap=0;
+
+/* the stores into infrmlist of a try, made only when the try is kept
+   (wr_cnf_undo_flush), in their order: the list cells of the db are then allocated
+   in the same order as without a try, and a try that is undone allocates none */
+static void** cnf_pending=NULL;
+static gint cnf_pending_n=0, cnf_pending_cap=0;
+/* the old directions (pols) of the entries of the table that a try changed */
+static cnf_shared** cnf_undo_entry=NULL;
+static int* cnf_undo_pols=NULL;
+static gint cnf_undo_pn=0, cnf_undo_pcap=0;
+/* the global state of the clausification at the start of a try */
+static int cnf_saved_naming=0, cnf_saved_newpred=0;
+static void *cnf_saved_skname=NULL, *cnf_saved_role=NULL;
+
+void wr_cnf_undo_begin(glb* g) {
+  wr_cnf_undo_on=1; cnf_undo_failed=0; cnf_undo_n=0; cnf_pending_n=0; cnf_undo_pn=0;
+  cnf_saved_naming=wr_cnf_naming; cnf_saved_newpred=(g->parse_newpred_strat);
+  cnf_saved_skname=cnf_def_skname; cnf_saved_role=cnf_def_role;
+}
+void wr_cnf_undo_end(void) { wr_cnf_undo_on=0; cnf_undo_n=0; cnf_pending_n=0; cnf_undo_pn=0; }
+int wr_cnf_undo_ok(void) { return !cnf_undo_failed; }
+
+static int cnf_infrm_store_now(glb* g, void* stored) {
+  void* db=g->db;
+  gint cell=alloc_listcell(db);
+  if (!cell) return 0;
+  ((gcell*)offsettoptr(db,cell))->car=(gint)stored;
+  ((gcell*)offsettoptr(db,cell))->cdr=(dbmemsegh(db)->infrmlist);
+  (dbmemsegh(db)->infrmlist)=cell;
+  return 1;
+}
+
+/* a stored step into infrmlist: now, or at the end of a try that is kept */
+static int cnf_infrm_store(glb* g, void* stored) {
+  if (!wr_cnf_undo_on) return cnf_infrm_store_now(g,stored);
+  if (cnf_pending_n>=cnf_pending_cap) {
+    gint ncap=(cnf_pending_cap ? 2*cnf_pending_cap : 256);
+    void** np=realloc(cnf_pending,ncap*sizeof(void*));
+    if (!np) { cnf_undo_failed=1; return cnf_infrm_store_now(g,stored); }
+    cnf_pending=np; cnf_pending_cap=ncap;
+  }
+  cnf_pending[cnf_pending_n++]=stored;
+  return 1;
+}
+
+/* the try is kept: its stores into infrmlist, in their order */
+int wr_cnf_undo_flush(glb* g) {
+  gint i;
+  for(i=0;i<cnf_pending_n;i++) if (!cnf_infrm_store_now(g,cnf_pending[i])) { cnf_pending_n=0; return 0; }
+  cnf_pending_n=0;
+  return 1;
+}
+
+static void cnf_undo_log_pols(cnf_shared* e) {
+  if (cnf_undo_pn>=cnf_undo_pcap) {
+    gint ncap=(cnf_undo_pcap ? 2*cnf_undo_pcap : 256);
+    cnf_shared** ne=realloc(cnf_undo_entry,ncap*sizeof(cnf_shared*));
+    int* np;
+    if (!ne) { cnf_undo_failed=1; return; }
+    cnf_undo_entry=ne;
+    np=realloc(cnf_undo_pols,ncap*sizeof(int));
+    if (!np) { cnf_undo_failed=1; return; }
+    cnf_undo_pols=np; cnf_undo_pcap=ncap;
+  }
+  cnf_undo_entry[cnf_undo_pn]=e; cnf_undo_pols[cnf_undo_pn]=e->pols; cnf_undo_pn++;
+}
+
+static void cnf_undo_log(void* cell, void* old) {
+  if (cnf_undo_n>=cnf_undo_cap) {
+    gint ncap=(cnf_undo_cap ? 2*cnf_undo_cap : 4096);
+    void** nc=realloc(cnf_undo_cell,ncap*sizeof(void*));
+    void** nv;
+    if (!nc) { cnf_undo_failed=1; return; }
+    cnf_undo_cell=nc;
+    nv=realloc(cnf_undo_val,ncap*sizeof(void*));
+    if (!nv) { cnf_undo_failed=1; return; }
+    cnf_undo_val=nv; cnf_undo_cap=ncap;
+  }
+  cnf_undo_cell[cnf_undo_n]=cell; cnf_undo_val[cnf_undo_n]=old; cnf_undo_n++;
+}
+
+/* a try that hit the limit but cannot be undone (the log could not grow): the pool
+   is not rolled back (a replacement that is not logged may point into it), the
+   global state of the clausification is put back, the stores of the try are not
+   made, and the formula is a clausification error, as a full pool */
+void wr_cnf_undo_abort(glb* g) {
+  wr_cnf_naming=cnf_saved_naming; (g->parse_newpred_strat)=cnf_saved_newpred;
+  cnf_def_skname=cnf_saved_skname; cnf_def_role=cnf_saved_role;
+  cnf_eqdefs=NULL;
+  cnf_pending_n=0; cnf_undo_n=0; cnf_undo_pn=0;
+  show_clausify_warning(g,"memory pool full: the clausification could not be undone");
+}
+
+/* the try undone: the logged replacements and directions, the last first, the
+   stores not made, the global state of the clausification back */
+void wr_cnf_undo_apply(glb* g) {
+  void* db=g->db;
+  gint i;
+  for(i=cnf_undo_n-1; i>=0; i--) wg_replacepair_first(db,cnf_undo_cell[i],cnf_undo_val[i]);
+  cnf_undo_n=0;
+  for(i=cnf_undo_pn-1; i>=0; i--) cnf_undo_entry[i]->pols=cnf_undo_pols[i];
+  cnf_undo_pn=0;
+  cnf_pending_n=0;
+  wr_cnf_naming=cnf_saved_naming; (g->parse_newpred_strat)=cnf_saved_newpred;
+  cnf_def_skname=cnf_saved_skname; cnf_def_role=cnf_saved_role;
+  cnf_eqdefs=NULL;
+}
 
 static long cnf_add(long a, long b) { long c=a+b; return (c>CNF_COUNT_CAP ? CNF_COUNT_CAP : c); }
 static long cnf_mul(long a, long b) {
@@ -266,7 +463,7 @@ static void* cnf_define(glb* g, void* mpool, void* frm, int pol, void** defs) {
   void *name=NULL, *atom, *args, *vlist, *dfrm;
   char nbuf[40];
   cnf_shared* e=NULL;
-  if (cnf_table_mpool!=mpool) { cnf_table=NULL; cnf_table_mpool=mpool; }
+  if (cnf_table_mpool!=CNF_KEEP(mpool)) { cnf_table=NULL; cnf_table_mpool=CNF_KEEP(mpool); }
   ok=cnf_canon(g,frm,buf,&pos,vnames,&nv,VARCOLLECT_SIZE,fvars,&nf,NULL,0);
   need=(pol>0 ? 1 : (pol<0 ? 2 : 3));
   if (ok) {
@@ -283,7 +480,7 @@ static void* cnf_define(glb* g, void* mpool, void* frm, int pol, void** defs) {
   } else {
     (dbmemsegh(db)->parse_newpred_nr)++;
     snprintf(nbuf,39,"%s%d",g->parse_newpred_prefix,dbmemsegh(db)->parse_newpred_nr);
-    name=wg_mkatom(db,mpool,WG_URITYPE,nbuf,NULL);
+    name=wg_mkatom(db,CNF_KEEP(mpool),WG_URITYPE,nbuf,NULL); // also in the table
     if (!name) return NULL;
     { // the definition as an equivalence (printed as an introduced definition)
       void *eargs=NULL, *eatom, *evl=NULL, *eq;
@@ -294,9 +491,9 @@ static void* cnf_define(glb* g, void* mpool, void* frm, int pol, void** defs) {
       if (eq) cnf_eqdefs=wg_mkpair(db,mpool,wg_mklist2(db,mpool,name,eq),cnf_eqdefs);
     }
     if (ok) {
-      e=wg_alloc_mpool(db,mpool,sizeof(cnf_shared));
+      e=wg_alloc_mpool(db,CNF_KEEP(mpool),sizeof(cnf_shared));
       if (e) {
-        e->canon=wg_alloc_mpool(db,mpool,strlen(buf)+1);
+        e->canon=wg_alloc_mpool(db,CNF_KEEP(mpool),strlen(buf)+1);
         if (e->canon) {
           strcpy(e->canon,buf); e->name=name; e->pols=0; e->next=cnf_table; cnf_table=e;
         } else e=NULL;
@@ -324,7 +521,10 @@ static void* cnf_define(glb* g, void* mpool, void* frm, int pol, void** defs) {
     if (!dfrm) return NULL;
     *defs=wg_mkpair(db,mpool,dfrm,*defs);
   }
-  if (e) e->pols|=need;
+  if (e) {
+    if (wr_cnf_undo_on && (e->pols|need)!=e->pols) cnf_undo_log_pols(e);
+    e->pols|=need;
+  }
   return atom;
 }
 
@@ -698,17 +898,12 @@ void* wr_clausify_formula(glb* g, void* mpool, void* frm,
 #ifdef STORE_SKOLEM_STEPS  
   if (g->store_fof_skolem_steps) {
     if (res && skname) {
-      skclause=wg_mklist4(db,mpool,NULL,skname,clrole,res);         
+      void* sres=(wr_cnf_keep_mpool ? wr_clausify_copy_out(g,wr_cnf_keep_mpool,mpool,res) : res);
+      if (!sres) return NULL;
+      skclause=wg_mklist4(db,CNF_KEEP(mpool),NULL,skname,clrole,sres);         
       if (g->parse_errflag) return NULL;
-      cell=alloc_listcell(db);
-      if (!cell) {
-        //wr_show_parse_error(g,"failed to allocate a cell for storing skolemized formula");        
-        return NULL;
-      }  
-      cellptr = (gcell *) offsettoptr(db, cell);             
-      (cellptr->car) = (gint)skclause; //ptrtooffset(db, res);
-      (cellptr->cdr) = (dbmemsegh(db)->infrmlist);
-      (dbmemsegh(db)->infrmlist) = cell; 
+      (void)cell; (void)cellptr;
+      if (!cnf_infrm_store(g,skclause)) return NULL;
     }
   }  
 #endif  
@@ -1376,6 +1571,7 @@ void wr_clausify_replace_vars(glb* g, void* mpool, void* assoc, void* term) {
         if (wg_atomtype(db,avar)==type &&
             !strcmp(wg_atomstr1(db,avar),wg_atomstr1(db,el)) ) {
           // var found in assoc, replace
+          if (wr_cnf_undo_on) cnf_undo_log(part,el);
           wg_replacepair_first(db,part,wg_rest(db,ael));
           break;
         }            
