@@ -31,7 +31,7 @@ along with GKC.  If not, see <http://www.gnu.org/licenses/>.
  *  smaller than the tested instance. Such an equation is redundant and is
  *  discarded. The test covers all ground substitutions with the orders of
  *  the variables: for an order, the variables of equal rank are merged into
- *  one, and the comparison of terms (Reasoner/strat.c) holds for every
+ *  one, and the comparison of terms (Reasoner/order.c) holds for every
  *  ground substitution that agrees with the order (g->gj_ranks).
  *
  *  The orders: rank vectors over the variables in their preorder of first
