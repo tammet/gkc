@@ -137,6 +137,16 @@ that segment. Important build-time steps:
 5. Build shared indexes such as active clause lists, ground-unit hashes,
    resolution term hashes, paramodulation/rewrite indexes, and SINE data.
 6. Leave `rglb` and all referenced indexes as offset-based structures.
+7. Use the hash of all builds for the shared tables. A 64-bit build has a
+   faster literal hash (`USE_LIT_HASH64` in `Reasoner/hash.h`), but
+   `wr_lit_hash()` returns the old hash while `g->inkb` is set, and a query
+   asks the shared tables with `wr_lit_hash_kb()`. So a KB built by one
+   build is read by the other builds.
+8. Leave out the process-heap indexes. The unit trees, the demodulator
+   trees, the strong-cut index and the forward subsumption index are not
+   filled while `g->inkb` is set, since a heap pointer is not valid in
+   another process. A query fills them for its local clauses only; the KB
+   clauses are found through the shared hash tables.
 
 After the build, the segment is a read-only KB image for query processes.
 
