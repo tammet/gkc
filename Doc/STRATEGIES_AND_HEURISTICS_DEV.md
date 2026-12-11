@@ -165,6 +165,44 @@ paramodulation:
   selection of the strategy applies. The table of the values is in
   `Doc/strategy_reference.md`.
 
+**How `literal_selection` acts.** The selection applies only when
+`WR_USE_LITERAL_SELECTION(g)` holds (`Reasoner/glb.h`): the key is set, and the
+run has no hyperresolution, no Inst-Gen and no shared knowledge base. Then
+`wr_calc_clause_resolvability()` calls `wr_select_ordered_literals()`, which
+fills the mask `g->tmp_resolvability_vec` (one entry per literal):
+
+* An answer literal is never eligible; a special comparison literal always is.
+* The negative selection functions choose one negative literal by
+  `wr_selection_quality()`; `first_negative` takes the first one.
+* Without a chosen negative, or with `best_negative`, the maximal literals are
+  eligible (`wr_literal_maximal()`). `best_negative` keeps the best negative
+  in their place when its quality is at least that of the worst maximal
+  literal. `complex_horn` uses the maximal literals when the clause has a
+  unique maximal head.
+* `single_best` and `fewest_inferences` choose one literal of either sign
+  (`wr_single_best_literal()`, `wr_fewest_literal()`); `fewest_inferences`
+  estimates the partners of a literal from the lengths of the buckets of the
+  resolution index (`wr_resolution_candidate_count()`).
+* `unique_max_or_complex` (E's `SelectMaxLComplexAvoidPosPred`) keeps the
+  maximal literals when the clause has no negative literal or at most one
+  maximal literal. Otherwise it chooses one negative literal
+  (`wr_unique_max_or_complex()`). It prefers, in this order: a maximal
+  literal; a disequality of two variables; a ground literal; sides with a
+  large difference of weight; and few positive literals of the same predicate
+  in the clause.
+
+**The order of literals.** `wr_literal_greater()` compares two literals. A
+predicate atom is above an equation (as in iProver). Two predicate atoms
+compare by the term ordering, and at equal atoms the negative literal is the
+greater. Two equations compare by the multiset extension of the term ordering
+on their sides; a disequation repeats both sides. `wr_term_cmp()` uses LPO
+under `term_ordering` `"lpo"` and KBO otherwise.
+
+**After unification.** A literal chosen as maximal before unification must
+still be maximal for the instance. `wr_instance_literal_allowed()` checks this
+under the bindings, and a selected negative stays eligible. In
+`single_best` and `fewest_inferences` the chosen literal stays eligible.
+
 ### Equality Term Ordering (`Reasoner/order.c`)
 
 `wr_order_eqterms(g, a, b, vb)` compares two sides of an equality (optionally
@@ -209,6 +247,46 @@ Both orderings share:
    `unary_first`, `arity`, `freq`, `occurrence`): `wr_kbo_scheme_init()`
    builds a table indexed by the URI id at the start of a run, and
    `wr_order_eqterms_const_weight()` and `wr_order_prec_cmp()` read it.
+
+**The data.** `wr_kbo_scheme_init()` runs at the start of each run, before
+the first comparison (`Reasoner/rmain.c`). It counts the symbols of the clause
+list of the run (after presaturation, and the list of `eq_unfold` and
+`flatten_goal` when the run has one): the occurrences, the arity, the order of
+the first occurrence, and whether the symbol occurs in a goal or assumption
+clause. It sorts the symbols by the precedence scheme and fills
+`g->kbo_symtab`, an array of `kbo_symcell` (a weight and a precedence) indexed
+by the URI id of the symbol. A symbol that does not occur in the clause list
+gets a precedence above all symbols that occur. A symbol outside the table
+gets the weight `g->kbo_unseen_weight`. The table comes from
+`wr_malloc` and is freed at the next call or by
+`wr_glb_free_local_complex()`. With equal weights and the precedence
+`fields_gint` (the default of KBO) no table is made. With a shared knowledge
+base the keys are not used, since the ids of the KB come from another counter:
+the run uses equal weights and `fields_gint`, and prints a line saying so
+when printing is on.
+LPO has no weights.
+
+**The places of use.** `wr_order_eqterms()` decides:
+
+* which side of a unit equation is the left side of a demodulator, when the
+  equation is stored (`Reasoner/clmeta.c`, `Reasoner/clstore.c`);
+* whether an instance of a demodulator may rewrite (`Reasoner/rewrite.c`) and
+  whether a clause may back demodulate (`Reasoner/backdemod.c`);
+* which sides paramodulation uses, from and into the given clause
+  (`Reasoner/resolve.c`), before and after the unification.
+
+The ordering does not show in a proof: a proof records the rewriting and
+paramodulation steps that it allowed (`Doc/OUTPUT_FORMATS.md`).
+
+**Limits.** LPO stops a comparison at a recursion depth of `LPO_MAX_DEPTH`
+(1000) or after `LPO_MAX_STEPS` (50000) steps and gives "neither side
+greater". A rewriting under LPO stops when the build buffer of a literal
+passes `WR_DEMOD_WORDS_LPO` (2500000 words); the statistic
+`stat_demod_lpo_cap` counts such literals. The count of variables in
+`xcountedvarlist` and `ycountedvarlist` is limited; a full list gives 3.
+
+**Builds.** The orderings and the literal selection have no code of their own
+for the 32-bit and browser builds: the same functions and defaults apply.
 
 The strategy key `order_selftest` tests the ordering on the cases of
 `Test/ordering/o1_cases.p`: stated results, the properties of a
