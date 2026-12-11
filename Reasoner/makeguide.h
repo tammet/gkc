@@ -52,6 +52,7 @@
 
 /* the keys of the automatic schedule (Reasoner/makeguide.c) */
 extern int wr_lpo_auto, wr_back_demod_auto, wr_long_auto, wr_gj_auto, wr_eqw_auto, wr_sine_auto, wr_urr_auto;
+extern int wr_compactstrats;
 
 /* a part of the buffer of the automatic schedule (Reasoner/analyze.c) */
 #define AVATAR_RUNS_MAXTEXT 4096

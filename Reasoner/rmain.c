@@ -497,10 +497,15 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       if (guide==NULL) {  return -1; } 
     } else {
       { // the key ground_block of -addkeys, which the schedule builder reads;
-        // default 1: the block is in the automatic schedule
+        // default 1: the block is in the automatic schedule; the browser
+        // build has no prop block
         extern int wr_ground_block;
         cJSON *ak=(wr_addkeys_text ? cJSON_Parse(wr_addkeys_text) : NULL), *gb;
+#ifdef __EMSCRIPTEN__
+        wr_ground_block=0;
+#else
         wr_ground_block=1;
+#endif
         if (ak) {
           gb=cJSON_GetObjectItem(ak,"ground_block");
           if (gb && cJSON_IsNumber(gb) && gb->valueint>=0) wr_ground_block=(gb->valueint>2 ? 2 : gb->valueint);

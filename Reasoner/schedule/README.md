@@ -20,6 +20,16 @@ the tables as extracted, `norepeat` after the removal of the repeated runs,
 `sameset` after the change of the order inside the blocks. Run it after a
 change of the tables; it is not part of `Test/regress.py`.
 
+## The key compactstrats
+
+With `-compactstrats` or the key `"compactstrats":1` the schedule leaves out
+the runs without any known proof: the runs whose rows in `order.tsv` and
+`order_web.tsv` all have 0 in `proofs`. A run with a proof in one form,
+division, size class or block keeps all its rows. A new row gets `-` in
+`proofs` (no count yet), and its run is kept. When the counts are written
+again, the set of runs left out changes with them. The browser build always
+uses compactstrats.
+
 ## The order of a list
 
 The rows of a list are ordered by the known proofs of their runs: the problems
@@ -50,8 +60,12 @@ One line per run text.
 
 One line per row of a list. A list holds the runs of one division, one size
 class and one block, in the order of the schedule. `order_web.tsv` holds the
-unit equality lists of the browser build (`__EMSCRIPTEN__`); the other lists
-of that build are those of `order.tsv`.
+lists of the browser build (`__EMSCRIPTEN__`): one list per division and size
+class, all in block 1. The browser build runs one run after another, so its
+list starts with the runs most likely to give a proof soon: the rows are
+ordered by the known proofs per second of their limit, with the levels of the
+order above. Its limits are numbers. It has no prop block and no special
+block, and its LTB mode writes no runs.
 
 * `division`: UEQ (unit equality), FEQ (equality, not only units), FNE (no
   equality).
@@ -72,6 +86,9 @@ of that build are those of `order.tsv`.
   LPO keys of lpo_auto (equality, 50 input clauses or more), `eqpre` the keys
   of eqpre_auto for unit equality, `bd` the key back_demod 1 of
   back_demod_auto 1, `fg1` the key flatten_goal 1 of eqpre_auto for FEQ.
+* `proofs`: the known proofs of the row's forms in all divisions, at any
+  limit and size, or `-` for no count yet: written by the order script, read
+  by gen.py for the key compactstrats.
 * `query_rule`: the value of `{Q}`. `q1`: 1 when qp1ok, else 0. `q12`: 2
   when qp2ok, else as `q1`.
 

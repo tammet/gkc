@@ -1107,6 +1107,8 @@ void usage(char *prog) {
          "     if present, convert to clauses only, otherwise search for proof\n"\
          "  -derived\n"\
          "     print out all the derived clauses\n"\
+         "  -compactstrats\n"\
+         "     leave out the runs of the automatic schedule that have no known proof\n"\
          "  -version\n"\
          "     show gkc version\n"\
          "  -help\n"\
@@ -1353,6 +1355,10 @@ char** parse_cmdline(int argc, char **argv, char** cmdstr, int* mbnr, int* mbsiz
         }   
       } else if (!(strncmp(arg,"-derived",8))) {
         *printderived=1;    
+      } else if (!strcmp(arg,"-compactstrats")) {
+        // the automatic schedule without the runs that have no known proof
+        extern int wr_compactstrats;
+        wr_compactstrats=1;
       } else if (!(strncmp(arg,"-tptp",5))) {
         *tptp=1;       
       } else if (!(strncmp(arg,"-json",5))) {

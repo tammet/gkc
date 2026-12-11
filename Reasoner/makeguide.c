@@ -41,6 +41,15 @@ int wr_gj_auto=1;         // ground join runs of unit equality with a commutativ
 int wr_eqw_auto=1;        // the equation weight runs of unit equality
 int wr_sine_auto=1;       // the sine_v2 runs from 50 input clauses on
 int wr_urr_auto=1;        // the unit resulting resolution runs of the first two blocks
+/* the key compactstrats (also the option -compactstrats): 1 leaves out the runs
+   without a known proof in any row (the column proofs of
+   Reasoner/schedule/order.tsv and order_web.tsv). The browser build has it on
+   by default */
+#ifdef __EMSCRIPTEN__
+int wr_compactstrats=1;
+#else
+int wr_compactstrats=0;
+#endif
 
 /* The special block. A stage is a set of keys that act on the whole input
    (read before the input is parsed, so a run of the schedule cannot hold
@@ -51,7 +60,11 @@ int wr_urr_auto=1;        // the unit resulting resolution runs of the first two
    (Reasoner/rmain.c). A stage is used only for the problems of its size class.
    wr_special_stages: a bit for each stage used in this call; 0: no block.
    wr_special_start_run: the number of the first run after the 1 s block */
+#ifdef __EMSCRIPTEN__
+int wr_special_block=0;   // the browser build has no helper processes
+#else
 int wr_special_block=1;
+#endif
 int wr_special_stages=0;
 int wr_special_start_run=-1;
 char* wr_special_exe=NULL;
@@ -118,10 +131,14 @@ int special_stage_text(int i, char* buf, int bufsize, int fd) {
 /* ==== The runs of the automatic schedule ====
 
    The runs come from the tables of Reasoner/schedule (runs.tsv: the texts;
-   order.tsv: the rows of each list, in their order; order_web.tsv: the unit
-   equality lists of the browser build), by Reasoner/schedule/gen.py, which
+   order.tsv: the rows of each list, in their order; order_web.tsv: the lists
+   of the browser build), by Reasoner/schedule/gen.py, which
    writes Reasoner/schedule_tables.h. A list is the runs of one division
-   (UEQ, FEQ, FNE), one size class (the input clause count) and one block. */
+   (UEQ, FEQ, FNE), one size class (the input clause count) and one block.
+   The browser build (sequential, one process) has its own lists
+   (gs_lists_web): one list per division and size class in the first block,
+   with the limits as numbers, ordered by the known proofs per second of run
+   time. */
 
 #include "schedule_tables.h"
 
@@ -181,12 +198,14 @@ static int gs_write_row(char* buf, int pos, const gs_row* r, const guide_facts* 
 /* the runs of the list of the input for block i (from 0) with the limit dsecs */
 static int gs_write_block(char* buf, int pos, int bufsize, const guide_facts* f, int i, int dsecs) {
   int div=(f->ueq ? 0 : (f->eq ? 1 : 2)), sc=gs_sizeclass(f), k;
-  const int* list=gs_lists[div][sc][i];
 #ifdef __EMSCRIPTEN__
-  if (div==0) list=gs_lists_web[div][sc][i];
+  const int* list=gs_lists_web[div][sc][i];
+#else
+  const int* list=gs_lists[div][sc][i];
 #endif
   for(k=list[0];k<list[0]+list[1];k++) {
     const gs_row* r=&gs_rows[k];
+    if (wr_compactstrats && !r->known) continue;
     if (!gs_cond(r->cond,f) || (r->unless && gs_cond(r->unless,f))) continue;
     if (pos+GS_MAXTEXT>=bufsize) break;
     pos=gs_write_row(buf,pos,r,f,dsecs);

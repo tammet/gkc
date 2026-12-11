@@ -13,7 +13,12 @@
              ignored), in the same order;
    sameset   in every block the new runs are those of norepeat, in any order;
              the blank lines, the prop block and the count of runs before the
-             special block are those of norepeat.
+             special block are those of norepeat;
+   subset    every new run is a run of the old text (the same line), each
+             at most as often as there, and the prop block is that of the old
+             text (the browser lists, and the lists with compactstrats).
+   A second argument compact sets the key compactstrats to 1, nocompact to 0
+   (the default of the build otherwise).
    Build and run: Test/schedule/run.sh (also with -D__EMSCRIPTEN__). */
 #include <stdio.h>
 #include <stdlib.h>
@@ -88,6 +93,28 @@ static int remove_repeats(const char* b, int n, int sold, int* kept_before) {
   }
   return m;
 }
+/* subset: every run of b is a run of a, at most as often; the prop lines equal */
+static int cmprunline(const line* x, const line* y) {
+  int nx=x->n, ny=y->n;
+  if (nx>1 && x->s[nx-2]==',') nx--; if (ny>1 && y->s[ny-2]==',') ny--;
+  if (nx!=ny) return nx-ny;
+  return memcmp(x->s,y->s,nx-1);
+}
+static int cmprunline_q(const void* a, const void* b) { return cmprunline(a,b); }
+static int is_subset(const char* a, int na, const char* b, int nb) {
+  static line la[MAXLINES], lb[MAXLINES], ra[MAXLINES], rb[MAXLINES], pa[MAXLINES], pb[MAXLINES];
+  int ka=lines_of(a,na,la), kb=lines_of(b,nb,lb), n1=0, n2=0, p1=0, p2=0, i, j;
+  for(i=0;i<ka;i++) { if (isrun(&la[i])) ra[n1++]=la[i]; else if (la[i].n>1) pa[p1++]=la[i]; }
+  for(i=0;i<kb;i++) { if (isrun(&lb[i])) rb[n2++]=lb[i]; else if (lb[i].n>1) pb[p2++]=lb[i]; }
+  if (p1!=p2) return 0;
+  for(i=0;i<p1;i++) if (pa[i].n!=pb[i].n || memcmp(pa[i].s,pb[i].s,pa[i].n)) return 0;
+  qsort(ra,n1,sizeof(line),cmprunline_q); qsort(rb,n2,sizeof(line),cmprunline_q);
+  for(i=0,j=0;i<n2;i++,j++) {
+    while (j<n1 && cmprunline(&ra[j],&rb[i])<0) j++;
+    if (j>=n1 || cmprunline(&ra[j],&rb[i])) return 0;
+  }
+  return 1;
+}
 static int runs_before(const char* b, int pos) {
   static line ls[MAXLINES]; int nl=lines_of(b,pos,ls), i, c=0;
   for(i=0;i<nl;i++) if (isrun(&ls[i])) c++;
@@ -127,12 +154,15 @@ static const long ltbloops[][2]={{0,1000},{0,0},{1,1},{0,2},{2,4}};
 
 int main(int argc, char** argv) {
   long points=0, diffs=0;
-  int cls, si, kb, ltb, q, qp, sk, eqpre, ef, lpo, bd, sa, lr, gj, ew, urr, gb, mode, verbose=(argc>2);
+  int cls, si, kb, ltb, q, qp, sk, eqpre, ef, lpo, bd, sa, lr, gj, ew, urr, gb, mode, verbose;
   guide_facts f;
-  if (argc<2 || (strcmp(argv[1],"exact") && strcmp(argv[1],"norepeat") && strcmp(argv[1],"sameset"))) {
-    fprintf(stderr,"use: schedgrid exact|norepeat|sameset [verbose]\n"); return 2;
+  if (argc<2 || (strcmp(argv[1],"exact") && strcmp(argv[1],"norepeat") && strcmp(argv[1],"sameset") && strcmp(argv[1],"subset"))) {
+    fprintf(stderr,"use: schedgrid exact|norepeat|sameset|subset [compact|nocompact] [verbose]\n"); return 2;
   }
-  mode=(!strcmp(argv[1],"exact") ? 0 : (!strcmp(argv[1],"norepeat") ? 1 : 2));
+  mode=(!strcmp(argv[1],"exact") ? 0 : (!strcmp(argv[1],"norepeat") ? 1 : (!strcmp(argv[1],"sameset") ? 2 : 3)));
+  if (argc>2 && !strcmp(argv[2],"compact")) wr_compactstrats=1;
+  if (argc>2 && !strcmp(argv[2],"nocompact")) wr_compactstrats=0;
+  verbose=(argc>3);
   for(cls=0;cls<3;cls++) // 0 UEQ, 1 equality, 2 no equality
   for(si=0;si<NSIZES;si++)
   for(kb=0;kb<2;kb++)
@@ -160,6 +190,12 @@ int main(int argc, char** argv) {
     if (restricted && (eqpre || ef || lpo || bd || sa || lr || gj || ew || urr)) continue;
     if (gb==2 && (lpo || bd || sa || lr || gj || ew || urr)) continue;
     if (sk!=(probsize>50)) continue;
+#ifdef __EMSCRIPTEN__
+    /* the browser build writes its one list in the first block written; the
+       LTB mode (the guide LTBSPECIAL of the LTB driver, which forks) is not
+       in that build */
+    if (ltb) continue;
+#endif
     f.probsize=probsize; f.eq=eq; f.ueq=ueq; f.kb=kb; f.guideparam=guideparam;
     f.queryok=q; f.qp1ok=qp&1; f.qp2ok=(qp>>1)&1; f.qp3ok=(qp>>2)&1; f.sineok=sk;
     f.eqpre=eqpre; f.eqpre_feq=ef; f.lpo=lpo; f.bd=bd; f.sine_auto=sa; f.longrun=lr; f.gjrun=gj;
@@ -171,6 +207,7 @@ int main(int argc, char** argv) {
     points++;
     int bad;
     if (mode==0) bad=(nold!=nnew || sold!=snew || memcmp(bufold,bufnew,nold));
+    else if (mode==3) bad=!is_subset(bufold,nold,bufnew,nnew);
     else {
       int kept_before, nk=remove_repeats(bufold,nold,sold,&kept_before);
       int before_new=(snew<0 ? -1 : runs_before(bufnew,snew));
