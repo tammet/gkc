@@ -108,6 +108,7 @@
 #define KBO_PREC_ARITY 3           // "arity" (Vampire -sp arity, E arity): a higher arity is greater; then more occurrences smaller; then the first occurrence
 #define KBO_PREC_UNARY_FIRST 4     // "unary_first" (E PUnaryFirstFreq): the constants smallest, the unary symbols greatest, the others between; then as invfreq
 #define KBO_PREC_INVFREQCONJMAX 5  // "invfreqconjmax" (E PByInvFreqConjMax): the symbols of goal and assumption clauses greater; then as invfreq
+#define KBO_PREC_OCCURRENCE 7      // "occurrence" (Vampire -sp occurrence): the order in which the symbols were created, a later symbol greater
 #define KBO_PREC_FREQ 6            // "freq" (E PByFrequency): the constants smallest; then more occurrences greater; then the arity, the first occurrence
 #define KBO_SCHEME_EQUAL 0          // strategy key kbo_scheme "equal": kbo_weights equal, kbo_precedence fields_gint
 #define KBO_SCHEME_INVFREQ 1        // "invfreq": invfreqrank with invfreq, the main pair of E

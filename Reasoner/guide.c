@@ -440,7 +440,7 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
     } else if (!strcmp(key,"kbo_precedence") || !strcmp(key,"term_precedence")) {
       // the precedence of KBO and of LPO; term_precedence is the same key:
       // "fields_gint", "invfreq", "invfreqconstmin", "invfreqconjmax",
-      // "unary_first", "arity" or "freq". Both keys with different values are an error.
+      // "unary_first", "arity", "freq" or "occurrence". Both keys with different values are an error.
       const char* v=(json_isstring(elem) ? json_valuestring(elem) : NULL);
       int prec=-1;
       if (v && !strcmp(v,"fields_gint")) prec=KBO_PREC_FIELDS_GINT;
@@ -450,11 +450,12 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       else if (v && !strcmp(v,"unary_first")) prec=KBO_PREC_UNARY_FIRST;
       else if (v && !strcmp(v,"arity")) prec=KBO_PREC_ARITY;
       else if (v && !strcmp(v,"freq")) prec=KBO_PREC_FREQ;
+      else if (v && !strcmp(v,"occurrence")) prec=KBO_PREC_OCCURRENCE;
       if (prec<0) {
         if (!strcmp(key,"kbo_precedence"))
-          wr_errprint("unknown value of kbo_precedence in the strategy: use fields_gint, invfreq, invfreqconstmin, invfreqconjmax, unary_first, arity or freq");
+          wr_errprint("unknown value of kbo_precedence in the strategy: use fields_gint, invfreq, invfreqconstmin, invfreqconjmax, unary_first, arity, freq or occurrence");
         else
-          wr_errprint("unknown value of term_precedence in the strategy: use fields_gint, invfreq, invfreqconstmin, invfreqconjmax, unary_first, arity or freq");
+          wr_errprint("unknown value of term_precedence in the strategy: use fields_gint, invfreq, invfreqconstmin, invfreqconjmax, unary_first, arity, freq or occurrence");
         return -1;
       }
       if ((g->kbo_precedence_set) && (g->kbo_precedence)!=prec) {

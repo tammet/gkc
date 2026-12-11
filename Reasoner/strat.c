@@ -1125,6 +1125,9 @@ static long kbo_prec_class(long i) {
 
 static int kbo_prec_qcmp(const void* x, const void* y) {
   long i=*(const long*)x, j=*(const long*)y, a, b;
+  // occurrence: the id of the symbol, which grows in the order of creation
+  // (the parse order of the input; Skolem symbols and names come later)
+  if (kbo_sort_mode==KBO_PREC_OCCURRENCE) return (i<j ? -1 : (i>j));
   if (kbo_sort_mode==KBO_PREC_ARITY || kbo_sort_mode==KBO_PREC_UNARY_FIRST ||
       kbo_sort_mode==KBO_PREC_INVFREQCONJMAX || kbo_sort_mode==KBO_PREC_FREQ) {
     a=kbo_prec_class(i); b=kbo_prec_class(j);
@@ -2873,6 +2876,7 @@ static const char* wr_kbo_prec_name(int p) {
   case KBO_PREC_UNARY_FIRST: return "unary_first";
   case KBO_PREC_INVFREQCONJMAX: return "invfreqconjmax";
   case KBO_PREC_FREQ: return "freq";
+  case KBO_PREC_OCCURRENCE: return "occurrence";
   }
   return "fields_gint";
 }
