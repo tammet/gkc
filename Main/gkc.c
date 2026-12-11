@@ -275,6 +275,7 @@ int gkc_main(int argc, char **argv) {
   }
 #if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
   wr_call_start_time=time(NULL);
+  wr_call_mbsize=mbsize;
   if (seconds) {
     signal(SIGALRM,sig_handler);
     alarm(seconds);

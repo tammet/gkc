@@ -49,6 +49,7 @@ void wr_helper_quiet(void);
 /* the wall time of the start of the call (Main/gkc.c) */
 #include <time.h>
 extern time_t wr_call_start_time;
+extern int wr_call_mbsize;
 
 int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,  
                     char* outfilename, char* guidestr);

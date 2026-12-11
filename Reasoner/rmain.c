@@ -246,6 +246,8 @@ int wr_take_print_token(void) {
 }
 
 int wr_helper_mode=0;
+time_t wr_call_start_time=0; // set in main (Main/gkc.c), before the input is read
+int wr_call_mbsize=0; // -mbsize of the call (Main/gkc.c), passed on to a helper
 
 #ifdef __linux__
 /* The special block (Reasoner/makeguide.c): the last fork runs the stages of
@@ -260,7 +262,11 @@ int wr_helper_mode=0;
    when fork or execv fails or a helper crashes; the fork then goes on with its
    own runs. A stage starts only when the call has 20 s left */
 #define SPECIAL_MIN_SECONDS_LEFT 20
-time_t wr_call_start_time=0; // set in main (Main/gkc.c), before the input is read
+/* the wall time of all helpers of a call together: each helper gets the rest
+   as an alarm before execv; the alarm stays after execv, a helper has no
+   handler for it (no -seconds), so it ends without output; it is blocked
+   while a helper prints (wr_take_print_token) */
+#define SPECIAL_HELPER_SECONDS 20
 
 static int wr_run_special_helpers(void* db, char* inputname) {
   int i, k, st;
@@ -268,9 +274,16 @@ static int wr_run_special_helpers(void* db, char* inputname) {
   char text[SPECIAL_STAGE_MAXTEXT], pl[24], names[4096], *nm;
   char* argv[80];
   const char* exe=(wr_special_exe ? wr_special_exe : "/proc/self/exe");
-  long maxsec=(long)(dbmemsegh(db)->max_seconds);
+  char mb[24];
+  long maxsec=(long)(dbmemsegh(db)->max_seconds), left;
+  time_t start=time(NULL);
   for(i=0;i<special_stage_count();i++) {
     if (!(wr_special_stages & (1<<i))) continue;
+    left=SPECIAL_HELPER_SECONDS-(long)(time(NULL)-start);
+    if (left<1) {
+      if ((dbmemsegh(db)->printlevel)>11) printf("\n%% special stage %d: not started, the %d s of the helpers are used\n",i+1,SPECIAL_HELPER_SECONDS);
+      return 0;
+    }
     if (maxsec && maxsec-(long)(time(NULL)-wr_call_start_time)<SPECIAL_MIN_SECONDS_LEFT) {
       if ((dbmemsegh(db)->printlevel)>11) printf("\n%% special stage %d: not started, under %d s left\n",i+1,SPECIAL_MIN_SECONDS_LEFT);
       return 0;
@@ -281,6 +294,10 @@ static int wr_run_special_helpers(void* db, char* inputname) {
     if (dbmemsegh(db)->tptp) argv[k++]="-tptp";
     if (dbmemsegh(db)->json) argv[k++]="-json";
     argv[k++]="-parallel"; argv[k++]="1";
+    if (wr_call_mbsize>0) {
+      snprintf(mb,sizeof(mb),"%d",wr_call_mbsize);
+      argv[k++]="-mbsize"; argv[k++]=mb;
+    }
     snprintf(pl,sizeof(pl),"%d",(int)(dbmemsegh(db)->printlevel));
     argv[k++]="-print"; argv[k++]=pl;
     argv[k++]="-strategytext"; argv[k++]=text;
@@ -295,6 +312,8 @@ static int wr_run_special_helpers(void* db, char* inputname) {
     if (c<0) return 0;
     if (c==0) {
       if (prctl(PR_SET_PDEATHSIG,SIGKILL)==-1 || getppid()!=me) _exit(1);
+      signal(SIGALRM,SIG_DFL);
+      alarm((unsigned int)left);
       execv(exe,argv);
       _exit(127);
     }
