@@ -1315,6 +1315,21 @@ gint wr_compute_fun_lesseq_core(glb* g, gptr tptr, gint ifequal, int isless) {
 #define WR_ARITH_DOUBLE(rd) wg_encode_double(g->local_db,(rd))
 #endif
 
+// the remainders of TPTP for the integers: C's % truncates (remainder_t);
+// remainder_e is never negative, remainder_f has the sign of the divisor b (b!=0)
+
+static gint wr_remainder_e(gint a, gint b) {
+  gint r=(a==(gint)INTPTR_MIN && b==-1) ? 0 : a % b;
+  if (r<0) r=(b<0) ? r-b : r+b; // |r|<|b|: no overflow
+  return r;
+}
+
+static gint wr_remainder_f(gint a, gint b) {
+  gint r=(a==(gint)INTPTR_MIN && b==-1) ? 0 : a % b;
+  if (r!=0 && ((r<0)!=(b<0))) r+=b;
+  return r;
+}
+
 gint wr_compute_fun_arith2(glb* g, gptr tptr, int comp) {
   void* db=g->db; // decode/offset base only: allocating encodes must use g->local_db (g->db may be a read-only shared kb)
   gint len;
@@ -1353,8 +1368,9 @@ gint wr_compute_fun_arith2(glb* g, gptr tptr, int comp) {
         break;  
       case COMP_FUN_QUOTIENT_E:
         if (!bi) return encode_record(db,tptr);
-        if (bi<0) rd=floor((double)ai / (double)bi);
-        else rd=ceil((double)ai / (double)bi);
+        // euclidean: the remainder ai-bi*q is never negative
+        if (bi<0) rd=ceil((double)ai / (double)bi);
+        else rd=floor((double)ai / (double)bi);
         if (!wr_double_to_gint_checked(rd,&ri)) return encode_record(db,tptr);
         break;  
       case COMP_FUN_QUOTIENT_T:
@@ -1369,7 +1385,7 @@ gint wr_compute_fun_arith2(glb* g, gptr tptr, int comp) {
         break;   
       case COMP_FUN_REMAINDER_E:
         if (!bi) return encode_record(db,tptr);
-        ri=(ai==(gint)INTPTR_MIN && bi==-1) ? 0 : (gint)(ai % bi);
+        ri=wr_remainder_e(ai,bi);
         break;  
       case COMP_FUN_REMAINDER_T:
         if (!bi) return encode_record(db,tptr);
@@ -1377,7 +1393,7 @@ gint wr_compute_fun_arith2(glb* g, gptr tptr, int comp) {
         break;   
       case COMP_FUN_REMAINDER_F:
         if (!bi) return encode_record(db,tptr);
-        ri=(ai==(gint)INTPTR_MIN && bi==-1) ? 0 : (gint)(ai % bi);
+        ri=wr_remainder_f(ai,bi);
         break;      
       default:
         return encode_record(db,tptr);
@@ -1406,8 +1422,8 @@ gint wr_compute_fun_arith2(glb* g, gptr tptr, int comp) {
         break; 
       case COMP_FUN_QUOTIENT_E:       
         if (bd==0.0) return encode_record(db,tptr);        
-        if (bd<0) rd=floor(ad/bd);
-        else rd=ceil(ad/bd);
+        if (bd<0) rd=ceil(ad/bd);
+        else rd=floor(ad/bd);
         if (!wr_double_to_gint_checked(rd,&ri)) return encode_record(db,tptr);
         return WR_ARITH_INT(ri);        
         break;  
@@ -1427,7 +1443,7 @@ gint wr_compute_fun_arith2(glb* g, gptr tptr, int comp) {
         if (!wr_double_to_gint_checked(ad,&ai) ||
             !wr_double_to_gint_checked(bd,&bi) || !bi)
           return encode_record(db,tptr);
-        ri=(ai==(gint)INTPTR_MIN && bi==-1) ? 0 : (gint)(ai % bi);
+        ri=wr_remainder_e(ai,bi);
         return WR_ARITH_INT(ri);        
         break;  
       case COMP_FUN_REMAINDER_T:        
@@ -1441,7 +1457,7 @@ gint wr_compute_fun_arith2(glb* g, gptr tptr, int comp) {
         if (!wr_double_to_gint_checked(ad,&ai) ||
             !wr_double_to_gint_checked(bd,&bi) || !bi)
           return encode_record(db,tptr);
-        ri=(ai==(gint)INTPTR_MIN && bi==-1) ? 0 : (gint)(ai % bi);
+        ri=wr_remainder_f(ai,bi);
         return WR_ARITH_INT(ri);
         break;      
       default: 
