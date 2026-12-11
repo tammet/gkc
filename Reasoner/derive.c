@@ -497,6 +497,25 @@ the final kept clause is built in:   g->queue_termbuf
 */
 
 
+#ifdef USE_DEMOD_INDEX
+/* demod_derived: rewrite the half-built clause rptr of rpos literals before the
+   cuts (a partial hyperresolution result is not rewritten), then repair its
+   literals. -1: the clause is dropped; 1: no literal is left, a proof (the
+   demodulators are added as parents); 0: go on with *rpos literals */
+
+static inline int wr_demod_halfbuilt(glb* g, gptr rptr, int* rpos) {
+  (g->demod_this_clause)=0;
+  if (!((g->hyperres_strat) && !wr_hyperres_satellite_tmpres(g,rptr,*rpos)) &&
+      wr_demod_derived(g,rptr,*rpos)<0) return -1;
+  if ((g->demod_this_clause) && wr_demod_repair(g,rptr,rpos)<0) return -1;
+  if (*rpos==0) {
+    wr_demod_add_rewriters(g,0);
+    return 1;
+  }
+  return 0;
+}
+#endif
+
 /*
   Experimental: a derived clause dropped before its build by the lower
   bound of queue_weight_bound. It takes the clause id of the history
@@ -603,17 +622,12 @@ void wr_process_resolve_result
     wr_printf("\nc pre-cut derived by mp: ");
     wr_print_halfbuilt_clause(g,rptr,rpos);
   }
-  // demod_derived: rewrite the half-built clause before the cuts; a partial
-  // hyperresolution result is not rewritten
+  // demod_derived: rewrite the half-built clause before the cuts
 #ifdef USE_DEMOD_INDEX
   if (g->demod_derived) {
-    (g->demod_this_clause)=0;
-    if (!((g->hyperres_strat) && !wr_hyperres_satellite_tmpres(g,rptr,rpos)) &&
-        wr_demod_derived(g,rptr,rpos)<0) return;
-    // the repair of the literals after the rewriting; an empty clause is a proof
-    if ((g->demod_this_clause) && wr_demod_repair(g,rptr,&rpos)<0) return;
-    if (rpos==0) {
-      wr_demod_add_rewriters(g,0); // the demodulators as parents
+    int dres=wr_demod_halfbuilt(g,rptr,&rpos);
+    if (dres<0) return;
+    if (dres>0) {
       g->proof_found=1;
       g->proof_history=wr_build_resolve_history(g,xcl_as_active,ycl,cutpos1,cutpos2,g->cut_clvec);
       wr_register_answer(g,NULL,g->proof_history);
@@ -1063,17 +1077,12 @@ void wr_process_factor_result
   }
   */
 
-  // demod_derived: rewrite the half-built clause before the cuts; a partial
-  // hyperresolution result is not rewritten
+  // demod_derived: rewrite the half-built clause before the cuts
 #ifdef USE_DEMOD_INDEX
   if (g->demod_derived) {
-    (g->demod_this_clause)=0;
-    if (!((g->hyperres_strat) && !wr_hyperres_satellite_tmpres(g,rptr,rpos)) &&
-        wr_demod_derived(g,rptr,rpos)<0) return;
-    // the repair of the literals after the rewriting; an empty clause is a proof
-    if ((g->demod_this_clause) && wr_demod_repair(g,rptr,&rpos)<0) return;
-    if (rpos==0) {
-      wr_demod_add_rewriters(g,0); // the demodulators as parents
+    int dres=wr_demod_halfbuilt(g,rptr,&rpos);
+    if (dres<0) return;
+    if (dres>0) {
       g->proof_found=1;
       g->proof_history=wr_build_factorial_history(g,xcl_as_active,x,y,g->cut_clvec);
       wr_register_answer(g,NULL,g->proof_history);
@@ -1317,17 +1326,12 @@ void wr_process_paramodulate_result
   }
 
   // --
-  // demod_derived: rewrite the half-built clause before the cuts; a partial
-  // hyperresolution result is not rewritten
+  // demod_derived: rewrite the half-built clause before the cuts
 #ifdef USE_DEMOD_INDEX
   if (g->demod_derived) {
-    (g->demod_this_clause)=0;
-    if (!((g->hyperres_strat) && !wr_hyperres_satellite_tmpres(g,rptr,rpos)) &&
-        wr_demod_derived(g,rptr,rpos)<0) return;
-    // the repair of the literals after the rewriting; an empty clause is a proof
-    if ((g->demod_this_clause) && wr_demod_repair(g,rptr,&rpos)<0) return;
-    if (rpos==0) {
-      wr_demod_add_rewriters(g,0); // the demodulators as parents
+    int dres=wr_demod_halfbuilt(g,rptr,&rpos);
+    if (dres<0) return;
+    if (dres>0) {
       g->proof_found=1;
       WR_BD_REASON(g,WR_BD_R_PROOF);
       if (fromflag) {
