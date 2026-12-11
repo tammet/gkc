@@ -184,6 +184,27 @@ it indicates the fact / rule was derived from ordinary axioms, not a specially m
 
 The [simp, 1, 2,fromaxiom] means the same as the [mp,...] above, just a specially simple case.
 
+The other step names of a proof are:
+
+* `=`: paramodulation, i.e. replacing equals by equals, with an equation from the first step
+* `r=`: reflexivity: a literal `X != t` is cut off when X and t unify
+* `merge`: factoring: two literals of one step are unified and merged into one
+* `fmp`: propagation: a literal of a rule step is cut off with a unit step, like `mp`
+* `inst`: a ground instance: the step lists the clause and the constants put in place of its
+  variables, in the order of the variable numbers, like `[inst, 3, c]`; further numbers are the
+  steps that simplified the instance
+* `sat`: a propositional (ground) refutation: the listed ground steps are together contradictory
+* `urr`: unit resulting resolution with all the listed steps
+* `instgen`: a resolution step of the instance generation strategy
+* `arithinst`: an instance with numbers in place of variables that the arithmetic calculates
+* `split`, `splitdef`, `goaldef`, `ineqdef`, `congruence`: steps of the splitting of clauses,
+  the definitions of new symbols and the congruence closure of ground equalities
+
+In the JSON output (`-json`) a step is a list `[N, ["rule", parents...], clause]`, with
+the same rule names. In the TPTP output (`-tptp`) the steps follow the TPTP proof format:
+`inference(rule,[status(thm)],[parents])`, with `instantiation`, `cdclpropres` and
+`ground_with(constants)` for the ground steps.
+
 The [Resolution (logic) wiki page](https://en.wikipedia.org/wiki/Resolution_(logic)) 
 is a good short intro to the general principles of the derivation rules with the 
 [course materials of Geoff Sutcliffe](http://lambda.ee/w/images/0/06/Geoffreasoningnotes.pdf) 
