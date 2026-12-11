@@ -16,7 +16,22 @@ the tables. `Test/schedule/run.sh` runs this check. It also compares the
 schedule with the code of before the tables (`Test/schedule/makeguide_old.c`)
 on a grid of input facts. The mode of the comparison (see
 `Test/schedule/schedgrid.c`) follows the changes of the tables: `exact` for
-the tables as extracted, `norepeat` after the removal of the repeated runs.
+the tables as extracted, `norepeat` after the removal of the repeated runs,
+`sameset` after the change of the order inside the blocks. Run it after a
+change of the tables; it is not part of `Test/regress.py`.
+
+## The order of a list
+
+The rows of a list are ordered by the known proofs of their runs: the problems
+proved by a form of the run (its text with the added keys and rule values of
+an input) in 180 s tests of CASC-J13 and CASC-30 and in later tests. A row
+comes earlier when it has more proofs (1) in its division and size class at
+its limit; on a tie (2) in the size classes next to it and at the limits of the
+time slices next to it; (3) with the same keys at any limit and size in its
+division; (4) in all divisions; then (5) when it has fewer restricting keys.
+Rows without any known proof keep their order after the rows with proofs, and
+so do the rows of a tie. A row whose limit lies in another time slice than its
+block keeps its position.
 
 ## runs.tsv
 

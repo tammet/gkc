@@ -159,7 +159,6 @@ int main(int argc, char** argv) {
     if ((ef && probsize>=50) || (sa && probsize<50)) continue;
     if (restricted && (eqpre || ef || lpo || bd || sa || lr || gj || ew || urr)) continue;
     if (gb==2 && (lpo || bd || sa || lr || gj || ew || urr)) continue;
-    if (restricted && gb) continue;
     if (sk!=(probsize>50)) continue;
     f.probsize=probsize; f.eq=eq; f.ueq=ueq; f.kb=kb; f.guideparam=guideparam;
     f.queryok=q; f.qp1ok=qp&1; f.qp2ok=(qp>>1)&1; f.qp3ok=(qp>>2)&1; f.sineok=sk;

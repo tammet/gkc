@@ -4,7 +4,7 @@
 # code on the grid of schedgrid.c by MODE (exact, norepeat or sameset; see
 # schedgrid.c), for the native and the browser build. Run from the gkc root.
 set -e
-mode=${1:-norepeat}
+mode=${1:-sameset}
 python3 Reasoner/schedule/gen.py --check
 for web in "" "-D__EMSCRIPTEN__"; do
   gcc -O2 $web -IReasoner -ITest/schedule Test/schedule/schedgrid.c Reasoner/makeguide.c Test/schedule/old_writer.c -o /tmp/schedgrid.$$

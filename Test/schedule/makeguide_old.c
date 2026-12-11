@@ -259,7 +259,7 @@ int wr_urr_auto=1;
 #define AVR_EQ 1    /* only with equality */
 /* The avatar and SInE runs: runs that proved CASC problems which the schedule
    without them did not prove (the first nine from the avatar work, the last
-   five from the tests of 10-11 December 2026). slot: the limit of the block
+   five from later tests). slot: the limit of the block
    where the run proves its problems also on a machine twice as slow (the
    smallest block of at least twice the time of the proving run, its setup
    included); the run is also in every block with a smaller limit, there with
