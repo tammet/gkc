@@ -26,6 +26,7 @@ platforms, the browser build, and how each one is compiled.
 | [`Doc/cli_reference.md`](Doc/cli_reference.md) | Commands and options |
 | [`Doc/strategy_reference.md`](Doc/strategy_reference.md) | Search strategy files |
 | [`Doc/json_ld_logic.md`](Doc/json_ld_logic.md) | JSON-LD-LOGIC input |
+| [`Doc/OUTPUT_FORMATS.md`](Doc/OUTPUT_FORMATS.md) | Result lines, proofs, TPTP/SZS output |
 | [`Doc/ARCHITECTURE.md`](Doc/ARCHITECTURE.md) | Program structure and execution flow |
 | [`Doc/DEVELOPMENT_GUIDE.md`](Doc/DEVELOPMENT_GUIDE.md) | Development and testing |
 | [`Doc/README.md`](Doc/README.md) | Documentation index |
@@ -40,6 +41,10 @@ Db/            database and shared-memory code
 Parser/        parser definitions
 Builtparser/   checked-in generated parsers
 Printer/       logical and proof output
+Picosat/       the SAT solver PicoSAT
+cjson/, json/  JSON libraries
+html/          the browser build and its page
+Jstest/        JSON input examples
 Examples/      examples and tutorial
 Test/          tests
 Doc/           user and implementation documentation
