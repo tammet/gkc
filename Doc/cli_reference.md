@@ -315,7 +315,8 @@ Use JSON output. `-json` and `-tptp` cannot be combined.
 ### `-convert`
 
 Parse and convert input, then return without proof search. Combine with `-tptp`
-or `-json` to choose the output format.
+or `-json` to choose the output format. Without either of them `-convert`
+prints nothing; `-clausify` prints the clauses in the simple syntax.
 
 ```sh
 ./gkc Examples/example2.txt -convert -json

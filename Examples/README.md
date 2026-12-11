@@ -1535,7 +1535,8 @@ parameter and preferably indicating a single run in the strategy file.
 ### Conversion and clausification
 
 The `-convert` parameter causes gkc to not prove the input, but convert it 
-to a format indicated by the `-tptp` or `-json` key, if present.
+to a format indicated by the `-tptp` or `-json` key. Without either key it
+prints nothing.
 
 For example, `./gkc example2.txt -convert -json`
 outputs JSON following the  [JSON-LD-LOGIC](https://github.com/tammet/json-ld-logic) proposal:

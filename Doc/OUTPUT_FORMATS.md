@@ -191,7 +191,7 @@ problems with `-parallel 4`).
 * `-derived` prints every derived clause, whatever the print level.
 * `-convert` with `-tptp` or `-json` prints the input formulas in that form:
   `fof(...)` lines, or a JSON list of objects with `@name`, `@role` and
-  `@logic`.
+  `@logic`. Without `-tptp` or `-json`, `-convert` prints nothing.
 * `-clausify` prints the clauses of the clausification: in the simple syntax
   by default, with `-tptp` as `cnf(...)` lines, with `-json` as a JSON list.
   The `%` lines of the clausification steps (`cnf_eq_res_del`, `cnf_pure` and
