@@ -252,84 +252,84 @@ ord_s4_under_fun_neg_pref	-strategytext '{"strategy":["negative_pref"],"query_pr
 ord_v2_xa_unit	-strategytext '{"strategy":["unit"],"query_preference":0}' Test/ordering/v2_xa.p	proof	10
 ord_v6_xfy_unit	-strategytext '{"strategy":["unit"],"query_preference":0}' Test/ordering/v6_xfy.p	proof	10
 # the clausification: the count line of the unit formulas of Test/cnf/, with cnf_naming 0 and 8
-cnf_f1_nested_eqv_count	-tptp -clausify -strategytext '{"cnf_naming":0}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 47 literals 127 definitions 10	10
-cnf_f1_nested_eqv_count_default	-tptp -clausify Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
-cnf_f1_nested_eqv_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
+cnf_f1_nested_eqv_count	-print 16 -tptp -clausify -strategytext '{"cnf_naming":0}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 47 literals 127 definitions 10	10
+cnf_f1_nested_eqv_count_default	-print 16 -tptp -clausify Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
+cnf_f1_nested_eqv_count_naming8	-print 16 -tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
 # the proof print of shared definitions of cnf_naming: a step cites each definition it uses under the name of the formula that introduced it, and every cited definition is printed
 cnf_shared_def_cited	-tptp -parallel 0 -seconds 3 -strategytext '{"cnf_naming":2,"max_dseconds":50,"strategy":["negative_pref"],"query_preference":0}' Test/cnf/shared_def_cited.p	output:SZS output end;;['fa','fa_$df6','fb_$df1','fb_$df2','fa_$df5']	10
 cnf_shared_def_other_formula	-tptp -parallel 0 -seconds 3 -strategytext '{"cnf_naming":2,"max_dseconds":50,"strategy":["negative_pref"],"query_preference":0}' Test/cnf/shared_def_other_formula.p	output:SZS output end;;['fa','fa_$df6','fb_$df1','fb_$df2','fa_$df5'];;fof('fb_$df1', definition;;fof('fb_$df2', definition	10
 cnf_shared_def_chain	-tptp -parallel 0 -seconds 3 -strategytext '{"cnf_naming":4,"max_dseconds":50,"strategy":["negative_pref"],"query_preference":0}' Test/cnf/shared_def_chain.p	output:SZS output end;;['fa','fa_$df3','fb_$df2','fc_$df1'];;fof('fb_$df2', definition;;fof('fc_$df1', definition	10
 cnf_shared_def_in_step	-tptp -parallel 0 -seconds 3 -strategytext '{"cnf_naming":8,"max_dseconds":50,"strategy":["negative_pref"],"query_preference":0}' Test/cnf/shared_def_chain.p	output:SZS output end;;['fa','fb_$df1'];;fof('fb_$df1', definition	10
 cnf_f1_nested_eqv_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f1_nested_eqv_unsat.p	proof	10
-cnf_f2_xor_count	-tptp -clausify -strategytext '{"cnf_naming":0}' Test/cnf/f2_xor_unsat.p	output:% clausified: clauses 12 literals 24 definitions 0	10
-cnf_f2_xor_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f2_xor_unsat.p	output:% clausified: clauses 6 literals 12 definitions 0	10
+cnf_f2_xor_count	-print 16 -tptp -clausify -strategytext '{"cnf_naming":0}' Test/cnf/f2_xor_unsat.p	output:% clausified: clauses 12 literals 24 definitions 0	10
+cnf_f2_xor_count_naming8	-print 16 -tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f2_xor_unsat.p	output:% clausified: clauses 6 literals 12 definitions 0	10
 cnf_f2_xor_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f2_xor_unsat.p	proof	10
-cnf_f3_alternation_count	-tptp -clausify -strategytext '{"cnf_naming":0,"presat":0}' Test/cnf/f3_alternation_unsat.p	output:% clausified: clauses 75 literals 222 definitions 14	10
-cnf_f3_alternation_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f3_alternation_unsat.p	output:% clausified: clauses 14 literals 40 definitions 1	10
+cnf_f3_alternation_count	-print 16 -tptp -clausify -strategytext '{"cnf_naming":0,"presat":0}' Test/cnf/f3_alternation_unsat.p	output:% clausified: clauses 75 literals 222 definitions 14	10
+cnf_f3_alternation_count_naming8	-print 16 -tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f3_alternation_unsat.p	output:% clausified: clauses 14 literals 40 definitions 1	10
 cnf_f3_alternation_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f3_alternation_unsat.p	proof	10
-cnf_f4_shared_count	-tptp -clausify Test/cnf/f4_shared_unsat.p	output:% clausified: clauses 11 literals 27 definitions 0	10
-cnf_f4_shared_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f4_shared_unsat.p	output:% clausified: clauses 11 literals 27 definitions 0	10
+cnf_f4_shared_count	-print 16 -tptp -clausify Test/cnf/f4_shared_unsat.p	output:% clausified: clauses 11 literals 27 definitions 0	10
+cnf_f4_shared_count_naming8	-print 16 -tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f4_shared_unsat.p	output:% clausified: clauses 11 literals 27 definitions 0	10
 cnf_f4_shared_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f4_shared_unsat.p	proof	10
-cnf_f5_one_polarity_count	-tptp -clausify Test/cnf/f5_one_polarity_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
-cnf_f5_one_polarity_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f5_one_polarity_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
+cnf_f5_one_polarity_count	-print 16 -tptp -clausify Test/cnf/f5_one_polarity_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
+cnf_f5_one_polarity_count_naming8	-print 16 -tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f5_one_polarity_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
 cnf_f5_one_polarity_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f5_one_polarity_unsat.p	proof	10
-cnf_f6_quant_inside_count	-tptp -clausify Test/cnf/f6_quant_inside_unsat.p	output:% clausified: clauses 7 literals 15 definitions 0	10
-cnf_f6_quant_inside_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f6_quant_inside_unsat.p	output:% clausified: clauses 7 literals 15 definitions 0	10
+cnf_f6_quant_inside_count	-print 16 -tptp -clausify Test/cnf/f6_quant_inside_unsat.p	output:% clausified: clauses 7 literals 15 definitions 0	10
+cnf_f6_quant_inside_count_naming8	-print 16 -tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f6_quant_inside_unsat.p	output:% clausified: clauses 7 literals 15 definitions 0	10
 cnf_f6_quant_inside_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f6_quant_inside_unsat.p	proof	10
-cnf_f7_exists_under_eqv_count	-tptp -clausify Test/cnf/f7_exists_under_eqv_unsat.p	output:% clausified: clauses 4 literals 6 definitions 0	10
-cnf_f7_exists_under_eqv_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f7_exists_under_eqv_unsat.p	output:% clausified: clauses 4 literals 6 definitions 0	10
+cnf_f7_exists_under_eqv_count	-print 16 -tptp -clausify Test/cnf/f7_exists_under_eqv_unsat.p	output:% clausified: clauses 4 literals 6 definitions 0	10
+cnf_f7_exists_under_eqv_count_naming8	-print 16 -tptp -clausify -strategytext '{"cnf_naming":8}' Test/cnf/f7_exists_under_eqv_unsat.p	output:% clausified: clauses 4 literals 6 definitions 0	10
 cnf_f7_exists_under_eqv_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f7_exists_under_eqv_unsat.p	proof	10
 # cnf_naming 2: the sharing (f4), one direction per polarity (f5), the free variable of a definition (f6)
-cnf_f4_shared_count_naming2	-tptp -clausify -strategytext '{"cnf_naming":2}' Test/cnf/f4_shared_unsat.p	output:% clausified: clauses 9 literals 19 definitions 1	10
-cnf_f5_one_polarity_count_naming2	-tptp -clausify -strategytext '{"cnf_naming":2}' Test/cnf/f5_one_polarity_unsat.p	output:% clausified: clauses 10 literals 20 definitions 2	10
-cnf_f6_quant_inside_count_naming2	-tptp -clausify -strategytext '{"cnf_naming":2}' Test/cnf/f6_quant_inside_unsat.p	output:% clausified: clauses 7 literals 13 definitions 1	10
+cnf_f4_shared_count_naming2	-print 16 -tptp -clausify -strategytext '{"cnf_naming":2}' Test/cnf/f4_shared_unsat.p	output:% clausified: clauses 9 literals 19 definitions 1	10
+cnf_f5_one_polarity_count_naming2	-print 16 -tptp -clausify -strategytext '{"cnf_naming":2}' Test/cnf/f5_one_polarity_unsat.p	output:% clausified: clauses 10 literals 20 definitions 2	10
+cnf_f6_quant_inside_count_naming2	-print 16 -tptp -clausify -strategytext '{"cnf_naming":2}' Test/cnf/f6_quant_inside_unsat.p	output:% clausified: clauses 7 literals 13 definitions 1	10
 # the switch cnf_eq_res_del: equality resolution with deletion on the input clauses (f8, f9)
-cnf_f8_eq_res_del_count	-tptp -clausify -strategytext '{"cnf_eq_res_del":0}' Test/cnf/f8_eq_res_del_unsat.p	output:% clausified: clauses 6 literals 13 definitions 0	10
-cnf_f8_eq_res_del_count_on	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:% clausified: clauses 6 literals 10 definitions 0	10
-cnf_f8_eq_res_del_count_default	-tptp -clausify Test/cnf/f8_eq_res_del_unsat.p	output:% cnf_eq_res_del: 2 clauses, 3 literals removed;;% clausified: clauses 6 literals 10 definitions 0	10
-cnf_f8_eq_res_del_removed	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:% cnf_eq_res_del: 2 clauses, 3 literals removed	10
+cnf_f8_eq_res_del_count	-print 16 -tptp -clausify -strategytext '{"cnf_eq_res_del":0}' Test/cnf/f8_eq_res_del_unsat.p	output:% clausified: clauses 6 literals 13 definitions 0	10
+cnf_f8_eq_res_del_count_on	-print 16 -tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:% clausified: clauses 6 literals 10 definitions 0	10
+cnf_f8_eq_res_del_count_default	-print 16 -tptp -clausify Test/cnf/f8_eq_res_del_unsat.p	output:% cnf_eq_res_del: 2 clauses, 3 literals removed;;% clausified: clauses 6 literals 10 definitions 0	10
+cnf_f8_eq_res_del_removed	-print 16 -tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:% cnf_eq_res_del: 2 clauses, 3 literals removed	10
 cnf_f8_eq_res_del_x_in_t_stays	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:(r(X0) | X0 != f(X0))	10
-cnf_f8_eq_res_del_ground_stays	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:($pr(s) | a != b)	10
+cnf_f8_eq_res_del_ground_stays	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:(s | a != b)	10
 cnf_f8_eq_res_del_step	-tptp -addkeys '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	output:inference(reflexivity,[status(thm)],	10
 cnf_f8_eq_res_del_proof_on	-addkeys '{"cnf_eq_res_del":1}' Test/cnf/f8_eq_res_del_unsat.p	proof	10
 cnf_f8_eq_res_del_proof_on_naming8	-addkeys '{"cnf_eq_res_del":1,"cnf_naming":8}' Test/cnf/f8_eq_res_del_unsat.p	proof	10
-cnf_f9_eq_res_del_empty_removed	-tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f9_eq_res_del_empty_unsat.p	output:% cnf_eq_res_del: 0 clauses, 0 literals removed	10
+cnf_f9_eq_res_del_empty_removed	-print 16 -tptp -clausify -strategytext '{"cnf_eq_res_del":1}' Test/cnf/f9_eq_res_del_empty_unsat.p	output:% cnf_eq_res_del: 0 clauses, 0 literals removed	10
 cnf_f9_eq_res_del_empty_proof_on	-addkeys '{"cnf_eq_res_del":1}' Test/cnf/f9_eq_res_del_empty_unsat.p	proof	10
 cnf_f12_eq_res_del_goal_count	-tptp -print 13 -seconds 2 Test/cnf/f12_eq_res_del_goal_unsat.p	output:in_goal_count:                     1;;in_neg_goal_count:                 1;;SZS status Unsatisfiable	10
 cnf_f12_eq_res_del_goal_proof	Test/cnf/f12_eq_res_del_goal_unsat.p	proof	10
 cnf_f13_eq_res_del_sine_proof	-strategytext '{"max_given":50,"strategy":["negative_pref"],"query_preference":0,"sine":1}' Test/cnf/f13_eq_res_del_sine_unsat.p	proof	10
-cnf_f14_huge_formula_count	-tptp -clausify Test/cnf/f14_huge_formula_unsat.p	output:% clausified: clauses 25034 literals 50078 definitions 27;;cnf(big,axiom,(q25000(X0) | ~$df27(X0))).	30
+cnf_f14_huge_formula_count	-print 16 -tptp -clausify Test/cnf/f14_huge_formula_unsat.p	output:% clausified: clauses 25034 literals 50078 definitions 27;;cnf(big,axiom,(q25000(X0) | ~'$df27'(X0))).	30
 cnf_f14_huge_formula_proof	-tptp -parallel 0 Test/cnf/f14_huge_formula_unsat.p	output:SZS status Theorem;;fof('big_$df1', definition,	30
 # the stack: deep & chains and deep nesting under cnf_naming (cnf_clean, cnf_name); the parent crashed on both with an 8 MB stack
-cnf_f10_deep_and_chain_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8,"presat":0}' Test/cnf/f10_deep_and_chain_unsat.p	output:% clausified: clauses 3005 literals 17993 definitions 1495	20
-cnf_f10_deep_and_chain_count_naming24	-tptp -clausify -strategytext '{"cnf_naming":24,"cnf_eq_res_del":1,"presat":0}' Test/cnf/f10_deep_and_chain_unsat.p	output:% clausified: clauses 3017 literals 30001 definitions 1493	20
+cnf_f10_deep_and_chain_count_naming8	-print 16 -tptp -clausify -strategytext '{"cnf_naming":8,"presat":0}' Test/cnf/f10_deep_and_chain_unsat.p	output:% clausified: clauses 3005 literals 17993 definitions 1495	20
+cnf_f10_deep_and_chain_count_naming24	-print 16 -tptp -clausify -strategytext '{"cnf_naming":24,"cnf_eq_res_del":1,"presat":0}' Test/cnf/f10_deep_and_chain_unsat.p	output:% clausified: clauses 3017 literals 30001 definitions 1493	20
 cnf_f10_deep_and_chain_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f10_deep_and_chain_unsat.p	proof	30
-cnf_f11_deep_nesting_count_naming8	-tptp -clausify -strategytext '{"cnf_naming":8,"presat":0}' Test/cnf/f11_deep_nesting_unsat.p	output:% clausified: clauses 458 literals 2902 definitions 56	10
-cnf_f11_deep_nesting_count_naming24	-tptp -clausify -strategytext '{"cnf_naming":24,"cnf_eq_res_del":1,"presat":0}' Test/cnf/f11_deep_nesting_unsat.p	output:% clausified: clauses 419 literals 5955 definitions 17	10
-cnf_f11_deep_nesting_count_default	-tptp -clausify -strategytext '{"presat":0}' Test/cnf/f11_deep_nesting_unsat.p	output:% clausified: clauses 419 literals 5955 definitions 17	10
+cnf_f11_deep_nesting_count_naming8	-print 16 -tptp -clausify -strategytext '{"cnf_naming":8,"presat":0}' Test/cnf/f11_deep_nesting_unsat.p	output:% clausified: clauses 458 literals 2902 definitions 56	10
+cnf_f11_deep_nesting_count_naming24	-print 16 -tptp -clausify -strategytext '{"cnf_naming":24,"cnf_eq_res_del":1,"presat":0}' Test/cnf/f11_deep_nesting_unsat.p	output:% clausified: clauses 419 literals 5955 definitions 17	10
+cnf_f11_deep_nesting_count_default	-print 16 -tptp -clausify -strategytext '{"presat":0}' Test/cnf/f11_deep_nesting_unsat.p	output:% clausified: clauses 419 literals 5955 definitions 17	10
 cnf_f11_deep_nesting_proof_naming8	-addkeys '{"cnf_naming":8}' Test/cnf/f11_deep_nesting_unsat.p	proof	10
 # the switches cnf_neg_eqv (a negated equivalence as (A | B) & (~A | ~B)) and cnf_def_onedir (the old definitions as ~def | part only)
-cnf_f1_nested_eqv_count_neg_eqv	-tptp -clausify -strategytext '{"cnf_neg_eqv":1}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
-cnf_f2_xor_count_neg_eqv	-tptp -clausify -strategytext '{"cnf_neg_eqv":1}' Test/cnf/f2_xor_unsat.p	output:% clausified: clauses 6 literals 12 definitions 0	10
-cnf_f3_alternation_count_def_onedir	-tptp -clausify -strategytext '{"cnf_naming":0,"cnf_def_onedir":1}' Test/cnf/f3_alternation_unsat.p	output:% clausified: clauses 15 literals 42 definitions 2	10
-cnf_f1_nested_eqv_count_def_onedir	-tptp -clausify -strategytext '{"cnf_naming":0,"cnf_def_onedir":1}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 19 literals 53 definitions 2	10
+cnf_f1_nested_eqv_count_neg_eqv	-print 16 -tptp -clausify -strategytext '{"cnf_neg_eqv":1}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 12 literals 36 definitions 0	10
+cnf_f2_xor_count_neg_eqv	-print 16 -tptp -clausify -strategytext '{"cnf_neg_eqv":1}' Test/cnf/f2_xor_unsat.p	output:% clausified: clauses 6 literals 12 definitions 0	10
+cnf_f3_alternation_count_def_onedir	-print 16 -tptp -clausify -strategytext '{"cnf_naming":0,"cnf_def_onedir":1}' Test/cnf/f3_alternation_unsat.p	output:% clausified: clauses 15 literals 42 definitions 2	10
+cnf_f1_nested_eqv_count_def_onedir	-print 16 -tptp -clausify -strategytext '{"cnf_naming":0,"cnf_def_onedir":1}' Test/cnf/f1_nested_eqv_unsat.p	output:% clausified: clauses 19 literals 53 definitions 2	10
 cnf_f1_nested_eqv_proof_both	-addkeys '{"cnf_neg_eqv":1,"cnf_def_onedir":1}' Test/cnf/f1_nested_eqv_unsat.p	proof	10
 cnf_f2_xor_proof_both	-addkeys '{"cnf_neg_eqv":1,"cnf_def_onedir":1}' Test/cnf/f2_xor_unsat.p	proof	10
 cnf_f3_alternation_proof_both	-addkeys '{"cnf_neg_eqv":1,"cnf_def_onedir":1}' Test/cnf/f3_alternation_unsat.p	proof	10
 cnf_f3_alternation_tptp_def_onedir	-tptp -addkeys '{"cnf_naming":0,"cnf_def_onedir":1}' Test/cnf/f3_alternation_unsat.p	output:introduced(definition,	10
 cnf_f1_nested_eqv_proof_naming8_neg_eqv	-addkeys '{"cnf_naming":8,"cnf_neg_eqv":1}' Test/cnf/f1_nested_eqv_unsat.p	proof	10
 # eq_unfold and flatten_goal (Reasoner/eqpreproc.c; Test/eqpre/)
-eqpre_u1_unfold_count	-tptp -clausify -strategytext '{"eq_unfold":1}' Test/eqpre/u1_unfold.p	output:% eq_unfold: 2 defs (1 unused), 1 clauses rewritten, 0 tautologies removed;;cnf(goal,negated_conjecture,(f(g(c),a) != b)).;;cnf(rec_h,axiom,	10
+eqpre_u1_unfold_count	-print 16 -tptp -clausify -strategytext '{"eq_unfold":1}' Test/eqpre/u1_unfold.p	output:% eq_unfold: 2 defs (1 unused), 1 clauses rewritten, 0 tautologies removed;;cnf(goal,negated_conjecture,(f(g(c),a) != b)).;;cnf(rec_h,axiom,	10
 eqpre_u1_unfold_proof	-tptp -addkeys '{"eq_unfold":1,"eqw_auto":0}' Test/eqpre/u1_unfold.p	output:(f(g(c),a) != b),\n  inference(simplify,[status(thm)];;SZS status Unsatisfiable	10
 eqpre_u1_unfold_proof_check	-addkeys '{"eq_unfold":1}' Test/eqpre/u1_unfold.p	proof	10
-eqpre_u2_alias_cap_count	-tptp -clausify -strategytext '{"eq_unfold":1}' Test/eqpre/u2_alias_cap.p	output:% eq_unfold: 1 defs (0 unused), 3 clauses rewritten, 1 tautologies removed;;cnf(big,axiom,	10
+eqpre_u2_alias_cap_count	-print 16 -tptp -clausify -strategytext '{"eq_unfold":1}' Test/eqpre/u2_alias_cap.p	output:% eq_unfold: 1 defs (0 unused), 3 clauses rewritten, 1 tautologies removed;;cnf(big,axiom,	10
 eqpre_u2_alias_cap_proof	-addkeys '{"eq_unfold":1}' Test/eqpre/u2_alias_cap.p	proof	10
 eqpre_u1_unfold_off	-tptp -clausify Test/eqpre/u1_unfold.p	output:cnf(def_e,axiom,;;!eq_unfold	10
-eqpre_u3_unfold1_count	-tptp -clausify -strategytext '{"eq_unfold":1}' Test/eqpre/u3_unfold2.p	output:% eq_unfold: 3 defs (0 unused), 3 clauses rewritten, 0 tautologies removed	10
-eqpre_u3_unfold2_count	-tptp -clausify -strategytext '{"eq_unfold":2}' Test/eqpre/u3_unfold2.p	output:% eq_unfold: 1 defs (0 unused), 1 clauses rewritten, 0 tautologies removed;;cnf(def_app2,axiom,;;cnf(def_grow,axiom,	10
+eqpre_u3_unfold1_count	-print 16 -tptp -clausify -strategytext '{"eq_unfold":1}' Test/eqpre/u3_unfold2.p	output:% eq_unfold: 3 defs (0 unused), 3 clauses rewritten, 0 tautologies removed	10
+eqpre_u3_unfold2_count	-print 16 -tptp -clausify -strategytext '{"eq_unfold":2}' Test/eqpre/u3_unfold2.p	output:% eq_unfold: 1 defs (0 unused), 1 clauses rewritten, 0 tautologies removed;;cnf(def_app2,axiom,;;cnf(def_grow,axiom,	10
 eqpre_u3_unfold2_proof	-addkeys '{"eq_unfold":2}' Test/eqpre/u3_unfold2.p	proof	10
-eqpre_g1_flatten_mode1	-tptp -clausify -strategytext '{"flatten_goal":1}' Test/eqpre/g1_flatten.p	output:% flatten_goal: 3 defs, 1 goal clauses with definitions (kept);;cnf(goal,negated_conjecture,(f(g(a),b) != h(g(a)))).;;cnf(cl_8,axiom,(g(a) = $gf0)).	10
-eqpre_g1_flatten_mode2	-tptp -clausify -strategytext '{"flatten_goal":2}' Test/eqpre/g1_flatten.p	output:% flatten_goal: 3 defs, 1 goal clauses folded;;cnf(goal,negated_conjecture,($gf1 != $gf2)).	10
+eqpre_g1_flatten_mode1	-print 16 -tptp -clausify -strategytext '{"flatten_goal":1}' Test/eqpre/g1_flatten.p	output:% flatten_goal: 3 defs, 1 goal clauses with definitions (kept);;cnf(goal,negated_conjecture,(f(g(a),b) != h(g(a)))).;;cnf(cl_8,axiom,(g(a) = '$gf0')).	10
+eqpre_g1_flatten_mode2	-print 16 -tptp -clausify -strategytext '{"flatten_goal":2}' Test/eqpre/g1_flatten.p	output:% flatten_goal: 3 defs, 1 goal clauses folded;;cnf(goal,negated_conjecture,('$gf1' != '$gf2')).	10
 eqpre_g1_flatten_definition	-tptp -addkeys '{"flatten_goal":2}' Test/eqpre/g1_flatten.p	output:introduced(definition,[new_symbols(definition,['$gf0'])]);;SZS status Unsatisfiable	10
 eqpre_g1_flatten_proof	-addkeys '{"flatten_goal":2}' Test/eqpre/g1_flatten.p	proof	10
 eqpre_g1_flatten_mode1_proof	-addkeys '{"flatten_goal":1}' Test/eqpre/g1_flatten.p	proof	10
@@ -339,10 +339,10 @@ eqpre_g4_sine_flatten2	-tptp -print 51 -parallel 0 -strategytext '{"max_given":2
 # the ground check of a run with a clause list reads the clause list of the database (the same statistics as base)
 eqpre_g1_ground_check_base	-tptp -print 16 -parallel 0 -strategytext '{"max_dseconds":5,"strategy":["negative_pref"],"query_preference":0,"ground_check_run":1,"ground_sat":20,"ground_sat_input_ms":5000,"ground_sat_input_only":1,"ground_cc":1,"ground_const_order":"freq_question_assumption_rest","ground_match":5,"ground_inst_cap":1000}' Test/eqpre/g1_flatten.p	output:stat_ground_inst_qa: 1;;stat_ground_inst_input: 10;;SZS status Unsatisfiable	10
 eqpre_g1_ground_check_lists	-tptp -print 16 -parallel 0 -strategytext '{"max_dseconds":5,"strategy":["negative_pref"],"query_preference":0,"ground_check_run":1,"ground_sat":20,"ground_sat_input_ms":5000,"ground_sat_input_only":1,"ground_cc":1,"ground_const_order":"freq_question_assumption_rest","ground_match":5,"ground_inst_cap":1000,"flatten_goal":2,"eq_unfold":1}' Test/eqpre/g1_flatten.p	output:stat_ground_inst_qa: 1;;stat_ground_inst_input: 10;;SZS status Unsatisfiable	10
-eqpre_g2_small_mode1	-tptp -clausify -strategytext '{"flatten_goal":1}' Test/eqpre/g2_small.p	output:% flatten_goal: 3 defs, 1 goal clauses with definitions (kept)	10
-eqpre_g2_small_mode2	-tptp -clausify -strategytext '{"flatten_goal":2}' Test/eqpre/g2_small.p	output:% flatten_goal: 3 defs, 1 goal clauses folded;;cnf(goal,negated_conjecture,($gf2 != e)).	10
+eqpre_g2_small_mode1	-print 16 -tptp -clausify -strategytext '{"flatten_goal":1}' Test/eqpre/g2_small.p	output:% flatten_goal: 3 defs, 1 goal clauses with definitions (kept)	10
+eqpre_g2_small_mode2	-print 16 -tptp -clausify -strategytext '{"flatten_goal":2}' Test/eqpre/g2_small.p	output:% flatten_goal: 3 defs, 1 goal clauses folded;;cnf(goal,negated_conjecture,('$gf2' != e)).	10
 eqpre_g2_small_mode2_ueq	-tptp -parallel 0 -print 13 -seconds 5 -addkeys '{"flatten_goal":2}' Test/eqpre/g2_small.p	output:SZS status Unsatisfiable;;!"literal_selection"	10
-eqpre_g3_vars_ground_only	-tptp -clausify -strategytext '{"flatten_goal":2}' Test/eqpre/g3_vars.p	output:% flatten_goal: 0 defs, 0 goal clauses folded	10
+eqpre_g3_vars_ground_only	-print 16 -tptp -clausify -strategytext '{"flatten_goal":2}' Test/eqpre/g3_vars.p	output:% flatten_goal: 0 defs, 0 goal clauses folded	10
 eqpre_g1_flatten_json	-clausify -json -strategytext '{"flatten_goal":1}' Test/eqpre/g1_flatten.p	output:{"@name":"goal","@role":"negated_conjecture";;!% flatten_goal	10
 eqpre_eq_unfold_bad	Test/eqpre/u1_unfold.p -strategytext '{"eq_unfold":3}'	error:the value of eq_unfold must be 0, 1 or 2	10
 eqpre_flatten_goal_bad	Test/eqpre/u1_unfold.p -strategytext '{"flatten_goal":3}'	error:the value of flatten_goal must be 0, 1 or 2	10
@@ -639,12 +639,12 @@ order_conj_weight_on	-tptp -print 51 -strategytext '{"max_given":30,"strategy":[
 order_conj_weight_default	-tptp -print 51 -strategytext '{"max_given":30,"strategy":["negative_pref"],"query_preference":0}' Test/ordering/conj_weight.p	output:*** given 2: q(f(f(f(X1)))) | -r(X1).;;stat_conj_symbols:                        3;;SZS status Theorem	10
 order_conj_weight_off	-tptp -print 51 -strategytext '{"conj_sym_weight":0,"max_given":30,"strategy":["negative_pref"],"query_preference":0}' Test/ordering/conj_weight.p	output:*** given 2: s(g(g(X1))) | -r(X1).;;!stat_conj;;SZS status Theorem	10
 # Test/presat: the key presat (Reasoner/analyze.c)
-presat1_cut	-tptp -clausify -strategytext '{"presat":1,"presat_min_clauses":0}' Test/presat/ps_cut.p	output:% presat 1: 6 clauses changed or removed (2 removed: 1 subsumed, 0 units, 1 tautologies); 4 literals cut, 1 repeated literals;;cnf(c2,axiom,(t(a))).;;cnf(goal,negated_conjecture,(~t(a))).;;!cnf(c3,;;!cnf(c4,	10
+presat1_cut	-print 16 -tptp -clausify -strategytext '{"presat":1,"presat_min_clauses":0}' Test/presat/ps_cut.p	output:% presat 1: 6 clauses changed or removed (2 removed: 1 subsumed, 0 units, 1 tautologies); 4 literals cut, 1 repeated literals;;cnf(c2,axiom,(t(a))).;;cnf(goal,negated_conjecture,(~t(a))).;;!cnf(c3,;;!cnf(c4,	10
 presat_off	-tptp -clausify -strategytext '{"presat":0,"presat_min_clauses":0}' Test/presat/ps_cut.p	output:cnf(c4,axiom,;;!% presat	10
 presat1_goal_role	-tptp -parallel 0 -seconds 5 -print 13 -addkeys '{"presat":1,"presat_min_clauses":0}' Test/presat/ps_cut.p	output:in_goal_count:                     1;;SZS status Unsatisfiable	10
 presat1_json	-clausify -json -strategytext '{"presat":1,"presat_min_clauses":0}' Test/presat/ps_cut.p	output:{"@name":"c2","@logic":[["t","a"]]};;{"@name":"goal","@role":"negated_conjecture";;!% presat	10
-presat2_demod	-tptp -clausify -strategytext '{"presat":2,"presat_min_clauses":0}' Test/presat/ps_demod.p	output:1 clauses rewritten in 3 steps, 1 u != u;;cnf(c1,axiom,(p(a))).;;cnf(c3,axiom,(q(a))).;;!cnf(c2,	10
-presat1_demod	-tptp -clausify -strategytext '{"presat":1,"presat_min_clauses":0}' Test/presat/ps_demod.p	output:0 clauses rewritten;;cnf(c1,axiom,(p(f(g(a))))).	10
+presat2_demod	-print 16 -tptp -clausify -strategytext '{"presat":2,"presat_min_clauses":0}' Test/presat/ps_demod.p	output:1 clauses rewritten in 3 steps, 1 u != u;;cnf(c1,axiom,(p(a))).;;cnf(c3,axiom,(q(a))).;;!cnf(c2,	10
+presat1_demod	-print 16 -tptp -clausify -strategytext '{"presat":1,"presat_min_clauses":0}' Test/presat/ps_demod.p	output:0 clauses rewritten;;cnf(c1,axiom,(p(f(g(a))))).	10
 presat1_proof	-addkeys '{"presat":1,"presat_min_clauses":0}' Test/presat/ps_cut.p	proof	10
 presat2_proof	-addkeys '{"presat":2,"presat_min_clauses":0}' Test/presat/ps_demod.p	proof	10
 presat_bad	Test/presat/ps_cut.p -strategytext '{"presat":3}'	error:the value of presat must be 0, 1 or 2	10
@@ -652,7 +652,7 @@ presat2_dup_demod	-tptp -clausify -strategytext '{"presat":2,"presat_min_clauses
 presat2_dup_demod_proof	-addkeys '{"presat":2,"presat_min_clauses":0}' Test/presat/dup_demod.p	proof	10
 presat2_extra_var	-tptp -clausify -strategytext '{"presat":2,"presat_min_clauses":0}' Test/presat/extra_var.p	output:cnf(a2,axiom,(p(f(c),X0) | r(X0))).	10
 presat2_deep	-tptp -clausify -strategytext '{"presat":2,"presat_min_clauses":0}' Test/presat/deep_4500.p	output:cnf(a2,axiom,(p(a))).	10
-presat1_unit_cap	-tptp -clausify -strategytext '{"presat":1}' Test/presat/unit_cap.p	output:1 literals cut;;500000 unit checks;;cnf(c1,axiom,(q(a))).	30
+presat1_unit_cap	-print 16 -tptp -clausify -strategytext '{"presat":1}' Test/presat/unit_cap.p	output:1 literals cut;;500000 unit checks;;cnf(c1,axiom,(q(a))).	30
 presat1_unit_cap_proof	-addkeys '{"presat":1}' Test/presat/unit_cap.p	proof	30
 presat2_lost_eq1	-tptp -clausify -strategytext '{"presat":2,"presat_min_clauses":0}' Test/presat/lost_eq1.p	output:cnf(a1,axiom,(h(X0,k) = s(s(s(X0))))).;;cnf(a2,axiom,(h(k,X0) = h(X0,k))).	10
 presat2_lost_eq1_proof	-addkeys '{"presat":2,"presat_min_clauses":0}' Test/presat/lost_eq1.p	proof	10
@@ -665,7 +665,7 @@ presat_min_default	-tptp -clausify -strategytext '{"presat":1}' Test/presat/ps_c
 presat_min_bad	Test/presat/ps_cut.p -strategytext '{"presat":1,"presat_min_clauses":-1}'	error:the value of presat_min_clauses must be a number from 0 on	10
 presat1_noeq_cap	-tptp -clausify -strategytext '{"presat":1}' Test/presat/noeq_cap.p	output:cnf(c1,axiom,(~p(c1) | q(a))).;;!% presat	30
 presat1_noeq_cap_proof	-addkeys '{"presat":1}' Test/presat/noeq_cap.p	proof	30
-presat_default_unit_cap	-tptp -clausify Test/presat/unit_cap.p	output:% presat 2:;;cnf(c1,axiom,(q(a))).	30
+presat_default_unit_cap	-print 16 -tptp -clausify Test/presat/unit_cap.p	output:% presat 2:;;cnf(c1,axiom,(q(a))).	30
 presat_default_off_unit_cap	-tptp -clausify -strategytext '{"presat":0}' Test/presat/unit_cap.p	output:cnf(c1,axiom,(~p(c1) | q(a))).;;!% presat	30
 presat_default_small	-tptp -clausify Test/presat/ps_cut.p	output:cnf(c4,axiom,;;!% presat	10
 presat_default_ueq	-tptp -clausify -strategytext '{"presat_min_clauses":0}' Test/presat/ueq_skip.p	output:cnf(a2,axiom,(a = f(g(b)))).;;!% presat	10
@@ -674,7 +674,7 @@ presat2_goal_cut	-tptp -clausify -strategytext '{"presat":2,"presat_min_clauses"
 presat2_goal_cut_qf	-tptp -parallel 0 -strategytext '{"presat":2,"presat_min_clauses":0,"strategy":["query_focus"],"query_preference":1}' Test/presat/goal_cut.p	output:SZS status Unsatisfiable	10
 presat2_goal_cut_var	-tptp -clausify -strategytext '{"presat":2,"presat_min_clauses":0}' Test/presat/goal_cut_var.p	output:cnf(a1,negated_conjecture,(q(X0))).	10
 presat2_goal_cut_var_qf	-tptp -parallel 0 -strategytext '{"presat":2,"presat_min_clauses":0,"strategy":["query_focus"],"query_preference":1}' Test/presat/goal_cut_var.p	output:SZS status Unsatisfiable	10
-presat2_goal_rw	-tptp -clausify -strategytext '{"presat":2,"presat_min_clauses":0}' Test/presat/goal_rw.p	output:cnf(a1,negated_conjecture,($pr(q))).	10
+presat2_goal_rw	-tptp -clausify -strategytext '{"presat":2,"presat_min_clauses":0}' Test/presat/goal_rw.p	output:cnf(a1,negated_conjecture,(q)).	10
 presat2_goal_rw_qf	-tptp -parallel 0 -strategytext '{"presat":2,"presat_min_clauses":0,"strategy":["query_focus"],"query_preference":1}' Test/presat/goal_rw.p	output:SZS status Unsatisfiable	10
 presat2_assume_cut	-tptp -clausify -strategytext '{"presat":2,"presat_min_clauses":0}' Test/presat/assume_cut.p	output:cnf(a1,assumption,(q(a))).	10
 presat2_assume_cut_qf	-tptp -parallel 0 -strategytext '{"presat":2,"presat_min_clauses":0,"strategy":["query_focus"],"query_preference":1}' Test/presat/assume_cut.p	output:SZS status Unsatisfiable	10

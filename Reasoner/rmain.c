@@ -1418,6 +1418,9 @@ int wg_run_converter(void *db, char* inputname, char* stratfile, int informat,
   void* child_db;   
   int tmp;  
   int clause_count=0; 
+  // the % lines of the conversion steps are statistics: above the default
+  // print level, as in wg_run_reasoner; never with -json (one JSON list)
+  int cprint=0;
   char* guidebuf=NULL;
   cJSON *guide=NULL;
   //char* guidetext;
@@ -1546,33 +1549,41 @@ int wg_run_converter(void *db, char* inputname, char* stratfile, int informat,
 #ifdef DEBUG
     wr_printf("\n *** separate (local) child kb found, using\n");
 #endif         
-    clause_count=wr_print_all_clauses(g,child_db);    
+    wg_quote_dollar_words=(g->print_clauses_tptp); // gkc's $ words quoted in TPTP clauses
+    wr_printing_proof=(g->print_clauses_tptp); // a propositional atom prints without $pr
+    clause_count=wr_print_all_clauses(g,child_db);
+    wg_quote_dollar_words=0;
+    wr_printing_proof=0;
   } else {
     // one single db      
 #ifdef DEBUG 
       wr_printf("\n external kb NOT found\n");      
 #endif                
+    cprint=(!(g->print_json) && (dbmemsegh(db)->printlevel)>15);
     if (wr_cnf_eq_res_del) {
       int nlits=0, ncl=wr_cnf_eq_res_delete(g,db,&nlits);
-      // not with -json: the output is one JSON list
-      if (!(g->print_json)) printf("%% cnf_eq_res_del: %d clauses, %d literals removed\n",ncl,nlits);
+      if (cprint) printf("%% cnf_eq_res_del: %d clauses, %d literals removed\n",ncl,nlits);
     }
     if (wr_cnf_pure) {
       int npure=wr_cnf_pure_eliminate(g,db);
-      if (!(g->print_json)) printf("%% cnf_pure: removed %d clauses\n",npure);
+      if (cprint) printf("%% cnf_pure: removed %d clauses\n",npure);
     }
     if (wr_cnf_pred_elim) {
       gint eqsymb=wr_cnf_has_equality(g,db);
       if ((!eqsymb || wr_cnf_pred_elim==2) && !wr_cnf_has_arith(g,db)) {
         int nelim=wr_cnf_pred_eliminate(g,db,eqsymb);
-        if (!(g->print_json)) printf("%% cnf_pred_elim: eliminated %d predicates\n",nelim);
+        if (cprint) printf("%% cnf_pred_elim: eliminated %d predicates\n",nelim);
       }
     }
-    if (wr_presat) wr_presat_clauses(g,db,wr_presat,!(g->print_json));
-    wr_eqp_preprocess(g,db,!(g->print_json));
-    clause_count=wr_print_all_clauses(g,db);      
+    if (wr_presat) wr_presat_clauses(g,db,wr_presat,cprint);
+    wr_eqp_preprocess(g,db,cprint);
+    wg_quote_dollar_words=(g->print_clauses_tptp); // gkc's $ words quoted in TPTP clauses
+    wr_printing_proof=(g->print_clauses_tptp); // a propositional atom prints without $pr
+    clause_count=wr_print_all_clauses(g,db);
+    wg_quote_dollar_words=0;
+    wr_printing_proof=0;
   }    
-  if (clause_count>0) wr_print_clausify_counts(db!=child_db ? child_db : db);
+  if (clause_count>0 && cprint) wr_print_clausify_counts(db!=child_db ? child_db : db);
   if (clause_count<0) {
     // error
     wr_errprint("error initializing clause lists");     
