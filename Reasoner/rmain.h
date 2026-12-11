@@ -45,6 +45,7 @@ int wr_take_print_token(void);
 /* 1 in a helper of the special block with a print token; 2 in a helper
    without a valid one (it prints nothing) */
 extern int wr_helper_mode;
+extern int wr_helper_stage;
 void wr_helper_quiet(void);
 /* the wall time of the start of the call (Main/gkc.c) */
 #include <time.h>

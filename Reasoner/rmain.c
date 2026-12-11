@@ -246,6 +246,7 @@ int wr_take_print_token(void) {
 }
 
 int wr_helper_mode=0;
+int wr_helper_stage=0; // a helper: its stage of the special block, from 1 (key helper_stage)
 time_t wr_call_start_time=0; // set in main (Main/gkc.c), before the input is read
 int wr_call_mbsize=0; // -mbsize of the call (Main/gkc.c), passed on to a helper
 

@@ -376,7 +376,7 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
                !strcmp(key,"eqpre_auto") || !strcmp(key,"lpo_auto") || !strcmp(key,"back_demod_auto") ||
                !strcmp(key,"sine_auto") || !strcmp(key,"long_auto") || !strcmp(key,"gj_auto") || !strcmp(key,"urr_auto") ||
                !strcmp(key,"eqw_auto") || !strcmp(key,"special_block") || !strcmp(key,"special_exe") ||
-               !strcmp(key,"helper_fd") ||
+               !strcmp(key,"helper_fd") || !strcmp(key,"helper_stage") ||
                !strcmp(key,"presat") || !strcmp(key,"presat_min_clauses") || !strcmp(key,"cnf_eq_axioms")) {
       // read before the input is parsed (wr_set_clausify_keys); no effect here
     } else if (!strcmp(key,"eq_unfold") || !strcmp(key,"flatten_goal")) {
@@ -1091,6 +1091,8 @@ int wr_set_clausify_keys(char* text) {
       }
 #endif
     }
+    it=cJSON_GetObjectItem(obj,"helper_stage");
+    if (it && cJSON_IsNumber(it) && it->valueint>0) wr_helper_stage=it->valueint;
     it=cJSON_GetObjectItem(obj,"eqw_auto");
     if (it) {
       if (cJSON_IsNumber(it) && (it->valuedouble==0 || it->valuedouble==1)) wr_eqw_auto=it->valueint;

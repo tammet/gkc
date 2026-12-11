@@ -121,6 +121,7 @@ extern char* wr_special_exe;
 int make_guide_special_stages(int probsize, int eq, int force);
 int special_stage_count(void);
 int special_stage_text(int i, char* buf, int bufsize, int fd);
+const char* special_stage_callkeys(int i);
 int make_guide_avatar(char* buf, int pos, int bufsize, int dsecs, int probsize, int eq);
 
 int make_guide(char* buf, int pos, int bufsize, int iteration, int dsecs, int probsize, int eq, int ueq, int queryok, int qp1ok, int qp2ok, int qp3ok, int sineok, int eqpre, int lpo, int bd, int sine_auto, int longrun, int gjrun);

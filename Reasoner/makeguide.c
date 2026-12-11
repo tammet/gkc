@@ -369,9 +369,15 @@ int special_stage_count(void) {
 
 /* the strategy text of stage i for a helper that reads the print token from
    the descriptor fd; -1 when buf is too short */
+/* the input keys of stage i (from 0), for the print of a helper proof */
+const char* special_stage_callkeys(int i) {
+  if (i<0 || i>=special_stage_count()) return "";
+  return special_stages[i].callkeys;
+}
+
 int special_stage_text(int i, char* buf, int bufsize, int fd) {
   int j, n;
-  n=snprintf(buf,bufsize,"{\"helper_fd\":%d,%s,\"runs\":[",fd,special_stages[i].callkeys);
+  n=snprintf(buf,bufsize,"{\"helper_fd\":%d,\"helper_stage\":%d,%s,\"runs\":[",fd,i+1,special_stages[i].callkeys);
   for(j=0;j<3 && special_stages[i].lims[j] && n>=0 && n<bufsize;j++)
     n+=snprintf(buf+n,bufsize-n,"%s{\"max_dseconds\":%d,%s}",(j ? "," : ""),special_stages[i].lims[j],special_stages[i].runkeys);
   if (n>=0 && n<bufsize) n+=snprintf(buf+n,bufsize-n,"]}");

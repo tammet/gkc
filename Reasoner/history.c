@@ -50,6 +50,7 @@ extern "C" {
 
 #include "rincludes.h"
 #include "../Parser/dbparse.h"
+#include "makeguide.h"
   
 /* ====== Private headers and defs ======== */
 
@@ -1695,6 +1696,11 @@ int wr_show_result(glb* g, gint history) {
         "for %s\n",(g->filename));
     }
     if (g->print_history_extra) {
+      if (wr_helper_stage>0) {
+        bpos+=snprintf(buf+bpos,blen-bpos,
+          "by special stage %d input keys {%s}\n",
+          wr_helper_stage,special_stage_callkeys(wr_helper_stage-1));
+      }
       if (dbmemsegh(g->local_db)->max_forks) {            
         if (*(g->guidetext)!=0) { 
           bpos+=snprintf(buf+bpos,blen-bpos,
