@@ -1074,8 +1074,8 @@ void usage(char *prog) {
          "  -strategy <strategy file>\n"\
          "     use the json <strategy file> to determine proof search strategy and options\n"\
          "  -strategytext 'strategy text in json' \n"\
-         "  -addkeys 'json object': strategy keys added to every run, also of the automatic mode (for tests)\n"\
          "     alternatively input strategy text directly from command line\n"\
+         "  -addkeys 'json object': strategy keys added to every run, also of the automatic mode (for tests)\n"\
          "\n"\
          "options and parameters for using the shared memory database of axioms:\n"\
          "  -usekb <query file>\n"\
