@@ -16,7 +16,8 @@ The method follows AVATAR of Vampire (Voronkov, 2014).
   A component equal to an earlier one up to the names of its variables gets
   the earlier name.
 * **The SAT side.** The split clause becomes the propositional clause
-  `n1 | ... | nk` of the names of its components. PicoSAT (incremental) holds
+  `n1 | ... | nk | ~s1 | ... | ~sm` of the names of its components and the
+  negated names of its own support `s1 ... sm`. PicoSAT (incremental) holds
   these clauses. Its model chooses one name of each split clause.
 * **The first-order side.** For each name that is true in the model, its
   component is in the search as a clause with that name as its assumption.
@@ -45,6 +46,84 @@ demodulation and the basic unit cuts. Some other simplifications are off in it
 | `Reasoner/avatarproof.c` | the propositional part of the proof: the solver's refutation is replayed as reverse unit propagation (RUP) steps, with a work limit |
 | `Reasoner/satsolver.c` | the calls of PicoSAT |
 
+### When AVATAR is on
+
+The key `avatar` 1 takes effect only when the run has `-tptp`, stores the
+history, and has no `-json`, no shared knowledge base, no answer clauses, and a
+strategy that is a JSON object (`Reasoner/rmain.c`). Otherwise the run is an
+ordinary run. So a call without `-tptp` gives an ordinary proof, without the
+names.
+
+An AVATAR run switches off the methods that do not keep the support of a
+clause (`wr_avatar_methods_off()` in `Reasoner/rmain.c`): the ground step and
+the check runs, ground joinability, propagation, Inst-Gen, arithmetic
+instantiation, unit propagation, the strong cut, the double cut keys,
+`demod_unoriented`, `demod_source` and hyperresolution. With `avatar_simp`
+bit 1 the matched unit cut and unit subsumption stay, under the test of the
+support; with bit 4 unit resulting resolution stays, with the joined support
+of its parents.
+
+### The data
+
+`g->avatar_state` (`struct wr_avatar_state` in `Reasoner/avatar.c`) holds:
+
+* `sat`: the PicoSAT solver, with the trace for the proof;
+* `vars`: the components (`avatar_component`), one per propositional
+  variable: the canonical key of the component, its name `gkc_avatar_K`, its
+  definition and its two clauses, the value in the current model and the
+  epoch since which it has that value;
+* `history`: an open-addressing table from the history record of a clause to
+  its AVATAR data (`avatar_history`): the support, the kind of the node, the
+  epoch of its birth, and the flags `active` and `picked`;
+* the supports (`avatar_set`): sorted arrays of signed variable numbers,
+  interned in `sets` by their hash, so that equal supports are one object;
+* `rows`: the SAT clauses as rows for the replay of the proof;
+* `context`: the support of the inference being made, the union of the
+  supports of its parents (`wr_avatar_context()`, `wr_avatar_context_n()`).
+
+The memory comes from `sys_realloc` through one function that counts the
+bytes. The state is made by `wr_avatar_init()` at the start of a run and freed
+by `wr_avatar_free()` at its end.
+
+**The canonical key.** A component equal to an earlier one up to the names of
+its variables gets the earlier name. Its key is made for each numbering of its
+variables: the literals are encoded with that numbering, sorted, and repeated
+literals dropped. The key is the smallest of these encodings. At most
+`AV_MAX_PERMUTATIONS` (4096) numberings are tried, a component has at most
+`AV_MAX_VARS` (8) variables, and a key has at most `AV_MAX_WORDS` (2048)
+words; a clause with a larger component is not split.
+
+### The functions and their place in the loop
+
+| Function | Called | What it does |
+| --- | --- | --- |
+| `wr_avatar_pending()`, `wr_avatar_update()` | top of the loop | after a split or a conflict, solves the SAT side; a new model activates the components that became true (`activate()`) |
+| `wr_avatar_pick()` | after the pick | skips a clause picked before or whose support is not true in the model |
+| `wr_avatar_context()` | before the forward subsumption, and in each inference | sets the support of the clause or of the new clause |
+| `wr_avatar_split()` | after the forward subsumption | splits the picked clause into components; the clause goes to the SAT side |
+| `wr_avatar_split_kept()` | the shared final steps of a derived clause | with `avatar_split_keep`, splits a kept clause |
+| `wr_avatar_conflict()`, `wr_avatar_conflicted()` | `wr_register_answer()` (`Reasoner/history.c`) for an empty clause, and the loop after each proof check | an empty clause with a support goes to the SAT side as the negation of its support; the loop goes on |
+| `wr_avatar_reducer()`, `wr_avatar_subsumes()`, `wr_avatar_rewriter()` | the cut, subsumption and rewrite lookups | a clause reduces another only when its support is a subset of the other's (`avatar_cond_reduce` and `avatar_kept_reduce` relax this) |
+| `wr_avatar_dead()` | through `WR_BD_DEAD()` | a clause whose support is no longer true is skipped |
+
+`Doc/SEARCH_AND_DERIVATION_PIPELINE.md` (Step 2.8) shows these places in the
+order of the loop.
+
+### Limits
+
+| Limit | Value | When it is reached |
+| --- | --- | --- |
+| literals of a split clause (`AV_MAX_LITS`) | 64 | the clause is not split |
+| propositional variables (`AV_MAX_VARIABLES`) | 65536 | no further split |
+| SAT clauses (`AV_MAX_ROWS`) | 1000000 | no further split |
+| clauses with AVATAR data (`AV_MAX_CLAUSES`) | 4000000 | the state fails |
+| memory of the state (`AV_MAX_BYTES`) | 256 MB | the state fails |
+| model changes of a run (`AV_MAX_SWITCHES`) | 100000 | the state fails |
+| work of the proof replay (`RUP_WORK_LIMIT`, `Reasoner/avatarproof.c`) | 50 million steps | the proof is not made |
+
+A failed state ends the run with the return code of a time limit. The solves
+and the replay stop at the deadline of the run.
+
 ### The proof
 
 An AVATAR proof needs `-tptp`. It has the definitions of the components, the
@@ -69,7 +148,10 @@ cnf('16',plain,($false),inference(resolution,[status(thm)],['12','15'])).
 * `avatar_split`: the clause of the names from the split clause and the
   definitions of its components.
 * The propositional refutation prints as resolution steps between clauses of
-  names.
+  names. When the SAT side is unsatisfiable, `wr_sat_write_rup()` writes the
+  refutation of PicoSAT as reverse unit propagation (RUP) steps into a
+  temporary file, and `wr_rup_replay()` (`Reasoner/avatarproof.c`) turns each
+  step into resolution steps over the stored SAT clauses.
 
 ### In the automatic schedule
 
@@ -89,8 +171,18 @@ A name is a propositional symbol `gkc_split_K`, defined as
 `n <=> ~(! [X] : L)`. A part equal to an earlier part up to the names of its
 variables gets the earlier name. The value of the key chooses the clauses that
 are split: 1 the input clauses, 2 also the kept derived clauses, 3 the input
-clauses and each picked clause. The proof prints the definitions and the steps
-`split_definition` and `split_clause`. The schedule has no run with this key.
+clauses and each picked clause. With `clause_split_ground` 1 a clause with
+one part that is not ground and at least one ground literal also splits. The
+proof prints the definitions and the steps `split_definition` and
+`split_clause`. The schedule has no run with this key.
+
+The code is in `Reasoner/avatar.c` (`wr_csplit_init()`, `wr_csplit_store()`).
+It uses the state of AVATAR for its names and their canonical keys, with a
+table of the symbols of the names (`csnames`), but no SAT solver. The
+conditions are those of AVATAR: `-tptp`, the history, no `-json`, no shared
+knowledge base, no answer clauses; and `avatar` must be off. The names print
+as propositional atoms `$pr(gkc_split_K)` in the plain form. The statistics
+line `% clause_split` gives the splits and the reused names.
 
 ## 3. Tests
 
