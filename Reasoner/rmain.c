@@ -1003,6 +1003,12 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       } else {  
       //printf("\nwg_run_reasoner about to call wr_genloop now db is %lx and db->kb_db is %lx and g->db is %lx\n",
       //  (unsigned long int)db,(unsigned long int)(dbmemsegh(db)->kb_db),(unsigned long int)(g->db));   
+        // the start of the run for the two checks below, which come before
+        // wr_genloop or replace it: the new glb has the start 0, so without
+        // this line their run time ("this run seconds") and the run limit in
+        // wr_ground_sat_deadline count from the start of the process;
+        // wr_genloop sets the start again when it begins
+        (g->run_start_clock)=curclock;
         if ((g->ground_check_run) && db==child_db) {
           // the key ground_check_run: a check of the input clauses in this run,
           // whichever process it is, from a clean state and with no search; its
