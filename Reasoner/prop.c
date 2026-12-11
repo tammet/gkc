@@ -1838,15 +1838,6 @@ static int wr_gr_round_match(glb* g, wr_gm_state* s, int round, int nnew, int ma
   return 0;
 }
 
-/* 1 when the clause has no variable */
-int wr_ground_clause_is_ground(glb* g, gptr cl) {
-  void* db=g->db; int k, len;
-  if (!wg_rec_is_rule_clause(db,cl)) return !wr_prop_has_var(g,encode_record(db,cl));
-  len=wg_count_clause_atoms(db,cl);
-  for(k=0;k<len;k++) if (wr_prop_has_var(g,wg_get_rule_clause_atom(db,cl,k))) return 0;
-  return 1;
-}
-
 /* the key ground_inst_kind: 1 when the clause of this kind gets no instance */
 static int wr_ground_kind_none(glb* g, gptr cl) {
   static const int shares[3][4]=GROUND_KIND_SHARES;

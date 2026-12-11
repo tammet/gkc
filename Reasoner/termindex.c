@@ -52,7 +52,7 @@
     path. Slot k is variable k of the variable bank of the tree (cells
     given to ti_new), a bank that no term given to the tree uses; the
     caller renames the other terms of an entry (a right side) to that bank
-    by slot number (ti_last_vars, ti_rename_copy).
+    by slot number (ti_term_vars, ti_rename_copy).
 
   The tree is a full tree (every symbol is a node, no cut at a depth). As in
   E's perfect discrimination tree (CLAUSES/ccl_pdtrees.c), the walk over a
@@ -463,10 +463,6 @@ int32_t ti_preorder(glb* g, ti_index* x, gint term) {
 }
 
 int32_t ti_pre_end(ti_index* x, int32_t i) { return x->skip[i]; }
-
-int ti_pre_is_record(ti_index* x, int32_t i) { return isdatarec(x->terms[i]) ? 1 : 0; }
-
-int ti_pre_is_var(ti_index* x, int32_t i) { return isvar(x->terms[i]) ? 1 : 0; }
 
 gint ti_pre_term(ti_index* x, int32_t i) { return x->terms[i]; }
 
@@ -1003,13 +999,6 @@ int ti_match_best_ext(glb* g, ti_index* x, uint64_t* syms, int32_t* skip, gint* 
 int32_t ti_term_vars(glb* g, ti_index* x, gint term, gint** vars) {
   x->tnv=0;
   if (ti_preorder_aux(g,x,term,0,1)<0) return -1;
-  *vars=x->tvars;
-  return x->tnv;
-}
-
-/* the variables of the last stored term (ti_insert) in slot order */
-
-int32_t ti_last_vars(ti_index* x, gint** vars) {
   *vars=x->tvars;
   return x->tnv;
 }
