@@ -116,8 +116,9 @@ static void wr_dcm_tops(glb* g, gint atom, gint* top) {
 }
 
 #ifdef GKC_DC_CHECK
-/* the check build: every filed binary, for an exhaustive scan at each pick (a process-wide
-   list; the check build runs one search per process) */
+/* the check build: every filed binary of the current run, for an exhaustive scan at each
+   pick (a process-wide list, emptied at the first filing of each run: with -parallel 0 one
+   process runs many strategies, and the clauses of the earlier runs are gone) */
 static gptr* wr_dc_all=NULL; static long wr_dc_nall=0, wr_dc_capall=0;
 /* adds cl to the list of the check build, once; nothing when the memory runs out */
 static void wr_dc_check_file(gptr cl) {
@@ -142,6 +143,7 @@ void wr_push_doublepred(glb* g, gptr cl) {
   UNUSED(db);
   if (!(g->hash_doublepreds) || (g->inkb)) return;
 #ifdef GKC_DC_CHECK
+  if (!(g->dc_filed_seq)) wr_dc_nall=0; // the first filing of a run
   wr_dc_check_file(cl);
 #endif
   hasharr=rotp(g,g->hash_doublepreds);
