@@ -537,11 +537,11 @@ int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb) {
             r=pe_resolvent(g,cls[pc[i]],pl[i],cls[nc[j]],nl[j],&len,1,&res);
             if (r<0) ok=0;
             else if (r==1 && res) {
-              nadded++;
               gint nc2=alloc_listcell(db);
               if (!nc2) ok=0;
               else {
                 gcell* cp2=(gcell*)offsettoptr(db,nc2);
+                nadded++; // only a clause that is in the list
                 cp2->car=ptrtooffset(db,res); cp2->cdr=(dbmemsegh(db)->clauselist);
                 (dbmemsegh(db)->clauselist)=nc2; (dbmemsegh(db)->cl_count)++;
               }
@@ -549,16 +549,20 @@ int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb) {
           }
           pe_undo();
         }
-        for(i=0;i<np;i++) { removed[pc[i]]=1; touched[pc[i]]=1; }
-        for(i=0;i<nn;i++) { removed[nc[i]]=1; touched[nc[i]]=1; }
-        elim++;
-        // every predicate of the parents (so every predicate of the new
-        // resolvents, which this round has not counted) waits for the next round
-        for(i=0;i<np+nn;i++) {
-          long ci=(i<np ? pc[i] : nc[i-np]); int mm=pe_nlits(db,cls[ci]);
-          for(j=0;j<mm;j++) {
-            gint a3=pe_atom(db,cls[ci],j), k3;
-            if (isdatarec(a3) && (k3=wr_pure_key(g,a3))) done[wr_pure_slot(keys,size,k3)]=1;
+        // no memory for a resolvent: the parents stay, since a lost resolvent
+        // would make the list weaker (the resolvents made so far are sound)
+        if (ok) {
+          for(i=0;i<np;i++) { removed[pc[i]]=1; touched[pc[i]]=1; }
+          for(i=0;i<nn;i++) { removed[nc[i]]=1; touched[nc[i]]=1; }
+          elim++;
+          // every predicate of the parents (so every predicate of the new
+          // resolvents, which this round has not counted) waits for the next round
+          for(i=0;i<np+nn;i++) {
+            long ci=(i<np ? pc[i] : nc[i-np]); int mm=pe_nlits(db,cls[ci]);
+            for(j=0;j<mm;j++) {
+              gint a3=pe_atom(db,cls[ci],j), k3;
+              if (isdatarec(a3) && (k3=wr_pure_key(g,a3))) done[wr_pure_slot(keys,size,k3)]=1;
+            }
           }
         }
       }
