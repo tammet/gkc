@@ -209,6 +209,18 @@ void wr_helper_quiet(void) {
 #endif
 }
 
+/* after the print of answers when the search goes on in one process (no
+   token): SIGALRM, blocked by wr_take_print_token, is unblocked again */
+static void wr_release_print_alarm(void) {
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+  sigset_t set;
+  if (wr_print_token_fd>=0) return;
+  sigemptyset(&set);
+  sigaddset(&set,SIGALRM);
+  sigprocmask(SIG_UNBLOCK,&set,NULL);
+#endif
+}
+
 /* 1 when this process may print its result: it read the byte of the print
    token, or the call has no token. From here on SIGALRM stays blocked, so that
    a time limit does not cut the print */
@@ -1347,6 +1359,8 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     } else if (res==1) {
       if (wr_have_answers(g)) {
         wr_show_result(g,g->proof_history);
+        // the search goes on (too few answers): the time limit applies again
+        wr_release_print_alarm();
       } else {
         if ((g->print_level_flag)>11) {  
           if (maxforks) {        

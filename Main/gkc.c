@@ -743,6 +743,10 @@ int gkc_main(int argc, char **argv) {
     } else {
       err = wg_run_reasoner(shmptrlocal,inputname,stratfile,informat,NULL,strattext);
       if (err) {
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+        // the result line below is the last line: no Timeout line may follow it
+        alarm(0);
+#endif
         if (printlevel>11) printf("\n\n");
         if (json) printf("\n{\"result\": \"proof not found\"}\n");        
         else  printf("result: proof not found.\n");
