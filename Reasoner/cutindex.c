@@ -67,6 +67,7 @@ extern "C" {
 
 typedef struct { gint var[DCM_MAXVARS]; gint val[DCM_MAXVARS]; int n; } wr_dcm_map;
 
+/* mixes x into the hash key k */
 static uint64_t wr_dcm_mix(uint64_t k, uint64_t x) {
   k^=x+UINT64_C(0x9E3779B97F4A7C15)+(k<<6)+(k>>2);
   k*=UINT64_C(0xBF58476D1CE4E5B9); k^=k>>29;
@@ -86,6 +87,7 @@ static uint64_t wr_dcm_key(gint s1, int n1, gint* t1, gint s2, int n2, gint* t2)
   return k;
 }
 
+/* the predicate symbol of an atom (the atom itself when it is not a record) */
 static gint wr_dcm_sym(glb* g, gint atom) {
   if (!isdatarec(atom)) return atom;
   return ((gptr)decode_record(g->db,atom))[RECORD_HEADER_GINTS+(g->unify_funpos)];
@@ -117,6 +119,7 @@ static void wr_dcm_tops(glb* g, gint atom, gint* top) {
 /* the check build: every filed binary, for an exhaustive scan at each pick (a process-wide
    list; the check build runs one search per process) */
 static gptr* wr_dc_all=NULL; static long wr_dc_nall=0, wr_dc_capall=0;
+/* adds cl to the list of the check build, once; nothing when the memory runs out */
 static void wr_dc_check_file(gptr cl) {
   long i;
   for(i=0;i<wr_dc_nall;i++) if (wr_dc_all[i]==cl) return;
@@ -348,11 +351,13 @@ static int wr_dc_scan(glb* g, gptr lits, int n, gptr skipcl, int mode) {
 }
 #endif
 
-/* the double cut on the current literals: returns the position of the cut
-   literal (and the cutter) or -1. exact: try the exact cut; mode: the value
-   of double_cut_pick_match */
 static int wr_dc_current_cut_aux(glb* g, gptr lits, int n, gptr skipcl, int exact, int mode, gptr* cutter);
 
+/* the double cut on the current literals: returns the position of the cut
+   literal (and the cutter in *cutter) or -1. exact: try the exact cut; mode:
+   the value of double_cut_pick_match; skipcl: a clause that is not used as a
+   cutter (the picked clause itself). With GKC_DC_COUNT the time of a miss is
+   counted; with GKC_DC_CHECK the answer is compared with a full scan. */
 int wr_dc_current_cut(glb* g, gptr lits, int n, gptr skipcl, int exact, int mode, gptr* cutter) {
   int r;
 #ifdef GKC_DC_COUNT
@@ -372,6 +377,8 @@ int wr_dc_current_cut(glb* g, gptr lits, int n, gptr skipcl, int exact, int mode
   return r;
 }
 
+/* the work of wr_dc_current_cut: the exact cut for each literal in order,
+   then the matching cut for each literal in order */
 static int wr_dc_current_cut_aux(glb* g, gptr lits, int n, gptr skipcl, int exact, int mode, gptr* cutter) {
   int p, proper=0;
   gptr ycl;
@@ -396,14 +403,6 @@ static int wr_dc_current_cut_aux(glb* g, gptr lits, int n, gptr skipcl, int exac
   return -1;
 }
 
-/*
-
-  return -1 if subsumed
-  return 0 if no subsumption, no cuts
-  return a nr of cuts (more than 0) if any cuts
-
-*/
-
 
 
 /* ====================================================
@@ -426,11 +425,13 @@ static int wr_dc_current_cut_aux(glb* g, gptr lits, int n, gptr skipcl, int exac
 #ifdef GKC_SCUT_CHECK
 /* the check build: both lookups, the answer of the lists, the differences on stderr */
 long sci_check_calls=0, sci_check_answer_diff=0, sci_check_cutter_diff=0, sci_check_dirty=0;
+/* prints the counts of the check build to stderr */
 static void sci_check_report(void) {
   fprintf(stderr,"SCI_CHECK lookups %ld answer_differences %ld cutter_differences %ld dirty_varstack %ld\n",
           sci_check_calls,sci_check_answer_diff,sci_check_cutter_diff,sci_check_dirty);
 }
 __attribute__((constructor)) static void sci_check_init(void) { atexit(sci_check_report); }
+/* prints the counts of the check build at the end of a run and sets them to 0 */
 static void sci_check_run_end(void) {
   sci_check_report();
   sci_check_calls=0; sci_check_answer_diff=0; sci_check_cutter_diff=0; sci_check_dirty=0;
@@ -469,6 +470,8 @@ typedef struct {
 #define SCI_SEQMAX ((UINT64_C(1)<<48)-1)
 #define SCI_RANKMAX (1<<28)
 
+/* frees the index of the run; the mark (void*)1 (the lists answer) is
+   cleared too, so the next run starts without an index */
 void wr_sci_free(glb* g) {
   wr_sci_t* x=(wr_sci_t*)(g->sci_index);
 #ifdef GKC_SCUT_CHECK
@@ -485,11 +488,14 @@ void wr_sci_free(glb* g) {
   (g->sci_index)=NULL;
 }
 
+/* frees the index and marks it as failed: the lists answer for the rest of the run */
 static void wr_sci_fail(glb* g) {
   wr_sci_free(g);
   (g->sci_index)=(void*)1; // the lists answer for the rest of the run
 }
 
+/* a new empty index, stored in g->sci_index at once. NULL when a part could
+   not be made; the caller then calls wr_sci_fail, which frees the parts. */
 static wr_sci_t* wr_sci_make(glb* g) {
   wr_sci_t* x=sys_malloc(sizeof(wr_sci_t));
   if (!x) return NULL;
@@ -535,6 +541,8 @@ void wr_sci_insert(glb* g, gint atom, gptr cl, int neg, int preflen) {
   if (!ti_insert_ranked(g,x->t[neg ? 1 : 0],atom,(gint)e,0,rank) || ti_failed(x->t[neg ? 1 : 0])) wr_sci_fail(g);
 }
 
+/* the callback of ti_candidates: notes the entry payload and its order key
+   as a candidate. When the arrays cannot grow, the candidate is dropped. */
 static void wr_sci_collect(glb* g, void* ctx, gint payload, int32_t nv, gint* vals) {
   wr_sci_t* x=(wr_sci_t*)ctx;
   int32_t e=(int32_t)payload;
@@ -554,6 +562,7 @@ static void wr_sci_collect(glb* g, void* ctx, gint payload, int32_t nv, gint* va
   (x->ccnt)++;
 }
 
+/* the order of two order keys (for qsort) */
 static int wr_sci_cmp(const void* a, const void* b) {
   uint64_t x=*(const uint64_t*)a, y=*(const uint64_t*)b;
   return (x<y) ? -1 : ((x>y) ? 1 : 0);
@@ -597,10 +606,10 @@ static gint wr_sci_lists_first(glb* g, gint xatom, vec hashvec) {
   return 0;
 }
 
-/* the perfect walk leaves out the unit that was tested before with the bindings */
+static wr_sci_t* sci_current=NULL; // the index of the present lookup, for wr_sci_accept
 
-static wr_sci_t* sci_current=NULL;
-
+/* the filter of the perfect walk: 0 for the unit that was tested before with
+   the bindings and for a unit removed by back_demod, else 1 */
 static int wr_sci_accept(glb* g, gint payload) {
   wr_sci_t* x=sci_current;
   UNUSED(g);
