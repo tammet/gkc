@@ -52,6 +52,8 @@ extern "C" {
 
 gint wr_encode_priority(glb* g, gint priority); // history.c
 
+/* the predicate symbol of the atom for cnf_pure, or 0 for an atom the rule
+   leaves alone (equality, an answer, a built-in predicate) */
 static gint wr_pure_key(glb* g, gint atom) {
   void* db=g->db;
   gptr tptr=rotp(g,atom);
@@ -70,12 +72,16 @@ static gint wr_pure_key(glb* g, gint atom) {
   return fun;
 }
 
+/* the slot of key in the open-addressing table keys of size a power of 2:
+   its own slot or the first empty one */
 static int wr_pure_slot(gint* keys, int size, gint key) {
   int i=(int)(((uint64_t)key*0x9E3779B97F4A7C15ULL)>>40)&(size-1);
   while(keys[i] && keys[i]!=key) i=(i+1)&(size-1);
   return i;
 }
 
+/* cnf_pure on the clause list of db (see above). Returns the number of the
+   removed clauses; 0 also when there is no memory for the tables. */
 int wr_cnf_pure_eliminate(glb* g, void* db) {
   gint cell, prev, atom, meta, key;
   gcell* cellptr;
@@ -92,6 +98,8 @@ int wr_cnf_pure_eliminate(glb* g, void* db) {
     nlit+=(wg_rec_is_rule_clause(db,rec) ? wg_count_clause_atoms(db,rec) : 1);
   }
   if (!ncl) return 0;
+  // the table of the predicates: a power of 2, at least 4 times the literals;
+  // masks: bit 1 a positive, bit 2 a negative occurrence
   for(size=16; size<4*nlit+16; size*=2);
   cls=sys_malloc(ncl*sizeof(gptr)); removed=sys_malloc(ncl*sizeof(int));
   keys=sys_malloc(size*sizeof(gint)); masks=sys_malloc(size*sizeof(int));
@@ -403,6 +411,8 @@ static int pe_resolvent(glb* g, gptr c, int ci, gptr d, int di, int* len, int bu
   return 1;
 }
 
+/* cnf_pred_elim on the clause list of db (see above); eqsymb: the equality
+   symbol for the value 2, else 0. Returns the number of eliminated predicates. */
 int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb) {
   gint cell, prev, key, atom;
   gcell* cellptr;
@@ -474,7 +484,10 @@ int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb) {
     }
     elim=0; nadded=0;
     for(s=0;s<size;s++) {
-      // a candidate: its positive and negative clauses, none touched in this round
+      // a candidate: its positive and negative clauses, none touched in this round.
+      // ok 0 rejects the candidate; a candidate rejected in the count of its
+      // resolvents (or by an error) also ends the loop over the predicates of
+      // this round (the break at the end of the loop body)
       int np=0, nn=0, pairs, ok=1, nres=0, rlits=0, olits=0, len, r;
       long *pc, *nc; int *pl, *nl;
       if (!keys[s] || twice[s] || done[s] || cnt[s]>2*PE_MAXPAIRS) continue;
@@ -513,6 +526,7 @@ int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb) {
         }
         pe_undo();
       }
+      // no more clauses and no more literals than the parents
       if (ok && nres<=np+nn && rlits<=olits) {
         // eliminate: the resolvents into the list, the parents out
         for(i=0;i<np && ok;i++) for(j=0;j<nn && ok;j++) {
@@ -1164,7 +1178,7 @@ static int ps_passes(glb* g, ps_cl* c, long ncl) {
   if (!u) return 0;
   for(pass=0; pass<PS_MAXPASSES && ps_st.checks<PS_MAXCHECKS; pass++) {
     changed=0;
-    // the units
+    // the units, sorted by the predicate and the sign for ps_unit_find
     nu=0;
     for(i=0;i<ncl;i++) {
       if (c[i].del || c[i].fixed || c[i].n!=1) continue;
@@ -1194,6 +1208,8 @@ static int ps_passes(glb* g, ps_cl* c, long ncl) {
       m=x->n;
       if (m>PE_MAXRESLEN*4) continue;
       for(l=0;l<m;l++) { atoms[l]=pe_atom(db,x->cl,l); negs[l]=(pe_isneg(db,x->cl,l) ? 1 : 0); keep[l]=1; }
+      // a repeated literal is left out (keep 0); a tautology (t=t, or a
+      // literal with both signs) is removed unless the clause is kept
       taut=0;
       for(l=0;l<m && !taut;l++) {
         if (!negs[l] && ps_eqargs(g,atoms[l],&a,&b) && wr_equal_term(g,a,b,1)) taut=1;
@@ -1207,6 +1223,7 @@ static int ps_passes(glb* g, ps_cl* c, long ncl) {
         if (!x->keep) { x->del=1; ps_st.taut++; changed++; }
         continue;
       }
+      // subsumed by a unit
       sub=0;
       for(l=0;l<m && !sub && !x->keep;l++) {
         if (!keep[l]) continue;
@@ -1218,6 +1235,8 @@ static int ps_passes(glb* g, ps_cl* c, long ncl) {
         }
       }
       if (sub) { x->del=1; ps_st.subsumed++; changed++; continue; }
+      // the literals cut by a unit of the other sign (at most PS_MAXCUTS); cut
+      // holds the cutting units for the history of the new clause
       ncut=0; cut[0]=PS_MAXCUTS+2; cut[1]=0;
       for(l=0;l<m;l++) {
         if (!keep[l] || ncut>=PS_MAXCUTS) continue;
@@ -1234,6 +1253,7 @@ static int ps_passes(glb* g, ps_cl* c, long ncl) {
           }
         }
       }
+      // a literal left out or cut: the clause is made again in its list cell
       for(keepn=0,k=0;k<m;k++) keepn+=keep[k];
       if (keepn<m) {
         gptr rec;
