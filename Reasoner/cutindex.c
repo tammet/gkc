@@ -117,7 +117,7 @@ static void wr_dcm_tops(glb* g, gint atom, gint* top) {
 
 #ifdef GKC_DC_CHECK
 /* the check build: every filed binary of the current run, for an exhaustive scan at each
-   pick (a process-wide list, emptied at the first filing of each run: with -parallel 0 one
+   pick (a process-wide list, emptied while the run has filed nothing: with -parallel 0 one
    process runs many strategies, and the clauses of the earlier runs are gone) */
 static gptr* wr_dc_all=NULL; static long wr_dc_nall=0, wr_dc_capall=0;
 /* adds cl to the list of the check build, once; nothing when the memory runs out */
@@ -372,6 +372,7 @@ int wr_dc_current_cut(glb* g, gptr lits, int n, gptr skipcl, int exact, int mode
   if (r<0) (g->stat_dc_miss_usec)+=(long)((t1.tv_sec-t0.tv_sec)*1000000L+(t1.tv_nsec-t0.tv_nsec)/1000);
 #endif
 #ifdef GKC_DC_CHECK
+  if (!(g->dc_filed_seq)) wr_dc_nall=0; // no filing yet in this run: the list of the run is empty
   // the indexed matching lookup against the scan (the exact path needs a changed clause, so it
   // is compared only through the matching modes)
   if (mode && n>=2 && ((r>=0)!=wr_dc_scan(g,lits,n,skipcl,mode))) (g->stat_dc_check_mismatch)++;
