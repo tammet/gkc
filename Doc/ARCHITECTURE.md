@@ -104,7 +104,7 @@ still passes through parser/import normalization.
 | `prob.c`, `prob.h` | Probability/weight helper code used by strategies. |
 | `printerrutils.c`, `printerrutils.h` | Printing and error utility functions. |
 | `rincludes.h`, `types.h` | Common reasoner include hub and basic type aliases. |
-| `rstats.c` | The print settings of a run and the statistics printed at its end (split from `rmain.c`). |
+| `rstats.c` | The print settings of a run, the statistics printed at its end, and the print of the clauses for `-clausify` and `-convert` (`wr_print_all_clauses()`; split from `rmain.c`). |
 | `histprint.c` | The proof text in the plain, JSON and TPTP forms (split from `history.c`); see `Doc/OUTPUT_FORMATS.md`. |
 | `order.c` | The term orderings KBO and LPO with their weights and precedences (split from `strat.c`). |
 | `termindex.c`, `termindex.h` | The perfect discrimination tree of terms (64-bit builds); see `Doc/INDEXES_AND_CUTS.md`. |
