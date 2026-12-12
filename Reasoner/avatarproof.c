@@ -1,3 +1,11 @@
+/* The proof of the SAT side of AVATAR: wr_rup_replay reads the refutation
+   that PicoSAT wrote as reverse unit propagation (RUP) steps and turns each
+   step into resolution steps over the stored SAT clauses (the rows). Each
+   step is proved by unit propagation over the rows; the propagation is then
+   traced back from the conflict, one resolution per reason. The caller makes
+   the proof nodes through the callback emit. The module uses malloc and
+   frees everything before it returns; it does not touch the clauses of gkc. */
+
 #include "avatarproof.h"
 
 #include <errno.h>
@@ -21,11 +29,14 @@ typedef struct {
   void *ctx;
 } wr_rup_state;
 
+/* the order of int for qsort and bsearch */
 static int integer_order(const void *p, const void *q) {
   int a=*(const int *)p,b=*(const int *)q;
   return (a>b)-(a<b);
 }
 
+/* counts work units against RUP_WORK_LIMIT, and reads the clock every 4096
+   units against the deadline; 0 when either is passed */
 static int spend(wr_rup_state *s, int work) {
   if (work>RUP_WORK_LIMIT-s->work) return 0;
   if (s->deadline && (s->work>>12)!=((s->work+work)>>12) &&
@@ -34,6 +45,8 @@ static int spend(wr_rup_state *s, int work) {
   return 1;
 }
 
+/* makes lit true with the row reason (-1 for an assumption) and puts it
+   on the trail */
 static void assign(wr_rup_state *s, int lit, int reason) {
   int v=abs(lit);
   s->values[v]=(lit>0 ? 1 : -1);
@@ -68,6 +81,9 @@ static int propagate(wr_rup_state *s) {
   return -1;
 }
 
+/* the resolvent of the sorted clauses a (with -pivot) and b (with pivot)
+   in out, sorted, without repeats; returns its length. out must have room
+   for na+nb literals. */
 static int resolve(const int *a, int na, const int *b, int nb, int pivot, int *out) {
   int i=0,j=0,n=0;
   while (i<na || j<nb) {
@@ -82,6 +98,13 @@ static int resolve(const int *a, int na, const int *b, int nb, int pivot, int *o
   return n;
 }
 
+/* the proof of the sorted clause by RUP: its literals are assumed false and
+   the rows propagated; from the falsified row, the reasons of the trail are
+   resolved away in reverse order (each resolution is a node through emit).
+   The result must be a subset of the clause; a proper subset is weakened
+   to the clause. Returns the node of the clause, or 0 (no conflict, a
+   tautology, a limit or a failed emit). The assignment is cleared at the
+   end. */
 static intptr_t prove(wr_rup_state *s, const int *clause, int count) {
   intptr_t proof=0;
   int i,n,found;
@@ -123,6 +146,8 @@ done:
   return proof;
 }
 
+/* adds a proved clause as a row (the row owns lits); 0 past
+   RUP_ROW_LIMIT or when the memory runs out */
 static int add(wr_rup_state *s, int *lits, int count, intptr_t proof) {
   if (s->count>=RUP_ROW_LIMIT) return 0;
   if (s->count==s->capacity) {
@@ -136,6 +161,13 @@ static int add(wr_rup_state *s, int *lits, int count, intptr_t proof) {
   return 1;
 }
 
+/* replays the RUP trace (a header line "%RUPD32 variables rows", then
+   clauses of nonzero literals, each ended by 0) over the count original
+   rows, whose literals must be sorted and distinct and whose proof fields
+   are nonzero. Each traced clause is proved and becomes a row; the empty
+   clause, in the trace or by propagation at its end, ends the replay.
+   Returns the proof node of the empty clause, or 0 (a malformed trace, a
+   step that is not RUP, a limit, the deadline, or no memory). */
 intptr_t wr_rup_replay(FILE *trace, int variables, const wr_rup_clause *original,
                        int count, clock_t deadline, wr_rup_emit emit, void *ctx) {
   wr_rup_state s={0};
