@@ -22,13 +22,15 @@
 */
 
  /** @file eqpreproc.c
- *  The run keys eq_unfold and flatten_goal on the input clauses with equality.
- *  Before the forks, wr_eqp_prepare makes once, for each pair (eq_unfold,
- *  flatten_goal) of the runs, a clause list of its own: a copy of the list of
- *  cells, unfolded, then flattened. The clause list of the database stays; a
- *  run takes the list of its pair (wr_eqp_run_list). -clausify applies the
- *  keys of the top level to the clause list (wr_eqp_preprocess). Nothing is
- *  made with an attached kb, without equality, or with arithmetic.
+ *  The run keys eq_unfold, flatten_goal and ineq_split on the input clauses
+ *  with equality. Before the forks, wr_eqp_prepare makes once, for each
+ *  triple (eq_unfold, flatten_goal, ineq_split) of the runs, a clause list
+ *  of its own: a copy of the list of cells, unfolded, split, then flattened.
+ *  The clause list of the database stays; a run takes the list of its
+ *  triple (wr_eqp_run_list). -clausify applies eq_unfold and flatten_goal
+ *  of the top level of the strategy to the clause list (wr_eqp_preprocess).
+ *  Nothing is made with an attached kb, without equality, or with
+ *  arithmetic.
  *
  *  eq_unfold 1 (E's unfolding of equational definitions): a positive unit
  *  equation f(X1,...,Xn) = r of an axiom or an assumption, with distinct
@@ -130,6 +132,7 @@ static long eqp_size(glb* g, gint t) {
   return s;
 }
 
+/* 1 when s occurs in t (also as the symbol of a record) */
 static int eqp_occurs(glb* g, gint s, gint t) {
   gptr tp; int i, n;
   if (t==s) return 1;
@@ -139,6 +142,7 @@ static int eqp_occurs(glb* g, gint s, gint t) {
   return 0;
 }
 
+/* 1 when t has a variable */
 static int eqp_hasvar(glb* g, gint t) {
   gptr tp; int i, n;
   if (isvar(t)) return 1;
@@ -170,6 +174,7 @@ static gptr eqp_newrec(glb* g, gptr tp, int n, int isatom) {
   return rp;
 }
 
+/* sets the subterm i of the new atom or term rp to v */
 static int eqp_setsub(glb* g, gptr rp, int i, gint v, int isatom) {
   return isatom ? wr_set_atom_subterm(g,rp,i,v) : wr_set_term_subterm(g,rp,i,v);
 }
@@ -266,6 +271,9 @@ static int eqp_push(void* db, gptr cl) {
 typedef struct { gint sym; int arity; long occ; int bad; } eqp_symrow;
 typedef struct { eqp_symrow* rows; long size; } eqp_symtab;
 
+/* the row of the symbol s; with add a new row when there is none, else
+   NULL. The table has room for every symbol: the caller makes it large
+   enough, and the loop needs a free row. */
 static eqp_symrow* eqp_row(eqp_symtab* t, gint s, int add) {
   // a 64-bit multiplicative hash also where unsigned long has 32 bits (the wasm build)
   long i=(long)((((unsigned long long)s)*0x9E3779B97F4A7C15ULL)>>40)&(t->size-1);
@@ -287,6 +295,7 @@ static void eqp_count(eqp_symtab* t, gint s, int arity, int ispred) {
   r->occ++;
 }
 
+/* counts the function symbols and the URI constants of x into t */
 static void eqp_count_term(glb* g, eqp_symtab* t, gint x) {
   gptr tp; int i, n;
   if (isvar(x)) return;
@@ -299,6 +308,7 @@ static void eqp_count_term(glb* g, eqp_symtab* t, gint x) {
   for(i=1;i<n;i++) eqp_count_term(g,t,eqp_sub(g,tp,i));
 }
 
+/* counts the symbols of cl into t; a predicate symbol is marked bad */
 static void eqp_count_clause(glb* g, eqp_symtab* t, gptr cl) {
   void* db=g->db; gint atom; gptr ap; int i, j, m, n;
   m=eqp_nlits(db,cl);
@@ -320,6 +330,7 @@ static void eqp_mark_term(glb* g, eqp_symtab* t, gint x) {
   for(i=0;i<n;i++) eqp_mark_term(g,t,eqp_sub(g,tp,i));
 }
 
+/* adds every symbol of cl to t */
 static void eqp_mark_clause(glb* g, eqp_symtab* t, gptr cl) {
   int i, m=eqp_nlits(g->db,cl);
   for(i=0;i<m;i++) eqp_mark_term(g,t,eqp_atom(g->db,cl,i));
@@ -486,6 +497,9 @@ static int eqp_is_def(glb* g, eqp_symtab* t, gint l, gint r, eqp_def* d, int mod
   return 1;
 }
 
+/* eq_unfold with the value mode (1 or 2) on the clause list of the
+   database (see the top of the file); the counts go to st. Returns the
+   number of the definitions found (used or not), -1 on no memory. */
 int wr_cnf_eq_unfold(glb* g, void* db, gint eqsymb, int mode, wr_eqp_stats* st) {
   gptr *cls=NULL, *newcls=NULL, cl;
   char* modified=NULL;
@@ -638,6 +652,7 @@ typedef struct {
 } eqp_flat;
 
 
+/* notes that the goal clause in work uses the definition def, once */
 static void eqp_use(eqp_flat* fl, gptr def) {
   int i;
   for(i=0;i<fl->nused;i++) if (fl->used[i]==def) return;
@@ -750,6 +765,10 @@ int wr_eqp_has_flat_cand(glb* g, void* db) {
   return 0;
 }
 
+/* flatten_goal with the value mode (1 or 2) on the clause list of the
+   database (see the top of the file); the counts go to st, and with syms
+   the new constants to *syms (memory of the caller to free) and *nsyms.
+   Returns the number of the goal clauses folded, -1 on no memory. */
 int wr_cnf_flatten_goal(glb* g, void* db, gint eqsymb, int mode, wr_eqp_stats* st, gint** syms, int* nsyms) {
   gptr *cls, cl, nrec;
   long ncl, i;
@@ -964,15 +983,15 @@ void wr_eqp_preprocess(glb* g, void* db, int print) {
   }
 }
 
-/* ---- the search: a clause list per pair (eq_unfold, flatten_goal) of the runs ----
+/* ---- the search: a clause list per triple (eq_unfold, flatten_goal, ineq_split) ----
 
    Before the forks, wr_eqp_prepare reads the runs of the strategy (the key of
    a run, else of the top level, else 0; -addkeys is already in the guide).
-   For each pair other than (0,0) it makes, once, a list of cells of its own:
-   a copy of the clause list, then unfolded and flattened as -clausify does.
+   For each triple other than (0,0,0) it makes, once, a list of cells of its
+   own: a copy of the clause list, then unfolded, split and flattened.
    The clause list of the database stays as it was; the records of the
-   clauses are never changed. A run takes the list of its pair
-   (wr_eqp_run_list) and the query symbols of that list (wr_eqp_variant).
+   clauses are never changed. A run takes the list of its triple
+   (wr_eqp_run_list) and the new symbols of that list (wr_eqp_variant_syms).
    Nothing is made with an attached kb, without equality or with arithmetic:
    then every run takes the clause list. */
 
@@ -982,6 +1001,7 @@ static eqp_variant eqp_vars_tab[EQP_MAXVAR];
 static int eqp_nvar=0;
 static int eqp_nover=0; // the triples over EQP_MAXVAR: their runs take the clause list
 
+/* forgets the lists of the triples and frees their symbol arrays */
 void wr_eqp_reset(void) {
   int i;
   for(i=0;i<eqp_nvar;i++) if (eqp_vars_tab[i].syms) sys_free(eqp_vars_tab[i].syms);
@@ -989,6 +1009,7 @@ void wr_eqp_reset(void) {
   eqp_nover=0;
 }
 
+/* the value 0, 1 or 2 of the key in obj, else dflt */
 static int eqp_keyval(cJSON* obj, char* key, int dflt) {
   cJSON* it=cJSON_GetObjectItem(obj,key);
   if (it && cJSON_IsNumber(it) && it->valueint>=0 && it->valueint<=2) return it->valueint;
@@ -1011,6 +1032,8 @@ static void eqp_add_pair(int u, int f, int sp, int* pairs, int* np) {
   else eqp_nover++;
 }
 
+/* the triples of a run object or of an array of runs; tu, tf and ts are
+   the values of the top level */
 static void eqp_run_pairs(cJSON* run, int tu, int tf, int ts, int* pairs, int* np) {
   cJSON* s;
   if (cJSON_IsObject(run)) eqp_add_pair(eqp_keyval(run,"eq_unfold",tu),eqp_keyval(run,"flatten_goal",tf),
@@ -1018,6 +1041,8 @@ static void eqp_run_pairs(cJSON* run, int tu, int tf, int ts, int* pairs, int* n
   else if (cJSON_IsArray(run)) for(s=run->child; s; s=s->next) eqp_run_pairs(s,tu,tf,ts,pairs,np);
 }
 
+/* before the forks: a clause list for each triple of the strategy guide
+   (see above); with print a line per list. Returns the number of lists. */
 int wr_eqp_prepare(glb* g, void* db, cJSON* guide, int print) {
   int pairs[3*EQP_MAXVAR], np=0, k, tu, tf, ts;
   cJSON *runs, *r;
@@ -1088,6 +1113,7 @@ int wr_eqp_variant(glb* g) {
   return 0;
 }
 
+/* the clause list of the run g: the list of its triple, else that of the database */
 gint wr_eqp_run_list(glb* g, void* db) {
   int k=wr_eqp_variant(g);
   return k ? eqp_vars_tab[k-1].list : (dbmemsegh(db)->clauselist);
@@ -1101,6 +1127,7 @@ int wr_eqp_variant_split(glb* g) {
 
 /* the list and the new symbols of list k (1..) */
 gint wr_eqp_variant_list(int k) { return (k>0 && k<=eqp_nvar) ? eqp_vars_tab[k-1].list : 0; }
+/* the new constants of list k (1..) and their number in *n */
 gint* wr_eqp_variant_syms(int k, int* n) {
   if (k<1 || k>eqp_nvar) { *n=0; return NULL; }
   *n=eqp_vars_tab[k-1].nsyms;
