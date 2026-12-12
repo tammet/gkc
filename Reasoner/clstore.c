@@ -1328,6 +1328,9 @@ void wr_qwl_compute(glb* g, gptr queues, double budget) {
   int elstart, prior;
 
   (g->qwl_active)=0;
+  // the clauses not picked yet in each block: np in the priority queue (each
+  // weight from its pick index to its free index), nf in the first-in list
+  // after the given position fpos; turn: the picks of the block per turn
   for(b=0;b<NROF_CLPICK_QUEUES;b++) {
     qs=1+(b*CLPICK_QUEUE_BLOCKGINTS);
     np[b]=0; nf[b]=0; fpos[b]=0;
@@ -1500,6 +1503,7 @@ static wr_qwb_cache_t* wr_qwb_get(glb* g) {
   return c;
 }
 
+/* the first slot of the clause pointer p in the table of the cache */
 static gint wr_qwb_slot(wr_qwb_cache_t* c, gptr p) {
   uint64_t x=(uint64_t)(uintptr_t)p;
   x^=x>>33; x*=UINT64_C(0xff51afd7ed558ccd); x^=x>>29;
@@ -1515,6 +1519,8 @@ static gint* wr_qwb_litinfo(glb* g, gptr cl, gint* n) {
   int size, depth, hasvars, w, ingiven;
 
   if (!c) return NULL;
+  // a clause in the buffer of the given clause is a copy that the next pick
+  // overwrites: its entry holds for one pick (gen); other clauses have gen 0
   ingiven=((g->given_termbuf) && cl>=(g->given_termbuf) &&
            cl<(g->given_termbuf)+CVEC_LEN(g->given_termbuf));
   gen=ingiven ? (gint)(g->stat_given_candidates)+1 : 0;
@@ -1557,6 +1563,9 @@ static gint* wr_qwb_litinfo(glb* g, gptr cl, gint* n) {
     c->tab[k].p=cl;
     (c->cnt)++;
   }
+  // new data for the entry (the old data of an entry with another gen stays
+  // unused in the data array); per literal: [0] the weight, [1] the weight
+  // with the penalty of a positive equality, [2] the depth, [3] the flags
   c->tab[k].gen=gen;
   c->tab[k].off=c->dlen;
   c->tab[k].n=len;
