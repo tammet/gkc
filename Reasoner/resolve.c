@@ -274,9 +274,14 @@ static int wr_urr_apply(glb* g, wr_urr_literal* lits, int n, wr_urr_mask mask) {
   return i==n;
 }
 
-/* Bound work per activation, including rejected hash entries. At each depth
-   choose the literal with the smallest indexed candidate set under the
-   current substitution. Prefer a ground literal on a tie. */
+/* one step of the search of unit-resulting resolution on the literals lits
+   of the nucleus: pending holds the literals still to be cut by a unit
+   clause, remaining their number, kept the literal that stays in the result
+   (-1: none yet) and nparents the clauses used so far. With no literal left
+   the result is derived (a unit, or the empty clause). The work per
+   activation is bounded (search->budget, also for rejected hash entries). At
+   each depth the literal with the smallest indexed candidate set under the
+   current substitution is cut; a ground literal is preferred on a tie. */
 static void wr_urr_extend(wr_urr_search* search, const wr_urr_literal* lits, int width,
                          wr_urr_mask pending, int remaining, int kept, int nparents) {
   glb* g=search->g;
@@ -309,9 +314,13 @@ static void wr_urr_extend(wr_urr_search* search, const wr_urr_literal* lits, int
   }
   wr_urr_remove(&pending,best);
 
+  // unit_resulting_resolution 2: the literal best may also be the one kept
+  // (a literal of search->survivors; with urr_search 1 only the single
+  // literal of its sign)
   if (g->unit_resulting_resolution==2 && kept<0 && wr_urr_has(search->survivors,best)) {
     wr_urr_extend(search,lits,width,pending,remaining-1,best,nparents);
   }
+  // need: the literals that take the bindings of a match of best
   wr_urr_mask need=pending;
   if (kept>=0) wr_urr_set(&need,kept);
   int orientations=1+(g->urr_equality==2 && wr_urr_symmetric_atom(g,lits[best].atom));
