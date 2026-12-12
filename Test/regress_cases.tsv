@@ -955,5 +955,5 @@ tptp_name_signed	-tptp Test/defects/tptp_name_signed.p	output:fof(-3, axiom, p(c
 tptp_name_json	-tptp Test/defects/tptp_name_json.js	output:file('Test/defects/tptp_name_json.js','a\\b');;file('Test/defects/tptp_name_json.js','x y\'z')	10
 clausify_names	-clausify -tptp Test/defects/clausify_names.p	output:cnf('Abc',axiom,;;cnf('_x',axiom,;;cnf('007',axiom,;;cnf(ok_1,axiom,;;cnf(12,axiom,	10
 tptp_name_invalid	-tptp Test/defects/tptp_name_invalid.p	output:SZS status Theorem;;file('Test/defects/tptp_name_invalid.p','$invalid_name_1')	10
-tptp_name_plus_after	-tptp Test/defects/tptp_name_plus_after.p	output:SZS status Theorem;;file('Test/defects/tptp_name_plus_after.p','a')	10
+tptp_name_plus_after	-tptp Test/defects/tptp_name_plus_after.p	output:SZS status Theorem;;file('Test/defects/tptp_name_plus_after.p','a');;file('Test/defects/tptp_name_plus_after.p',+5)	10
 tptp_name_plus_first	-tptp Test/defects/tptp_name_plus_first.p	output:SZS status Theorem;;file('Test/defects/tptp_name_plus_first.p',+4);;'$invalid_name_1';;'$invalid_name_2'	10

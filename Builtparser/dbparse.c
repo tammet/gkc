@@ -157,23 +157,25 @@ static char** wr_inc_files=NULL;
 static long wr_inc_n=0, wr_inc_cap=0;
 
 /* the integer atom of a formula name that the parser read as a term not(N)
-   or -(N) (the TPTP name -3), or as +((),N) (the name +4: the binary rule of
-   + with an empty left side); NULL for any other term */
+   or -(N) (the TPTP name -3), or as +(X,N) (the name +4: the binary rule of
+   + with an empty left side, whose value X is stale and is not read); NULL
+   for any other term */
 static void* wr_signed_integer_name_pair(void* db, void* mpool, void* name) {
   void *op, *rest, *num;
   char *ops, *digits, buf[100];
   op=wg_first(db,name); rest=wg_rest(db,name);
   if (!op || !wg_isatom(db,op) || !rest || !wg_ispair(db,rest)) return NULL;
   if (wg_rest(db,rest)) {
-    // +((),N): an empty first argument, then N as the last one
-    if (wg_first(db,rest) || !wg_ispair(db,wg_rest(db,rest)) || wg_rest(db,wg_rest(db,rest))) return NULL;
+    // +(X,N): the empty left side X (stale, not read), then N as the last one
+    if (!wg_ispair(db,wg_rest(db,rest)) || wg_rest(db,wg_rest(db,rest))) return NULL;
     rest=wg_rest(db,rest);
   }
   num=wg_first(db,rest);
   if (!num || !wg_isatom(db,num) || wg_atomtype(db,num)!=WG_INTTYPE) return NULL;
   ops=wg_atomstr1(db,op); digits=wg_atomstr1(db,num);
   if (!ops || !digits || strlen(digits)>90) return NULL;
-  if (!strcmp(ops,"not") || !strcmp(ops,"-")) snprintf(buf,sizeof(buf),"-%s",digits);
+  if ((!strcmp(ops,"not") || !strcmp(ops,"-")) && !wg_rest(db,wg_rest(db,name)))
+    snprintf(buf,sizeof(buf),"-%s",digits);
   else if (!strcmp(ops,"+")) snprintf(buf,sizeof(buf),"+%s",digits);
   else return NULL;
   return wg_mkatom(db,mpool,WG_INTTYPE,buf,NULL);
