@@ -38,6 +38,9 @@
 /*  reentrant stuff starts */
 
 #define PARM    yyget_extra(yyscanner)
+/* the scanner proper is wg_yyotterlex_raw; wg_yyotterlex (at the end of this file)
+   calls it and records in PARM->lexendterm whether the token can end a term */
+#define YY_DECL int wg_yyotterlex_raw(YYSTYPE * yylval_param, yyscan_t yyscanner)
 
 /*
 #define YY_INPUT(buffer, res, max_size)             \
@@ -215,6 +218,19 @@ ID       [a-zA-Z\x80-\xff][a-zA-Z0-9_:+\-*/<>\x80-\xff]*
               return EMPTYSTRING; 
 	    }  
 
+  /* a sign directly before a number is part of the number (TPTP signed numbers),
+     unless the token before it can end a term: then the sign is an operator, as in 3-5 */
+[-+]{DIGIT}+    {
+              if (PARM->lexendterm) { yyless(1); return yytext[0]; }
+              *yylval=yytext;
+              return TINT;
+	    }
+[-+]{DIGIT}+"."{DIGIT}+    {
+              if (PARM->lexendterm) { yyless(1); return yytext[0]; }
+              *yylval=yytext;
+              return TFLOAT;
+	    }
+
 {DIGIT}+    { parseprintf( "An integer: %s (%d)\n",yytext,atoi(yytext));	           
               *yylval=yytext;              
               return TINT; 
@@ -371,3 +387,15 @@ void wg_yyottererror (parse_parm* parm, void* scanner, const char* msg) {
 }
 
    
+
+/* the scanner as the parser calls it: a sign is part of a number only when the
+   token before it cannot end a term (see the rules of [-+]{DIGIT}+ above) */
+int wg_yyotterlex(YYSTYPE *yylval_param, yyscan_t yyscanner) {
+  int tok=wg_yyotterlex_raw(yylval_param,yyscanner);
+  parse_parm* parm=yyget_extra(yyscanner);
+  parm->lexendterm=(tok==TINT || tok==TFLOAT || tok==TDATE || tok==TIME ||
+                    tok==URI || tok==CONSTURI || tok==UNIQUEURI || tok==VAR ||
+                    tok==ID || tok==TCONST || tok==EMPTYSTRING ||
+                    tok==')' || tok==']' || tok=='}');
+  return tok;
+}

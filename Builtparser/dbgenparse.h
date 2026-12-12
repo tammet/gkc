@@ -51,6 +51,8 @@
 #define MKWGVAR(pp,x)     (wg_mkatom(((parse_parm*)pp)->db,((parse_parm*)pp)->mpool,WG_VARTYPE,x,NULL))
 #define MKWGNIL NULL
 
+void* wr_parse_signed_number(void* db, void* mpool, void* term, char sign); // a signed number: Parser/dbparse.c
+
 #define MKWGURILEN(pp,x,l)  (wg_mkatom_len(((parse_parm*)pp)->db,((parse_parm*)pp)->mpool,WG_URITYPE,x,NULL,l,0))
 #define MKWGSTRINGLEN(pp,x,l)  (wg_mkatom_len(((parse_parm*)pp)->db,((parse_parm*)pp)->mpool,WG_STRTYPE,x,NULL,l,0))
 #define MKWGINTDIRECT(pp,x)     (wg_mkatom_int(((parse_parm*)(pp))->db,((parse_parm*)(pp))->mpool,(x)))
@@ -134,6 +136,7 @@ typedef struct parse_parm_s {
 
   void* nests[PARSE_NESTING_DEPTH]; // stack for pure json parsing
   int nesterr; // set when the input nests deeper than PARSE_NESTING_DEPTH
+  int lexendterm; // dbotter.l: 1 when the last token can end a term (a sign after it is an operator)
 
 } parse_parm;
 

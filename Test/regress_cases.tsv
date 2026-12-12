@@ -946,6 +946,11 @@ tptp_name_quote	-tptp Test/defects/tptp_name_quote.p	output:fof('ax\'1', axiom, 
 tptp_name_integer	-tptp Test/defects/tptp_name_integer.p	output:fof(3, conjecture, q(c),;;file('Test/defects/tptp_name_integer.p',3));;fof('3_$neg', negated_conjecture;;[status(cth)],[3]));;fof(1, axiom,	10
 include_two_relative	-tptp Test/defects/include_two_relative.p	output:SZS status Theorem	10
 include_missing	-tptp Test/defects/include_missing.p	error:SZS status InputError	10
+grammar_plus_term	-tptp Test/defects/grammar_plus_term.p	output:SZS status Theorem	10
+grammar_empty_parens	-tptp Test/defects/grammar_empty_parens.p	error:SZS status InputError	10
+grammar_and_missing	-tptp Test/defects/grammar_and_missing.p	error:SZS status InputError	10
+grammar_minus_number	-tptp Test/defects/grammar_minus_number.p	output:SZS status Theorem	10
+grammar_minus_equation	-tptp Test/defects/grammar_minus_equation.p	output:SZS status Theorem	10
 tptp_name_leading_zero	-tptp Test/defects/tptp_name_leading_zero.p	output:fof('007', axiom, p(c),;;fof(0, conjecture, p(c),;;[status(thm)],['007']	10
 tptp_source_two_inputs	-tptp 'Test/defects/source two/first.p' Test/defects/source_second.p	output:file('Test/defects/source two/first.p','ax1');;file('Test/defects/source_second.p','ax2');;file('Test/defects/source_second.p','g')	10
 tptp_quoted_plus	-tptp Test/defects/tptp_quoted_plus.p	output:SZS status Unsatisfiable;;p($sum(X,1),'+'(c,d));;~'<'(c,d);;!p($sum(X,1),$sum(c,d));;!~$less	10
@@ -957,3 +962,8 @@ clausify_names	-clausify -tptp Test/defects/clausify_names.p	output:cnf('Abc',ax
 tptp_name_invalid	-tptp Test/defects/tptp_name_invalid.p	output:SZS status Theorem;;file('Test/defects/tptp_name_invalid.p','$invalid_name_1')	10
 tptp_name_plus_after	-tptp Test/defects/tptp_name_plus_after.p	output:SZS status Theorem;;file('Test/defects/tptp_name_plus_after.p','a');;file('Test/defects/tptp_name_plus_after.p',+5)	10
 tptp_name_plus_first	-tptp Test/defects/tptp_name_plus_first.p	output:SZS status Theorem;;file('Test/defects/tptp_name_plus_first.p',+4);;'$invalid_name_1';;'$invalid_name_2'	10
+# predicate elimination (cnf_pred_elim): the rejection of one predicate does not end the round
+pred_elim_long_resolvent	-tptp -print 16 Test/predelim/long_resolvent.p -strategytext '{"strategy":["negative_pref"],"query_preference":0,"presat":0,"cnf_eq_res_del":0,"cnf_pure":0,"max_seconds":2,"cnf_pred_elim":1}'	output:% cnf_pred_elim: eliminated 10 predicates;;SZS status Unsatisfiable	10
+pred_elim_empty_resolvent	-tptp -print 16 Test/predelim/empty_resolvent.p -strategytext '{"strategy":["negative_pref"],"query_preference":0,"presat":0,"cnf_eq_res_del":0,"cnf_pure":0,"max_seconds":2,"cnf_pred_elim":1}'	output:% cnf_pred_elim: eliminated 10 predicates;;SZS status Unsatisfiable	10
+pred_elim_long_resolvent_eq	-tptp -print 16 Test/predelim/long_resolvent_eq.p -strategytext '{"strategy":["negative_pref"],"query_preference":0,"presat":0,"cnf_eq_res_del":0,"cnf_pure":0,"max_seconds":2,"cnf_pred_elim":2}'	output:% cnf_pred_elim: eliminated 10 predicates;;SZS status Unsatisfiable	10
+pred_elim_long_resolvent_sat	-tptp -print 16 Test/predelim/long_resolvent_sat.p -strategytext '{"strategy":["negative_pref"],"query_preference":0,"presat":0,"cnf_eq_res_del":0,"cnf_pure":0,"max_seconds":2,"cnf_pred_elim":1}'	output:% cnf_pred_elim: eliminated 10 predicates;;SZS status GaveUp	10

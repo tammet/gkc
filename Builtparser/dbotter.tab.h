@@ -1,8 +1,8 @@
-/* A Bison parser, made by GNU Bison 3.5.1.  */
+/* A Bison parser, made by GNU Bison 3.8.2.  */
 
 /* Bison interface for Yacc-like parsers in C
 
-   Copyright (C) 1984, 1989-1990, 2000-2015, 2018-2020 Free Software Foundation,
+   Copyright (C) 1984, 1989-1990, 2000-2015, 2018-2021 Free Software Foundation,
    Inc.
 
    This program is free software: you can redistribute it and/or modify
@@ -16,7 +16,7 @@
    GNU General Public License for more details.
 
    You should have received a copy of the GNU General Public License
-   along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
+   along with this program.  If not, see <https://www.gnu.org/licenses/>.  */
 
 /* As a special exception, you may create a larger work that contains
    part or all of the Bison parser skeleton and distribute that work
@@ -31,8 +31,9 @@
    This special exception was added by the Free Software Foundation in
    version 2.2 of Bison.  */
 
-/* Undocumented macros, especially those whose name start with YY_,
-   are private implementation details.  Do not rely on them.  */
+/* DO NOT RELY ON FEATURES THAT ARE NOT DOCUMENTED in the manual,
+   especially those whose name start with YY_ or yy_.  They are
+   private implementation details that can be changed or removed.  */
 
 #ifndef YY_WG_YYOTTER_PARSER_DBOTTER_TAB_H_INCLUDED
 # define YY_WG_YYOTTER_PARSER_DBOTTER_TAB_H_INCLUDED
@@ -44,36 +45,41 @@
 extern int wg_yyotterdebug;
 #endif
 
-/* Token type.  */
+/* Token kinds.  */
 #ifndef YYTOKENTYPE
 # define YYTOKENTYPE
   enum yytokentype
   {
-    VARIABLE = 258,
-    FILEEND = 259,
-    TINT = 260,
-    TFLOAT = 261,
-    TDATE = 262,
-    TIME = 263,
-    STRING = 264,
-    ID = 265,
-    URI = 266,
-    CONSTURI = 267,
-    UNIQUEURI = 268,
-    TCONST = 269,
-    VAR = 270,
-    NEQ = 271,
-    EQ = 272,
-    IMP = 273,
-    AND = 274,
-    EQV = 275,
-    NEQV = 276,
-    RIMP = 277,
-    NOR = 278,
-    NAND = 279,
-    AT = 280,
-    EMPTYSTRING = 281
+    YYEMPTY = -2,
+    YYEOF = 0,                     /* "end of file"  */
+    YYerror = 256,                 /* error  */
+    YYUNDEF = 257,                 /* "invalid token"  */
+    VARIABLE = 258,                /* VARIABLE  */
+    FILEEND = 259,                 /* FILEEND  */
+    TINT = 260,                    /* TINT  */
+    TFLOAT = 261,                  /* TFLOAT  */
+    TDATE = 262,                   /* TDATE  */
+    TIME = 263,                    /* TIME  */
+    STRING = 264,                  /* STRING  */
+    ID = 265,                      /* ID  */
+    URI = 266,                     /* URI  */
+    CONSTURI = 267,                /* CONSTURI  */
+    UNIQUEURI = 268,               /* UNIQUEURI  */
+    TCONST = 269,                  /* TCONST  */
+    VAR = 270,                     /* VAR  */
+    NEQ = 271,                     /* NEQ  */
+    EQ = 272,                      /* EQ  */
+    IMP = 273,                     /* IMP  */
+    AND = 274,                     /* AND  */
+    EQV = 275,                     /* EQV  */
+    NEQV = 276,                    /* NEQV  */
+    RIMP = 277,                    /* RIMP  */
+    NOR = 278,                     /* NOR  */
+    NAND = 279,                    /* NAND  */
+    AT = 280,                      /* AT  */
+    EMPTYSTRING = 281              /* EMPTYSTRING  */
   };
+  typedef enum yytokentype yytoken_kind_t;
 #endif
 
 /* Value type.  */
@@ -85,6 +91,8 @@ typedef int YYSTYPE;
 
 
 
+
 int wg_yyotterparse (parse_parm *parm, void *scanner);
+
 
 #endif /* !YY_WG_YYOTTER_PARSER_DBOTTER_TAB_H_INCLUDED  */

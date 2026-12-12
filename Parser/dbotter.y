@@ -134,7 +134,11 @@ term:      prim                   { $$ = $1; }
          | term '+' term          { $$ = MKWGPAIR(PP,MKWGCONST(PP,"+"),MKWGPAIR(PP,$1,MKWGPAIR(PP,$3,MKWGNIL))); }
          | term '-' term          { $$ = MKWGPAIR(PP,MKWGCONST(PP,"-"),MKWGPAIR(PP,$1,MKWGPAIR(PP,$3,MKWGNIL))); }
          | term '*' term          { $$ = MKWGPAIR(PP,MKWGCONST(PP,"*"),MKWGPAIR(PP,$1,MKWGPAIR(PP,$3,MKWGNIL))); }
-         | '-' term               { $$ = MKWGPAIR(PP,MKWGCONST(PP,"not"),MKWGPAIR(PP,$2,MKWGNIL)); }	 
+         /* a sign directly before a number is part of the number (TPTP signed numbers) */
+         | '-' term               { void* n=wr_parse_signed_number(PP->db,PP->mpool,$2,'-');
+                                    $$ = n ? n : MKWGPAIR(PP,MKWGCONST(PP,"not"),MKWGPAIR(PP,$2,MKWGNIL)); }
+         | '+' term %prec '-'     { void* n=wr_parse_signed_number(PP->db,PP->mpool,$2,'+');
+                                    $$ = n ? n : MKWGPAIR(PP,MKWGCONST(PP,"+"),MKWGPAIR(PP,$2,MKWGNIL)); }
          | '~' term               { $$ = MKWGPAIR(PP,MKWGCONST(PP,"not"),MKWGPAIR(PP,$2,MKWGNIL)); }
          | '(' loglist')'         { $$ = $2; }
          | '[' termlist ']'       { $$ = MKWGPAIR(PP,MKWGCONST(PP,"$$lst"),MKWGPAIR(PP,$2,MKWGNIL)); }
@@ -151,8 +155,9 @@ log:       term                   { $$ = $1; }
 ;
 
 
-connlog:           
-         | log '&' log    %prec '&'   { $$ = MKWGPAIR(
+/* no empty alternative: an empty connlog made an empty term, whose value was
+   a stale value of the parser stack (fof(a,axiom,p(+5)) and () crashed) */
+connlog:   log '&' log    %prec '&'   { $$ = MKWGPAIR(
                                           PP,
                                           MKWGCONST(PP,"and"),
                                           MKWGPAIR(

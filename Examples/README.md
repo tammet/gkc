@@ -1602,6 +1602,10 @@ plus a few convenience operators for writing infix terms:
   integers truncates: $quotient(7,2) is 3. A division by zero, or a result
   that does not fit in an integer, leaves the term as it is.
 
+  A sign directly before a number is part of the number, as in TPTP: -7 is
+  the integer -7, and +5 is 5, also at the start of an equation: -5 = c
+  is an equation of -5 and c. Between two terms, 1-5 is $difference(1,5).
+
 * Additional convenience predicate is used: $is_number is true
   if and only if $is_int or $is_real is true.
 

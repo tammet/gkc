@@ -157,25 +157,40 @@ static char** wr_inc_files=NULL;
 static long wr_inc_n=0, wr_inc_cap=0;
 
 /* the integer atom of a formula name that the parser read as a term not(N)
-   or -(N) (the TPTP name -3), or as +(X,N) (the name +4: the binary rule of
-   + with an empty left side, whose value X is stale and is not read); NULL
-   for any other term */
+   or -(N) (the TPTP name -3), or as +(N) (the TPTP name +4); NULL for any
+   other term */
+/* the number atom of a sign directly before a number in a term (-5, +5,
+   -5.5): TPTP reads a signed number as one number. Called by the grammar
+   (Parser/dbotter.y) for '-' term and '+' term; sign is '-' or '+'. A sign
+   before a signed atom combines with its sign (-(-5) is 5). NULL when term
+   is not an integer or a float atom: the caller then builds the term. */
+void* wr_parse_signed_number(void* db, void* mpool, void* term, char sign) {
+  char *str, buf[120];
+  int type, neg;
+  if (!term || !wg_isatom(db,term)) return NULL;
+  type=wg_atomtype(db,term);
+  if (type!=WG_INTTYPE && type!=WG_DOUBLETYPE) return NULL;
+  str=wg_atomstr1(db,term);
+  if (!str || !str[0] || strlen(str)>100) return NULL;
+  neg=(sign=='-');
+  if (str[0]=='-') { neg=!neg; str++; }
+  else if (str[0]=='+') str++;
+  // a + sign is kept in the text: the formula name +4 prints as +4
+  snprintf(buf,sizeof(buf),"%c%s",neg ? '-' : '+',str);
+  return wg_mkatom(db,mpool,type,buf,NULL);
+}
+
 static void* wr_signed_integer_name_pair(void* db, void* mpool, void* name) {
   void *op, *rest, *num;
   char *ops, *digits, buf[100];
   op=wg_first(db,name); rest=wg_rest(db,name);
   if (!op || !wg_isatom(db,op) || !rest || !wg_ispair(db,rest)) return NULL;
-  if (wg_rest(db,rest)) {
-    // +(X,N): the empty left side X (stale, not read), then N as the last one
-    if (!wg_ispair(db,wg_rest(db,rest)) || wg_rest(db,wg_rest(db,rest))) return NULL;
-    rest=wg_rest(db,rest);
-  }
+  if (wg_rest(db,rest)) return NULL; // one argument only
   num=wg_first(db,rest);
   if (!num || !wg_isatom(db,num) || wg_atomtype(db,num)!=WG_INTTYPE) return NULL;
   ops=wg_atomstr1(db,op); digits=wg_atomstr1(db,num);
   if (!ops || !digits || strlen(digits)>90) return NULL;
-  if ((!strcmp(ops,"not") || !strcmp(ops,"-")) && !wg_rest(db,wg_rest(db,name)))
-    snprintf(buf,sizeof(buf),"-%s",digits);
+  if (!strcmp(ops,"not") || !strcmp(ops,"-")) snprintf(buf,sizeof(buf),"-%s",digits);
   else if (!strcmp(ops,"+")) snprintf(buf,sizeof(buf),"+%s",digits);
   else return NULL;
   return wg_mkatom(db,mpool,WG_INTTYPE,buf,NULL);
@@ -437,6 +452,7 @@ int wr_import_otter_file(glb* g, char* filename, char* strasfile, cvec clvec, in
   //mpool=wg_create_mpool(db,PARSER_MEMPOOL_SIZE); 
   mpool=(dbmemsegh(db)->infrm_mpool);
   pp.mpool=mpool;  
+  pp.lexendterm=0;
   //printf("otter input:%s\n",(char*)pp.buf);
 #ifdef DEBUG  
   printf("otter input:%s\n",(char*)pp.buf);  
@@ -687,9 +703,8 @@ void* wr_preprocess_clauselist
     } else if (wr_is_tptp_cnf_clause(db,cl)) {
       // tptp cnf clause
       clname=wr_signed_integer_name(db,mpool,wg_nth(db,cl,1));
-      // the clause keeps the atom: a name read as a term may hold a stale
-      // pointer of the parser (the name +5 after another formula), which a
-      // copy of the clause below would follow
+      // the clause keeps the name atom in place of the term that the parser
+      // read (-3 as not(3)), so a copy of the clause below copies the atom
       if (clname && wg_ispair(db,wg_rest(db,cl))) wg_replacepair_first(db,wg_rest(db,cl),clname);
 #ifdef MARK_IMPORTED_NAMES      
       //printf("\n!!! clname %s\n",wg_atomstr1(db,clname));
@@ -767,9 +782,8 @@ void* wr_preprocess_clauselist
     } else if (wr_is_tptp_fof_clause(db,cl)) {
       // tptp fof clause
       clname=wr_signed_integer_name(db,mpool,wg_nth(db,cl,1));
-      // the clause keeps the atom: a name read as a term may hold a stale
-      // pointer of the parser (the name +5 after another formula), which a
-      // copy of the clause below would follow
+      // the clause keeps the name atom in place of the term that the parser
+      // read (-3 as not(3)), so a copy of the clause below copies the atom
       if (clname && wg_ispair(db,wg_rest(db,cl))) wg_replacepair_first(db,wg_rest(db,cl),clname);
 #ifdef MARK_IMPORTED_NAMES      
       //printf("\n!!! clname %s\n",wg_atomstr1(db,clname));

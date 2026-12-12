@@ -485,60 +485,61 @@ int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb) {
     elim=0; nadded=0;
     for(s=0;s<size;s++) {
       // a candidate: its positive and negative clauses, none touched in this round.
-      // ok 0 rejects the candidate; a candidate rejected in the count of its
-      // resolvents (or by an error) also ends the loop over the predicates of
-      // this round (the break at the end of the loop body)
-      int np=0, nn=0, pairs, ok=1, nres=0, rlits=0, olits=0, len, r;
+      // reject 1: the predicate is not eliminated, and the loop goes on with the
+      // next predicate; err 1: no memory in the elimination, which ends the loop
+      // over the predicates of this round
+      int np=0, nn=0, pairs, reject=0, err=0, nres=0, rlits=0, olits=0, len, r;
       long *pc, *nc; int *pl, *nl;
       if (!keys[s] || twice[s] || done[s] || cnt[s]>2*PE_MAXPAIRS) continue;
       key=keys[s];
       pc=sys_malloc(cnt[s]*sizeof(long)); nc=sys_malloc(cnt[s]*sizeof(long));
       pl=sys_malloc(cnt[s]*sizeof(int)); nl=sys_malloc(cnt[s]*sizeof(int));
       if (!pc || !nc || !pl || !nl) { if (pc) sys_free(pc); if (nc) sys_free(nc); if (pl) sys_free(pl); if (nl) sys_free(nl); continue; }
-      for(k=occstart[s];k<occstart[s+1] && ok;k++) {
+      for(k=occstart[s];k<occstart[s+1] && !reject;k++) {
         i=occcl[k]; j=occlit[k];
         if (removed[i]) continue;
         m=pe_nlits(db,cls[i]);
         {
-          if (touched[i]) { ok=0; break; }
+          if (touched[i]) { reject=1; break; }
           { // a parent with a variable number of PE_VOFF or more would clash with the
             // offset of the second parent: the predicate is not eliminated
             int q, mm2=pe_nlits(db,cls[i]);
-            for(q=0;q<mm2;q++) if (pe_maxvar_term(g,pe_atom(db,cls[i],q))>=PE_VOFF) ok=0;
-            if (!ok) break;
+            for(q=0;q<mm2;q++) if (pe_maxvar_term(g,pe_atom(db,cls[i],q))>=PE_VOFF) reject=1;
+            if (reject) break;
           }
           if (pe_isneg(db,cls[i],j)) { nc[nn]=i; nl[nn]=j; nn++; } else { pc[np]=i; pl[np]=j; np++; }
           olits+=m;
         }
       }
       pairs=np*nn;
-      if (!ok || !np || !nn || pairs>PE_MAXPAIRS) { sys_free(pc); sys_free(nc); sys_free(pl); sys_free(nl); continue; }
+      if (reject || !np || !nn || pairs>PE_MAXPAIRS) { sys_free(pc); sys_free(nc); sys_free(pl); sys_free(nl); continue; }
       // count the resolvents
-      for(i=0;i<np && ok;i++) for(j=0;j<nn && ok;j++) {
+      for(i=0;i<np && !reject;i++) for(j=0;j<nn && !reject;j++) {
         pe_ntrail=0; pe_ndis=0;
         if ((eqsymb ? pe_unify_flat(g,pe_atom(db,cls[pc[i]],pl[i]),0,pe_atom(db,cls[nc[j]],nl[j]),PE_VOFF)
                     : pe_unify(g,pe_atom(db,cls[pc[i]],pl[i]),0,pe_atom(db,cls[nc[j]],nl[j]),PE_VOFF))) {
           r=pe_resolvent(g,cls[pc[i]],pl[i],cls[nc[j]],nl[j],&len,0,NULL);
           if (r==1) {
-            if (len==0 || len>PE_MAXRESLEN) ok=0; // an empty resolvent: left to the search
+            // an empty resolvent is left to the search; a long one is not made
+            if (len==0 || len>PE_MAXRESLEN) reject=1;
             nres++; rlits+=len;
           }
         }
         pe_undo();
       }
       // no more clauses and no more literals than the parents
-      if (ok && nres<=np+nn && rlits<=olits) {
+      if (!reject && nres<=np+nn && rlits<=olits) {
         // eliminate: the resolvents into the list, the parents out
-        for(i=0;i<np && ok;i++) for(j=0;j<nn && ok;j++) {
+        for(i=0;i<np && !err;i++) for(j=0;j<nn && !err;j++) {
           gptr res=NULL;
           pe_ntrail=0; pe_ndis=0;
           if ((eqsymb ? pe_unify_flat(g,pe_atom(db,cls[pc[i]],pl[i]),0,pe_atom(db,cls[nc[j]],nl[j]),PE_VOFF)
                       : pe_unify(g,pe_atom(db,cls[pc[i]],pl[i]),0,pe_atom(db,cls[nc[j]],nl[j]),PE_VOFF))) {
             r=pe_resolvent(g,cls[pc[i]],pl[i],cls[nc[j]],nl[j],&len,1,&res);
-            if (r<0) ok=0;
+            if (r<0) err=1;
             else if (r==1 && res) {
               gint nc2=alloc_listcell(db);
-              if (!nc2) ok=0;
+              if (!nc2) err=1;
               else {
                 gcell* cp2=(gcell*)offsettoptr(db,nc2);
                 nadded++; // only a clause that is in the list
@@ -551,7 +552,7 @@ int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb) {
         }
         // no memory for a resolvent: the parents stay, since a lost resolvent
         // would make the list weaker (the resolvents made so far are sound)
-        if (ok) {
+        if (!err) {
           for(i=0;i<np;i++) { removed[pc[i]]=1; touched[pc[i]]=1; }
           for(i=0;i<nn;i++) { removed[nc[i]]=1; touched[nc[i]]=1; }
           elim++;
@@ -567,7 +568,7 @@ int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb) {
         }
       }
       sys_free(pc); sys_free(nc); sys_free(pl); sys_free(nl);
-      if (!ok) break;
+      if (err) break;
     }
     // the removed clauses out of the list (the new ones are at its head)
     if (elim) {
@@ -725,7 +726,7 @@ gint wr_cnf_has_equality(glb* g, void* db) {
 
 /* 1 when a term of the input clauses has arithmetic: a number, or a built-in
    function symbol (+ - * / or a $ name other than gkc's own $pr, $sk, $df,
-   $ans): predicate elimination needs syntactic unification and is not used
+   $ans; a name in quotes, such as '+', is no built-in symbol): predicate elimination needs syntactic unification and is not used
    then (1+1 and 2 do not unify) */
 
 static int wr_cnf_term_arith(glb* g, gint t) {
@@ -734,6 +735,8 @@ static int wr_cnf_term_arith(glb* g, gint t) {
   if (!isdatarec(t)) {
     if (issmallint(t) || isfullint(t) || isfulldouble(t)) return 1;
     if (wg_get_encoded_type(db,t)==WG_URITYPE) {
+      // a name written in quotes ('+', "a") has a prefix and is a plain symbol
+      if (wg_decode_uri_prefix(db,t)) return 0;
       s=wg_decode_uri(db,t);
       if (s && (!strcmp(s,"+") || !strcmp(s,"-") || !strcmp(s,"*") || !strcmp(s,"/"))) return 1;
       if (s && s[0]=='$' && strncmp(s,"$pr",3) && strncmp(s,"$sk",3) && strncmp(s,"$df",3) && strcmp(s,"$ans")) return 1;

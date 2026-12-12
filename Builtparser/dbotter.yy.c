@@ -580,8 +580,8 @@ static void yynoreturn yy_fatal_error ( const char* msg , yyscan_t yyscanner );
 	yyg->yy_hold_char = *yy_cp; \
 	*yy_cp = '\0'; \
 	yyg->yy_c_buf_p = yy_cp;
-#define YY_NUM_RULES 59
-#define YY_END_OF_BUFFER 60
+#define YY_NUM_RULES 61
+#define YY_END_OF_BUFFER 62
 /* This struct is not used in this scanner,
    but its presence is necessary. */
 struct yy_trans_info
@@ -589,19 +589,20 @@ struct yy_trans_info
 	flex_int32_t yy_verify;
 	flex_int32_t yy_nxt;
 	};
-static const flex_int16_t yy_accept[100] =
+static const flex_int16_t yy_accept[103] =
     {   0,
-        0,    0,    0,    0,    0,    0,   31,   31,   60,   58,
-       57,   38,   51,   16,   58,   39,   54,   23,   44,   43,
-       55,   56,   47,   40,   48,    1,   12,   53,    1,    3,
-        1,   52,   10,   35,   50,   49,   46,   42,   45,   41,
-       22,   21,   20,   22,   29,   28,   27,   29,   31,   33,
-       32,   57,   38,    1,    2,   36,   39,   11,   30,    0,
-       12,    5,    0,    4,   37,   35,    8,    9,   19,   17,
-       18,   26,   24,   25,   31,   32,   32,   34,   36,   13,
-       12,    0,    6,    7,   37,   12,    0,    0,   12,    0,
-        0,    0,    0,    0,    0,   15,    0,   14,    0
+        0,    0,    0,    0,    0,    0,   33,   33,   62,   60,
+       59,   40,   53,   18,   60,   41,   56,   25,   46,   45,
+       57,   58,   49,   42,   50,    1,   14,   55,    1,    3,
+        1,   54,   10,   37,   52,   51,   48,   44,   47,   43,
+       24,   23,   22,   24,   31,   30,   29,   31,   33,   35,
+       34,   59,   40,    1,    2,   38,   41,   11,   12,   32,
+        0,   14,    5,    0,    4,   39,   37,    8,    9,   21,
+       19,   20,   28,   26,   27,   33,   34,   34,   36,   38,
+        0,   15,   14,    0,    6,    7,   39,   13,   14,    0,
+        0,   14,    0,    0,    0,    0,    0,    0,   17,    0,
 
+       16,    0
     } ;
 
 static const YY_CHAR yy_ec[256] =
@@ -644,62 +645,64 @@ static const YY_CHAR yy_meta[36] =
         4,    1,    1,    1,    1
     } ;
 
-static const flex_int16_t yy_base[110] =
+static const flex_int16_t yy_base[113] =
     {   0,
-        0,    0,   33,   34,   37,   38,   39,   40,  137,  138,
-      134,    0,   29,  138,   23,    0,  138,  126,  138,  138,
-      138,  138,  138,  138,  138,  122,   39,  138,   24,  111,
-      111,   37,  138,    0,  138,  138,  138,  138,  138,   41,
-      138,  138,  138,   51,  138,  138,  138,   49,    0,  138,
-       54,  129,    0,  138,  138,    0,    0,  138,  138,  112,
-       54,  107,  106,  138,    0,    0,  138,  138,  138,  138,
-      138,  138,  138,  138,    0,   66,   72,  138,    0,  109,
-       59,  102,  138,  138,    0,   70,   99,   98,   74,   91,
-       88,   73,   72,   58,   51,  138,   45,  138,  138,   92,
+        0,    0,   33,   34,   37,   38,   39,   40,  143,  144,
+      140,    0,   29,  144,   23,    0,  144,  132,  144,  144,
+      144,  122,  144,  121,  144,  126,   39,  144,   24,  115,
+      115,   37,  144,    0,  144,  144,  144,  144,  144,   41,
+      144,  144,  144,   51,  144,  144,  144,   49,    0,  144,
+       54,  133,    0,  144,  144,    0,    0,  144,   54,  144,
+      116,   57,  111,  110,  144,    0,    0,  144,  144,  144,
+      144,  144,  144,  144,  144,    0,   66,   72,  144,    0,
+      113,  112,   69,  111,  144,  144,    0,  110,   75,  103,
+      100,   70,   98,   93,   89,   77,   59,   51,  144,   45,
 
-       96,  100,  104,  108,  110,  114,  118,  120,  122
+      144,  144,   93,   97,  101,  105,  109,  111,  115,  119,
+      121,  123
     } ;
 
-static const flex_int16_t yy_def[110] =
+static const flex_int16_t yy_def[113] =
     {   0,
-       99,    1,  100,  100,  101,  101,  102,  102,   99,   99,
-       99,  103,   99,   99,   99,  104,   99,   99,   99,   99,
-       99,   99,   99,   99,   99,   99,   99,   99,   99,   99,
-       99,   99,   99,  105,   99,   99,   99,   99,   99,   99,
-       99,   99,   99,   99,   99,   99,   99,   99,  106,   99,
-      107,   99,  103,   99,   99,  108,  104,   99,   99,   99,
-       99,   99,   99,   99,  109,  105,   99,   99,   99,   99,
-       99,   99,   99,   99,  106,  107,  107,   99,  108,   99,
-       99,   99,   99,   99,  109,   99,   99,   99,   99,   99,
-       99,   99,   99,   99,   99,   99,   99,   99,    0,   99,
+      102,    1,  103,  103,  104,  104,  105,  105,  102,  102,
+      102,  106,  102,  102,  102,  107,  102,  102,  102,  102,
+      102,  102,  102,  102,  102,  102,  102,  102,  102,  102,
+      102,  102,  102,  108,  102,  102,  102,  102,  102,  102,
+      102,  102,  102,  102,  102,  102,  102,  102,  109,  102,
+      110,  102,  106,  102,  102,  111,  107,  102,  102,  102,
+      102,  102,  102,  102,  102,  112,  108,  102,  102,  102,
+      102,  102,  102,  102,  102,  109,  110,  110,  102,  111,
+      102,  102,  102,  102,  102,  102,  112,  102,  102,  102,
+      102,  102,  102,  102,  102,  102,  102,  102,  102,  102,
 
-       99,   99,   99,   99,   99,   99,   99,   99,   99
+      102,    0,  102,  102,  102,  102,  102,  102,  102,  102,
+      102,  102
     } ;
 
-static const flex_int16_t yy_nxt[174] =
+static const flex_int16_t yy_nxt[180] =
     {   0,
        10,   11,   12,   13,   14,   15,   16,   17,   18,   19,
        20,   21,   22,   23,   24,   25,   26,   27,   28,   29,
        30,   31,   32,   33,   34,   35,   10,   36,   10,   34,
        34,   37,   38,   39,   40,   42,   42,   43,   43,   46,
-       46,   50,   50,   54,   62,   47,   47,   56,   67,   55,
-       51,   51,   56,   56,   60,   69,   61,   72,   63,   44,
-       44,   65,   98,   48,   48,   77,   65,   65,   97,   60,
-       78,   81,   82,   68,   60,   96,   86,   99,   73,   74,
-       70,   71,   99,   77,   88,   60,   95,   89,   78,   60,
-       94,   89,   41,   41,   41,   41,   45,   45,   45,   45,
+       46,   50,   50,   54,   63,   47,   47,   56,   68,   55,
+       51,   51,   56,   56,   61,   70,   62,   73,   64,   44,
+       44,   66,  101,   48,   48,   78,   66,   66,  100,   81,
+       79,   59,   61,   69,   83,   84,   99,  102,   74,   75,
+       71,   72,  102,   78,   61,   61,   89,   92,   79,   91,
+       61,   98,   92,   41,   41,   41,   41,   45,   45,   45,
 
-       49,   49,   49,   49,   53,   93,   53,   53,   57,   92,
-       57,   57,   66,   66,   75,   91,   90,   75,   76,   87,
-       76,   76,   79,   79,   85,   85,   80,   84,   83,   80,
-       52,   54,   64,   59,   58,   52,   99,    9,   99,   99,
-       99,   99,   99,   99,   99,   99,   99,   99,   99,   99,
-       99,   99,   99,   99,   99,   99,   99,   99,   99,   99,
-       99,   99,   99,   99,   99,   99,   99,   99,   99,   99,
-       99,   99,   99
+       45,   49,   49,   49,   49,   53,   97,   53,   53,   57,
+       96,   57,   57,   67,   67,   76,   95,   94,   76,   77,
+       93,   77,   77,   80,   80,   87,   87,   88,   90,   82,
+       88,   86,   85,   82,   52,   54,   65,   60,   59,   59,
+       58,   52,  102,    9,  102,  102,  102,  102,  102,  102,
+      102,  102,  102,  102,  102,  102,  102,  102,  102,  102,
+      102,  102,  102,  102,  102,  102,  102,  102,  102,  102,
+      102,  102,  102,  102,  102,  102,  102,  102,  102
     } ;
 
-static const flex_int16_t yy_chk[174] =
+static const flex_int16_t yy_chk[180] =
     {   0,
         1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
         1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
@@ -707,28 +710,28 @@ static const flex_int16_t yy_chk[174] =
         1,    1,    1,    1,    1,    3,    4,    3,    4,    5,
         6,    7,    8,   13,   29,    5,    6,   15,   40,   13,
         7,    8,   15,   15,   27,   44,   27,   48,   29,    3,
-        4,   32,   97,    5,    6,   51,   32,   32,   95,   61,
-       51,   61,   61,   40,   81,   94,   81,   76,   48,   48,
-       44,   44,   76,   77,   86,   86,   93,   86,   77,   89,
-       92,   89,  100,  100,  100,  100,  101,  101,  101,  101,
+        4,   32,  100,    5,    6,   51,   32,   32,   98,   59,
+       51,   59,   62,   40,   62,   62,   97,   77,   48,   48,
+       44,   44,   77,   78,   83,   92,   83,   92,   78,   89,
+       89,   96,   89,  103,  103,  103,  103,  104,  104,  104,
 
-      102,  102,  102,  102,  103,   91,  103,  103,  104,   90,
-      104,  104,  105,  105,  106,   88,   87,  106,  107,   82,
-      107,  107,  108,  108,  109,  109,   80,   63,   62,   60,
-       52,   31,   30,   26,   18,   11,    9,   99,   99,   99,
-       99,   99,   99,   99,   99,   99,   99,   99,   99,   99,
-       99,   99,   99,   99,   99,   99,   99,   99,   99,   99,
-       99,   99,   99,   99,   99,   99,   99,   99,   99,   99,
-       99,   99,   99
+      104,  105,  105,  105,  105,  106,   95,  106,  106,  107,
+       94,  107,  107,  108,  108,  109,   93,   91,  109,  110,
+       90,  110,  110,  111,  111,  112,  112,   88,   84,   82,
+       81,   64,   63,   61,   52,   31,   30,   26,   24,   22,
+       18,   11,    9,  102,  102,  102,  102,  102,  102,  102,
+      102,  102,  102,  102,  102,  102,  102,  102,  102,  102,
+      102,  102,  102,  102,  102,  102,  102,  102,  102,  102,
+      102,  102,  102,  102,  102,  102,  102,  102,  102
     } ;
 
 /* Table of booleans, true if rule could match eol. */
-static const flex_int32_t yy_rule_can_match_eol[60] =
+static const flex_int32_t yy_rule_can_match_eol[62] =
     {   0,
 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 
-    0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 
-        };
+    0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 
+    1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 
+    0, 0,     };
 
 /* The intent behind this definition is that it'll catch
  * any uses of REJECT which flex missed.
@@ -775,6 +778,9 @@ static const flex_int32_t yy_rule_can_match_eol[60] =
 /*  reentrant stuff starts */
 
 #define PARM    yyget_extra(yyscanner)
+/* the scanner proper is wg_yyotterlex_raw; wg_yyotterlex (at the end of this file)
+   calls it and records in PARM->lexendterm whether the token can end a term */
+#define YY_DECL int wg_yyotterlex_raw(YYSTYPE * yylval_param, yyscan_t yyscanner)
 
 /*
 #define YY_INPUT(buffer, res, max_size)             \
@@ -859,7 +865,7 @@ static void wg_strbuf_put(char c) {
   *s++=c;
 }
 
-#line 863 "Parser/dbotter.yy.c"
+#line 869 "Parser/dbotter.yy.c"
 #define YY_NO_INPUT 1
  
 /* utf-8: a byte >= 0x80 is part of a utf-8 character and is a word
@@ -867,7 +873,7 @@ static void wg_strbuf_put(char c) {
    caps-as-var test in dbparse.c only accepts ASCII uppercase).
    See /opt/gk/Doc/MEMO_input_robustness.md I1/M2 and the same policy in
    gk Converter/convcommon.c. */
-#line 871 "Parser/dbotter.yy.c"
+#line 877 "Parser/dbotter.yy.c"
 
 #define INITIAL 0
 #define STRSTATE 1
@@ -1142,10 +1148,10 @@ YY_DECL
 		}
 
 	{
-#line 149 "Parser/dbotter.l"
+#line 152 "Parser/dbotter.l"
 
 
-#line 1149 "Parser/dbotter.yy.c"
+#line 1155 "Parser/dbotter.yy.c"
 
 	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
 		{
@@ -1172,13 +1178,13 @@ yy_match:
 			while ( yy_chk[yy_base[yy_current_state] + yy_c] != yy_current_state )
 				{
 				yy_current_state = (int) yy_def[yy_current_state];
-				if ( yy_current_state >= 100 )
+				if ( yy_current_state >= 103 )
 					yy_c = yy_meta[yy_c];
 				}
 			yy_current_state = yy_nxt[yy_base[yy_current_state] + yy_c];
 			++yy_cp;
 			}
-		while ( yy_base[yy_current_state] != 138 );
+		while ( yy_base[yy_current_state] != 144 );
 
 yy_find_action:
 		yy_act = yy_accept[yy_current_state];
@@ -1216,7 +1222,7 @@ do_action:	/* This label is used only to access EOF actions. */
 
 case 1:
 YY_RULE_SETUP
-#line 151 "Parser/dbotter.l"
+#line 154 "Parser/dbotter.l"
 {
               parseprintf( "an op: %s", yytext);
               *yylval=yytext;	      
@@ -1225,7 +1231,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 2:
 YY_RULE_SETUP
-#line 157 "Parser/dbotter.l"
+#line 160 "Parser/dbotter.l"
 {
               parseprintf( "an neq: %s", yytext);
               *yylval=yytext;	      
@@ -1234,7 +1240,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 3:
 YY_RULE_SETUP
-#line 164 "Parser/dbotter.l"
+#line 167 "Parser/dbotter.l"
 {
               parseprintf( "an eq: %s", yytext);
               *yylval=yytext;	      
@@ -1243,7 +1249,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 4:
 YY_RULE_SETUP
-#line 170 "Parser/dbotter.l"
+#line 173 "Parser/dbotter.l"
 {
               parseprintf( "an rimp: %s", yytext);
               *yylval=yytext;	      
@@ -1252,7 +1258,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 5:
 YY_RULE_SETUP
-#line 176 "Parser/dbotter.l"
+#line 179 "Parser/dbotter.l"
 {
               parseprintf( "an limp: %s", yytext);
               *yylval=yytext;	      
@@ -1261,7 +1267,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 6:
 YY_RULE_SETUP
-#line 182 "Parser/dbotter.l"
+#line 185 "Parser/dbotter.l"
 {
               parseprintf( "an eqv: %s", yytext);
               *yylval=yytext;	      
@@ -1270,7 +1276,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 7:
 YY_RULE_SETUP
-#line 188 "Parser/dbotter.l"
+#line 191 "Parser/dbotter.l"
 {
               parseprintf( "an eqv: %s", yytext);
               *yylval=yytext;	      
@@ -1279,7 +1285,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 8:
 YY_RULE_SETUP
-#line 194 "Parser/dbotter.l"
+#line 197 "Parser/dbotter.l"
 {
               parseprintf( "an eqv: %s", yytext);
               *yylval=yytext;	      
@@ -1288,7 +1294,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 9:
 YY_RULE_SETUP
-#line 200 "Parser/dbotter.l"
+#line 203 "Parser/dbotter.l"
 {
               parseprintf( "an eqv: %s", yytext);
               *yylval=yytext;	      
@@ -1297,7 +1303,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 10:
 YY_RULE_SETUP
-#line 206 "Parser/dbotter.l"
+#line 209 "Parser/dbotter.l"
 {
               parseprintf( "an @: %s", yytext);
               *yylval=yytext;	      
@@ -1306,313 +1312,333 @@ YY_RULE_SETUP
 	YY_BREAK
 case 11:
 YY_RULE_SETUP
-#line 212 "Parser/dbotter.l"
+#line 215 "Parser/dbotter.l"
 {
               parseprintf( "an emptystring: %s", yytext);
               *yylval="$emptystr";	      
               return EMPTYSTRING; 
 	    }  
 	YY_BREAK
+/* a sign directly before a number is part of the number (TPTP signed numbers),
+     unless the token before it can end a term: then the sign is an operator, as in 3-5 */
 case 12:
 YY_RULE_SETUP
-#line 218 "Parser/dbotter.l"
+#line 223 "Parser/dbotter.l"
+{
+              if (PARM->lexendterm) { yyless(1); return yytext[0]; }
+              *yylval=yytext;
+              return TINT;
+	    }
+	YY_BREAK
+case 13:
+YY_RULE_SETUP
+#line 228 "Parser/dbotter.l"
+{
+              if (PARM->lexendterm) { yyless(1); return yytext[0]; }
+              *yylval=yytext;
+              return TFLOAT;
+	    }
+	YY_BREAK
+case 14:
+YY_RULE_SETUP
+#line 234 "Parser/dbotter.l"
 { parseprintf( "An integer: %s (%d)\n",yytext,atoi(yytext));	           
               *yylval=yytext;              
               return TINT; 
 	    }
 	YY_BREAK
-case 13:
+case 15:
 YY_RULE_SETUP
-#line 222 "Parser/dbotter.l"
+#line 238 "Parser/dbotter.l"
 {
               parseprintf( "A float: %s", yytext);
               *yylval=yytext;	      
               return TFLOAT; 
 	    }
 	YY_BREAK
-case 14:
+case 16:
 YY_RULE_SETUP
-#line 228 "Parser/dbotter.l"
+#line 244 "Parser/dbotter.l"
 {
               parseprintf( "A date: %s\n", yytext);
               *yylval=yytext;	      
               return TDATE;      
       }
 	YY_BREAK
-case 15:
+case 17:
 YY_RULE_SETUP
-#line 234 "Parser/dbotter.l"
+#line 250 "Parser/dbotter.l"
 {
               parseprintf( "A time: %s\n", yytext);			  
 	            *yylval=yytext; 
               return TIME; 
 	    }  	    
 	YY_BREAK
-case 16:
-YY_RULE_SETUP
-#line 240 "Parser/dbotter.l"
-{ BEGIN STRSTATE; s = elmparsestrbuf; } 
-	YY_BREAK
-case 17:
-YY_RULE_SETUP
-#line 241 "Parser/dbotter.l"
-{ wg_strbuf_put('\n'); } 
-	YY_BREAK
 case 18:
 YY_RULE_SETUP
-#line 242 "Parser/dbotter.l"
-{ wg_strbuf_put('\t'); } 
+#line 256 "Parser/dbotter.l"
+{ BEGIN STRSTATE; s = elmparsestrbuf; } 
 	YY_BREAK
 case 19:
 YY_RULE_SETUP
-#line 243 "Parser/dbotter.l"
-{ wg_strbuf_put('\"'); } 
+#line 257 "Parser/dbotter.l"
+{ wg_strbuf_put('\n'); } 
 	YY_BREAK
 case 20:
 YY_RULE_SETUP
-#line 244 "Parser/dbotter.l"
+#line 258 "Parser/dbotter.l"
+{ wg_strbuf_put('\t'); } 
+	YY_BREAK
+case 21:
+YY_RULE_SETUP
+#line 259 "Parser/dbotter.l"
+{ wg_strbuf_put('\"'); } 
+	YY_BREAK
+case 22:
+YY_RULE_SETUP
+#line 260 "Parser/dbotter.l"
 { *s = 0; BEGIN 0; 
                   parseprintf("found '%s'\n", elmparsestrbuf); 
 		              *yylval=elmparsestrbuf;
 		              return UNIQUEURI;
                 } 
 	YY_BREAK
-case 21:
-/* rule 21 can match eol */
+case 23:
+/* rule 23 can match eol */
 YY_RULE_SETUP
-#line 249 "Parser/dbotter.l"
+#line 265 "Parser/dbotter.l"
 { wg_strbuf_put('\n'); 
                  /* parseprintf("elm parser error: invalid string (newline in string)"); 
                     exit(1); 
 		             */   
 	        } 
 	YY_BREAK
-case 22:
-YY_RULE_SETUP
-#line 254 "Parser/dbotter.l"
-{ wg_strbuf_put(*yytext); }
-	YY_BREAK
-case 23:
-YY_RULE_SETUP
-#line 257 "Parser/dbotter.l"
-{ BEGIN QUOTESTATE; s = elmparsestrbuf; } /* *s++ = '#';}  */
-	YY_BREAK
 case 24:
 YY_RULE_SETUP
-#line 258 "Parser/dbotter.l"
-{ wg_strbuf_put('\n'); } 
+#line 270 "Parser/dbotter.l"
+{ wg_strbuf_put(*yytext); }
 	YY_BREAK
 case 25:
 YY_RULE_SETUP
-#line 259 "Parser/dbotter.l"
-{ wg_strbuf_put('\t'); } 
+#line 273 "Parser/dbotter.l"
+{ BEGIN QUOTESTATE; s = elmparsestrbuf; } /* *s++ = '#';}  */
 	YY_BREAK
 case 26:
 YY_RULE_SETUP
-#line 260 "Parser/dbotter.l"
-{ wg_strbuf_put('\''); } 
+#line 274 "Parser/dbotter.l"
+{ wg_strbuf_put('\n'); } 
 	YY_BREAK
 case 27:
 YY_RULE_SETUP
-#line 261 "Parser/dbotter.l"
+#line 275 "Parser/dbotter.l"
+{ wg_strbuf_put('\t'); } 
+	YY_BREAK
+case 28:
+YY_RULE_SETUP
+#line 276 "Parser/dbotter.l"
+{ wg_strbuf_put('\''); } 
+	YY_BREAK
+case 29:
+YY_RULE_SETUP
+#line 277 "Parser/dbotter.l"
 { *s = 0; BEGIN 0; 
                   parseprintf("found '%s'\n", elmparsestrbuf); 
 		              *yylval=elmparsestrbuf;
 		              return CONSTURI;
                 } 
 	YY_BREAK
-case 28:
-/* rule 28 can match eol */
+case 30:
+/* rule 30 can match eol */
 YY_RULE_SETUP
-#line 266 "Parser/dbotter.l"
+#line 282 "Parser/dbotter.l"
 { wg_strbuf_put('\n'); 
                  /* parseprintf("elm parser error: invalid string (newline in quote)"); 
                     exit(1); 
 		             */   
 	        } 
 	YY_BREAK
-case 29:
-YY_RULE_SETUP
-#line 271 "Parser/dbotter.l"
-{ wg_strbuf_put(*yytext); }
-	YY_BREAK
-case 30:
-YY_RULE_SETUP
-#line 274 "Parser/dbotter.l"
-BEGIN(COMMENT);  
-	YY_BREAK
 case 31:
 YY_RULE_SETUP
-#line 276 "Parser/dbotter.l"
-/* eat anything that's not a '*' */
+#line 287 "Parser/dbotter.l"
+{ wg_strbuf_put(*yytext); }
 	YY_BREAK
 case 32:
 YY_RULE_SETUP
-#line 277 "Parser/dbotter.l"
-/* eat up '*'s not followed by '/'s */
+#line 290 "Parser/dbotter.l"
+BEGIN(COMMENT);  
 	YY_BREAK
 case 33:
-/* rule 33 can match eol */
 YY_RULE_SETUP
-#line 278 "Parser/dbotter.l"
-;
+#line 292 "Parser/dbotter.l"
+/* eat anything that's not a '*' */
 	YY_BREAK
 case 34:
 YY_RULE_SETUP
-#line 279 "Parser/dbotter.l"
-BEGIN(INITIAL);
+#line 293 "Parser/dbotter.l"
+/* eat up '*'s not followed by '/'s */
 	YY_BREAK
 case 35:
+/* rule 35 can match eol */
 YY_RULE_SETUP
-#line 281 "Parser/dbotter.l"
+#line 294 "Parser/dbotter.l"
+;
+	YY_BREAK
+case 36:
+YY_RULE_SETUP
+#line 295 "Parser/dbotter.l"
+BEGIN(INITIAL);
+	YY_BREAK
+case 37:
+YY_RULE_SETUP
+#line 297 "Parser/dbotter.l"
 {
 	      parseprintf( "An identifier: %s\n", yytext );
 	      *yylval=yytext;
 	      return URI;
 	    }  
 	YY_BREAK
-case 36:
+case 38:
 YY_RULE_SETUP
-#line 287 "Parser/dbotter.l"
+#line 303 "Parser/dbotter.l"
 {
 	      parseprintf( "An identifier: %s\n", yytext );
 	      *yylval=yytext;
 	      return URI;
 	    }      
 	YY_BREAK
-case 37:
+case 39:
 YY_RULE_SETUP
-#line 293 "Parser/dbotter.l"
+#line 309 "Parser/dbotter.l"
 {
 	        parseprintf( "A variable: %s\n", yytext );
 	        *yylval=yytext;
 	        return VAR;
 	      } 
 	YY_BREAK
-case 38:
-/* rule 38 can match eol */
+case 40:
+/* rule 40 can match eol */
 YY_RULE_SETUP
-#line 299 "Parser/dbotter.l"
+#line 315 "Parser/dbotter.l"
 { strncpy(linebuf, yytext+1, sizeof(linebuf)-1);
        yyless(1);      
      }
 	YY_BREAK
-case 39:
-YY_RULE_SETUP
-#line 303 "Parser/dbotter.l"
-{ } /* eat up line comment until end of line */
-	YY_BREAK
-case 40:
-YY_RULE_SETUP
-#line 305 "Parser/dbotter.l"
-return '-';
-	YY_BREAK
 case 41:
 YY_RULE_SETUP
-#line 306 "Parser/dbotter.l"
-return '~';
+#line 319 "Parser/dbotter.l"
+{ } /* eat up line comment until end of line */
 	YY_BREAK
 case 42:
 YY_RULE_SETUP
-#line 307 "Parser/dbotter.l"
-return '|';
+#line 321 "Parser/dbotter.l"
+return '-';
 	YY_BREAK
 case 43:
 YY_RULE_SETUP
-#line 308 "Parser/dbotter.l"
-return ')';
+#line 322 "Parser/dbotter.l"
+return '~';
 	YY_BREAK
 case 44:
 YY_RULE_SETUP
-#line 309 "Parser/dbotter.l"
-return '(';
+#line 323 "Parser/dbotter.l"
+return '|';
 	YY_BREAK
 case 45:
 YY_RULE_SETUP
-#line 310 "Parser/dbotter.l"
-return '}';
+#line 324 "Parser/dbotter.l"
+return ')';
 	YY_BREAK
 case 46:
 YY_RULE_SETUP
-#line 311 "Parser/dbotter.l"
-return '{';
+#line 325 "Parser/dbotter.l"
+return '(';
 	YY_BREAK
 case 47:
 YY_RULE_SETUP
-#line 312 "Parser/dbotter.l"
-return ',';
+#line 326 "Parser/dbotter.l"
+return '}';
 	YY_BREAK
 case 48:
 YY_RULE_SETUP
-#line 313 "Parser/dbotter.l"
-return '.';
+#line 327 "Parser/dbotter.l"
+return '{';
 	YY_BREAK
 case 49:
 YY_RULE_SETUP
-#line 315 "Parser/dbotter.l"
-return ']';
+#line 328 "Parser/dbotter.l"
+return ',';
 	YY_BREAK
 case 50:
 YY_RULE_SETUP
-#line 316 "Parser/dbotter.l"
-return '[';
+#line 329 "Parser/dbotter.l"
+return '.';
 	YY_BREAK
 case 51:
 YY_RULE_SETUP
-#line 317 "Parser/dbotter.l"
-return '!';
+#line 331 "Parser/dbotter.l"
+return ']';
 	YY_BREAK
 case 52:
 YY_RULE_SETUP
-#line 318 "Parser/dbotter.l"
-return '?';
+#line 332 "Parser/dbotter.l"
+return '[';
 	YY_BREAK
 case 53:
 YY_RULE_SETUP
-#line 319 "Parser/dbotter.l"
-return ':';
+#line 333 "Parser/dbotter.l"
+return '!';
 	YY_BREAK
 case 54:
 YY_RULE_SETUP
-#line 320 "Parser/dbotter.l"
-return '&';
+#line 334 "Parser/dbotter.l"
+return '?';
 	YY_BREAK
 case 55:
 YY_RULE_SETUP
-#line 322 "Parser/dbotter.l"
-return '*';
+#line 335 "Parser/dbotter.l"
+return ':';
 	YY_BREAK
 case 56:
 YY_RULE_SETUP
-#line 323 "Parser/dbotter.l"
+#line 336 "Parser/dbotter.l"
+return '&';
+	YY_BREAK
+case 57:
+YY_RULE_SETUP
+#line 338 "Parser/dbotter.l"
+return '*';
+	YY_BREAK
+case 58:
+YY_RULE_SETUP
+#line 339 "Parser/dbotter.l"
 return '+';
 	YY_BREAK
 case YY_STATE_EOF(INITIAL):
 case YY_STATE_EOF(STRSTATE):
 case YY_STATE_EOF(QUOTESTATE):
 case YY_STATE_EOF(COMMENT):
-#line 325 "Parser/dbotter.l"
+#line 341 "Parser/dbotter.l"
 { parseprintf("file end\n"); 
               //return FILEEND; 
 	            yyterminate();
 	          }
 	YY_BREAK
-case 57:
-YY_RULE_SETUP
-#line 330 "Parser/dbotter.l"
-/* eat up whitespace */
-	YY_BREAK
-case 58:
-YY_RULE_SETUP
-#line 332 "Parser/dbotter.l"
-{ parseprintf( "Unrecognized character: %s\n", yytext ); }
-	YY_BREAK
 case 59:
 YY_RULE_SETUP
-#line 335 "Parser/dbotter.l"
+#line 346 "Parser/dbotter.l"
+/* eat up whitespace */
+	YY_BREAK
+case 60:
+YY_RULE_SETUP
+#line 348 "Parser/dbotter.l"
+{ parseprintf( "Unrecognized character: %s\n", yytext ); }
+	YY_BREAK
+case 61:
+YY_RULE_SETUP
+#line 351 "Parser/dbotter.l"
 ECHO;
 	YY_BREAK
-#line 1616 "Parser/dbotter.yy.c"
+#line 1642 "Parser/dbotter.yy.c"
 
 	case YY_END_OF_BUFFER:
 		{
@@ -1909,7 +1935,7 @@ static int yy_get_next_buffer (yyscan_t yyscanner)
 		while ( yy_chk[yy_base[yy_current_state] + yy_c] != yy_current_state )
 			{
 			yy_current_state = (int) yy_def[yy_current_state];
-			if ( yy_current_state >= 100 )
+			if ( yy_current_state >= 103 )
 				yy_c = yy_meta[yy_c];
 			}
 		yy_current_state = yy_nxt[yy_base[yy_current_state] + yy_c];
@@ -1938,11 +1964,11 @@ static int yy_get_next_buffer (yyscan_t yyscanner)
 	while ( yy_chk[yy_base[yy_current_state] + yy_c] != yy_current_state )
 		{
 		yy_current_state = (int) yy_def[yy_current_state];
-		if ( yy_current_state >= 100 )
+		if ( yy_current_state >= 103 )
 			yy_c = yy_meta[yy_c];
 		}
 	yy_current_state = yy_nxt[yy_base[yy_current_state] + yy_c];
-	yy_is_jam = (yy_current_state == 99);
+	yy_is_jam = (yy_current_state == 102);
 
 	(void)yyg;
 	return yy_is_jam ? 0 : yy_current_state;
@@ -2760,7 +2786,7 @@ void yyfree (void * ptr , yyscan_t yyscanner)
 
 #define YYTABLES_NAME "yytables"
 
-#line 335 "Parser/dbotter.l"
+#line 351 "Parser/dbotter.l"
 
 
 
@@ -2800,4 +2826,16 @@ void wg_yyottererror (parse_parm* parm, void* scanner, const char* msg) {
 }
 
    
+
+/* the scanner as the parser calls it: a sign is part of a number only when the
+   token before it cannot end a term (see the rules of [-+]{DIGIT}+ above) */
+int wg_yyotterlex(YYSTYPE *yylval_param, yyscan_t yyscanner) {
+  int tok=wg_yyotterlex_raw(yylval_param,yyscanner);
+  parse_parm* parm=yyget_extra(yyscanner);
+  parm->lexendterm=(tok==TINT || tok==TFLOAT || tok==TDATE || tok==TIME ||
+                    tok==URI || tok==CONSTURI || tok==UNIQUEURI || tok==VAR ||
+                    tok==ID || tok==TCONST || tok==EMPTYSTRING ||
+                    tok==')' || tok==']' || tok=='}');
+  return tok;
+}
 
