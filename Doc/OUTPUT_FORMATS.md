@@ -67,6 +67,7 @@ The rules of the steps:
 | `arithinst` | an instance with numbers in place of variables, computed by the arithmetic |
 | `split`, `splitdef`, `goaldef`, `ineqdef` | the splitting of clauses and the definitions of new symbols |
 | `congruence` | a step of the congruence closure of ground equalities |
+| `extprop` | a contradiction found by an external propositional step |
 
 Without a proof, gkc prints `result: proof not found.` when all runs ended,
 and the line `{"result": "time limit, proof not found"}` when the time limit
@@ -144,9 +145,10 @@ automatic schedule are incomplete, so the end of the runs proves nothing.
 Between `SZS output start` and `SZS output end` there are only formulas and
 clauses, each with its source:
 
-* An input formula keeps its name and role and gets
-  `file('<file>','<name>')`. A formula from an included axiom file gets the
-  name of that file. An input clause without a name gets its number.
+* An input formula keeps its role and gets `file('<file>','<name>')`. A
+  formula of the problem file keeps its name. A formula of an included file
+  prints as `'$inc_<name>'`, and its source names that file. An input clause
+  without a name gets `file('<file>')` as its source.
 * A conjecture `c` is followed by its negation `c_$neg`
   (`assume_negation`, `status(cth)`) and by the result of the negation push
   and Skolemization `c_$sk` (`negpush_and_skolemize`, `status(esa)`).
@@ -160,7 +162,13 @@ clauses, each with its source:
   `propagate`, `unit_resulting_resolution`, `instgen`, `arithinst`,
   `instantiation` (a ground instance; `ground_with(c)` gives the constants) and
   `cdclpropres` (a propositional refutation, as E names it). `then_simplify`
-  in the status list means that unit clauses simplified the result.
+  in the status list means that unit clauses simplified the result. Other
+  steps: `split` and the AVATAR steps (`avatar_split`, `avatar_component`,
+  `split_clause`, `split_definition`, `weakening`). The definitions of
+  `flatten_goal`, `ineq_split` and `ground_split` print as
+  `introduced(definition,...)`. A congruence step prints as
+  `introduced(tautology,[congruence])` and an equality axiom as
+  `introduced(tautology,[equality_axiom])`.
 * gkc's own symbols (`$sk7`, `$df3`, `$ans`) are quoted (`'$sk7'`), since they
   are not defined TPTP words. A propositional atom prints without gkc's
   internal wrapper.
