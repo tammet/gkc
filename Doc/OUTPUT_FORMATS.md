@@ -140,6 +140,23 @@ cnf('3', plain, ($false),
 gkc never prints `Satisfiable` or `CounterSatisfiable`: most runs of the
 automatic schedule are incomplete, so the end of the runs proves nothing.
 
+The outcomes of a call, with `-tptp` and without it (the plain form). The
+column "checked" says whether a run of December 2026 confirmed the row.
+
+| Outcome | line with `-tptp` | line without `-tptp` | exit code | checked |
+| --- | --- | --- | --- | --- |
+| proof found | `% SZS status Theorem` or `Unsatisfiable`, then the proof | `result: proof found`, then the proof | 0 | yes |
+| all runs ended without a proof | `% SZS status GaveUp` | `result: proof not found.` | 0 | yes |
+| time limit of `-seconds` | `% SZS status Timeout` | `{"result": "time limit, proof not found"}` | 1 | yes |
+| missing input file | `{"error": "could not open file ..."}`, then `% SZS status InputError` | the `{"error": ...}` line | 1 | yes |
+| missing file of an include line | the same as for a missing input file | the `{"error": ...}` line | 1 | yes |
+| syntax error | `{"error": "syntax error, ..."}`, then `% SZS status InputError` | the `{"error": ...}` line | 1 | yes |
+| unknown command line option | `Error: unknown keyword ...` (no SZS line) | the same | 1 | yes |
+| memory limit | not checked | not checked | not checked | no |
+
+With `-tptp` a proof also prints the lines `result: proof found` and
+`for <file>` before the status line, as in the example above.
+
 ### 4.2 The proof
 
 Between `SZS output start` and `SZS output end` there are only formulas and
