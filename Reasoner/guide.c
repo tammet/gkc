@@ -132,6 +132,8 @@ cJSON* wr_parse_guide_file(char* stratfile, char** guidebuf) {
 }
 
 
+/* parses the JSON text buf of a strategy; NULL (with an error message) when
+   the text is not JSON or empty */
 cJSON* wr_parse_guide_str(char* buf) {
   cJSON *guide=NULL;
   char *errorptr=NULL;
@@ -155,6 +157,14 @@ cJSON* wr_parse_guide_str(char* buf) {
   return guide;
 }
 
+/* sets the keys of the strategy object guide in g, with a warning for an
+   unknown key. runnr>=0: guide is the top level, and the run runnr of its
+   array runs is parsed where the key runs stands (with seqnr>=0 the element
+   seqnr of that run, a run array); runnr -1: guide is one run, and a nested
+   runs is ignored with a warning. *outstr gets the printed text of the run
+   used (memory of the caller to free), or NULL. Returns the number of the
+   runs, 10 when the run is an array (a sequence; *outstr its text), 0 after
+   an element of a run array, -1 on an error. */
 int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int seqnr) {  
   cJSON *elem=NULL, *run=NULL;
   char *key, *errstr; //, *valuestr;
@@ -862,6 +872,8 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
   return runcount;
 }
 
+/* the key strategy: a name or an array of names, each set by
+   wr_parse_guide_strategy_set; returns 0 */
 int wr_parse_guide_strategy(glb* g, cJSON *obj) {
   cJSON *elem=NULL;
 
@@ -879,6 +891,8 @@ int wr_parse_guide_strategy(glb* g, cJSON *obj) {
   return 0;
 }
 
+/* sets the flags of g for one strategy name; an unknown name is warned
+   about. Returns 0. */
 int wr_parse_guide_strategy_set(glb* g, char* stratname) {
   
   if (!strcmp(stratname,"negative_pref")) {
