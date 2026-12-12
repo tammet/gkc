@@ -184,9 +184,9 @@ static gptr* wr_ig_act=NULL; static int* wr_ig_sel=NULL; static int wr_ig_n=0, w
    (the pointer itself as the key), the mask of its resolution literals and its
    model literal. */
 
-typedef struct { gptr cl; unsigned long resmask; int sel; } wr_ig5_entry;
+typedef struct { gptr cl; uint64_t resmask; int sel; } wr_ig5_entry;
 static wr_ig5_entry* wr_ig5_tab=NULL; static long wr_ig5_cap=0, wr_ig5_n=0;
-unsigned long wr_ig5_gres=0; // the given clause: its resolution literals
+uint64_t wr_ig5_gres=0; // the given clause: its resolution literals
 int wr_ig5_gsel=-1;          // the given clause: its model literal
 
 static long wr_ig5_slot(gptr cl) {
@@ -194,7 +194,7 @@ static long wr_ig5_slot(gptr cl) {
   return (long)(h%(unsigned long)wr_ig5_cap);
 }
 
-static void wr_ig5_put(gptr cl, unsigned long resmask, int sel) {
+static void wr_ig5_put(gptr cl, uint64_t resmask, int sel) {
   long s;
   if (2*(wr_ig5_n+1)>wr_ig5_cap) {
     long oc=wr_ig5_cap, i, nc=(oc ? 2*oc : 4096);
@@ -215,7 +215,7 @@ static void wr_ig5_put(gptr cl, unsigned long resmask, int sel) {
    atom yatom of the active clause ycl: 1 the resolvent, 2 the instances */
 int wr_ig5_pair_kind(glb* g, int i, gptr ycl, gint yatom) {
   void* db=g->db; int j=0, k, n, kind=0; long s;
-  unsigned long ymask=~0UL; int ysel=-1;
+  uint64_t ymask=~(uint64_t)0; int ysel=-1;
   UNUSED(db);
   if (wg_rec_is_rule_clause(db,ycl)) {
     n=wg_count_clause_atoms(db,ycl);
@@ -800,8 +800,8 @@ int wr_genloop(glb* g) {
       // instgen 5: the strategy's literals for resolution, the model's literal
       // for the instances; the index gets both
       int li, ln=(wg_rec_is_rule_clause(db,given_cl) ? wg_count_clause_atoms(db,given_cl) : 1);
-      unsigned long rm=0;
-      for(li=0;li<ln && li<64;li++) if (ln==1 || (g->tmp_resolvability_vec)[li+1]) rm|=(1UL<<li);
+      uint64_t rm=0;
+      for(li=0;li<ln && li<64;li++) if (ln==1 || (g->tmp_resolvability_vec)[li+1]) rm|=((uint64_t)1<<li);
       igsel=wr_instgen_select(g,given_cl);
       for(li=0;li<ln && ln>1;li++)
         if (li==igsel || (li<64 && ((rm>>li)&1UL))) (g->tmp_resolvability_vec)=wr_vec_store(g,g->tmp_resolvability_vec,li+1,1);
