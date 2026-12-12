@@ -88,7 +88,7 @@ Clauses transition through fixed variable banks during the given-clause loop so
 two clauses participating in a binary inference never share variable IDs:
 
 ```text
-Input / Passive (queue_termbuf):   Bank 0  (var numbers    0 ..  999)
+Input (as parsed):                 Bank 0  (var numbers    0 ..  999)
   -> Selected given (given_termbuf): Bank 1  (var numbers 1000 .. 1999)
   -> Activated clause (active_termbuf): Bank 2  (var numbers 2000 .. 2999)
 
@@ -162,7 +162,8 @@ Important behavior from `unify.c`:
    values are immediately unequal.
 3. Pointer-like values must have compatible low-bit pointer type tags.
 4. Full integers compare by fetched word value (32-bit builds only).
-5. Full doubles compare by decoded double value (no build creates them).
+5. Full doubles compare by decoded double value. Only a 32-bit build creates
+   them, when it evaluates arithmetic such as `$to_real`.
 6. Short strings compare by their fixed `SHORTSTR_SIZE` bytes.
 7. Long strings compare by encoded value when `uniquestrflag == 1`; otherwise
    they compare type, language/prefix, length, and bytes.
@@ -171,14 +172,17 @@ Important behavior from `unify.c`:
 
 Which kinds have one encoding per value, and which do not, is listed in
 `Doc/DATA_REPRESENTATION.md` section 1. Items 4 to 6 exist because the
-encoders do not make full integers of a 32-bit build and short strings
-unique; a 64-bit build keeps every number in the `gint`.
+encoders do not make full integers, full doubles and short strings unique.
+Only a 32-bit build makes full integers and full doubles; a 64-bit build
+keeps every number in the `gint`.
 
 New index code copies the order of items 1 to 3 and item 8: a `gint` compare
 first, an immediate "unequal" for the kinds with one encoding, a walk for two
 records. It does not copy items 4 to 6: new code assumes one encoding per
 constant and compares the `gint` only (the rule and its reason are in
-`Doc/DATA_REPRESENTATION.md`, "Uniqueness of Encoded Values").
+`Doc/DATA_REPRESENTATION.md`, "Uniqueness of Encoded Values"). New code
+compares two records with `wr_equal_term()`, and that call still contains
+items 4 to 6.
 
 `WR_EQUAL_TERM` is the fast macro version. It requires a local variable named
 `eqencx` and falls through to `wr_equal_term_macroaux()` for complex cases.
@@ -339,9 +343,9 @@ Common call patterns:
 | `prop.c` | Uses `wr_equal_mod_vars_term()` for equality modulo variable-bank differences. |
 | `history.c` | Uses `wr_equal_term()` when comparing answers and proof terms. |
 | `termindex.c` | The walk of the discrimination tree binds the variables of the tree bank (`TREE_VARBANK`) with `SETVAR` and clears them on backtracking with `wr_clear_varstack_topslice()`; it compares a repeated variable with `wr_equal_term()`. `wr_match_term()` and `wr_unify_term()` occur only in the self-test, as the reference for the walk. |
-| `cutindex.c` | The strong cut tests each candidate unit with `wr_match_term()` or `wr_unify_term()` and clears the varstack after each test. |
+| `cutindex.c` | The strong cut in match mode uses the tree walk (`ti_match_best()`). In unify mode it tests each candidate of `ti_candidates()` with `wr_unify_term()`. When the caller has bindings on the stack, it first tests the first unit of the lists with `wr_match_term()` or `wr_unify_term()`. It clears the varstack after each test. The double cut matches with its own function `wr_dcm_match()`. |
 | `groundmatch.c` | `ground_match`: matches a literal of a clause against a ground atom with `wr_match_term()`, the two sides of an equality in both orders; clears the top slice of the varstack on backtracking. |
-| `backdemod.c` | `back_demod`: matches the left side of the given unit equation against the subterms of the active clauses with `wr_match_term()`. |
+| `backdemod.c` | `back_demod`: matches the greater side of the given unit equation (with `back_demod` 2 also each side of an unorientable one) against the subterms of the active clauses with `wr_match_term()`. |
 | `gjoin.c` | `ground_join`: for each order of the variables, compares the two sides with `wr_equal_term()`, first as they are, then after rewriting each side to its normal form. |
 
 This division is intentional: hash equality, literal metadata, and functor
@@ -394,8 +398,8 @@ static void walk_term(glb *g, gint x, gptr vb, int depth) {
 
   /* 3. Non-record atoms/constants: URI, smallint, fullint, fulldouble, str, ACONST_*. */
   if (!isdatarec(x)) {
-    /* The gint x is the value: use it directly as a key, a symbol or an
-       operand of ==. Do not decode it and do not hash it. */
+    /* In a 64-bit build the gint x is the value: use it directly as a key,
+       a symbol or an operand of ==. Do not decode it and do not hash it. */
     return;
   }
 
