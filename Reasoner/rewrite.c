@@ -94,6 +94,7 @@ extern "C" {
 
 #define DMI_RHS_CHUNK (1<<20)
 
+/* frees the chain of the chunks of the right-side copies */
 static void wr_dmi_rhs_free(glb* g) {
   gptr c=(g->dmi_rhsbuf), p;
   while(c) { p=(gptr)(c[2]); sys_free(c); c=p; }
@@ -146,6 +147,9 @@ static void wr_dmu_drop(glb* g, void* to) {
 
 #define DMU_PERM_VARS 64
 
+/* 1 when a and b are equal up to their variables (a variable against a
+   variable); the pairs of variables at the same places go to va, vb.
+   0 also past DMU_PERM_VARS pairs. */
 static int wr_dmu_shape(glb* g, gint a, gint b, gint* va, gint* vb, int* n) {
   gptr ap, bp; int k, s, e;
   if (isvar(a) || isvar(b)) {
@@ -161,6 +165,7 @@ static int wr_dmu_shape(glb* g, gint a, gint b, gint* va, gint* vb, int* n) {
   return 1;
 }
 
+/* 1 when a=b is a permutation equation (see above) */
 static int wr_dmu_is_perm(glb* g, gint a, gint b) {
   gint va[DMU_PERM_VARS], vb[DMU_PERM_VARS];
   int n=0, i, j, ca, cb;
@@ -182,6 +187,7 @@ static gint wr_dmu_perm_hash(gint node, gint mask) {
   return (gint)((((size_t)(node>>3))*(size_t)0x9E3779B1)&(size_t)mask);
 }
 
+/* 1 when the node is in the set of the permutation equations */
 static int wr_dmu_perm_has(glb* g, gint node) {
   gptr t=(g->dmu_perm); gint m, p;
   if (!t) return 0;
@@ -190,6 +196,8 @@ static int wr_dmu_perm_has(glb* g, gint node) {
   return 0;
 }
 
+/* adds the node to the set of the permutation equations; the table doubles
+   when half full (first 64) */
 static void wr_dmu_perm_add(glb* g, gint node) {
   gptr t=(g->dmu_perm), nt; gint m, p, i, size;
   if (!t || 2*((g->dmu_perm_n)+1)>t[0]) {
@@ -213,6 +221,8 @@ static void wr_dmu_perm_add(glb* g, gint node) {
   (g->dmu_perm_n)++;
 }
 
+/* frees the tree of the demodulators, the tree of the unorientable
+   equations and the right-side copies; the mark (void*)1 is cleared too */
 void wr_dmi_free(glb* g) {
   ti_index* x=(ti_index*)(g->dmi_index);
   wr_dmu_drop(g,NULL);
@@ -223,14 +233,12 @@ void wr_dmi_free(glb* g) {
   (g->dmi_index)=NULL;
 }
 
+/* stops the tree for the rest of the run; the list answers */
 static void wr_dmi_fail(glb* g) {
   wr_dmi_free(g);
   (g->dmi_index)=(void*)1; // the list answers for the rest of the run
   if ((g->demod_unoriented) || (g->ground_join)) (g->dmu_index)=(void*)1; // no list holds the unorientable equations
 }
-
-/* file the greater side term of a demodulator; node is its new node of
-   the hash list */
 
 /* the bytes of the records of a term */
 
@@ -341,12 +349,11 @@ static int wr_dmi_accept_cl(glb* g, gint node) {
   return 1;
 }
 
+#define GJ_MATCH_VARS 64
+
 /* ground_join: l matches t (a variable of t is a constant), with the
    bindings in pv, pb (no variable cells, so the bindings on the variable
    stack do not matter); 0 also past GJ_MATCH_VARS variables */
-
-#define GJ_MATCH_VARS 64
-
 static int wr_gj_match(glb* g, gint l, gint t, gint* pv, gint* pb, int* n) {
   gptr lp, tp;
   int i, k, start, end;
@@ -396,33 +403,14 @@ static int wr_gj_top_case(glb* g, gint node, gint rhs) {
   return 0;
 }
 
+/* the filter of the walk: a demodulator the rewriting may use, and in a
+   test of ground_join at the top of the unchanged side a case of
+   wr_gj_top_case */
 static int wr_dmi_accept(glb* g, gint node) {
   if (!wr_dmi_accept_cl(g,node)) return 0;
   if ((g->gj_top_check) && !wr_gj_top_case(g,node,ti_cur_aux((ti_index*)(g->dmi_index)))) return 0;
   return 1;
 }
-
-/* the newest demodulator of the local list that rewrites the term x: the
-   walk of the perfect discrimination tree finds it with its substitution,
-   which is then set on the variable stack (the variables of the
-   demodulator), so the caller builds the right side from these bindings.
-   Returns 1 and sets *node, 0 when there is none, -1 when the list has to
-   answer (no tree, or bindings already on the variable stack) */
-
-/* the newest demodulator of the local list that rewrites the term x: the
-   walk of the perfect discrimination tree finds it with its substitution
-   in the cells of the tree bank. The bindings are then set on the variable
-   stack (SETVAR on the variables of the tree bank), and *rhs is the copy
-   of its right side in the tree bank, so the caller builds the new term
-   with the existing build (build_subst 1) from these bindings. Returns 1
-   and sets *node, 0 when there is none, -1 when the list has to answer (no
-   tree, or bindings already on the variable stack outside a top-slice
-   rewriting) */
-
-/* demod_unoriented: a match of a side of an unorientable equation is
-   accepted when the term (the instance of the side) is greater than the
-   instance of the other side under the bindings of the match (they are in
-   the cells of the tree); the walk has already refused a renaming */
 
 static gint dmu_query=0;
 /* the normal rewriting uses the unorientable equations only with
@@ -430,6 +418,10 @@ static gint dmu_query=0;
 #define WR_DMU_USE(g) ((g)->demod_unoriented || (g)->gj_active)
 #define WR_DMU_ON(g) ((g)->dmu_index && (g)->dmu_index!=(void*)1 && WR_DMU_USE(g))
 
+/* demod_unoriented: a match of a side of an unorientable equation is
+   accepted when the term (the instance of the side) is greater than the
+   instance of the other side under the bindings of the match (they are in
+   the cells of the tree); the walk has already refused a renaming */
 static int wr_dmu_accept(glb* g, gint node) {
   gint rhs;
   if (!wr_dmi_accept_cl(g,node)) return 0;
@@ -476,6 +468,16 @@ static int wr_dmu_best(glb* g, gint x, gint* node, gint* rhs) {
   return 1;
 }
 
+/* the newest demodulator of the local list that rewrites the term x: the
+   walk of the perfect discrimination tree finds it with its substitution
+   in the cells of the tree bank. The bindings are then set on the variable
+   stack (SETVAR on the variables of the tree bank), and *rhs is the copy
+   of its right side in the tree bank, so the caller builds the new term
+   with the existing build (build_subst 1) from these bindings. Returns 1
+   and sets *node, 0 when there is none, -1 when the list has to answer (no
+   tree, or bindings already on the variable stack outside a top-slice
+   rewriting). When no oriented demodulator matches, the unorientable
+   equations are tried (wr_dmu_best). */
 int wr_dmi_best(glb* g, gint x, gint* node, gint* rhs) {
   ti_index* d=(ti_index*)(g->dmi_index);
   gint payload, aux, *vals;
@@ -508,6 +510,7 @@ void wr_dmi_free(glb* g) { UNUSED(g); }
 #ifdef GKC_DEMOD_CHECK
 /* the check build: both lookups from the same variable stack, the answer of the list */
 static long dmi_check_calls=0, dmi_check_diff=0, dmi_check_dirty=0, dmi_check_hits=0, dmi_check_ltests=0, dmi_check_itests=0, dmi_check_tests;
+/* prints the counts of the check build to stderr */
 static void dmi_check_report(void) {
   fprintf(stderr,"DMI_CHECK lookups %ld differences %ld dirty_varstack %ld rewritten %ld list_tests %ld index_tests %ld\n",dmi_check_calls,dmi_check_diff,dmi_check_dirty,dmi_check_hits,dmi_check_ltests,dmi_check_itests);
 }
@@ -529,6 +532,8 @@ static gint dmi_check_first(glb* g, gint x, vec hashvec, gint hash) {
   }
   return 0;
 }
+/* the check build: the lookup of the list and of the tree from the same
+   empty variable stack; a different node or different bindings are counted */
 static void dmi_check(glb* g, gint x, vec hashvec, gint hash) {
   static gint* sv=NULL; static gint svcap=0;
   gint svn=(g->varstack)[1], q, a, b, an, bn, rhs;
@@ -579,7 +584,7 @@ static void dmi_check(glb* g, gint x, vec hashvec, gint hash) {
   rewriting keeps the unifier, pushes its bindings above it (rw_base), and
   clears only that top slice.
 
-  The encompassment condition for completeness (design section 2):
+  The encompassment condition for completeness:
   in a positive unit equation the top of a side is not rewritten by a
   demodulator that matches it by a renaming; the subterms of a side are
   rewritten freely.
@@ -607,13 +612,14 @@ __attribute__((cold,noinline)) static gint wr_test_buffer_lower_slow(glb* g, gpt
   return len;
 }
 
+/* the fast path of wr_test_buffer_lower_slow: 0 without the key */
 gint wr_test_buffer_lower(glb* g, gptr buf) {
   if (!(g->test_rewrite_buffer_words)) return 0;
   return wr_test_buffer_lower_slow(g,buf);
 }
 
-/* the earlier form: the full rebuild of a literal, for the check build and
-   for demod_unoriented */
+/* ---- the earlier form: the full rebuild of a literal, for the check build and
+   for demod_unoriented (wr_demod_build_side, wr_demod_build_eq) ---- */
 
 /* a side of a positive unit equation: the arguments rewritten freely, the
    top with the completeness condition; a constant side is not rewritten at
@@ -669,6 +675,8 @@ static gint wr_demod_build_eq(glb* g, gint atom) {
   return encode_record(g->db,yptr);
 }
 
+static void wr_rewrite_watch_points(glb* g);
+
 /* ground_join: the normal form of a side u of a tested instance u=v
    (g->build_buffer is the buffer of the test, build_rewrite 1, no
    bindings): the arguments are rewritten freely; when they did not change,
@@ -678,9 +686,6 @@ static gint wr_demod_build_eq(glb* g, gint atom) {
    they changed, the side is already smaller than u and its top is rewritten
    freely. A constant side is not rewritten at its top (every match of a
    constant is a renaming). */
-
-static void wr_rewrite_watch_points(glb* g);
-
 gint wr_gj_side_norm(glb* g, gint u, gint v, gint orig) {
   gptr xptr, yptr;
   gint xlen, tmp, res, before;
@@ -896,6 +901,7 @@ static void nc_report(void) { fprintf(stderr,"DEMOD_NORM_CHECK literals %ld diff
 __attribute__((constructor)) static void nc_init(void) { atexit(nc_report); }
 #endif
 
+/* demod_derived on the half-built clause rptr: see the top of this part */
 int wr_demod_derived(glb* g, gptr rptr, int rpos) {
   ti_index* d=(ti_index*)(g->dmi_index);
   gptr vs=g->varstack;
@@ -1113,10 +1119,12 @@ void wr_demod_add_rewriters(glb* g, int cuts) { UNUSED(g); UNUSED(cuts); }
 /* the check build for a constant: the first node of the list that is not
    blocked, not rewrite_self and equal to x, against the tree */
 static long dmi_cc_calls=0, dmi_cc_diff=0, dmi_cc_hits=0;
+/* prints the counts of the check build for constants to stderr */
 static void dmi_cc_report(void) {
   fprintf(stderr,"DMI_CHECK_CONST lookups %ld differences %ld rewritten %ld\n",dmi_cc_calls,dmi_cc_diff,dmi_cc_hits);
 }
 __attribute__((constructor)) static void dmi_cc_init(void) { atexit(dmi_cc_report); }
+/* the check build: the lookup of the constant x in the list and in the tree */
 static void dmi_check_const(glb* g, gint x) {
   void* db=g->db;
   ti_index* d=(ti_index*)(g->dmi_index);
@@ -1187,6 +1195,8 @@ __attribute__((cold,noinline)) static void wr_rewrite_watch_points(glb* g) {
   (g->rw_word_test_at)=w;
 }
 
+/* starts the watch of a rewriting into buf: the limits WR_DEMOD_RW_LIMIT
+   and (LPO) WR_DEMOD_WORDS_LPO from the present counts */
 void wr_rewrite_watch_begin(glb* g, gptr buf) {
   (g->demod_rw_stop)=(g->tmp_rewrites)+WR_DEMOD_RW_LIMIT;
   (g->demod_rw_wordstop)=((g->term_ordering)==TERM_ORDER_LPO ? CVEC_NEXT(buf)+WR_DEMOD_WORDS_LPO : 0);
