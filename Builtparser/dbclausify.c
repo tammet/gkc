@@ -463,6 +463,9 @@ static void* cnf_define(glb* g, void* mpool, void* frm, int pol, void** defs) {
   void *name=NULL, *atom, *args, *vlist, *dfrm;
   char nbuf[40];
   cnf_shared* e=NULL;
+  // the table of the shared definitions belongs to one memory pool; the
+  // printed form of frm (cnf_canon) finds a definition made before, whose
+  // name is used again (need, have: the directions 1 and 2 as bits)
   if (cnf_table_mpool!=CNF_KEEP(mpool)) { cnf_table=NULL; cnf_table_mpool=CNF_KEEP(mpool); }
   ok=cnf_canon(g,frm,buf,&pos,vnames,&nv,VARCOLLECT_SIZE,fvars,&nf,NULL,0);
   need=(pol>0 ? 1 : (pol<0 ? 2 : 3));
@@ -568,6 +571,8 @@ static void* cnf_name_chain(glb* g, void* mpool, void* frm, void* op, int pol, i
       }
       stack[sp++]=b; stack[sp++]=a;
     } else {
+      // more than CNF_MAXOPS operands: the chain stays as it is (its counts
+      // stay 1, as cnf_name set them)
       if (nops>=CNF_MAXOPS) return frm;
       ops[nops++]=x;
     }
@@ -580,6 +585,11 @@ static void* cnf_name_chain(glb* g, void* mpool, void* frm, void* op, int pol, i
     ops[i]=cnf_name(g,mpool,ops[i],cpol,ctop,&ps[i],&ns[i],defs);
     if (!ops[i]) return NULL;
   }
+  // the counts of the chain: for & the clauses of the operands added and
+  // those of their negations multiplied, for | the reverse. While a count at
+  // the polarity of the chain is above cnf_naming (and the chain is not a
+  // top-level & at a positive or a | at a negative polarity), the operand with
+  // the largest count is named (cnf_define) and counts 1
   for(;;) {
     tp=(isand ? 0 : 1); tn=(isand ? 1 : 0);
     for(i=0;i<nops;i++) {
