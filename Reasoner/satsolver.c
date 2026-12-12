@@ -67,6 +67,8 @@ static void* wr_sat_malloc(void* state, size_t size) {
   return p;
 }
 
+/* the realloc of PicoSAT: the count changes by newsize-oldsize (also for a
+   reallocation to size 0) */
 static void* wr_sat_realloc(void* state, void* ptr, size_t oldsize, size_t newsize) {
   wr_satsolver* s=(wr_satsolver*)state;
   void* p=sys_realloc(ptr,newsize);
@@ -77,6 +79,7 @@ static void* wr_sat_realloc(void* state, void* ptr, size_t oldsize, size_t newsi
   return p;
 }
 
+/* the free of PicoSAT: size is the size PicoSAT allocated */
 static void wr_sat_mfree(void* state, void* ptr, size_t size) {
   wr_satsolver* s=(wr_satsolver*)state;
   if (!ptr) return;
@@ -84,6 +87,9 @@ static void wr_sat_mfree(void* state, void* ptr, size_t size) {
   sys_free(ptr);
 }
 
+/* a new solver with the memory functions above; core 1 switches on the
+   trace for the clausal core and the RUP proof. NULL when the memory runs
+   out. The caller frees it with wr_sat_free. */
 wr_satsolver* wr_sat_new(int core) {
   wr_satsolver* s=(wr_satsolver*)sys_malloc(sizeof(wr_satsolver));
   if (!s) return NULL;
@@ -96,6 +102,9 @@ wr_satsolver* wr_sat_new(int core) {
   return s;
 }
 
+/* adds the clause of the n nonzero literals lits (variables from 1 on);
+   returns its index (from 0 on, in the order of the adds), or -1 for a
+   literal 0. Allowed also between solves (the solver is incremental). */
 int wr_sat_add_clause(wr_satsolver* s, int* lits, int n) {
   int i, idx=-1;
   for(i=0;i<n;i++) if (!lits[i]) return -1;
@@ -143,23 +152,33 @@ int wr_sat_solve(wr_satsolver* s, int decision_limit) {
   return WR_SAT_UNKNOWN;
 }
 
+/* the value of var in the model of the last satisfiable solve: 1 true,
+   -1 false, 0 unknown or out of range */
 int wr_sat_value(wr_satsolver* s, int var) {
   if (var<=0 || var>picosat_variables(s->ps)) return 0;
   return picosat_deref(s->ps,var);
 }
 
+/* after an unsatisfiable solve: 1 when the clause of clause_index is in
+   the clausal core, 0 when not, -1 without the trace */
 int wr_sat_in_core(wr_satsolver* s, int clause_index) {
   if (!s->core) return -1;
   if (clause_index<0 || clause_index>=picosat_added_original_clauses(s->ps)) return 0;
   return picosat_coreclause(s->ps,clause_index) ? 1 : 0;
 }
 
+/* after an unsatisfiable solve with the trace: writes the RUP proof to
+   trace and rewinds it for the reader (wr_rup_replay); 0 on a failure */
 int wr_sat_write_rup(wr_satsolver* s, FILE* trace) {
   if (!trace || !s->core || picosat_res(s->ps)!=PICOSAT_UNSATISFIABLE) return 0;
   picosat_write_rup_trace(s->ps,trace);
   return fflush(trace)==0 && !ferror(trace) && fseek(trace,0,SEEK_SET)==0;
 }
 
+/* the counts and limits of the solver: clauses added, variables, bytes
+   held now and at most, the deadline (clock() value, 0 none), the slices,
+   the default phase (0-3, as picosat_set_global_default_phase) and the
+   propagations of a slice (0 or less: the default WR_SAT_SLICE) */
 int wr_sat_clause_count(wr_satsolver* s) { return s->nclauses; }
 
 int wr_sat_var_count(wr_satsolver* s) { return picosat_variables(s->ps); }
@@ -168,6 +187,8 @@ long wr_sat_bytes(wr_satsolver* s) { return s->bytes; }
 
 long wr_sat_max_bytes(wr_satsolver* s) { return s->maxbytes; }
 
+/* sets the deadline of the next solves (a clock() value, 0 for none) and
+   the interrupt that PicoSAT checks */
 void wr_sat_set_deadline(wr_satsolver* s, long deadline) {
   s->deadline=deadline;
   picosat_set_interrupt(s->ps,(deadline>0 ? (void*)s : NULL),(deadline>0 ? wr_sat_interrupted : NULL));
@@ -181,6 +202,7 @@ void wr_sat_set_phase(wr_satsolver* s, int phase) { if (s && s->ps && phase>=0 &
 
 void wr_sat_set_slice(wr_satsolver* s, long propagations) { s->slice=(propagations>0 ? propagations : (long)WR_SAT_SLICE); }
 
+/* frees the solver and all memory of PicoSAT; s may be NULL */
 void wr_sat_free(wr_satsolver* s) {
   if (!s) return;
   if (s->ps) picosat_reset(s->ps);
