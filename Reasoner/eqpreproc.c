@@ -511,6 +511,9 @@ int wr_cnf_eq_unfold(glb* g, void* db, gint eqsymb, int mode, wr_eqp_stats* st) 
   d=(eqp_def*)sys_malloc(sizeof(eqp_def));
   if (!d) return -1;
   for(i=0;i<EQP_MAXV;i++) eqp_subst[i]=0;
+  // the passes: each counts the symbols once; a definition whose symbol a
+  // change of this pass touched waits for the next pass (touched); the passes
+  // end when one applies no definition
   for(pass=0; pass<EQP_MAXPASSES; pass++) {
     cls=eqp_clauses(db,&ncl);
     if (!cls) break;
@@ -538,6 +541,8 @@ int wr_cnf_eq_unfold(glb* g, void* db, gint eqsymb, int mode, wr_eqp_stats* st) 
     memset(modified,0,ncl+1);
     for(i=0;i<ncl;i++) eqp_count_clause(g,&tab,cls[i]);
     applied=0;
+    // a candidate: a positive unit equation, not a goal, with a side f(X1..Xn)
+    // that is a definition of the other side (eqp_is_def)
     for(i=0;i<ncl;i++) {
       gint atom, a, b; gptr ap; int o, found=0; long occ, delta;
       cl=cls[i];
@@ -561,6 +566,7 @@ int wr_cnf_eq_unfold(glb* g, void* db, gint eqsymb, int mode, wr_eqp_stats* st) 
         st->unused++; applied++;
         continue;
       }
+      // the growth: the other occurrences times the size gain of one unfolding
       if (occ*(delta>0 ? delta : 0)>(mode==2 ? EQP_MAXGROWTH2 : EQP_MAXGROWTH)) continue;
       // the sizes after unfolding: every clause or none
       {
@@ -612,6 +618,7 @@ int wr_cnf_eq_unfold(glb* g, void* db, gint eqsymb, int mode, wr_eqp_stats* st) 
           sys_free(cls); sys_free(newcls); sys_free(modified); sys_free(tab.rows); sys_free(touched.rows); sys_free(d);
           return -1;
         }
+        // the new clauses in place of the old ones; their symbols are touched
         eqp_row(&touched,d->f,1);
         for(j=0;j<ncl;j++) {
           if (j==i || !cls[j]) continue;
@@ -781,6 +788,8 @@ int wr_cnf_flatten_goal(glb* g, void* db, gint eqsymb, int mode, wr_eqp_stats* s
   if (!fl) { sys_free(cls); return -1; }
   fl->n=0; fl->mode=mode; fl->eqsymb=eqsymb; fl->db=db;
   fl->next=eqp_gf_next(db);
+  // the goal clauses without an answer literal. changed -1: no memory in a
+  // clause; the loop ends there and the clauses folded before it stay
   for(i=0;i<ncl;i++) {
     cl=cls[i];
     if (!wr_cl_is_goal(g,cl)) continue;
