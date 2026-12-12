@@ -166,6 +166,11 @@ static int wr_derived_weight_drop_precut(glb* g, gptr rptr, int rpos,
 }
 #endif
 
+/* the weight check of a derived clause from its rpos literals in rptr,
+   before its record and history are built. 1: the clause fails the check
+   and is dropped (counted as the final steps count it); 0: the final steps
+   go on, with the weight values kept in g->early_weight when they were
+   computed here. wxatomnr, wyatomnr: the literal counts of the parents. */
 static int wr_derived_weight_drop_early(glb* g, gptr rptr, int rpos, int ruleflag,
                                         int wxatomnr, int wyatomnr) {
   int i, ansnr=0, weight, size, depth, length;
@@ -214,19 +219,20 @@ static void wr_derived_build_begin(glb* g) {
   (g->early_weight_known)=0; // no weight of this clause is known yet
 }
 
+__attribute__((cold,noinline)) static int wr_time_limit_test(glb* g);
+
 /*
   The time limits of wr_genloop (max_run_seconds, max_run_dseconds,
   max_seconds) tested between two given clauses: 1 when one has passed. With
   all three 0 (a run with max_given only) it reads no clock and gives 0.
 */
-
-__attribute__((cold,noinline)) static int wr_time_limit_test(glb* g);
-
 int wr_time_limit_reached(glb* g) {
   if (!(g->max_run_seconds) && !(g->max_run_dseconds) && !(g->max_seconds)) return 0;
   return wr_time_limit_test(g);
 }
 
+/* the clock test of wr_time_limit_reached, apart so that the common case
+   without a limit stays small */
 __attribute__((cold,noinline)) static int wr_time_limit_test(glb* g) {
   clock_t curclock;
   float run_seconds, run_dseconds, total_seconds;
@@ -241,6 +247,9 @@ __attribute__((cold,noinline)) static int wr_time_limit_test(glb* g) {
           ((g->max_seconds) && (total_seconds>(g->max_seconds))));
 }
 
+/* the end of the build of a derived clause: counts a clause dropped at a
+   full derived_termbuf (and then tests the time limits) and clears the
+   build state */
 static void wr_derived_build_end(glb* g) {
   if (g->derived_build_overflow) {
     (g->stat_derived_overflow_dropped)++;
