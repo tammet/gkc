@@ -386,7 +386,7 @@ static int wr_ground_check_run(glb* g, clock_t curclock, int iter) {
     // below, and the run ends without it so that the next run follows
     res=2; (g->proof_found)=0;
   }
-  if ((g->print_flag) && (g->print_level_flag)>15) // above the default level of -tptp
+  if ((g->print_flag) && (g->print_level_flag)>15) // print level 16 and above
     printf("%% ground_check_run: run %d, fork %d: %d ground clauses, %d new atom rounds, %ld ms, %s\n",
       iter+1,(int)(g->current_fork_nr),(int)(g->stat_prop_inst_derived_cl),(int)(g->stat_ground_match_rounds),
       (long)(((double)(clock()-curclock)*1000.0)/CLOCKS_PER_SEC),(sres==2 ? "proof" : "no proof"));
@@ -1903,7 +1903,7 @@ int wr_init_active_passive_lists_from_one(glb* g, void* db, void* child_db) {
     }     
     
     if ((g->print_flag) && (g->print_level_flag)>15 && (g->sine_strat_used) && (g->sine_k_values) && (g->sine_k_bytes)) {
-      // above the default level of -tptp: the input formula of each input clause, kept or cut by SInE
+      // print level 16 and above: the input formula of each input clause, kept or cut by SInE
       const char* sname=wr_sine_input_name(g,rec);
       wr_printf("%% sine_input %s %s\n",sname ? sname : "-",wr_get_cl_sine_k(g,rec) ? "kept" : "cut");
     }
