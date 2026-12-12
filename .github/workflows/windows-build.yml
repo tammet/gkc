@@ -26,8 +26,8 @@ jobs:
         id: build
         shell: cmd
         run: |
-          rem PicoSAT on its own, with TRACE for the clausal core (as compile.bat)
-          cl /nologo /O2 /DTRACE /DNDEBUG /c /FoPicosat/picosat.obj Picosat/picosat.c
+          rem PicoSAT on its own, with TRACE for the clausal core and NGETRUSAGE (as compile.bat)
+          cl /nologo /O2 /DTRACE /DNDEBUG /DNGETRUSAGE /c /FoPicosat/picosat.obj Picosat/picosat.c
           if errorlevel 1 exit /b 1
           cl /nologo /O2 /W2 /w34005 /wd4477 /wd4311 /wd4133 /Fegkc.exe ^
             Main/gkc.c ^
