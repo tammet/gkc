@@ -262,7 +262,9 @@ Before the loop:
 * `wr_qwl_reset()` (`queue_weight_limit`, default 0): starts the weight limit
   of the queues.
 
-At the top of each iteration, before the time checks:
+At the top of each iteration, in this order. The avatar step runs before
+the time checks. The `ground_sat` stop is one of the time checks. The
+`max_given` check and `wr_qwl_update()` run after them:
 
 * `wr_avatar_pending()` and `wr_avatar_update()` (`avatar`, default 0): after
   a new split or an empty clause with split assertions, the SAT solver of the
@@ -309,12 +311,14 @@ Between the forward subsumption of Step 2.5 and the activation:
   With `instgen` 3 or more there is no forward subsumption of the picked
   clause.
 * `wr_avatar_split()` (`avatar`): a clause with two or more parts without
-  shared variables is split. The parts go to the queues.
+  shared variables is split. The clause of the part names goes to the SAT
+  solver, and the picked clause is dropped. A part goes to the queues when
+  the model makes its name true.
 * `wr_csplit_store()` (`clause_split` 3): the clause of the names and the
   definition clauses of the new names go to the queues in place of the clause.
 * `wr_gj_test()` (`ground_join`, default 0): a positive unit equation whose
   sides join in every order of its variables is dropped.
-* `wr_instgen_select()` (`instgen` 3 or more): the literal that is true in the
+* `wr_instgen_select()` (`instgen` 3 or more, with `ground_sat`): the literal that is true in the
   model is selected. With `instgen` 5 both this literal and the literals of the
   strategy are selected.
 
@@ -527,8 +531,9 @@ keys, in the order of the code. The defaults are from `Reasoner/glb.c`.
 Before Phase A (resolve, factor and paramodulate):
 
 * `WR_USE_LITERAL_SELECTION()` and `wr_instance_literal_allowed()`
-  (`literal_selection`, resolve only): an inference on a literal that the
-  selection does not allow is not made.
+  (`literal_selection`, resolve and paramodulate; not for the rewrites of
+  back demodulation): an inference on a literal that the selection does not
+  allow is not made.
 * `sel_counting` (set inside the run for `fewest_inferences` selection):
   `wr_sel_count_hit()` counts the inference and builds no clause.
 * `derived_overflow_timeout`: after a time limit passed at a dropped clause,
@@ -539,7 +544,8 @@ Before Phase A (resolve, factor and paramodulate):
   inference whose lower bound of the weight is above the queue limit is not
   made.
 * `wr_dm_check()` (`instgen_dismatch`, default 0, with `instgen` 2 or more,
-  instgen only): a stored constraint of the clause blocks the instance.
+  instgen only): a stored constraint of the clause blocks the instance. This
+  check runs at the start of Phase A, after `wr_derived_build_begin()`.
 
 Phase A: `wr_derived_build_begin()` and `wr_derived_build_end()` frame the
 build. When the half-built clause does not fit in `derived_termbuf`, the
