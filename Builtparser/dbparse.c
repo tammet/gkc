@@ -690,7 +690,7 @@ void* wr_preprocess_clauselist
       // the clause keeps the atom: a name read as a term may hold a stale
       // pointer of the parser (the name +5 after another formula), which a
       // copy of the clause below would follow
-      if (clname && wg_ispair(db,wg_rest(db,cl))) *((gint*)wg_rest(db,cl))=(gint)clname;
+      if (clname && wg_ispair(db,wg_rest(db,cl))) wg_replacepair_first(db,wg_rest(db,cl),clname);
 #ifdef MARK_IMPORTED_NAMES      
       //printf("\n!!! clname %s\n",wg_atomstr1(db,clname));
       if (g->parse_is_included_file) {
@@ -770,7 +770,7 @@ void* wr_preprocess_clauselist
       // the clause keeps the atom: a name read as a term may hold a stale
       // pointer of the parser (the name +5 after another formula), which a
       // copy of the clause below would follow
-      if (clname && wg_ispair(db,wg_rest(db,cl))) *((gint*)wg_rest(db,cl))=(gint)clname;
+      if (clname && wg_ispair(db,wg_rest(db,cl))) wg_replacepair_first(db,wg_rest(db,cl),clname);
 #ifdef MARK_IMPORTED_NAMES      
       //printf("\n!!! clname %s\n",wg_atomstr1(db,clname));
       if (g->parse_is_included_file) {
