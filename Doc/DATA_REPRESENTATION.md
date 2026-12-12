@@ -50,7 +50,7 @@ Common predicates and decoders:
 | `isdatarec(x)` | Offset to a data record | `decode_record(db, x)` |
 | `islongstr(x)` | Offset to a long string or URI object | `wg_decode_str()`, `wg_decode_uri()` |
 | `isfloat(x)` | Immediate 4-byte float (64-bit builds) | `wg_decode_double()` |
-| `isfulldouble(x)` | Offset to a double object (no build creates it) | `wg_decode_double()` |
+| `isfulldouble(x)` | Offset to a double object (32-bit builds only, from arithmetic) | `wg_decode_double()` |
 
 All encodings from `Db/dbdata.h` (lines 305-460), with the answer to the
 question "does one value have exactly one encoding?":
@@ -60,7 +60,7 @@ question "does one value have exactly one encoding?":
 | null | the value `0` | `x == 0` | yes | Unassigned field. |
 | data record offset | `000` | `isdatarec(x)` | no | Clauses, atoms, compound terms. Records are not shared: compare by walking. |
 | full integer offset | low two bits `01` (so `001` or `101`) | `isfullint(x)` | no | Word storage for an integer that does not fit a small integer: 32-bit builds only. A 64-bit build does not create it. The third bit is an address bit. |
-| full double offset | `010` | `isfulldouble(x)` | no | Doubleword storage. No build creates it. |
+| full double offset | `010` | `isfulldouble(x)` | no | Doubleword storage. A 64-bit build does not create it. A 32-bit build creates it for the real result of arithmetic, for example `$to_real(3)`. |
 | small integer | `011` | `issmallint(x)` | yes | Immediate, `(value << 3) \| 3`; 61 bits on a 64-bit build, the only integer encoding there. |
 | long string / URI offset | `100` | `islongstr(x)` | yes | Interned object: long strings, URIs, XML literals, blobs. All symbols are here. |
 | short string offset | `110` | `isshortstr(x)` | no | Fixed 32-byte object for a string of type `WG_STRTYPE` without a language tag. |
@@ -84,7 +84,7 @@ question "does one value have exactly one encoding?":
   not for full integers stored in the word area. Do not use pointer tests as
   a proxy for term kind; records still need their meta bits checked.
 
-The comment table at `Db/dbdata.h:307-327` marks each kind with "= eq" or
+The comment table at `Db/dbdata.h:306-338` marks each kind with "= eq" or
 "= not eq". "= eq" means: two values are equal if and only if their `gint`
 values are equal. "= not eq" means: two different `gint` values can still
 denote equal values.
@@ -114,18 +114,20 @@ about 7 decimal digits: two reals of the input that round to the same
 float are one constant (`16777217.0` and `16777216.0`). A real that is not
 a finite float is a parse error in the input and leaves an arithmetic term
 unevaluated. `wg_fits_int()` and `wg_fits_double()` (`Db/dbdata.c`) test
-whether a value has an encoding. A shared KB is always built by the same
-version of gkc that uses it.
+whether a value has an encoding. Build a shared KB with the same gkc
+version that uses it: the code checks only the version of the segment
+format (`Db/dbmem.c`).
 
 **Numbers in a 32-bit build.** A real number of the input is a parse
-error, and arithmetic with reals leaves the term unevaluated. Integers are
-as before: a small integer of 29 bits, and a full integer (a new word for
-every encoder call, not unique) for the rest of the 32-bit range.
+error. An integer of the input must fit 29 bits (a small integer); a larger
+one is a parse error. Arithmetic encodes a larger integer result as a full
+integer and a real result as a full double. Both are new objects for each
+encoder call and are not unique.
 
 **Not unique (a new object per encoder call).** `wg_encode_unistr()`
 allocates a short-string object for every string of type `WG_STRTYPE` that
 has no language tag and is shorter than `SHORTSTR_SIZE`, and a 32-bit
-build allocates a full integer. Neither looks for an existing equal
+build allocates a full integer or a full double. Neither looks for an existing equal
 object, and `free_field_encoffset()` frees such an object directly,
 without a count. No input syntax produces a short string.
 `wr_equal_ptr_primitives()` (`Reasoner/unify.c`) compares a full integer
@@ -592,7 +594,7 @@ global hash-consing of compound terms. Therefore:
   by value and can be compared directly via `gint` equality.
 * Section 1 lists every kind with the answer to "one encoding per value?",
   and says which kinds the encoders do not make unique (short strings, and
-  full integers of a 32-bit build).
+  the full integers and full doubles of a 32-bit build).
 
 ## 9. Variables, Varbanks, and Varstack
 
@@ -816,8 +818,9 @@ it with `wr_equal_term()`.
 A discrimination tree is the opposite case: its lookup walks the term symbol
 by symbol, so a hash has no use there. `Reasoner/termindex.c` is the tree
 module (a perfect discrimination tree; its users: the demodulators of
-`Reasoner/rewrite.c` and the stored units of the full unit cut and
-subsumption in `Reasoner/subsume.c`). Its rules, which any new tree index should follow:
+`Reasoner/rewrite.c`, the stored units of the full unit cut and
+subsumption in `Reasoner/subsume.c`, and the strong cut index of
+`Reasoner/cutindex.c`). Its rules, which any new tree index should follow:
 
 * The tree stores a term as the sequence of its symbols in preorder. A
   symbol of that sequence is the encoded `gint` of a function
