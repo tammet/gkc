@@ -1,0 +1,2 @@
+% Each clause is false in TPTP arithmetic: gkc refutes the set.
+$quotient_e(7.0,2.0) != 3.0 | $remainder_e(7.5,2.0) != 1.5 | $quotient_e($uminus(36028797018963969),2) != $uminus(18014398509481985).

@@ -1,0 +1,12 @@
+% True clauses of TPTP arithmetic: a refutation of them is a wrong proof.
+% Quotients and remainders of reals are reals; integer quotients are exact.
+$quotient_e(7.0,2.0) = 3.0.
+$quotient_t(7.0,2.0) = 3.0.
+$quotient_f(7.0,2.0) = 3.0.
+$remainder_e(7.5,2.0) = 1.5.
+$remainder_e($uminus(7.5),2.0) = 0.5.
+$remainder_f($uminus(7.5),2.0) = 0.5.
+$remainder_t($uminus(7.5),2.0) = $uminus(1.5).
+$quotient_e($uminus(36028797018963969),2) = $uminus(18014398509481985).
+$quotient_f($uminus(36028797018963969),2) = $uminus(18014398509481985).
+$quotient_t(36028797018963969,2) = 18014398509481984.
