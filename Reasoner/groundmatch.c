@@ -49,9 +49,13 @@ extern "C" {
    the ground terms of the ground set (an atom other than an equality is a
    term too, of the sort Bool); a term with all variables of the clause
    is a single trigger, else a set of terms that together have them all is a
-   multi-trigger (cvc5's default selection, Reasoner notes in the memo 13.2.4a).
-   Every
-   instance is an instance of a clause of the run, made by
+   multi-trigger (cvc5's default selection). Value 5 matches the triggers
+   modulo the classes of the congruence closure when it is ready
+   (groundsat.c; else as value 4), value 6 adds
+   the linear rule of cvc5's multi-triggers and the step cap
+   ground_match_steps, and value 7 grounds over the reachable atoms (the
+   functions wr_gr_* below). Every instance is an instance of a clause of the
+   run, made by
    wr_cl_create_propinst1 with g->prop_subst, as the other instances. The
    instances of one clause in one round stop at the budget of its kind
    (ground_inst_budget, else ground_inst_cap). Equality atoms match in both
@@ -71,6 +75,7 @@ static wr_gm_tentry* wr_gm_tall=NULL; static long wr_gm_ntall=0, wr_gm_captall=0
 static unsigned char* wr_gm_tadded=NULL; static int wr_gm_taddedcap=0; // value 4: 1 for an atom whose terms are in wr_gm_tall
 static wr_gm_tentry* wr_gm_tnew=NULL; static long wr_gm_ntnew=0, wr_gm_captnew=0; // value 4: those of the atoms new in the last round
 
+/* the order of the atom table: by predicate symbol, then by atom number */
 static int wr_gm_cmp(const void* a, const void* b) {
   const wr_gm_entry* x=(const wr_gm_entry*)a; const wr_gm_entry* y=(const wr_gm_entry*)b;
   if (x->sym<y->sym) return -1;
@@ -78,6 +83,8 @@ static int wr_gm_cmp(const void* a, const void* b) {
   return (x->pv<y->pv) ? -1 : (x->pv>y->pv);
 }
 
+/* frees the tables of the matching (atoms, signs, sources, terms) and of
+   value 7; they live in the process, so a check or a run starts empty */
 void wr_ground_match_reset(glb* g) {
   UNUSED(g);
   if (wr_gm_all) sys_free(wr_gm_all);
@@ -96,6 +103,7 @@ void wr_ground_match_reset(glb* g) {
   wr_gr_reset();
 }
 
+/* the order of the term table: by function symbol, then by term */
 static int wr_gm_tcmp(const void* a, const void* b) {
   const wr_gm_tentry* x=(const wr_gm_tentry*)a; const wr_gm_tentry* y=(const wr_gm_tentry*)b;
   if (x->sym<y->sym) return -1;
@@ -103,6 +111,8 @@ static int wr_gm_tcmp(const void* a, const void* b) {
   return (x->t<y->t) ? -1 : (x->t>y->t);
 }
 
+/* appends (sym, t) to a term table, which doubles when full (first 4096);
+   -1 when the memory runs out */
 static int wr_gm_tpush(wr_gm_tentry** arr, long* n, long* cap, gint sym, gint t) {
   if (*n>=*cap) {
     long nc=(*cap ? 2*(*cap) : 4096);
@@ -370,6 +380,7 @@ static void wr_gm_join(glb* g, wr_gm_state* s, int j, int k, int unmatched) {
 
 #define GM_MAXTRIG 32
 
+/* the first position of sym in the sorted term table e (binary search) */
 static long wr_gm_tfirst(wr_gm_tentry* e, long n, gint sym) {
   long lo=0, hi=n;
   while (lo<hi) { long m=(lo+hi)/2; if (e[m].sym<sym) lo=m+1; else hi=m; }
@@ -556,6 +567,8 @@ static void wr_gm_triggers(glb* g, wr_gm_state* s) {
 /* the buffers of the literals of the clause being matched, for clauses of up
    to ground_sat_max_len literals */
 static gint* wr_gm_atbuf=NULL; static int* wr_gm_negbuf=NULL; static int* wr_gm_hvbuf=NULL; static int wr_gm_bufcap=0;
+/* sets the literal buffers of s, grown to ground_sat_max_len+1 entries;
+   -1 when the memory runs out */
 static int wr_gm_state_bufs(glb* g, wr_gm_state* s) {
   int need=(g->ground_sat_max_len)+1;
   if (need>wr_gm_bufcap) {
@@ -574,10 +587,11 @@ static int wr_gm_state_bufs(glb* g, wr_gm_state* s) {
   return 0;
 }
 
-/* one round. Returns 2 when the grounding found a contradiction, -1 on an
-   error, 1 when no new atom was there to match, else 0 */
 static int wr_gr_round(glb* g, wr_gm_state* s, int round);
 
+/* one round of the key ground_match (value 7: wr_gr_round). Returns 2 when
+   the grounding found a contradiction, -1 on an error, 1 when no new atom
+   was there to match, else 0 */
 int wr_ground_match_round(glb* g, int round) {
   void* db=g->db; int nnew, c, k, e, i, made0=(g->stat_ground_match_made);
   wr_gm_state s;
@@ -683,6 +697,7 @@ static int wr_gr_fun=-1;                                         // 1: a source 
 static gint* wr_gr_terms=NULL; static long wr_gr_nterms=0, wr_gr_termscap=0; // ground_reach_depth: the ground compound terms of the reachable atoms
 static glb* wr_gr_g=NULL;                                        // the glb of the structural compare in qsort
 
+/* frees the tables of value 7 (the reachable atoms and terms) */
 static void wr_gr_reset(void) {
   if (wr_gr_seen) sys_free(wr_gr_seen);
   if (wr_gr_all) sys_free(wr_gr_all);
@@ -697,6 +712,7 @@ static void wr_gr_reset(void) {
   wr_gr_terms=NULL; wr_gr_nterms=0; wr_gr_termscap=0;
 }
 
+/* the order of the argument table: by symbol, place, value, then atom */
 static int wr_gr_acmp(const void* a, const void* b) {
   const wr_gr_aentry* x=(const wr_gr_aentry*)a; const wr_gr_aentry* y=(const wr_gr_aentry*)b;
   if (x->sym!=y->sym) return (x->sym<y->sym) ? -1 : 1;
@@ -770,6 +786,7 @@ static int wr_gr_tdepth(glb* g, gint t) {
   return d+1;
 }
 
+/* the depth of an atom: its deepest argument under the bindings (wr_gr_tdepth) */
 static int wr_gr_adepth(glb* g, gint atom) {
   gptr ap; int p, len, d=0, x;
   if (!isdatarec(atom)) return 0;
@@ -897,6 +914,7 @@ static gint wr_gr_value(glb* g, gint x) {
   return x;
 }
 
+/* the number of arguments of atom that have a value now (wr_gr_value) */
 static int wr_gr_nbound(glb* g, gint atom) {
   gptr ap=decode_record(g->db,atom); int p, len=get_record_len(ap), n=0;
   for(p=(g->unify_funarg1pos); p<len; p++) if (wr_gr_value(g,ap[RECORD_HEADER_GINTS+p])) n++;
@@ -988,10 +1006,10 @@ static int wr_gr_has_fun(glb* g, gint atom) {
   return 0;
 }
 
-/* one round of value 7. Returns 2 for a contradiction, -1 on an error, 1 when
-   no atom got a positive sign (or the value does nothing), else 0 */
 static int wr_gr_round_match(glb* g, wr_gm_state* s, int round, int nnew, int made0);
 
+/* one round of value 7. Returns 2 for a contradiction, -1 on an error, 1 when
+   no atom got a positive sign (or the value does nothing), else 0 */
 static int wr_gr_round(glb* g, wr_gm_state* s, int round) {
   void* db=g->db; int nnew, c, k, made0=(g->stat_ground_match_made);
   if (wr_gr_fun<0) {
