@@ -28,7 +28,9 @@ holds several hundred runs. Each run is one search with its own keys and its own
   - The prop block: runs of propositional and ground methods, after the 1 s block, with the key
     `ground_block`.
   - The special block: helper processes with keys that act on the whole input, started after the 1 s block in
-    a call with 4 or more processes.
+    a call with 4 or more processes. Only Linux builds have it, and only for an input file. It applies to
+    inputs that are not unit equality, without a shared KB and not in the LTB mode. Each stage has its own
+    size class (section 6).
 - **Forks.** With `-parallel N`, run number i (from 1) goes to fork (i-1) mod N (`Reasoner/rmain.c`). Each fork
   runs its runs in order. A run ends at its limit, at a proof, or when its search ends without a proof.
 
@@ -41,7 +43,7 @@ holds several hundred runs. Each run is one search with its own keys and its own
 | `Reasoner/schedule/order_web.tsv` | The same columns for the browser build: one list per division and size class, all in block 1 |
 | `Reasoner/schedule/gen.py` | Writes `Reasoner/schedule_tables.h` from the three tables; `--check` fails when the header differs from the tables |
 | `Reasoner/schedule_tables.h` | Generated, committed. The arrays `gs_runs`, `gs_rows`, `gs_lists`, `gs_lists_web` and the function `gs_cond` |
-| `Reasoner/makeguide.c` | `make_auto_runs`, `gs_write_block`, `gs_write_row`, `gs_sizeclass`; the table `special_stages`; the schedule keys `wr_*_auto`, `wr_compactstrats` |
+| `Reasoner/makeguide.c` | `make_auto_runs`, `gs_write_block`, `gs_write_row`, `gs_sizeclass`; the table `special_stages`; the schedule keys `wr_*_auto` (`wr_eqpre_auto` is in `Reasoner/eqpreproc.c`) and `wr_compactstrats` |
 | `Reasoner/makeguide.h` | `guide_facts` (the facts of an input); the texts of the added keys (`LPO_AUTO_FEQ_LARGE_KEYS`, `BD_AUTO_KEYS`) |
 | `Reasoner/analyze.c` | `make_auto_guide`: computes the facts, calls `make_auto_runs`, finds the start of the special block. `make_ground_block`: the prop block |
 | `Reasoner/rmain.c` | Runs the guide: the forks, the helper of the special block (`SPECIAL_HELPER_SECONDS` 20) |
@@ -67,7 +69,8 @@ and commits the tables and the header together.
    - For each block it calls `gs_write_block`.
    - After the second block (1 s), it records the position for the special block and calls the prop block
      writer.
-   - A blank line ends each block.
+   - It writes a blank line after each of the first four blocks. The closing of the guide adds one after
+     the fifth.
    - In the LTB mode, `min_loop` and `max_loop` choose the blocks.
    - With `ground_block` 2 alone, only the prop block is written.
 3. **`gs_write_block`** picks the list `gs_lists[division][size class][block]` (`gs_lists_web` in the browser
@@ -90,7 +93,7 @@ The size class (`gs_sizeclass`):
 The browser build (`__EMSCRIPTEN__`) differs in four points:
 - It has one process, so it uses one list per division and size class, all in block 1.
 - The list is ordered by proofs per second of the limit.
-- `compactstrats` is always on.
+- `compactstrats` is on by default. The key `compactstrats` 0 turns it off.
 - It has no prop block and no special block.
 
 ## 4. The tables in detail
@@ -174,6 +177,8 @@ values, and its limit. A row with the LPO keys has a plain form and an LPO form.
 5. then fewer restricting keys, such as `hardness_pref`, `query_focus`, the `prohibit_*` items, the `max_*`
    limits and the SInE keys.
 
+The order script is outside the repository (see below); these levels describe that script.
+
 Ties keep the earlier order. Rows with no count at levels 1 to 4 keep their earlier order after all rows with a
 count. Rows whose limit lies in another time slice than their block keep their positions: the long and
 ground-join UEQ runs at `5B`, and the short runs at the start of the first block above 500,000 clauses.
@@ -206,8 +211,9 @@ in the tables.
 The flow of a call:
 1. The last fork of a call with 4 or more processes reaches its first run after the 1 s block
    (`wr_special_start_run`).
-2. It starts each stage that applies to the input as a helper. A helper is a new gkc process on the same
-   input with these keys.
+2. It starts the stages that apply to the input one after the other, each as a helper, and waits for each.
+   A helper is a new gkc process on the same input with these keys. With `-seconds`, a stage starts only
+   when the call has at least 20 s left. The first helper proof ends the call.
 3. All helpers of a call share 20 s of wall time.
 4. Only the process that reads the one-byte print token from an anonymous pipe prints its proof.
 5. The fork then continues with its own runs.
@@ -256,7 +262,7 @@ row uses it. `gen.py` stops on a row that names a missing run.
 
 ### 7.5 Add a code of added keys
 
-1. Add the code to `ADDS` in `gen.py` (one letter).
+1. Add the code and its one-letter C form to `ADDS` in `gen.py`, for example `'fg1': 'F'`.
 2. Add the text of the keys in `gs_write_row` (`Reasoner/makeguide.c`), with the facts that enable it.
 
 The codes are written in the order of the column. A new code has to say where it stands relative to the others.
@@ -274,7 +280,8 @@ few rows need the value.
 
 ### 7.8 Change the block limits or the size classes
 
-The limits are in `make_auto_runs`. The size classes are in `gs_sizeclass`, in `SIZES` and `UEQ_SIZES` of
+`make_auto_guide` (`Reasoner/analyze.c`) sets the first limit: 1 tenth of a second, or 50 tenths above
+500,000 clauses. `make_auto_runs` multiplies it by 10, 5, 5 and 5 for the next blocks. The size classes are in `gs_sizeclass`, in `SIZES` and `UEQ_SIZES` of
 `gen.py`, and in the program that orders the lists (section 9). A change of the classes needs new lists and new
 counts, not only an edit.
 
@@ -297,7 +304,8 @@ gkc -tptp -parallel 1 -seconds 1 -print 13 PROBLEM.p > out.txt
 The output holds the line `auto guide:`, then the guide up to the line `]}`. There is one run per line, and a
 blank line between blocks. The guide depends on the input and on the keys of the call. Give the same
 `-addkeys` as in the real call, for example `-addkeys '{"lpo_auto":0}'`. With `-print 16`, gkc also prints the
-line `% special block: stages S, first run after the 1 s block N`.
+line `% special block: stages S, first run after the 1 s block N` for an input that is not unit equality.
+S 0 and N -1 mean that no stage applies.
 
 ### 8.2 Blocks, forks and start times
 
@@ -305,20 +313,22 @@ line `% special block: stages S, first run after the 1 s block N`.
 - per block: the count of runs, the limits and the process-seconds;
 - per run: its fork for `-parallel N`, and the latest start time in that fork.
 
-The start time assumes that every earlier run of the fork uses its whole limit, so it is the latest start. Until
-the tool exists, the script in Appendix A does the same. Example for a small UEQ problem at 4 forks:
+The start time assumes that every earlier run of the fork uses its whole limit, so it is the latest start. In a
+call with a special stage, the runs of the last fork after the 1 s block can start up to 20 s later, because
+the fork waits for the helpers. Until the tool exists, the script in Appendix A does the same. Example for the
+UEQ problem `Test/eqpre/u4_ueq_noflat.p` at 4 forks:
 
 ```
-310 runs in 5 blocks, 4 forks
-block 1: 94 runs, limits 0.1 s, 9.4 process-seconds at most
-block 2: 93 runs, limits 0.8, 1, 5 s, 108.8 process-seconds at most
-block 3: 79 runs, limits 5 s, 395.0 process-seconds at most
-block 4: 23 runs, limits 25 s, 575.0 process-seconds at most
-block 5: 21 runs, limits 125 s, 2625.0 process-seconds at most
+346 runs in 5 blocks, 4 forks
+block 1: 86 runs, limits 0.1 s, 8.6 process-seconds at most
+block 2: 89 runs, limits 1, 5 s, 101.0 process-seconds at most
+block 3: 82 runs, limits 5 s, 410.0 process-seconds at most
+block 4: 46 runs, limits 25 s, 1150.0 process-seconds at most
+block 5: 43 runs, limits 125 s, 5375.0 process-seconds at most
 ```
 
-From the per-run lines, one can read whether a run of interest is reached within a time limit. A run at the end
-of the 25 s block of this problem on 4 forks (run 289) starts at most at 254 s. In a 180 s call it is
+From the per-run lines, one can read whether a run of interest is reached within a time limit. The last run of
+the 25 s block of this problem on 4 forks (run 303, fork 2) starts at most at 404.1 s. In a 180 s call it is
 reached only when earlier runs end before their limits.
 
 ### 8.3 A list from the tables
@@ -334,16 +344,16 @@ awk -F'\t' '$1=="FEQ" && $2=="100-999" && $3==2' Reasoner/schedule/order.tsv
 ### 8.4 Compare two schedules
 
 Print the guide of the same problems with two binaries, or with and without a key, and compare the prints with
-`diff`. A loop over a list of problems with `-print 13 -seconds 1` takes about a second per problem and needs
-no timed CPU.
+`diff`. A loop over a list of problems with `-parallel 1 -print 13 -seconds 1` takes about a second per
+problem on one CPU.
 
 ### 8.5 Which run found a proof
 
 A proof output names its run:
-- `by run N fork F strategy {...}`, or `by run N strategy {...}` with one process;
+- `by run N fork F strategy {...}`; with `-parallel 0` the line is `by run N strategy {...}`;
 - `by special stage S input keys {...}` for a proof found by a helper.
 
-The run number N counts from 1 in the printed guide.
+The run number N counts from 1 in the printed guide. In a helper proof, N counts the runs of the stage.
 
 ## 9. Proposal: a schedule management program in the repository (not implemented)
 
@@ -401,7 +411,8 @@ This is the first form of `schedtool.py show`.
 # Shows the automatic schedule that gkc printed with -print 13.
 # Use: gkc -tptp -parallel 1 -seconds 1 -print 13 PROBLEM > out.txt
 #      python3 schedview.py out.txt [--forks N] [--keys]
-# It reads the runs between "auto guide:" and "]}". A blank line ends a block.
+# It reads the run lines between "auto guide:" and "]}": every line that
+# starts with { and has more text. A blank line ends a block.
 # Run i (from 1) goes to fork (i-1) mod N, as in Reasoner/rmain.c. The start
 # time assumes that every earlier run of the fork uses its whole limit, so it is
 # the latest start; a run that ends early moves the later runs of its fork forward.
@@ -414,7 +425,7 @@ def read_guide(lines):
     if s == 'auto guide:': on = True; continue
     if not on: continue
     if s == ']}': break
-    if s.startswith('{"max_dseconds"') or s.startswith('{ "max_dseconds"'):
+    if s.startswith('{') and s != '{':
       cur.append(json.loads(s.rstrip(', ')))
     elif s == '' and cur:
       blocks.append(cur); cur = []
