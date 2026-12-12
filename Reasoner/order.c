@@ -101,6 +101,8 @@ int wr_order_eqterms(glb* g, gint a, gint b, gptr vb) {
 
   if ((g->term_ordering)==TERM_ORDER_KBO) return wr_order_eqterms_kbo(g,a,b,vb);
   if ((g->term_ordering)==TERM_ORDER_LPO) return wr_order_eqterms_lpo(g,a,b,vb);
+  // here the ordering weight_lex: the weights with the variable condition,
+  // and for equal weights the lexicographic order
 
   if (isvar(a) && vb!=NULL) a=VARVAL_F(a,vb);
   if (isvar(b) && vb!=NULL) b=VARVAL_F(b,vb);
@@ -199,6 +201,7 @@ int wr_order_eqterms(glb* g, gint a, gint b, gptr vb) {
     // lexorder:
     // 1 if x is smaller than y
     // 2 if y is smaller than x
+    // 0 (equal) and 3 (not comparable) give res 3
     if (lexorder==2 && wr_countedvarlist_is_subset(g,(g->ycountedvarlist),(g->xcountedvarlist))) {
        res=1; // a bigger than b (prohibits b)
     } else if (lexorder==1 && wr_countedvarlist_is_subset(g,(g->xcountedvarlist),(g->ycountedvarlist))) {  
@@ -340,7 +343,8 @@ static void kbo_count_term(glb* g, gint t, long n, long* freq, long* arity, long
 
 /* builds g->kbo_symtab for the keys kbo_weights and kbo_precedence; with an
    attached KB the keys are refused (the ids of the KB come from another
-   counter) and the default scheme of KBO is used. 0: ok or not needed. */
+   counter) and the default scheme of KBO is used. 0: ok or not needed; 1: a
+   weight below the variable weight (the equal weights are used). */
 
 int wr_kbo_scheme_init(glb* g, int haskb) {
   void* db=g->db;
@@ -367,12 +371,16 @@ int wr_kbo_scheme_init(glb* g, int haskb) {
   }
   if ((g->term_ordering)!=TERM_ORDER_KBO && !lpo) return 0;
   if (lpo) (g->kbo_weights)=KBO_WEIGHTS_EQUAL; // LPO has no weights
+  // equal weights and the precedence fields_gint need no table
   if ((g->kbo_weights)==KBO_WEIGHTS_EQUAL && (g->kbo_precedence)==KBO_PREC_FIELDS_GINT) return 0;
   if (haskb) {
     if (g->print_flag) wr_printf("\nkbo_weights and kbo_precedence are not used with an attached KB: equal weights and the precedence fields_gint\n");
     (g->kbo_weights)=KBO_WEIGHTS_EQUAL; (g->kbo_precedence)=KBO_PREC_FIELDS_GINT;
     return 0;
   }
+  // one slot per id of a URI: five arrays in one block (the occurrences, the
+  // largest arity, the rank of the first occurrence, the sort index, the goal
+  // flag); with no memory the default scheme is used
   n=dbmemsegh(db)->longstr_count;
   if (n<=0) return 0;
   freq=wr_calloc(g,5*n,sizeof(long));
@@ -409,14 +417,17 @@ int wr_kbo_scheme_init(glb* g, int haskb) {
   kbo_sort_mode=KBO_PREC_INVFREQ;
   for(i=0;i<n;i++) { tab[i].prec=m+1+i; tab[i].weight=EQ_ORDER_VAR_WEIGHT; } // a symbol that does not occur
   for(k=0;k<m;k++) tab[idx[k]].prec=k+1;
-  // the weights: the classes of the occurrences, from the most frequent (1) on
+  // the weights of the scheme kbo_weights
   if ((g->kbo_weights)==KBO_WEIGHTS_PRECEDENCE) {
     // the place in the precedence (from 1), times the variable weight; a symbol that does not occur: m+1
     for(k=0;k<m;k++) tab[idx[k]].weight=(k+1)*EQ_ORDER_VAR_WEIGHT;
     (g->kbo_unseen_weight)=(m+1)*EQ_ORDER_VAR_WEIGHT;
     for(i=0;i<n;i++) if (freq[i]==0) tab[i].weight=(g->kbo_unseen_weight);
   } else if ((g->kbo_weights)==KBO_WEIGHTS_INVFREQRANK) {
-    // sort by the occurrences, more first (the order of invfreq without the constants rule)
+    // the classes of the occurrences, from the most frequent (1) on: a
+    // constant weighs 1, a function symbol its class (times the variable
+    // weight). Sort by the occurrences, more first (the order of invfreq
+    // without the constants rule)
     kbo_sort_constmin=0;
     qsort(idx,m,sizeof(long),kbo_prec_qcmp);
     cls=0; lastfreq=-1;
@@ -551,6 +562,7 @@ int wr_kbo_cmp(glb* g, gint a, gint b, gptr vb) {
   if (isvar(a) && vb!=NULL) a=VARVAL_F(a,vb);
   if (isvar(b) && vb!=NULL) b=VARVAL_F(b,vb);
   if (a==b) return 0;
+  // ground_join: two variables compare by their ranks in g->gj_ranks
   if (isvar(a) && isvar(b) && (g->gj_ranks)) {
     int c=wr_gj_var_order(g,a,b);
     if (c) return c;
@@ -1431,6 +1443,11 @@ void wr_order_selftest(glb* g) {
   gint vs[64]; int nv=0, ng=0; gint gr[24];
   char* str;
   ot_n=0; ot_fail_shown=0;
+  // the positive unit clauses of the input: the cases ord(A,B,R) (R the
+  // expected result) of the ordering in use (ord: all but LPO, ordw:
+  // weight_lex, ordk: KBO, ordf: KBO with invfreqrank and invfreq, ordl: LPO;
+  // ord, ordw and ordk only without a scheme of KBO), ordnot3(A,B), term(T)
+  // and ctx(C,H) (a context C with the hole H); every term goes to ot_t
   for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
     cellptr=(gcell*)offsettoptr(db,cell);
     rec=offsettoptr(db,cellptr->car);
@@ -1502,6 +1519,8 @@ void wr_order_selftest(glb* g) {
     res=olr_cmp(g,ot_t[i],ot_t[j],NULL);
     if (res!=ord[i][j]) { lr_f++; ot_show(g,"lpo reference",ot_t[i],ot_t[j],ord[i][j],res); }
   }
+  // on all pairs of the table: reflexivity, antisymmetry, ground totality,
+  // the subterm property and transitivity
   for(i=0;i<ot_n;i++) {
     refl_n++;
     if (ord[i][i]!=3) { refl_f++; ot_show(g,"reflexive",ot_t[i],ot_t[i],ord[i][i],3); }
@@ -1527,11 +1546,13 @@ void wr_order_selftest(glb* g) {
       }
     }
   }
-  // substitutions: one variable of the terms bound to one ground term of the terms
+  // substitutions: one variable of the terms bound to a term of gr: up to 8
+  // ground compound terms, then constants up to 10 terms in all
   for(i=0;i<ot_n;i++) ot_vars(g,ot_t[i],vs,&nv,64);
   for(i=0;i<ot_n && ng<8;i++) if (ot_ground(g,ot_t[i]) && isdatarec(ot_t[i])) gr[ng++]=ot_t[i];
   for(i=0;i<ot_n && ng<10;i++) if (!isdatarec(ot_t[i]) && !isvar(ot_t[i])) gr[ng++]=ot_t[i];
-  // and terms with variables (a binding is skipped when its term has the variable itself)
+  // then up to 5 terms with variables and one variable, up to 16 in all (a
+  // binding is skipped when its term has the variable itself)
   { int ngv=0; for(i=0;i<ot_n && ng<16 && ngv<5;i++) if (isdatarec(ot_t[i]) && !ot_ground(g,ot_t[i])) { gr[ng++]=ot_t[i]; ngv++; } }
   for(i=0;i<ot_n && ng<16;i++) if (isvar(ot_t[i])) { gr[ng++]=ot_t[i]; break; }
   for(k=0;k<nv;k++) {
@@ -1542,6 +1563,7 @@ void wr_order_selftest(glb* g) {
         gptr vc=((gptr)(g->varstack))+1;
         if (i==j || gr[q]==vs[k]) continue;
         { gint tv[64]; int ntv=0, z, occ=0; ot_vars(g,gr[q],tv,&ntv,64); for(z=0;z<ntv;z++) if (tv[z]==vs[k]) occ=1; if (occ) continue; }
+        // res2: the comparison of the two instances
         ai=ot_replace(g,ot_t[i],vs[k],gr[q]); bj=ot_replace(g,ot_t[j],vs[k],gr[q]);
         res2=wr_order_eqterms(g,ai,bj,NULL);
         // the same comparison under a binding of the variable
