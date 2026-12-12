@@ -7,8 +7,10 @@ are. The keys and their values are in `Doc/strategy_reference.md`
 (`ground_sat` and the keys after it, `ground_block`, `ground_check_run`,
 `instgen`, `ground_join`).
 
-All these methods are off in an ordinary run. The automatic schedule uses them
-in its block of propositional methods (key `ground_block`, section 9).
+All these methods are off in an ordinary run. The automatic schedule uses the
+ground step, the check runs and Inst-Gen in its block of propositional methods
+(key `ground_block`, section 9). It uses `ground_join` in runs of the unit
+equality schedule (key `gj_auto`).
 
 ## 1. The parts
 
@@ -37,10 +39,13 @@ in its block of propositional methods (key `ground_block`, section 9).
   open-addressing hash set of indexes into `prop_clauses`. The literals of a
   ground clause are sorted by their signed number, so two equal clauses have
   equal arrays (`wr_ground_clset_find()`). A repeated ground clause is dropped.
-* **The constants** (`g->ground_consts`, `wr_ground_make_consts()`): every
-  constant of the input clauses, with its count and whether it occurs in a
-  question or an assumption clause, in the order of `ground_const_order`
-  (`GROUND_ORDER_*` in `Reasoner/prop.h`). With `ground_const_pos` a table of
+* **The constants** (`g->ground_consts`, `wr_ground_make_consts()`): a list
+  of constants of the input clauses in the order of `ground_const_order`
+  (`GROUND_ORDER_*` in `Reasoner/prop.h`). The function counts each constant
+  and notes whether it occurs in a question or an assumption clause; the list
+  keeps only the constants. With the default order 0 the list has the most
+  frequent constant, then the question constants, then the assumption
+  constants. Orders 1 and 2 also add the other constants. With `ground_const_pos` a table of
   the argument places (`g->ground_pos_table`) restricts the constants of a
   variable, as in the structural constraints of Schulz (2002).
 * **The state of the solver** (`g->ground_sat_state`, `wr_ground_sat_state`
@@ -58,14 +63,16 @@ in its block of propositional methods (key `ground_block`, section 9).
   run (`ground_check_run`) starts and ends with `wr_ground_check_reset()`, so
   that a check does not depend on an earlier one.
 
-All this memory comes from `sys_malloc` in the process heap. PicoSAT gets its
+The tables and arrays come from `sys_malloc` in the process heap. The
+records of the ground clauses and their history records are in the term
+buffer of the run (`g->queue_termbuf`). PicoSAT gets its
 memory through `Reasoner/satsolver.c`, which counts the bytes
 (`wr_sat_bytes()`, `wr_sat_max_bytes()`).
 
 ## 3. The ground step (`ground_sat`)
 
-1. The grounder makes ground instances of the input clauses (and, at the end of
-   a run, of the kept clauses). By default every variable gets the same
+1. The grounder makes ground instances of the input clauses, and during the
+   search of each kept clause. By default every variable gets the same
    constant: the most frequent constant of the input.
 2. While it grounds, a ground unit cuts the literals it makes false and removes
    the clauses it makes true. A clause with `t = t` is dropped, a literal
@@ -96,8 +103,10 @@ clock is read between the slices.
   (`wr_cl_create_propinst()`, called from the shared final steps of
   `Reasoner/derive.c`). With `ground_inst_kind` or `ground_inst_budget` a
   given clause is grounded again with the limits of an active clause. The
-  loop stops at (100-N) % of the time of the run, N the value of `ground_sat`
-  (`wr_ground_sat_active()` in `Reasoner/rgenloop.c`).
+  loop stops at (100-N) % of the time of the run, N the value of `ground_sat`:
+  the time check at the top of the loop in `wr_genloop()`
+  (`Reasoner/rgenloop.c`) makes this stop. `wr_ground_sat_active()`
+  (`Reasoner/groundsat.c`) decides whether the step runs in a run.
 * **After the search** (`Reasoner/rmain.c`): `wr_ground_sat_step()` gives the
   new ground clauses to the solver (`wr_ground_sat_add()`) and solves, in the
   rest of the time of the run. With `ground_stages` the later stages follow,
@@ -117,7 +126,7 @@ clock is read between the slices.
 | propagations of a slice of a solve with a deadline (`ground_sat_slice`) | 2 million | the clock is read between the slices |
 | steps of one matching (`ground_match_steps`) | 100000 | `ground_match` 6 |
 | variables without failed-literal probing (`WR_SAT_PLAIN_VARS`) | 1 million | a solve with a deadline and more variables |
-| runs with no ground step (`ground_sat_min_slice`) | 0 | a run with a shorter slice |
+| the shortest slice with a ground step (`ground_sat_min_slice`, tenths of a second) | 0: every run | a run with a shorter slice has no ground step |
 
 ## 4. More instances per clause
 
@@ -139,23 +148,28 @@ One instance per clause is often too few. These keys make more:
 
 ## 5. Instances by matching (`ground_match`)
 
-After the first solve, rounds of matching add instances, with a solve after
-each round:
+After the first solve, rounds of matching add instances. Values 1 to 6 solve
+after each round. Value 7 solves once after the rounds. The rounds do not run
+with `ground_stages`:
 
 * 1 to 3: a clause gets the instances in which one literal, all but one, or
   all literals match ground atoms of the other sign.
 * 4: the smallest terms with variables (triggers) are matched against the
   ground terms of the set.
 * 5: as 4, but modulo the equivalence classes of the congruence closure of the
-  last model (E-matching). Needs `ground_cc`.
-* 6: as 5, with a rule that keeps the count of instances polynomial: a ground
-  term used at a trigger position for a new instance is not used there again
-  in the round.
+  last model (E-matching). Without `ground_cc` the closure is not made, and
+  value 5 matches as value 4.
+* 6: as 5, with a rule that keeps the count of instances polynomial: in one
+  matching of a clause, a ground term used at a trigger position for a new
+  instance is not used at that position again. `ground_match_steps` limits
+  the steps of one matching.
 * 7: grounding over the reachable atoms. A clause is read as a rule: its
   negative literals are conditions, its positive literals conclusions. An
   instance is made only when every condition matches an atom that occurs
   positively in the ground set. This is the method of the grounders of answer
-  set programming.
+  set programming. A variable in no negative literal takes every constant of
+  the list. With a function symbol of arity 1 or more in a source clause,
+  value 7 makes no instances of that clause.
 
 `ground_trig_noskolem`, `ground_trig_order` and `ground_trig_multi` choose the
 trigger terms. `ground_match_steps` limits the work of one matching.
@@ -209,7 +223,8 @@ round merges nothing; equal class counts mean equal classes.
 `instgen_dismatch` adds dismatching constraints as in iProver: a clause
 remembers the substitutions of its instances, and a later unifier that is an
 instance of a remembered one is not used. `cnf_eq_axioms` adds the equality
-axioms for such a run; equality is then an ordinary predicate.
+axioms. With `instgen` 3 and 4, equality is then an ordinary predicate: no
+paramodulation and no rewriting. With `instgen` 5 paramodulation stays.
 
 **In the loop** (`Reasoner/rgenloop.c`). The pairs of literals come from the
 resolution loop of `Reasoner/resolve.c`, which calls
@@ -231,8 +246,10 @@ the clause record (`wr_dm_check()`, `wr_dm_store_last()`), indexed by the first
 symbol of the first value; a ground constraint is in a hash by the whole
 array. A constraint is stored only when the instance is kept or subsumed, so
 an instance dropped by a limit does not block its own instances. The tables
-are freed at the start of a run. `instgen_group` gives one instance to a
-partner literal that one pass of the given clause meets again.
+are freed at the start of a run. With `instgen_group`, when one pass of the
+given clause meets a partner literal again (up to the names of its
+variables), only the partner clause gets an instance; the given clause gets
+no second instance of the same form.
 
 **Without `ground_sat`** the old Inst-Gen code writes the ground set to a file
 in `/tmp` and calls an external solver (`wr_prop_solve_current()` in
