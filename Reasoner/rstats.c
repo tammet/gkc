@@ -331,6 +331,10 @@ void wr_set_detailed_plus_printout(glb* g) {
    Some funs for statistics 
    ----------------------------------------------- */
 
+/* prints the statistics of a run (when print_stats is set by the print level): the counts of
+   the search, then one group for each method whose key is on (a group of a
+   key that is off is not printed); with SHOW_MEM_STATS and
+   show_local_complex also the fill of the clause lists and term buffers */
 void wr_show_stats(glb* g, int show_local_complex) {
   
   if (!(g->print_stats)) return;
@@ -514,6 +518,7 @@ void wr_show_stats(glb* g, int show_local_complex) {
   wr_printf("stat_lit_hash_cut_ok:       %15d\n",g->stat_lit_hash_cut_ok); 
   wr_printf("stat_dmi_tree_stopped:      %15d\n",g->stat_dmi_tree_stopped);
   if ((g->stat_sci_match_lookups) || (g->stat_sci_unify_lookups)) {
+    // the cut indexes of cutindex.c, when they were used
     wr_printf("stat_sci_match_lookups:       %13ld\n",g->stat_sci_match_lookups);
     wr_printf("stat_sci_match_found:         %13ld\n",g->stat_sci_match_found);
     wr_printf("stat_sci_unify_lookups:       %13ld\n",g->stat_sci_unify_lookups);
