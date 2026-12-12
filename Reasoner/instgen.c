@@ -67,6 +67,9 @@ typedef struct { void* cl; unsigned long h; int idx; } wr_dmg_entry;
 static wr_dmg_entry* wr_dmg=NULL; static long wr_dmg_cap=0, wr_dmg_n=0;
 static int wr_dm_ground(gint* t, int n) { int i; for(i=0;i<n;i+=2) if (t[i]==0) return 0; return 1; }
 static unsigned long wr_dm_hash(gint* t, int n) { unsigned long h=1469598103934665603UL; int i; for(i=0;i<n;i++) { h^=(unsigned long)t[i]; h*=1099511628211UL; } return h; }
+/* puts the ground constraint idx of the clause record cl, with the hash h of
+   its array, into the hash wr_dmg; the table doubles when half full (first
+   4096). -1 when the memory runs out. */
 static int wr_dmg_add(void* cl, unsigned long h, int idx) {
   long s;
   if (2*(wr_dmg_n+1)>wr_dmg_cap) {
@@ -83,10 +86,13 @@ static int wr_dmg_add(void* cl, unsigned long h, int idx) {
 }
 static wr_dm_entry* wr_dm_tab=NULL; static long wr_dm_cap=0, wr_dm_n=0;
 
+static wr_dm_entry* wr_dm_get(gptr cl, int create);
+
 /* a re-selected clause gets a new record in the active list; it uses the
    constraints of the first record of the clause (as iProver, where the
-   constraints stay with the clause when its selection changes) */
-static wr_dm_entry* wr_dm_get(gptr cl, int create);
+   constraints stay with the clause when its selection changes).
+   wr_dm_root follows the links from a record to that first record (at most
+   64 steps). */
 
 static gptr wr_dm_root(gptr key) {
   wr_dm_entry* e;
@@ -95,6 +101,8 @@ static gptr wr_dm_root(gptr key) {
   return key;
 }
 
+/* the record newact of a re-selected clause uses the constraints of the
+   first record of oldact; nothing when the memory runs out */
 void wr_ig_dismatch_alias(gptr newact, gptr oldact) {
   gptr r=wr_dm_root(oldact); wr_dm_entry* e;
   if (r==newact) return;
@@ -114,6 +122,10 @@ static gint* wr_gp_pool=NULL; static long wr_gp_pooln=0, wr_gp_poolcap=0;
 
 void wr_ig_group_reset(void) { long i; for(i=0;i<wr_gp_cap;i++) wr_gp_tab[i].len=-1; wr_gp_n=0; wr_gp_pooln=0; }
 
+/* the key instgen_group: 1 when the partner literal yatom (up to the names
+   of its variables) was met with the literal xatom of the given clause in
+   this pass (reset by wr_ig_group_reset), else 0 and the pair is noted.
+   0 also when the literal is too large or the memory runs out. */
 int wr_ig_group_seen(glb* g, gint xatom, gint yatom) {
   gint buf[4096], vmap[64]; int n=0, nv=0, k; unsigned long h=1469598103934665603UL; long s;
   if (wr_dm_put(g,yatom,buf,&n,4096,vmap,&nv)<0) return 0;
@@ -148,6 +160,8 @@ int wr_ig_group_seen(glb* g, gint xatom, gint yatom) {
 
 /* ---- the key instgen_drop_replaced: the old records of re-selected clauses */
 static gptr* wr_rp_tab=NULL; static long wr_rp_cap=0, wr_rp_n=0;
+/* notes rec as the old record of a re-selected clause (a set of pointers,
+   open addressing); nothing is noted when the memory runs out */
 void wr_ig_mark_replaced(gptr rec) {
   long s;
   if (2*(wr_rp_n+1)>wr_rp_cap) {
@@ -161,6 +175,7 @@ void wr_ig_mark_replaced(gptr rec) {
   for(s=(long)((((unsigned long)rec)>>3)%(unsigned long)wr_rp_cap); wr_rp_tab[s]; s=(s+1)%wr_rp_cap) if (wr_rp_tab[s]==rec) return;
   wr_rp_tab[s]=rec; wr_rp_n++;
 }
+/* 1 when rec was noted by wr_ig_mark_replaced */
 int wr_ig_is_replaced(gptr rec) {
   long s;
   if (!wr_rp_cap) return 0;
@@ -173,6 +188,9 @@ static void wr_dmb_key(gint* t, gint* kind, gint* sym) {
   *kind=t[0];
   if (t[0]==2) *sym=t[3]*64+t[1]; else *sym=t[1];
 }
+/* the slot of the bucket (e, kind, sym) in wr_dmb; with create a new empty
+   bucket when there is none (the table doubles when half full, first
+   4096). -1 when there is no such bucket or no memory. */
 static long wr_dmb_slot(void* e, gint kind, gint sym, int create) {
   unsigned long h=((unsigned long)e)*1099511628211UL ^ (unsigned long)kind*31UL ^ (unsigned long)sym*7919UL; long s;
   if (create && 2*(wr_dmb_n+1)>wr_dmb_cap) {
@@ -193,6 +211,8 @@ static long wr_dmb_slot(void* e, gint kind, gint sym, int create) {
   return s;
 }
 
+/* frees all tables of this file (constraints, buckets, the ground hash, the
+   old records, the partner pairs); called at the start of a run */
 void wr_ig_dismatch_reset(void) {
   if (wr_dmg) sys_free(wr_dmg);
   wr_dmg=NULL; wr_dmg_cap=0; wr_dmg_n=0;
@@ -212,6 +232,10 @@ void wr_ig_dismatch_reset(void) {
   wr_dm_tab=NULL; wr_dm_cap=0; wr_dm_n=0;
 }
 
+/* the entry of the clause record cl in wr_dm_tab; with create a new empty
+   entry when there is none. The table doubles when half full (first 4096),
+   so a returned pointer is valid only until the next call with create.
+   NULL when there is no entry or no memory. */
 static wr_dm_entry* wr_dm_get(gptr cl, int create) {
   long h, i;
   if (create && 2*(wr_dm_n+1)>wr_dm_cap) {
@@ -287,14 +311,17 @@ static int wr_dm_match(gint* p, int pn, gint* t, int tn) {
   return (j==tn);
 }
 
+static gint wr_dm_last[4096]; static int wr_dm_lastn=0; gptr wr_dm_lastcl=NULL;
+
 /* the key instgen_dismatch: the tuple of the values of the variables of cl
    under the present unifier (built as the instance is built); returns 1 when a
    stored constraint of cl blocks it, else keeps it aside (wr_dm_last) and
    returns 0. wr_dm_store_last stores it as a constraint of cl: only when the
    instance is kept or subsumed, since an instance dropped by the limits of the
-   strategy is not in the set and must not block its own instances. */
-static gint wr_dm_last[4096]; static int wr_dm_lastn=0; gptr wr_dm_lastcl=NULL;
-
+   strategy is not in the set and must not block its own instances.
+   key is the record whose constraints count (wr_dm_root of it is used);
+   atomnr is the number of literals of cl. A tuple with more than 64
+   variables or longer than 4096 gints is not checked and not stored. */
 int wr_dm_check(glb* g, gptr cl, gptr key, int atomnr) {
   void* db=g->db; gint vars[64], vmap[64]; gint* buf=wr_dm_last; int nvars=0, nv=0, n=0, i, k;
   wr_dm_entry* e;
@@ -345,6 +372,10 @@ int wr_dm_check(glb* g, gptr cl, gptr key, int atomnr) {
   return 0;
 }
 
+/* stores the tuple kept by the last wr_dm_check as a constraint of its
+   clause: in the list vhead (a variable first), the ground hash, or the
+   bucket of its first symbol. Nothing when no tuple is kept or the memory
+   runs out. */
 void wr_dm_store_last(glb* g) {
   wr_dm_entry* e; int k, n=wr_dm_lastn; gint* buf=wr_dm_last;
   if (!wr_dm_lastcl || n<=0) return;
