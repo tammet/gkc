@@ -156,24 +156,33 @@ static char** wr_inc_names=NULL;
 static char** wr_inc_files=NULL;
 static long wr_inc_n=0, wr_inc_cap=0;
 
-/* a TPTP name may be a signed integer (-3 or +4): the parser reads -3 as a
-   term not(3), so it becomes the integer atom with its sign again; any other
-   name is returned as it is */
-static void* wr_signed_integer_name(void* db, void* mpool, void* name) {
+/* the integer atom of a formula name that the parser read as a term not(N),
+   -(N) or +(N) (the TPTP names -3 and +4); NULL for any other term */
+static void* wr_signed_integer_name_pair(void* db, void* mpool, void* name) {
   void *op, *rest, *num;
   char *ops, *digits, buf[100];
-  if (!name || !wg_ispair(db,name)) return name;
   op=wg_first(db,name); rest=wg_rest(db,name);
-  if (!op || !wg_isatom(db,op) || !rest || !wg_ispair(db,rest) || wg_rest(db,rest)) return name;
+  if (!op || !wg_isatom(db,op) || !rest || !wg_ispair(db,rest) || wg_rest(db,rest)) return NULL;
   num=wg_first(db,rest);
-  if (!num || !wg_isatom(db,num) || wg_atomtype(db,num)!=WG_INTTYPE) return name;
+  if (!num || !wg_isatom(db,num) || wg_atomtype(db,num)!=WG_INTTYPE) return NULL;
   ops=wg_atomstr1(db,op); digits=wg_atomstr1(db,num);
-  if (!ops || !digits || strlen(digits)>90) return name;
+  if (!ops || !digits || strlen(digits)>90) return NULL;
   if (!strcmp(ops,"not") || !strcmp(ops,"-")) snprintf(buf,sizeof(buf),"-%s",digits);
   else if (!strcmp(ops,"+")) snprintf(buf,sizeof(buf),"+%s",digits);
-  else return name;
-  num=wg_mkatom(db,mpool,WG_INTTYPE,buf,NULL);
-  return num ? num : name;
+  else return NULL;
+  return wg_mkatom(db,mpool,WG_INTTYPE,buf,NULL);
+}
+
+/* a formula name as an atom: a signed integer (-3, +4) becomes the integer
+   atom with its sign; any other name that is not an atom (-a, [a,b]; no TPTP
+   name) becomes the atom $invalid_name, since the code after this reads a
+   name as an atom */
+static void* wr_signed_integer_name(void* db, void* mpool, void* name) {
+  void* res;
+  if (!name || !wg_ispair(db,name)) return name;
+  res=wr_signed_integer_name_pair(db,mpool,name);
+  if (!res) res=wg_mkatom(db,mpool,WG_URITYPE,"$invalid_name",NULL);
+  return res ? res : name;
 }
 
 static void wr_note_included_name(char* name, char* file) {
