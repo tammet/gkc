@@ -43,6 +43,14 @@
 
 #define UNUSED(x) (void)(x);
 
+/* a rarely called function that is not inlined into its hot caller (gcc and
+   clang; empty for other compilers such as MSVC cl) */
+#if defined(__GNUC__) || defined(__clang__)
+#define WR_COLD __attribute__((cold,noinline))
+#else
+#define WR_COLD
+#endif
+
 #include "mem.h" 
 #include "glb.h"
 #include "clterm.h"

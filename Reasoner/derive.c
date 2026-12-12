@@ -219,7 +219,7 @@ static void wr_derived_build_begin(glb* g) {
   (g->early_weight_known)=0; // no weight of this clause is known yet
 }
 
-__attribute__((cold,noinline)) static int wr_time_limit_test(glb* g);
+WR_COLD static int wr_time_limit_test(glb* g);
 
 /*
   The time limits of wr_genloop (max_run_seconds, max_run_dseconds,
@@ -233,7 +233,7 @@ int wr_time_limit_reached(glb* g) {
 
 /* the clock test of wr_time_limit_reached, apart so that the common case
    without a limit stays small */
-__attribute__((cold,noinline)) static int wr_time_limit_test(glb* g) {
+WR_COLD static int wr_time_limit_test(glb* g) {
   clock_t curclock;
   float run_seconds, run_dseconds, total_seconds;
 

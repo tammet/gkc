@@ -605,7 +605,7 @@ static void dmi_check(glb* g, gint x, vec hashvec, gint hash) {
    one rewriting, so that the real overflow branch of wr_alloc_from_cvec runs;
    returns the length to restore after the rewriting, or 0 */
 
-__attribute__((cold,noinline)) static gint wr_test_buffer_lower_slow(glb* g, gptr buf) {
+WR_COLD static gint wr_test_buffer_lower_slow(glb* g, gptr buf) {
   gint len=CVEC_LEN(buf);
   if (CVEC_NEXT(buf)+(g->test_rewrite_buffer_words)<len)
     CVEC_LEN(buf)=CVEC_NEXT(buf)+(g->test_rewrite_buffer_words);
@@ -1188,7 +1188,7 @@ int wr_match_is_renaming(glb* g) {
   ((g)->tmp_rewrites>=(g)->rw_test_at || CVEC_NEXT((g)->build_buffer)>=(g)->rw_word_test_at || \
    (g)->derived_overflow_timeout))
 
-__attribute__((cold,noinline)) static void wr_rewrite_watch_points(glb* g) {
+WR_COLD static void wr_rewrite_watch_points(glb* g) {
   int timed=((g->max_run_seconds) || (g->max_run_dseconds) || (g->max_seconds));
   gint w=((g->demod_rw_wordstop) ? (g->demod_rw_wordstop) : WR_RW_NO_POINT);
   (g->rw_test_at)=(g->demod_rw_stop);
@@ -1234,7 +1234,7 @@ void wr_rewrite_watch_end(glb* g, gptr buf) {
    stops; the term is kept as far as it was rewritten (sound), and wr_genloop
    ends the run at its time test of the next given clause */
 
-__attribute__((cold,noinline)) static int wr_rewrite_limit_reached(glb* g) {
+WR_COLD static int wr_rewrite_limit_reached(glb* g) {
   if (g->derived_overflow_timeout) { (g->demod_rw_hit)=3; return 1; }
   if ((g->tmp_rewrites)>=(g->demod_rw_stop)) { (g->demod_rw_hit)=1; return 1; }
   if ((g->demod_rw_wordstop) && CVEC_NEXT(g->build_buffer)>=(g->demod_rw_wordstop)) {
