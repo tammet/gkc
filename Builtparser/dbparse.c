@@ -197,8 +197,16 @@ char* wr_included_name_file(char* name) {
 static char* wr_first_input_file=NULL;
 static int wr_input_file_count=0;
 
-/* the input file of a formula name without IMPORTED_NAME_PREFIX, NULL when
-   unknown (a formula of a shared knowledge base read by another process) */
+/* wr_note_input_file: called by main for each input file it reads (TPTP,
+   simple or JSON syntax), before the file is read.
+   wr_input_name_file: the input file of a formula name without
+   IMPORTED_NAME_PREFIX, NULL when no input file was read */
+
+void wr_note_input_file(char* filename) {
+  if (!filename) return;
+  wr_input_file_count++;
+  if (wr_input_file_count==1) wr_first_input_file=strdup(filename);
+}
 
 char* wr_input_name_file(char* name) {
   char* file;
@@ -328,13 +336,7 @@ int wr_import_otter_file(glb* g, char* filename, char* strasfile, cvec clvec, in
   //(g->parse_newpred_nr)=0;
   (g->parse_errmsg)=NULL;
   (g->parse_errflag)=0;
-  if (!isincluded) {
-    wr_include_open_failed=0;
-    if (filename && !strasfile) {
-      wr_input_file_count++;
-      if (wr_input_file_count==1) wr_first_input_file=strdup(filename);
-    }
-  }
+  if (!isincluded) wr_include_open_failed=0;
 
   tmp_comp_funs=(g->use_comp_funs);
   (g->use_comp_funs)=0;

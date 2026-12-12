@@ -1657,6 +1657,7 @@ void err_printf2(int json,char* s1, char* s2) {
 
 int wg_import_data_file(void *db, char* filename, int iskb, int* informat, int askpolarity, int* askinfo) {
   int err;
+  wr_note_input_file(filename); // for the source file(<file>,<name>) of a TPTP proof
 
   if (wg_is_jsfile(db,filename)) {   
     if (wg_is_js_streaming_file(db,filename)) {
