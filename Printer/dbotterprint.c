@@ -776,7 +776,7 @@ int wr_strprint_atom_otter(glb* g, gint rec, int printlevel,char** buf, int *len
       if ((g->print_clauses_tptp) && (i<=((g->unify_firstuseterm))) &&
           wg_get_encoded_type(db,enc)==WG_URITYPE &&
           wg_decode_uri(db,enc) && strlen(wg_decode_uri(db,enc))==1) {
-        if (!strcmp(wg_decode_uri(db,enc),"<")) {         
+        if (!strcmp(wg_decode_uri(db,enc),"<") && !wg_decode_uri_prefix(db,enc)) {         
           if (isneg) {
             pos+=snprintf((*buf)+pos,(*len)-pos,"~$less");           
           } else {
@@ -856,8 +856,10 @@ int wr_strprint_term_otter(glb* g, gint rec,int printlevel, char** buf, int *len
       pos=wr_strprint_term_otter(g,enc,printlevel,buf,len,pos);
       if (pos<0) return pos;
     } else {  
+      // the one-character atom without a prefix is the arithmetic of gkc (from
+      // $sum etc.); a quoted name of the input ('+') has the prefix "c" and keeps its form
       if (//(g->print_clauses_tptp) && 
-          wg_get_encoded_type(db,enc)==WG_URITYPE &&
+          wg_get_encoded_type(db,enc)==WG_URITYPE && !wg_decode_uri_prefix(db,enc) &&
           wg_decode_str(db,enc) && strlen(wg_decode_str(db,enc))==1) {
         /* in json the name is a string: "$sum", not $sum */
         const char* q=(g->print_clauses_json) ? "\"" : "";
@@ -2056,7 +2058,9 @@ int wg_print_subcnf_tptp(void* db, void* ptr,int depth,int pflag, int termflag, 
       } else {
         // header of list
         el=wg_first(db,curptr);
-        if (termflag && wg_isatom(db,el) && wg_atomstr1(db,el) && strlen(wg_atomstr1(db,el))==1) {
+        // a quoted name of the input ('+') has the prefix "c": not the arithmetic word
+        if (termflag && wg_isatom(db,el) && wg_atomstr1(db,el) && strlen(wg_atomstr1(db,el))==1 &&
+            !wg_atomstr2(db,el)) {
           if (!strcmp(wg_atomstr1(db,el),"+")) {
             pos+=snprintf((*buf)+pos,(*len)-pos,"$sum");
           } else if (!strcmp(wg_atomstr1(db,el),"*")) {
@@ -2071,7 +2075,7 @@ int wg_print_subcnf_tptp(void* db, void* ptr,int depth,int pflag, int termflag, 
             pos=wg_print_subcnf_tptp(db,el,depth+1,0,1,buf,len,pos);
           } 
         } else if (!termflag && wg_isatom(db,el) && wg_atomstr1(db,el) && strlen(wg_atomstr1(db,el))==1 &&
-                   !strcmp(wg_atomstr1(db,el),"<")) {
+                   !wg_atomstr2(db,el) && !strcmp(wg_atomstr1(db,el),"<")) {
             pos+=snprintf((*buf)+pos,(*len)-pos,"$less");                  
         } else {
           pos=wg_print_subcnf_tptp(db,el,depth+1,0,1,buf,len,pos);
