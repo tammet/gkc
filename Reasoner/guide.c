@@ -578,6 +578,8 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
       // experimental: drop a new clause that its queue block would not reach
       (g->queue_weight_limit)=json_valueint(elem);
     } else if (!strcmp(key,"total_dseconds")) {
+      // the time of the whole call in tenths; without total_seconds also
+      // max_seconds, rounded up to whole seconds
       (g->max_dseconds)=json_valueint(elem);
       if (!has_total_seconds) {
         tmp=(g->max_dseconds);
@@ -759,6 +761,7 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
     } else if (!strcmp(key,"instgen_drop_replaced")) {
       (g->instgen_drop_replaced)=json_valueint(elem);
     } else if (!strcmp(key,"instgen_runs")) {
+      // for tests: with k>1 the instgen keys hold only in the runs 0, k, 2k, ...
       (g->instgen_runs)=json_valueint(elem);
     } else if (!strcmp(key,"instgen_dismatch")) {
       (g->instgen_dismatch)=json_valueint(elem);
@@ -805,6 +808,7 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
         wr_warn(g,"do not use nested runs sections in strategy");
       } else {  
         if (json_isnumber(elem)) {
+          // runs 0: no list of runs
           elem=elem->next;
           continue;
         }
@@ -819,6 +823,8 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
           if (i==runnr) {
             runfound=1;
             if (seqnr>=0) {
+              // the run is an array (a sequence): its element seqnr is parsed
+              // as the run; no element seqnr is an error
               cJSON *seqrun=(run->child);
               int curseqnr=0;
               while(seqrun!=NULL) {
@@ -836,6 +842,8 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
               }
               return -1;              
             } else {
+              // the keys of the run after those of the top level; *outstr gets
+              // the text of the run
               tmp=wr_parse_guide_section(g,run,-1,outstr,seqnr);
               //printf("\n wr_parse_guide_section: \n");
               //out=cJSON_Print(run);
@@ -856,6 +864,8 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
   }
 
   //printf("\n runfound %d runnr %d guide not null: %d \n",runfound,runnr,guide!=NULL);  
+  // *outstr: the text of the object for a single run (runnr -1), NULL when
+  // the top level has no run runnr; a run found set it above
   if (runfound && runnr<0 && guide!=NULL) {
     out=NULL; 
     *outstr=NULL;    
