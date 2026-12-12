@@ -969,29 +969,29 @@ static int (*em_cb)(glb*,void*,int)=NULL; static void* em_ctx=NULL; static long 
    made instance is not used at that position again; and a cap of the steps of
    the call (ground_match_steps) */
 static int em_linear=0; static long em_cap=0, em_steps0=0; static int em_cur[32];
-static unsigned long* em_used=NULL; static long em_usedcap=0, em_usedn=0;
-static unsigned long em_ukey(int j, int u) { return ((unsigned long)(j+1)<<40) ^ (unsigned long)(u+1); }
+static uint64_t* em_used=NULL; static long em_usedcap=0, em_usedn=0;
+static uint64_t em_ukey(int j, int u) { return ((uint64_t)(j+1)<<40) ^ (uint64_t)(u+1); }
 /* the linear rule: did the term u serve at the trigger position j in a
    made instance (a table of keys (j,u), open addressing) */
 static int em_is_used(int j, int u) {
-  unsigned long k=em_ukey(j,u); long s;
+  uint64_t k=em_ukey(j,u); long s;
   if (!em_usedcap) return 0;
-  for(s=(long)((k*1099511628211UL)%(unsigned long)em_usedcap); em_used[s]; s=(s+1)%em_usedcap) if (em_used[s]==k) return 1;
+  for(s=(long)((k*1099511628211UL)%(uint64_t)em_usedcap); em_used[s]; s=(s+1)%em_usedcap) if (em_used[s]==k) return 1;
   return 0;
 }
 /* notes that the term u served at the trigger position j; the table
    doubles when half full (first 1024); on no memory nothing is noted */
 static void em_mark_used(int j, int u) {
-  unsigned long k=em_ukey(j,u); long s;
+  uint64_t k=em_ukey(j,u); long s;
   if (2*(em_usedn+1)>em_usedcap) {
-    long nc=(em_usedcap ? 2*em_usedcap : 1024), i; unsigned long* nt=(unsigned long*)sys_malloc(sizeof(unsigned long)*nc);
+    long nc=(em_usedcap ? 2*em_usedcap : 1024), i; uint64_t* nt=(uint64_t*)sys_malloc(sizeof(uint64_t)*nc);
     if (!nt) return;
     for(i=0;i<nc;i++) nt[i]=0;
-    for(i=0;i<em_usedcap;i++) if (em_used[i]) { long t=(long)((em_used[i]*1099511628211UL)%(unsigned long)nc); while (nt[t]) t=(t+1)%nc; nt[t]=em_used[i]; }
+    for(i=0;i<em_usedcap;i++) if (em_used[i]) { long t=(long)((em_used[i]*1099511628211UL)%(uint64_t)nc); while (nt[t]) t=(t+1)%nc; nt[t]=em_used[i]; }
     if (em_used) sys_free(em_used);
     em_used=nt; em_usedcap=nc;
   }
-  for(s=(long)((k*1099511628211UL)%(unsigned long)em_usedcap); em_used[s]; s=(s+1)%em_usedcap) if (em_used[s]==k) return;
+  for(s=(long)((k*1099511628211UL)%(uint64_t)em_usedcap); em_used[s]; s=(s+1)%em_usedcap) if (em_used[s]==k) return;
   em_used[s]=k; em_usedn++;
 }
 static glb* em_g=NULL;
