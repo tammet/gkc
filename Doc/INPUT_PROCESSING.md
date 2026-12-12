@@ -9,7 +9,8 @@ limits, and how the step shows in a proof. The details of each key are in
 Several of these keys are read before the input is parsed: from the top level
 of `-strategytext`, of a strategy file, or of `-addkeys`. They are kept in
 global variables (`wr_cnf_naming`, `wr_cnf_pure`, `wr_presat`, ...), not in
-`glb`. In the runs of a schedule they have no effect. The automatic schedule
+`glb`. In the runs of a schedule they have no effect. `eq_unfold` and
+`flatten_goal` are the exceptions: they are also run keys (step 10). The automatic schedule
 uses them through the helper processes of its special block
 (`Doc/AUTOMATIC_SCHEDULE.md`).
 
@@ -31,10 +32,11 @@ uses them through the helper processes of its special block
 | 12. Weights of the goal symbols | `conj_sym_weight` (20) | `Reasoner/conjweight.c` | per run |
 
 Steps 4 to 9 run in `wg_run_reasoner()` (`Reasoner/rmain.c`) on the clause
-list of the local database, in this order, and only without a shared
-knowledge base. A changed or new clause is a new record with a history, so a
-proof shows the step. Steps 11 and 12 run at the start of each run, after the
-clauses are loaded.
+list of the local database, in this order. Steps 4 to 7 and 9 run only
+without a shared knowledge base; step 8 runs always. A changed or new clause
+is a new record with a history, so a proof shows the step. Steps 11 and 12 run
+at the start of each run, before the input clauses go into the queues of the
+search.
 
 ## 2. The steps
 
@@ -42,9 +44,11 @@ clauses are loaded.
 
 The parser reads the simple syntax, TPTP (FOF and CNF) or JSON
 (`Doc/json_ld_logic.md`). It follows TPTP `include` lines; a formula of an
-included file records the file as its source. A formula keeps its name, its
-role and its source for the proof. The formulas are in a memory pool
-(`Parser/dbmpool.c`) until they are clausified.
+included file records the file as its source. A formula keeps its role and
+its source for the proof. A formula of the problem file keeps its name; a
+formula of an included file gets the prefix `$inc_` on its name, and its
+source `file(...)` keeps the old name. The formulas are in a memory pool
+(`Db/dbmpool.c`) until they are clausified.
 
 ### Step 2: `pre_sine`
 
@@ -59,23 +63,27 @@ formulas reachable from the seeds through the triggers, at most
 `pre_sine_depth` (3; 0 unbounded) steps deep, are kept and the others
 dropped. The graph of the formulas and symbols (`struct sine_graph`) is made
 for one selection and freed after it. The selection affects all runs of the
-call.
+call. `pre_sine` acts only with the output option `-tptp`. It does not act
+with `-convert`, during `-readkb`, or on an included file by itself.
 
 ### Step 3: clausification
 
 Negation normal form, miniscoping, Skolemization and distribution
 (`Parser/dbclausify.c`). With `cnf_naming` N, a subformula that would make
 more than N clauses is replaced by a new predicate `$dfK` of its free
-variables, with its definition. The definition atom stands only in positive
-places, so `cnf_def_onedir` 1 gives only the clauses `~def | part` of a
-definition (as Plaisted and Greenbaum); the default 0 gives both directions.
+variables, with its definition. With `cnf_naming` above 0 a definition has
+the direction of its place: `d => F` for a positive place, `F => d` for a
+negative place, both under an equivalence. `cnf_def_onedir` acts only with
+`cnf_naming` 0, on the older definitions: 1 gives only the clauses
+`~def | part` (as Plaisted and Greenbaum); the default 0 gives both
+directions.
 `cnf_neg_eqv` 1 writes a negated equivalence as `(A | B) & (~A | ~B)`.
 
 A large input is clausified formula by formula. While a formula is
 clausified, the pool of the input has a limit of `CNF_HUGE_POOL_BYTES` (2e9
-bytes, `Parser/dbparse.c`). When the pool would pass it, the clausification of
-that formula is undone and made again in a pool of its own, so the input pool
-does not fill up.
+bytes, `Parser/dbparse.c`). When the pool would pass the limit, gkc undoes
+the clausification of that formula. From then on, that formula and each later
+formula get a pool of their own, so the input pool does not fill up.
 
 **The proof.** In TPTP a conjecture `c` gets the steps `c_$neg`
 (`assume_negation`) and `c_$sk` (`negpush_and_skolemize`); a definition prints
@@ -119,8 +127,8 @@ problem without equality; value 2 also with equality, and the resolvents are
 then flattened. Nothing is done on a problem with arithmetic. Tautologies and
 repeated literals are removed from a resolvent. Several predicates are
 eliminated in one round when their clauses do not overlap; the rounds repeat
-until none is eliminated. A clause with variable numbers from `PE_MAXV`
-(2000) on is not changed. A resolvent has the history of a resolution step
+until none is eliminated. A predicate is not eliminated when one of its
+clauses has a variable number of `PE_VOFF` (1000) or more. A resolvent has the history of a resolution step
 from its two parents, so its role follows the parents.
 
 ### Step 7: `presat`
@@ -133,10 +141,11 @@ Input presaturation (`wr_presat_clauses()` in `Reasoner/cnfsimp.c`).
   that is an instance of the other is removed. A literal whose complement is
   an instance of an input unit is removed (unit cut); a clause that becomes a
   unit is a unit of the next pass.
-* `presat` 2 (the default; only with equality and without arithmetic): first,
-  at most `PS_MAXROUNDS` (4) rounds of rewriting by the input unit equations
+* `presat` 2 (the default): first, only with equality and without
+  arithmetic, at most `PS_MAXROUNDS` (4) rounds of rewriting by the input unit equations
   `l = r` with `size(l) > size(r)` and no variable more often in `r` than in
-  `l` (at most `PS_MAXDEMODS`, 500, of them). Then the passes of 1.
+  `l` (at most `PS_MAXDEMODS`, 500, of them). Then the passes of 1, in every
+  case.
 
 Matching is one way, and an equality matches in both orders of its
 arguments. A clause of a goal or an assumption is never removed, only
@@ -161,7 +170,8 @@ runs from the tables (`Doc/AUTOMATIC_SCHEDULE.md`).
 ### Step 9: `cnf_eq_axioms`
 
 The runs with `instgen` treat equality as an ordinary predicate. With
-`cnf_eq_axioms` 1 they get the equality axioms: reflexivity, symmetry,
+`cnf_eq_axioms` 1, the runs with `instgen` and the runs with `urr_equality` 1
+get the equality axioms: reflexivity, symmetry,
 transitivity and the congruence axioms of the function and predicate symbols
 (`wr_cnf_make_eq_axioms()`). The names of the axioms are encoded once before
 the forks (`wr_cnf_eq_axioms_prepare()`), since an encoding of a string
@@ -178,18 +188,20 @@ then flattened. A run with a triple starts from its list
 which stays as it was. The analysis and the schedule see the clause list of
 the database.
 
-* `eq_unfold` (`wr_cnf_eq_unfold()`): unit equations that define a function
-  are unfolded into the goal.
-* `flatten_goal` (`wr_cnf_flatten_goal()`): the ground compound terms of a goal
-  clause are replaced by new constants `$gfK` with their defining equations,
-  which print as `goaldef` steps.
-* `ineq_split` K (`wr_cnf_ineq_split()`): a goal `s != t` with a ground side of
-  at least K symbols is replaced by two units `p(t)` and `-p(s)` with a new
-  predicate `ineq_splitN`, which print as `ineqdef` steps.
+* `eq_unfold` (`wr_cnf_eq_unfold()`): a unit equation that defines a
+  function is unfolded into all other clauses. The definition is then removed.
+* `flatten_goal` (`wr_cnf_flatten_goal()`): each ground compound term of a
+  goal clause gets a new constant `$gfK` and the equation `t = $gfK`. The
+  equations print as `goaldef` steps. With 1 the goal clauses stay. With 2 the
+  folded goal clauses replace them.
+* `ineq_split` K (`wr_cnf_ineq_split()`): acts when the only goal clause is a
+  unit `s != t` with a ground side of at least K symbols. The goal is replaced
+  by `p(t)` and `-p(s)`, with a new predicate `ineq_splitN`. The two
+  definition clauses of `p` print as `ineqdef` steps.
 
-SInE computes its values on the clause list of the database; a clause of the
-list of a run takes the value of the clause it comes from
-(`wr_eqp_sine_inherit()`).
+The key `sine` computes its values on the clause list of the database. A
+clause of the list of a run takes the value of its source clause
+(`wr_eqp_sine_inherit()`). The key `sine_v2` selects on the list of the run.
 
 ### Step 11: axiom selection and the SInE order
 
@@ -227,8 +239,8 @@ of goal symbols, which includes its new symbols `$gfK`.
 
 ## 3. Printing the clauses
 
-`-clausify` prints the clauses after step 7, and after step 10 when its keys
-are given. The `%` lines of the steps come above print level 15. `-convert`
+`-clausify` prints the clauses after step 7. With top-level `eq_unfold` or
+`flatten_goal` it applies these keys first. It does not apply `ineq_split`. The `%` lines of the steps come above print level 15. `-convert`
 prints the formulas after step 1. See `Doc/OUTPUT_FORMATS.md`.
 
 ## 4. Tests
