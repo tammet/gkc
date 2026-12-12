@@ -952,8 +952,9 @@ int ti_match_first_term(glb* g, ti_index* x, gint term, int swapped,
 }
 
 /* the stored term with the highest rank (by default the newest) that
-   matches the query subterm at symbols [start,end) of the last ti_preorder and passes the tests: accept (when not
-   NULL) and, with norenaming, a substitution that is not a renaming.
+   matches the query subterm at symbols [start,end) of the last
+   ti_preorder and passes the tests: accept (when not NULL) and, with
+   norenaming, a substitution that is not a renaming.
    Returns 1 and sets *payload, *aux, *nv (the number of slots) and *vals
    (the values of the slots 0..nv-1, valid until the next call); 0 when
    there is none. The cells of the tree bank are UNASSIGNED after the walk;
