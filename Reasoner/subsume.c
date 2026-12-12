@@ -105,6 +105,7 @@ typedef struct {
 #define FSI_NOARG 2
 #define FSI_QVAR 3
 
+/* mixes b into the hash a */
 static uint64_t wr_fsi_mix(uint64_t a, uint64_t b) {
   uint64_t k=(a^(b+UINT64_C(0x9E3779B97F4A7C15)+(a<<6)+(a>>2)))*UINT64_C(0xBF58476D1CE4E5B9);
   return k^(k>>31);
@@ -125,6 +126,8 @@ static void wr_fsi_arg(glb* g, gptr ap, int pos, int stored, int* kind, gint* sy
   *kind=(stored ? FSI_WILD : FSI_QVAR);
 }
 
+/* the key of the predicate pred with the sign neg and the kinds and symbols
+   of its first two arguments; never 0 */
 static uint64_t wr_fsi_key(gint pred, int neg, int k1, gint s1, int k2, gint s2) {
   uint64_t h=wr_fsi_mix((uint64_t)pred,(uint64_t)(neg ? 1 : 0));
   h=wr_fsi_mix(h,((uint64_t)k1<<1)^((uint64_t)s1<<8));
@@ -132,6 +135,7 @@ static uint64_t wr_fsi_key(gint pred, int neg, int k1, gint s1, int k2, gint s2)
   return h|1; // 0 marks an empty slot
 }
 
+/* the atom, the predicate symbol and the sign of the literal i of cl */
 static void wr_fsi_lit(glb* g, gptr cl, int i, gint* atom, gint* pred, int* neg) {
   void* db=g->db;
   gint meta;
@@ -146,6 +150,8 @@ static void wr_fsi_lit(glb* g, gptr cl, int i, gint* atom, gint* pred, int* neg)
   *pred=(rotp(g,*atom))[RECORD_HEADER_GINTS+(g->unify_funpos)];
 }
 
+/* frees the index of the run; the mark (void*)1 of a failed index is
+   cleared too */
 void wr_fsi_free(glb* g) {
   wr_fsi_t* x=(wr_fsi_t*)(g->fsi_index);
   gint i;
@@ -161,6 +167,8 @@ void wr_fsi_free(glb* g) {
   (g->fsi_index)=NULL;
 }
 
+/* the count of the predicate and sign key, a new count 0 when there is none
+   (the caller keeps the table at most half full) */
 static gint* wr_fsi_freq_slot(wr_fsi_t* x, uint64_t key) {
   gint i=(gint)(key&(uint64_t)(x->fcap-1));
   while(x->freq[i].key && x->freq[i].key!=key) i=(i+1)&(x->fcap-1);
@@ -168,6 +176,8 @@ static gint* wr_fsi_freq_slot(wr_fsi_t* x, uint64_t key) {
   return &(x->freq[i].cnt);
 }
 
+/* the bucket of key; with ins a new empty bucket when there is none (the
+   caller keeps the table at most half full), else NULL */
 static wr_fsi_bucket* wr_fsi_find(wr_fsi_t* x, uint64_t key, int ins) {
   gint i=(gint)(key&(uint64_t)(x->cap-1));
   while(x->tab[i].key) {
@@ -197,6 +207,7 @@ static int wr_fsi_grow(wr_fsi_t* x) {
   return 1;
 }
 
+/* grows the table of the counts to twice its size; returns 0 on a failed allocation */
 static int wr_fsi_grow_freq(wr_fsi_t* x) {
   wr_fsi_freq* of=x->freq; gint oc=x->fcap, i, j;
   wr_fsi_freq* nf=sys_malloc(sizeof(wr_fsi_freq)*oc*2);
@@ -297,6 +308,8 @@ static int wr_fsi_test_entry(glb* g, gptr actptr, gint iactive, gptr given_cl, g
   return 0;
 }
 
+/* tests the entries of the bucket of key that this call has not tested
+   yet; 1 when one of them subsumes given_cl */
 static int wr_fsi_probe(glb* g, wr_fsi_t* x, gptr actptr, uint64_t key,
                         gptr given_cl, gptr given_cl_metablock) {
   wr_fsi_bucket* b=wr_fsi_find(x,key,0);
@@ -863,6 +876,8 @@ static void wr_ucm_check_lit(glb* g, gint xatom, gint hash);
 static gptr wr_ucm_find(glb* g, gint xatom, int neg);
 #endif
 
+/* frees the two trees and the scratch record; the mark (void*)1 of stopped
+   trees is cleared too */
 void wr_ucm_free(glb* g) {
   if ((g->ucm_pos) && (g->ucm_pos)!=(void*)1) ti_free((ti_index*)(g->ucm_pos));
   if ((g->ucm_neg) && (g->ucm_neg)!=(void*)1) ti_free((ti_index*)(g->ucm_neg));
@@ -871,6 +886,8 @@ void wr_ucm_free(glb* g) {
   (g->ucm_scratch)=NULL; (g->ucm_scratch_cap)=0;
 }
 
+/* stops the trees for the rest of the run (the tables answer); why goes to
+   stat_ucm_stopped: 1 no memory, 3 unify_samelen 0 or unify_maxuseterms */
 static void wr_ucm_fail(glb* g, int why) {
   if ((g->ucm_pos) && (g->ucm_pos)!=(void*)1) ti_free((ti_index*)(g->ucm_pos));
   if ((g->ucm_neg) && (g->ucm_neg)!=(void*)1) ti_free((ti_index*)(g->ucm_neg));
@@ -900,6 +917,7 @@ void wr_ucm_insert(glb* g, gptr cl, gptr xatom, int neg) {
 }
 
 #ifdef GKC_UCM_CHECK
+/* the check build: counts a literal whose unit the tables find and the trees do not */
 static void wr_ucm_check_lit(glb* g, gint xatom, gint hash) {
   gint uh=wr_lit_hash_unit(g,xatom,hash);
   int neg;
@@ -919,6 +937,8 @@ static void wr_ucm_check_lit(glb* g, gint xatom, gint hash) {
 
 static gptr ucm_self=NULL;
 
+/* the filter of the walk: 0 for the picked clause itself, a unit removed by
+   back_demod, or (avatar) a unit that may not reduce, else 1 */
 static int wr_ucm_accept(glb* g, gint payload) {
   if (ucm_self && (gptr)payload==ucm_self) return 0;
   if (WR_BD_DEAD(g,(gptr)payload)) return 0; // removed by back_demod
@@ -940,12 +960,12 @@ static int wr_ucm_after(glb* g, int key) {
   return key==1 && !(g->inkb) && (g->ucm_pos)!=(void*)1 && (g->ucm_neg)!=(void*)1;
 }
 
-/* a unit of the tree of the sign neg whose atom matches xatom, or NULL */
-
 #ifdef GKC_UCM_WALK_CHECK
-/* the check build: the lookup by the walk over the preorder array (ti_preorder, ti_match_first),
-   compared with the walk that reads the term on every lookup */
 long ucm_walk_check_lookups=0, ucm_walk_check_diff=0;
+/* the check build: a unit of the tree of the sign neg whose atom matches
+   xatom, or NULL, by the walk over the preorder array (ti_preorder,
+   ti_match_first); compared with the walk that reads the term on every
+   lookup */
 static gptr wr_ucm_find_tok(glb* g, gint xatom, int neg) {
   ti_index* x=(ti_index*)(neg ? (g->ucm_neg) : (g->ucm_pos));
   gint payload;
@@ -1510,6 +1530,8 @@ static int wr_atom_doublecut_bucket(glb* g, gint xatom, gint xatommeta, gptr xcl
 #define DOUBLEPAIR_BUCKETSIZE 6
 #define DOUBLEPAIR_MAXCAND 64
 
+/* the key of a pair: the hash and the sign of the complementary literal
+   (hc, negc) and of the literal that must occur (hm, negm) */
 static uint64_t wr_doublepair_key(gint hc, int negc, gint hm, int negm) {
   uint64_t a=(((uint64_t)hc)<<1)|(negc ? 1 : 0);
   uint64_t b=(((uint64_t)hm)<<1)|(negm ? 1 : 0);
@@ -1520,6 +1542,8 @@ static uint64_t wr_doublepair_key(gint hc, int negc, gint hm, int negm) {
   return k;
 }
 
+/* appends the entry (key, cl, seq) to its bucket of hash_doublepairs; a
+   failed allocation sets g->alloc_err */
 static void wr_push_doublepair_key(glb* g, gint* hasharr, uint64_t key, gptr cl, gint seq) {
   gint idx, bucket, nbucket;
   cvec vec;
