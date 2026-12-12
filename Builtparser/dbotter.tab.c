@@ -141,29 +141,31 @@ enum yysymbol_kind_t
   YYSYMBOL_28_ = 28,                       /* '|'  */
   YYSYMBOL_29_ = 29,                       /* '?'  */
   YYSYMBOL_30_ = 30,                       /* '!'  */
-  YYSYMBOL_31_ = 31,                       /* '-'  */
+  YYSYMBOL_UNEG = 31,                      /* UNEG  */
   YYSYMBOL_32_ = 32,                       /* '~'  */
-  YYSYMBOL_33_ = 33,                       /* '.'  */
-  YYSYMBOL_34_ = 34,                       /* '('  */
-  YYSYMBOL_35_ = 35,                       /* ')'  */
-  YYSYMBOL_36_ = 36,                       /* '+'  */
-  YYSYMBOL_37_ = 37,                       /* '*'  */
-  YYSYMBOL_38_ = 38,                       /* '['  */
-  YYSYMBOL_39_ = 39,                       /* ']'  */
-  YYSYMBOL_40_ = 40,                       /* ','  */
-  YYSYMBOL_41_ = 41,                       /* ':'  */
-  YYSYMBOL_YYACCEPT = 42,                  /* $accept  */
-  YYSYMBOL_input = 43,                     /* input  */
-  YYSYMBOL_sentence = 44,                  /* sentence  */
-  YYSYMBOL_sentencelist = 45,              /* sentencelist  */
-  YYSYMBOL_assertion = 46,                 /* assertion  */
-  YYSYMBOL_primsentence = 47,              /* primsentence  */
-  YYSYMBOL_term = 48,                      /* term  */
-  YYSYMBOL_termlist = 49,                  /* termlist  */
-  YYSYMBOL_log = 50,                       /* log  */
-  YYSYMBOL_connlog = 51,                   /* connlog  */
-  YYSYMBOL_loglist = 52,                   /* loglist  */
-  YYSYMBOL_prim = 53                       /* prim  */
+  YYSYMBOL_33_ = 33,                       /* '+'  */
+  YYSYMBOL_34_ = 34,                       /* '-'  */
+  YYSYMBOL_35_ = 35,                       /* '*'  */
+  YYSYMBOL_36_ = 36,                       /* '/'  */
+  YYSYMBOL_37_ = 37,                       /* '.'  */
+  YYSYMBOL_38_ = 38,                       /* '('  */
+  YYSYMBOL_39_ = 39,                       /* ')'  */
+  YYSYMBOL_40_ = 40,                       /* '['  */
+  YYSYMBOL_41_ = 41,                       /* ']'  */
+  YYSYMBOL_42_ = 42,                       /* ','  */
+  YYSYMBOL_43_ = 43,                       /* ':'  */
+  YYSYMBOL_YYACCEPT = 44,                  /* $accept  */
+  YYSYMBOL_input = 45,                     /* input  */
+  YYSYMBOL_sentence = 46,                  /* sentence  */
+  YYSYMBOL_sentencelist = 47,              /* sentencelist  */
+  YYSYMBOL_assertion = 48,                 /* assertion  */
+  YYSYMBOL_primsentence = 49,              /* primsentence  */
+  YYSYMBOL_term = 50,                      /* term  */
+  YYSYMBOL_termlist = 51,                  /* termlist  */
+  YYSYMBOL_log = 52,                       /* log  */
+  YYSYMBOL_connlog = 53,                   /* connlog  */
+  YYSYMBOL_loglist = 54,                   /* loglist  */
+  YYSYMBOL_prim = 55                       /* prim  */
 };
 typedef enum yysymbol_kind_t yysymbol_kind_t;
 
@@ -489,21 +491,21 @@ union yyalloc
 #endif /* !YYCOPY_NEEDED */
 
 /* YYFINAL -- State number of the termination state.  */
-#define YYFINAL  48
+#define YYFINAL  50
 /* YYLAST -- Last index in YYTABLE.  */
-#define YYLAST   223
+#define YYLAST   241
 
 /* YYNTOKENS -- Number of terminals.  */
-#define YYNTOKENS  42
+#define YYNTOKENS  44
 /* YYNNTS -- Number of nonterminals.  */
 #define YYNNTS  12
 /* YYNRULES -- Number of rules.  */
-#define YYNRULES  57
+#define YYNRULES  59
 /* YYNSTATES -- Number of states.  */
-#define YYNSTATES  103
+#define YYNSTATES  109
 
 /* YYMAXUTOK -- Last valid token kind.  */
-#define YYMAXUTOK   281
+#define YYMAXUTOK   282
 
 
 /* YYTRANSLATE(TOKEN-NUM) -- Symbol number corresponding to TOKEN-NUM
@@ -521,12 +523,12 @@ static const yytype_int8 yytranslate[] =
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,    30,     2,     2,     2,     2,    27,     2,
-      34,    35,    37,    36,    40,    31,    33,     2,     2,     2,
-       2,     2,     2,     2,     2,     2,     2,     2,    41,     2,
+      38,    39,    35,    33,    42,    34,    37,    36,     2,     2,
+       2,     2,     2,     2,     2,     2,     2,     2,    43,     2,
        2,     2,     2,    29,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
-       2,    38,     2,    39,     2,     2,     2,     2,     2,     2,
+       2,    40,     2,    41,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,    28,     2,    32,     2,     2,     2,
@@ -545,19 +547,19 @@ static const yytype_int8 yytranslate[] =
        2,     2,     2,     2,     2,     2,     1,     2,     3,     4,
        5,     6,     7,     8,     9,    10,    11,    12,    13,    14,
       15,    16,    17,    18,    19,    20,    21,    22,    23,    24,
-      25,    26
+      25,    26,    31
 };
 
 #if YYDEBUG
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_int16 yyrline[] =
 {
-       0,    90,    90,    91,    96,    99,   100,   104,   108,   109,
-     114,   115,   116,   117,   118,   119,   126,   133,   134,   135,
-     136,   138,   140,   142,   143,   144,   145,   146,   149,   150,
-     153,   160,   171,   189,   201,   219,   230,   241,   252,   263,
-     281,   292,   302,   303,   309,   310,   315,   316,   317,   318,
-     319,   320,   321,   322,   323,   324,   325,   326
+       0,    97,    97,    98,   103,   106,   107,   111,   115,   116,
+     121,   122,   123,   124,   125,   126,   133,   140,   141,   142,
+     143,   144,   145,   147,   149,   151,   152,   153,   154,   155,
+     158,   159,   162,   169,   180,   198,   210,   228,   239,   250,
+     261,   272,   290,   301,   311,   312,   318,   319,   324,   325,
+     326,   327,   328,   329,   330,   331,   332,   333,   334,   335
 };
 #endif
 
@@ -577,9 +579,10 @@ static const char *const yytname[] =
   "TINT", "TFLOAT", "TDATE", "TIME", "STRING", "ID", "URI", "CONSTURI",
   "UNIQUEURI", "TCONST", "VAR", "NEQ", "EQ", "IMP", "AND", "EQV", "NEQV",
   "RIMP", "NOR", "NAND", "AT", "EMPTYSTRING", "'&'", "'|'", "'?'", "'!'",
-  "'-'", "'~'", "'.'", "'('", "')'", "'+'", "'*'", "'['", "']'", "','",
-  "':'", "$accept", "input", "sentence", "sentencelist", "assertion",
-  "primsentence", "term", "termlist", "log", "connlog", "loglist", "prim", YY_NULLPTR
+  "UNEG", "'~'", "'+'", "'-'", "'*'", "'/'", "'.'", "'('", "')'", "'['",
+  "']'", "','", "':'", "$accept", "input", "sentence", "sentencelist",
+  "assertion", "primsentence", "term", "termlist", "log", "connlog",
+  "loglist", "prim", YY_NULLPTR
 };
 
 static const char *
@@ -589,31 +592,31 @@ yysymbol_name (yysymbol_kind_t yysymbol)
 }
 #endif
 
-#define YYPACT_NINF (-36)
+#define YYPACT_NINF (-32)
 
 #define yypact_value_is_default(Yyn) \
   ((Yyn) == YYPACT_NINF)
 
-#define YYTABLE_NINF (-29)
+#define YYTABLE_NINF (-31)
 
 #define yytable_value_is_error(Yyn) \
-  0
+  ((Yyn) == YYTABLE_NINF)
 
 /* YYPACT[STATE-NUM] -- Index in YYTABLE of the portion describing
    STATE-NUM.  */
 static const yytype_int16 yypact[] =
 {
-     165,   -36,   -36,   -36,   -36,   -36,   -36,   -36,   -36,   -36,
-     -36,   -36,   -33,   -32,   -36,   -35,   -34,   165,   165,   165,
-     165,    96,     8,   -36,   165,   -36,   -24,    57,   184,   -36,
-     -36,   -20,   165,   165,   165,   165,    59,   -36,    59,   -36,
-      55,   184,   -19,    59,   195,   -36,   -10,   -17,   -36,   -36,
-     -36,   165,   165,   165,   165,   165,   165,   165,   165,   165,
-     165,   165,   165,   165,   165,   131,   -15,   -12,   -11,    -3,
-     165,   -36,   -36,   165,   -36,    57,    57,    59,    57,    57,
-     -36,   -36,   -36,   -36,   -36,   -36,   -36,   -36,   -36,   -36,
-     -36,     2,   -36,   -36,   -26,    -2,   -36,   -36,   -36,   165,
-     165,   -36,   -36
+     181,   -32,   -32,   -32,   -32,   -32,   -32,   -32,   -32,   -32,
+     -32,   -32,   -30,   -27,   -32,   -26,   -25,   181,   181,   181,
+     -22,   181,   108,    13,   -32,   181,   -32,   -19,    63,   202,
+     -32,   -32,   -18,   181,   181,   181,   181,    63,   -32,    63,
+     213,    63,   -32,   181,     6,   202,   -15,   -32,    -7,   -11,
+     -32,   -32,   -32,   181,   181,   181,   181,   181,   181,   181,
+     181,   181,   181,   181,   181,   181,   181,   181,   145,    -8,
+      -6,    -5,    -3,   181,     4,   -32,   -32,   181,   -32,    93,
+      93,   -29,   -29,   -32,   -32,   -32,   -32,   -32,   -32,   -32,
+     -32,   -32,   -32,   -32,   -32,   -32,     5,   -32,   -32,     7,
+       8,   -32,   -32,   -32,   -32,   181,   181,   -32,   -32
 };
 
 /* YYDEFACT[STATE-NUM] -- Default reduction number in state STATE-NUM.
@@ -621,31 +624,31 @@ static const yytype_int16 yypact[] =
    means the default is an error.  */
 static const yytype_int8 yydefact[] =
 {
-       2,    46,    47,    48,    49,    50,    55,    52,    53,    54,
-      56,    51,     0,     0,    57,     0,     0,     0,     0,     0,
-       0,     0,     0,     5,     3,     4,     0,    30,     8,    27,
-       9,    10,     0,     0,     0,     0,    21,    42,    23,    43,
-      30,    44,     0,    22,     0,    26,    30,     0,     1,     6,
-       7,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       2,    48,    49,    50,    51,    52,    57,    54,    55,    56,
+      58,    53,     0,     0,    59,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     5,     3,     4,     0,    32,     8,
+      29,     9,    10,     0,     0,     0,     0,    25,    45,    24,
+       0,    23,    44,     0,    32,    46,     0,    28,    32,     0,
+       1,     6,     7,     0,     0,     0,     0,     0,     0,     0,
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,    13,    24,     0,    25,    16,    17,    19,    18,    20,
-      35,    38,    39,    36,    34,    32,    37,    31,    33,    45,
-      11,     0,    15,    14,     0,     0,    33,    29,    12,     0,
-       0,    40,    41
+       0,     0,     0,     0,     0,    13,    26,     0,    27,    16,
+      17,    18,    19,    20,    21,    37,    40,    41,    38,    36,
+      34,    39,    33,    35,    47,    11,     0,    15,    14,     0,
+       0,    35,    22,    31,    12,     0,     0,    42,    43
 };
 
 /* YYPGOTO[NTERM-NUM].  */
 static const yytype_int8 yypgoto[] =
 {
-     -36,   -36,    16,   -36,   -36,   -36,    14,   -22,     0,   -36,
-     -14,   -36
+     -32,   -32,    23,   -32,   -32,   -32,    35,   -31,     0,   -32,
+     -20,   -32
 };
 
 /* YYDEFGOTO[NTERM-NUM].  */
 static const yytype_int8 yydefgoto[] =
 {
-       0,    22,    23,    24,    25,    26,    27,    47,    44,    29,
-      30,    31
+       0,    23,    24,    25,    26,    27,    28,    49,    40,    30,
+      31,    32
 };
 
 /* YYTABLE[YYPACT[STATE-NUM]] -- What to do in state STATE-NUM.  If
@@ -653,56 +656,60 @@ static const yytype_int8 yydefgoto[] =
    number is the opposite.  If YYTABLE_NINF, syntax error.  */
 static const yytype_int8 yytable[] =
 {
-      28,    32,    33,    34,    35,    42,    51,    52,    48,    50,
-      66,    67,    68,    69,    65,    99,    72,    37,    39,    41,
-      92,    53,    74,    93,    28,   -28,    54,    55,    94,   -28,
-      73,    36,    38,    40,    43,    46,    95,    98,     0,   100,
-      49,     0,     0,    91,     0,     0,    46,    46,    46,    46,
-      89,    97,     0,     0,     0,     0,    80,    81,    82,    83,
-      84,    85,    86,    87,    88,    75,    76,    77,    78,    79,
-      96,    51,    52,    51,    52,    51,    52,     0,     0,    46,
-       0,     0,     0,     0,     0,     0,    53,    46,    53,     0,
-      71,    54,    55,    54,    55,    54,    55,     0,     0,   101,
-     102,     1,     2,     3,     4,     5,     6,     7,     8,     9,
-      10,    11,    12,    13,     0,     0,     0,     0,     0,     0,
-       0,     0,    14,     0,     0,    15,    16,    17,    18,     0,
-      19,     0,    20,     0,    21,    45,     1,     2,     3,     4,
-       5,     6,     7,     8,     9,    10,    11,    12,    13,     0,
-       0,     0,     0,     0,     0,     0,     0,    14,     0,     0,
-      15,    16,    17,    18,     0,    19,    90,    20,     0,    21,
+      29,    46,    69,    70,    71,    72,    57,    58,    33,    53,
+      54,    34,    74,    50,    35,    36,    43,    38,    52,    42,
+      68,    45,    53,    54,    76,    29,    55,    56,    57,    58,
+      78,    97,   -30,    98,   -30,    77,    99,    96,   100,    55,
+      56,    57,    58,   102,   104,    75,   103,    94,    51,     0,
+     105,   106,    37,    39,    41,     0,    44,    48,     0,    85,
+      86,    87,    88,    89,    90,    91,    92,    93,    48,    48,
+      48,    48,     0,   101,     0,     0,     0,     0,    48,    53,
+      54,     0,     0,     0,     0,     0,     0,     0,    79,    80,
+      81,    82,    83,    84,     0,     0,    55,    56,    57,    58,
+       0,     0,     0,    48,     0,   107,   108,     0,     0,   -31,
+     -31,     0,    48,     1,     2,     3,     4,     5,     6,     7,
+       8,     9,    10,    11,    12,    13,    55,    56,    57,    58,
+       0,     0,     0,     0,    14,     0,     0,    15,    16,     0,
+      17,    18,    19,     0,    20,     0,    21,     0,    22,    47,
        1,     2,     3,     4,     5,     6,     7,     8,     9,    10,
       11,    12,    13,     0,     0,     0,     0,     0,     0,     0,
-       0,    14,     0,     0,    15,    16,    17,    18,     0,    19,
-       0,    20,    56,    21,    57,    58,    59,    60,    61,    62,
-       0,    63,    64,    56,     0,    57,    58,    59,    60,    61,
-      62,     0,    63,    70
+       0,    14,     0,     0,    15,    16,     0,    17,    18,    19,
+       0,    20,     0,    21,    95,    22,     1,     2,     3,     4,
+       5,     6,     7,     8,     9,    10,    11,    12,    13,     0,
+       0,     0,     0,     0,     0,     0,     0,    14,     0,     0,
+      15,    16,     0,    17,    18,    19,     0,    20,     0,    21,
+      59,    22,    60,    61,    62,    63,    64,    65,     0,    66,
+      67,    59,     0,    60,    61,    62,    63,    64,    65,     0,
+      66,    73
 };
 
 static const yytype_int8 yycheck[] =
 {
-       0,    34,    34,    38,    38,    19,    16,    17,     0,    33,
-      32,    33,    34,    35,    34,    41,    35,    17,    18,    19,
-      35,    31,    39,    35,    24,    35,    36,    37,    39,    39,
-      40,    17,    18,    19,    20,    21,    39,    35,    -1,    41,
-      24,    -1,    -1,    65,    -1,    -1,    32,    33,    34,    35,
-      64,    73,    -1,    -1,    -1,    -1,    56,    57,    58,    59,
-      60,    61,    62,    63,    64,    51,    52,    53,    54,    55,
-      70,    16,    17,    16,    17,    16,    17,    -1,    -1,    65,
-      -1,    -1,    -1,    -1,    -1,    -1,    31,    73,    31,    -1,
-      35,    36,    37,    36,    37,    36,    37,    -1,    -1,    99,
-     100,     5,     6,     7,     8,     9,    10,    11,    12,    13,
-      14,    15,    16,    17,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    26,    -1,    -1,    29,    30,    31,    32,    -1,
-      34,    -1,    36,    -1,    38,    39,     5,     6,     7,     8,
-       9,    10,    11,    12,    13,    14,    15,    16,    17,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    26,    -1,    -1,
-      29,    30,    31,    32,    -1,    34,    35,    36,    -1,    38,
+       0,    21,    33,    34,    35,    36,    35,    36,    38,    16,
+      17,    38,    43,     0,    40,    40,    38,    17,    37,    19,
+      38,    21,    16,    17,    39,    25,    33,    34,    35,    36,
+      41,    39,    39,    39,    41,    42,    41,    68,    41,    33,
+      34,    35,    36,    39,    39,    39,    77,    67,    25,    -1,
+      43,    43,    17,    18,    19,    -1,    21,    22,    -1,    59,
+      60,    61,    62,    63,    64,    65,    66,    67,    33,    34,
+      35,    36,    -1,    73,    -1,    -1,    -1,    -1,    43,    16,
+      17,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    53,    54,
+      55,    56,    57,    58,    -1,    -1,    33,    34,    35,    36,
+      -1,    -1,    -1,    68,    -1,   105,   106,    -1,    -1,    16,
+      17,    -1,    77,     5,     6,     7,     8,     9,    10,    11,
+      12,    13,    14,    15,    16,    17,    33,    34,    35,    36,
+      -1,    -1,    -1,    -1,    26,    -1,    -1,    29,    30,    -1,
+      32,    33,    34,    -1,    36,    -1,    38,    -1,    40,    41,
        5,     6,     7,     8,     9,    10,    11,    12,    13,    14,
       15,    16,    17,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    26,    -1,    -1,    29,    30,    31,    32,    -1,    34,
-      -1,    36,    18,    38,    20,    21,    22,    23,    24,    25,
-      -1,    27,    28,    18,    -1,    20,    21,    22,    23,    24,
-      25,    -1,    27,    28
+      -1,    26,    -1,    -1,    29,    30,    -1,    32,    33,    34,
+      -1,    36,    -1,    38,    39,    40,     5,     6,     7,     8,
+       9,    10,    11,    12,    13,    14,    15,    16,    17,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    26,    -1,    -1,
+      29,    30,    -1,    32,    33,    34,    -1,    36,    -1,    38,
+      18,    40,    20,    21,    22,    23,    24,    25,    -1,    27,
+      28,    18,    -1,    20,    21,    22,    23,    24,    25,    -1,
+      27,    28
 };
 
 /* YYSTOS[STATE-NUM] -- The symbol kind of the accessing symbol of
@@ -710,27 +717,27 @@ static const yytype_int8 yycheck[] =
 static const yytype_int8 yystos[] =
 {
        0,     5,     6,     7,     8,     9,    10,    11,    12,    13,
-      14,    15,    16,    17,    26,    29,    30,    31,    32,    34,
-      36,    38,    43,    44,    45,    46,    47,    48,    50,    51,
-      52,    53,    34,    34,    38,    38,    48,    50,    48,    50,
-      48,    50,    52,    48,    50,    39,    48,    49,     0,    44,
-      33,    16,    17,    31,    36,    37,    18,    20,    21,    22,
-      23,    24,    25,    27,    28,    34,    49,    49,    49,    49,
-      28,    35,    35,    40,    39,    48,    48,    48,    48,    48,
-      50,    50,    50,    50,    50,    50,    50,    50,    50,    52,
-      35,    49,    35,    35,    39,    39,    50,    49,    35,    41,
-      41,    50,    50
+      14,    15,    16,    17,    26,    29,    30,    32,    33,    34,
+      36,    38,    40,    45,    46,    47,    48,    49,    50,    52,
+      53,    54,    55,    38,    38,    40,    40,    50,    52,    50,
+      52,    50,    52,    38,    50,    52,    54,    41,    50,    51,
+       0,    46,    37,    16,    17,    33,    34,    35,    36,    18,
+      20,    21,    22,    23,    24,    25,    27,    28,    38,    51,
+      51,    51,    51,    28,    51,    39,    39,    42,    41,    50,
+      50,    50,    50,    50,    50,    52,    52,    52,    52,    52,
+      52,    52,    52,    52,    54,    39,    51,    39,    39,    41,
+      41,    52,    39,    51,    39,    43,    43,    52,    52
 };
 
 /* YYR1[RULE-NUM] -- Symbol kind of the left-hand side of rule RULE-NUM.  */
 static const yytype_int8 yyr1[] =
 {
-       0,    42,    43,    43,    44,    45,    45,    46,    47,    47,
-      48,    48,    48,    48,    48,    48,    48,    48,    48,    48,
-      48,    48,    48,    48,    48,    48,    48,    48,    49,    49,
-      50,    51,    51,    51,    51,    51,    51,    51,    51,    51,
-      51,    51,    51,    51,    52,    52,    53,    53,    53,    53,
-      53,    53,    53,    53,    53,    53,    53,    53
+       0,    44,    45,    45,    46,    47,    47,    48,    49,    49,
+      50,    50,    50,    50,    50,    50,    50,    50,    50,    50,
+      50,    50,    50,    50,    50,    50,    50,    50,    50,    50,
+      51,    51,    52,    53,    53,    53,    53,    53,    53,    53,
+      53,    53,    53,    53,    53,    53,    54,    54,    55,    55,
+      55,    55,    55,    55,    55,    55,    55,    55,    55,    55
 };
 
 /* YYR2[RULE-NUM] -- Number of symbols on the right-hand side of rule RULE-NUM.  */
@@ -738,10 +745,10 @@ static const yytype_int8 yyr2[] =
 {
        0,     2,     0,     1,     1,     1,     2,     2,     1,     1,
        1,     3,     4,     3,     4,     4,     3,     3,     3,     3,
-       3,     2,     2,     2,     3,     3,     2,     1,     1,     3,
-       1,     3,     3,     3,     3,     3,     3,     3,     3,     3,
-       6,     6,     2,     2,     1,     3,     1,     1,     1,     1,
-       1,     1,     1,     1,     1,     1,     1,     1
+       3,     3,     4,     2,     2,     2,     3,     3,     2,     1,
+       1,     3,     1,     3,     3,     3,     3,     3,     3,     3,
+       3,     3,     6,     6,     2,     2,     1,     3,     1,     1,
+       1,     1,     1,     1,     1,     1,     1,     1,     1,     1
 };
 
 
@@ -1485,81 +1492,81 @@ yyreduce:
   switch (yyn)
     {
   case 3: /* input: sentencelist  */
-#line 91 "Parser/dbotter.y"
+#line 98 "Parser/dbotter.y"
                                { 
 			       (parm->result)=yyvsp[0];             
 			     }
-#line 1493 "Parser/dbotter.tab.c"
+#line 1500 "Parser/dbotter.tab.c"
     break;
 
   case 4: /* sentence: assertion  */
-#line 96 "Parser/dbotter.y"
+#line 103 "Parser/dbotter.y"
                              { yyval = yyvsp[0]; }
-#line 1499 "Parser/dbotter.tab.c"
+#line 1506 "Parser/dbotter.tab.c"
     break;
 
   case 5: /* sentencelist: sentence  */
-#line 99 "Parser/dbotter.y"
+#line 106 "Parser/dbotter.y"
                                     { yyval = MKWGPAIR(PP,yyvsp[0],MKWGNIL); }
-#line 1505 "Parser/dbotter.tab.c"
+#line 1512 "Parser/dbotter.tab.c"
     break;
 
   case 6: /* sentencelist: sentencelist sentence  */
-#line 100 "Parser/dbotter.y"
+#line 107 "Parser/dbotter.y"
                                     { yyval = MKWGPAIR(PP,yyvsp[0],yyvsp[-1]); }
-#line 1511 "Parser/dbotter.tab.c"
+#line 1518 "Parser/dbotter.tab.c"
     break;
 
   case 7: /* assertion: primsentence '.'  */
-#line 104 "Parser/dbotter.y"
+#line 111 "Parser/dbotter.y"
                                  { yyval = yyvsp[-1]; }
-#line 1517 "Parser/dbotter.tab.c"
+#line 1524 "Parser/dbotter.tab.c"
     break;
 
   case 8: /* primsentence: log  */
-#line 108 "Parser/dbotter.y"
+#line 115 "Parser/dbotter.y"
                                   { yyval = yyvsp[0]; }
-#line 1523 "Parser/dbotter.tab.c"
+#line 1530 "Parser/dbotter.tab.c"
     break;
 
   case 9: /* primsentence: loglist  */
-#line 109 "Parser/dbotter.y"
+#line 116 "Parser/dbotter.y"
                                  { yyval = yyvsp[0]; }
-#line 1529 "Parser/dbotter.tab.c"
+#line 1536 "Parser/dbotter.tab.c"
     break;
 
   case 10: /* term: prim  */
-#line 114 "Parser/dbotter.y"
+#line 121 "Parser/dbotter.y"
                                   { yyval = yyvsp[0]; }
-#line 1535 "Parser/dbotter.tab.c"
+#line 1542 "Parser/dbotter.tab.c"
     break;
 
   case 11: /* term: prim '(' ')'  */
-#line 115 "Parser/dbotter.y"
+#line 122 "Parser/dbotter.y"
                                   { yyval = MKWGPAIR(PP,yyvsp[-2],MKWGNIL); }
-#line 1541 "Parser/dbotter.tab.c"
+#line 1548 "Parser/dbotter.tab.c"
     break;
 
   case 12: /* term: prim '(' termlist ')'  */
-#line 116 "Parser/dbotter.y"
+#line 123 "Parser/dbotter.y"
                                   { yyval = MKWGPAIR(PP,yyvsp[-3],yyvsp[-1]); }
-#line 1547 "Parser/dbotter.tab.c"
+#line 1554 "Parser/dbotter.tab.c"
     break;
 
   case 13: /* term: '(' term ')'  */
-#line 117 "Parser/dbotter.y"
+#line 124 "Parser/dbotter.y"
                                   { yyval = yyvsp[-1]; }
-#line 1553 "Parser/dbotter.tab.c"
+#line 1560 "Parser/dbotter.tab.c"
     break;
 
   case 14: /* term: EQ '(' termlist ')'  */
-#line 118 "Parser/dbotter.y"
+#line 125 "Parser/dbotter.y"
                                   { yyval = MKWGPAIR(PP,MKWGCONST(PP,"="),yyvsp[-1]); }
-#line 1559 "Parser/dbotter.tab.c"
+#line 1566 "Parser/dbotter.tab.c"
     break;
 
   case 15: /* term: NEQ '(' termlist ')'  */
-#line 119 "Parser/dbotter.y"
+#line 126 "Parser/dbotter.y"
                                   { yyval = MKWGPAIR(
                                              PP,
                                              MKWGCONST(PP,"not"),
@@ -1567,11 +1574,11 @@ yyreduce:
                                                PP,
                                                MKWGPAIR(PP,MKWGCONST(PP,"="),yyvsp[-1]),
                                                MKWGNIL)); }
-#line 1571 "Parser/dbotter.tab.c"
+#line 1578 "Parser/dbotter.tab.c"
     break;
 
   case 16: /* term: term NEQ term  */
-#line 126 "Parser/dbotter.y"
+#line 133 "Parser/dbotter.y"
                                   { yyval = MKWGPAIR(
                                              PP,
                                              MKWGCONST(PP,"not"),
@@ -1579,97 +1586,109 @@ yyreduce:
                                                PP,
                                                MKWGPAIR(PP,MKWGCONST(PP,"="),MKWGPAIR(PP,yyvsp[-2],MKWGPAIR(PP,yyvsp[0],MKWGNIL))),
                                                MKWGNIL)); }
-#line 1583 "Parser/dbotter.tab.c"
+#line 1590 "Parser/dbotter.tab.c"
     break;
 
   case 17: /* term: term EQ term  */
-#line 133 "Parser/dbotter.y"
+#line 140 "Parser/dbotter.y"
                                   { yyval = MKWGPAIR(PP,MKWGCONST(PP,"="),MKWGPAIR(PP,yyvsp[-2],MKWGPAIR(PP,yyvsp[0],MKWGNIL))); }
-#line 1589 "Parser/dbotter.tab.c"
+#line 1596 "Parser/dbotter.tab.c"
     break;
 
   case 18: /* term: term '+' term  */
-#line 134 "Parser/dbotter.y"
+#line 141 "Parser/dbotter.y"
                                   { yyval = MKWGPAIR(PP,MKWGCONST(PP,"+"),MKWGPAIR(PP,yyvsp[-2],MKWGPAIR(PP,yyvsp[0],MKWGNIL))); }
-#line 1595 "Parser/dbotter.tab.c"
+#line 1602 "Parser/dbotter.tab.c"
     break;
 
   case 19: /* term: term '-' term  */
-#line 135 "Parser/dbotter.y"
+#line 142 "Parser/dbotter.y"
                                   { yyval = MKWGPAIR(PP,MKWGCONST(PP,"-"),MKWGPAIR(PP,yyvsp[-2],MKWGPAIR(PP,yyvsp[0],MKWGNIL))); }
-#line 1601 "Parser/dbotter.tab.c"
+#line 1608 "Parser/dbotter.tab.c"
     break;
 
   case 20: /* term: term '*' term  */
-#line 136 "Parser/dbotter.y"
+#line 143 "Parser/dbotter.y"
                                   { yyval = MKWGPAIR(PP,MKWGCONST(PP,"*"),MKWGPAIR(PP,yyvsp[-2],MKWGPAIR(PP,yyvsp[0],MKWGNIL))); }
-#line 1607 "Parser/dbotter.tab.c"
-    break;
-
-  case 21: /* term: '-' term  */
-#line 138 "Parser/dbotter.y"
-                                  { void* n=wr_parse_signed_number(PP->db,PP->mpool,yyvsp[0],'-');
-                                    yyval = n ? n : MKWGPAIR(PP,MKWGCONST(PP,"not"),MKWGPAIR(PP,yyvsp[0],MKWGNIL)); }
 #line 1614 "Parser/dbotter.tab.c"
     break;
 
-  case 22: /* term: '+' term  */
-#line 140 "Parser/dbotter.y"
-                                  { void* n=wr_parse_signed_number(PP->db,PP->mpool,yyvsp[0],'+');
-                                    yyval = n ? n : MKWGPAIR(PP,MKWGCONST(PP,"+"),MKWGPAIR(PP,yyvsp[0],MKWGNIL)); }
-#line 1621 "Parser/dbotter.tab.c"
+  case 21: /* term: term '/' term  */
+#line 144 "Parser/dbotter.y"
+                                  { yyval = MKWGPAIR(PP,MKWGCONST(PP,"/"),MKWGPAIR(PP,yyvsp[-2],MKWGPAIR(PP,yyvsp[0],MKWGNIL))); }
+#line 1620 "Parser/dbotter.tab.c"
     break;
 
-  case 23: /* term: '~' term  */
-#line 142 "Parser/dbotter.y"
-                                  { yyval = MKWGPAIR(PP,MKWGCONST(PP,"not"),MKWGPAIR(PP,yyvsp[0],MKWGNIL)); }
-#line 1627 "Parser/dbotter.tab.c"
+  case 22: /* term: '/' '(' termlist ')'  */
+#line 145 "Parser/dbotter.y"
+                                  { yyval = MKWGPAIR(PP,MKWGCONST(PP,"/"),yyvsp[-1]); }
+#line 1626 "Parser/dbotter.tab.c"
     break;
 
-  case 24: /* term: '(' loglist ')'  */
-#line 143 "Parser/dbotter.y"
-                                  { yyval = yyvsp[-1]; }
+  case 23: /* term: '-' term  */
+#line 147 "Parser/dbotter.y"
+                                  { void* n=wr_parse_signed_number(PP->db,PP->mpool,yyvsp[0],'-');
+                                    yyval = n ? n : MKWGPAIR(PP,MKWGCONST(PP,"not"),MKWGPAIR(PP,yyvsp[0],MKWGNIL)); }
 #line 1633 "Parser/dbotter.tab.c"
     break;
 
-  case 25: /* term: '[' termlist ']'  */
-#line 144 "Parser/dbotter.y"
-                                  { yyval = MKWGPAIR(PP,MKWGCONST(PP,"$$lst"),MKWGPAIR(PP,yyvsp[-1],MKWGNIL)); }
-#line 1639 "Parser/dbotter.tab.c"
-    break;
-
-  case 26: /* term: '[' ']'  */
-#line 145 "Parser/dbotter.y"
-                                  { yyval = MKWGPAIR(PP,MKWGCONST(PP,"$$lst"),MKWGNIL); }
-#line 1645 "Parser/dbotter.tab.c"
-    break;
-
-  case 27: /* term: connlog  */
-#line 146 "Parser/dbotter.y"
-                                  { yyval = yyvsp[0]; }
-#line 1651 "Parser/dbotter.tab.c"
-    break;
-
-  case 28: /* termlist: term  */
+  case 24: /* term: '+' term  */
 #line 149 "Parser/dbotter.y"
-                                 { yyval = MKWGPAIR(PP,yyvsp[0],MKWGNIL); }
-#line 1657 "Parser/dbotter.tab.c"
+                                  { void* n=wr_parse_signed_number(PP->db,PP->mpool,yyvsp[0],'+');
+                                    yyval = n ? n : MKWGPAIR(PP,MKWGCONST(PP,"+"),MKWGPAIR(PP,yyvsp[0],MKWGNIL)); }
+#line 1640 "Parser/dbotter.tab.c"
     break;
 
-  case 29: /* termlist: term ',' termlist  */
-#line 150 "Parser/dbotter.y"
-                              { yyval = MKWGPAIR(PP,yyvsp[-2],yyvsp[0]); }
-#line 1663 "Parser/dbotter.tab.c"
+  case 25: /* term: '~' term  */
+#line 151 "Parser/dbotter.y"
+                                  { yyval = MKWGPAIR(PP,MKWGCONST(PP,"not"),MKWGPAIR(PP,yyvsp[0],MKWGNIL)); }
+#line 1646 "Parser/dbotter.tab.c"
     break;
 
-  case 30: /* log: term  */
+  case 26: /* term: '(' loglist ')'  */
+#line 152 "Parser/dbotter.y"
+                                  { yyval = yyvsp[-1]; }
+#line 1652 "Parser/dbotter.tab.c"
+    break;
+
+  case 27: /* term: '[' termlist ']'  */
 #line 153 "Parser/dbotter.y"
-                                  { yyval = yyvsp[0]; }
-#line 1669 "Parser/dbotter.tab.c"
+                                  { yyval = MKWGPAIR(PP,MKWGCONST(PP,"$$lst"),MKWGPAIR(PP,yyvsp[-1],MKWGNIL)); }
+#line 1658 "Parser/dbotter.tab.c"
     break;
 
-  case 31: /* connlog: log '&' log  */
-#line 160 "Parser/dbotter.y"
+  case 28: /* term: '[' ']'  */
+#line 154 "Parser/dbotter.y"
+                                  { yyval = MKWGPAIR(PP,MKWGCONST(PP,"$$lst"),MKWGNIL); }
+#line 1664 "Parser/dbotter.tab.c"
+    break;
+
+  case 29: /* term: connlog  */
+#line 155 "Parser/dbotter.y"
+                                  { yyval = yyvsp[0]; }
+#line 1670 "Parser/dbotter.tab.c"
+    break;
+
+  case 30: /* termlist: term  */
+#line 158 "Parser/dbotter.y"
+                                 { yyval = MKWGPAIR(PP,yyvsp[0],MKWGNIL); }
+#line 1676 "Parser/dbotter.tab.c"
+    break;
+
+  case 31: /* termlist: term ',' termlist  */
+#line 159 "Parser/dbotter.y"
+                              { yyval = MKWGPAIR(PP,yyvsp[-2],yyvsp[0]); }
+#line 1682 "Parser/dbotter.tab.c"
+    break;
+
+  case 32: /* log: term  */
+#line 162 "Parser/dbotter.y"
+                                  { yyval = yyvsp[0]; }
+#line 1688 "Parser/dbotter.tab.c"
+    break;
+
+  case 33: /* connlog: log '&' log  */
+#line 169 "Parser/dbotter.y"
                                       { yyval = MKWGPAIR(
                                           PP,
                                           MKWGCONST(PP,"and"),
@@ -1680,11 +1699,11 @@ yyreduce:
                                               PP,
                                               yyvsp[0],
                                               MKWGNIL))); }
-#line 1684 "Parser/dbotter.tab.c"
+#line 1703 "Parser/dbotter.tab.c"
     break;
 
-  case 32: /* connlog: log NAND log  */
-#line 171 "Parser/dbotter.y"
+  case 34: /* connlog: log NAND log  */
+#line 180 "Parser/dbotter.y"
                                        { yyval = 
                                       MKWGPAIR(
                                         PP,
@@ -1702,11 +1721,11 @@ yyreduce:
                                                 yyvsp[0],
                                                 MKWGNIL))),
                                           MKWGNIL)); }
-#line 1706 "Parser/dbotter.tab.c"
+#line 1725 "Parser/dbotter.tab.c"
     break;
 
-  case 33: /* connlog: log '|' log  */
-#line 189 "Parser/dbotter.y"
+  case 35: /* connlog: log '|' log  */
+#line 198 "Parser/dbotter.y"
                                       { yyval = MKWGPAIR(
                                           PP,
                                           MKWGCONST(PP,"or"),
@@ -1717,11 +1736,11 @@ yyreduce:
                                               PP,
                                               yyvsp[0],
                                               MKWGNIL))); }
-#line 1721 "Parser/dbotter.tab.c"
+#line 1740 "Parser/dbotter.tab.c"
     break;
 
-  case 34: /* connlog: log NOR log  */
-#line 201 "Parser/dbotter.y"
+  case 36: /* connlog: log NOR log  */
+#line 210 "Parser/dbotter.y"
                                       { yyval = 
                                       MKWGPAIR(
                                         PP,
@@ -1739,11 +1758,11 @@ yyreduce:
                                                 yyvsp[0],
                                                 MKWGNIL))),
                                           MKWGNIL)); }
-#line 1743 "Parser/dbotter.tab.c"
+#line 1762 "Parser/dbotter.tab.c"
     break;
 
-  case 35: /* connlog: log IMP log  */
-#line 219 "Parser/dbotter.y"
+  case 37: /* connlog: log IMP log  */
+#line 228 "Parser/dbotter.y"
                                       { yyval = MKWGPAIR(
                                           PP,
                                           MKWGCONST(PP,"imp"),
@@ -1754,11 +1773,11 @@ yyreduce:
                                               PP,
                                               yyvsp[0],
                                               MKWGNIL))); }
-#line 1758 "Parser/dbotter.tab.c"
+#line 1777 "Parser/dbotter.tab.c"
     break;
 
-  case 36: /* connlog: log RIMP log  */
-#line 230 "Parser/dbotter.y"
+  case 38: /* connlog: log RIMP log  */
+#line 239 "Parser/dbotter.y"
                                         { yyval = MKWGPAIR(
                                           PP,
                                           MKWGCONST(PP,"imp"),
@@ -1769,11 +1788,11 @@ yyreduce:
                                               PP,
                                               yyvsp[-2],
                                               MKWGNIL))); }
-#line 1773 "Parser/dbotter.tab.c"
+#line 1792 "Parser/dbotter.tab.c"
     break;
 
-  case 37: /* connlog: log AT log  */
-#line 241 "Parser/dbotter.y"
+  case 39: /* connlog: log AT log  */
+#line 250 "Parser/dbotter.y"
                                     { yyval = MKWGPAIR(
                                           PP,
                                           MKWGCONST(PP,"@"),
@@ -1784,11 +1803,11 @@ yyreduce:
                                               PP,
                                               yyvsp[-2],
                                               MKWGNIL))); }
-#line 1788 "Parser/dbotter.tab.c"
+#line 1807 "Parser/dbotter.tab.c"
     break;
 
-  case 38: /* connlog: log EQV log  */
-#line 252 "Parser/dbotter.y"
+  case 40: /* connlog: log EQV log  */
+#line 261 "Parser/dbotter.y"
                                        { yyval = MKWGPAIR(
                                           PP,
                                           MKWGCONST(PP,"eqv"),
@@ -1799,11 +1818,11 @@ yyreduce:
                                               PP,
                                               yyvsp[0],
                                               MKWGNIL))); }
-#line 1803 "Parser/dbotter.tab.c"
+#line 1822 "Parser/dbotter.tab.c"
     break;
 
-  case 39: /* connlog: log NEQV log  */
-#line 263 "Parser/dbotter.y"
+  case 41: /* connlog: log NEQV log  */
+#line 272 "Parser/dbotter.y"
                                         { yyval =
                                       MKWGPAIR(
                                         PP,
@@ -1821,11 +1840,11 @@ yyreduce:
                                                 yyvsp[0],
                                                 MKWGNIL))),
                                           MKWGNIL) ); }
-#line 1825 "Parser/dbotter.tab.c"
+#line 1844 "Parser/dbotter.tab.c"
     break;
 
-  case 40: /* connlog: '?' '[' termlist ']' ':' log  */
-#line 281 "Parser/dbotter.y"
+  case 42: /* connlog: '?' '[' termlist ']' ':' log  */
+#line 290 "Parser/dbotter.y"
                                                     { yyval = MKWGPAIR(
                                                    PP,
                                                    MKWGCONST(PP,"exists"),
@@ -1836,11 +1855,11 @@ yyreduce:
                                                        PP,
                                                        yyvsp[0],
                                                        MKWGNIL))); }
-#line 1840 "Parser/dbotter.tab.c"
+#line 1859 "Parser/dbotter.tab.c"
     break;
 
-  case 41: /* connlog: '!' '[' termlist ']' ':' log  */
-#line 292 "Parser/dbotter.y"
+  case 43: /* connlog: '!' '[' termlist ']' ':' log  */
+#line 301 "Parser/dbotter.y"
                                                    { yyval = MKWGPAIR(
                                                    PP,
                                                    MKWGCONST(PP,"all"),
@@ -1851,107 +1870,107 @@ yyreduce:
                                                        PP,
                                                        yyvsp[0],
                                                        MKWGNIL))); }
-#line 1855 "Parser/dbotter.tab.c"
+#line 1874 "Parser/dbotter.tab.c"
     break;
 
-  case 42: /* connlog: '-' log  */
-#line 302 "Parser/dbotter.y"
+  case 44: /* connlog: '-' log  */
+#line 311 "Parser/dbotter.y"
                                           { yyval = MKWGPAIR(PP,MKWGCONST(PP,"not"),MKWGPAIR(PP,yyvsp[0],MKWGNIL)); }
-#line 1861 "Parser/dbotter.tab.c"
+#line 1880 "Parser/dbotter.tab.c"
     break;
 
-  case 43: /* connlog: '~' log  */
-#line 303 "Parser/dbotter.y"
+  case 45: /* connlog: '~' log  */
+#line 312 "Parser/dbotter.y"
                                           { yyval = MKWGPAIR(PP,MKWGCONST(PP,"not"),MKWGPAIR(PP,yyvsp[0],MKWGNIL)); }
-#line 1867 "Parser/dbotter.tab.c"
+#line 1886 "Parser/dbotter.tab.c"
     break;
 
-  case 44: /* loglist: log  */
-#line 309 "Parser/dbotter.y"
-                                 { yyval = MKWGPAIR(PP,yyvsp[0],MKWGNIL); }
-#line 1873 "Parser/dbotter.tab.c"
-    break;
-
-  case 45: /* loglist: log '|' loglist  */
-#line 310 "Parser/dbotter.y"
-                                 { yyval = MKWGPAIR(PP,yyvsp[-2],yyvsp[0]); }
-#line 1879 "Parser/dbotter.tab.c"
-    break;
-
-  case 46: /* prim: TINT  */
-#line 315 "Parser/dbotter.y"
-                           { yyval = MKWGINT(PP,yyvsp[0]); }
-#line 1885 "Parser/dbotter.tab.c"
-    break;
-
-  case 47: /* prim: TFLOAT  */
-#line 316 "Parser/dbotter.y"
-                           { yyval = MKWGFLOAT(PP,yyvsp[0]); }
-#line 1891 "Parser/dbotter.tab.c"
-    break;
-
-  case 48: /* prim: TDATE  */
-#line 317 "Parser/dbotter.y"
-                           { yyval = MKWGDATE(PP,yyvsp[0]); }
-#line 1897 "Parser/dbotter.tab.c"
-    break;
-
-  case 49: /* prim: TIME  */
+  case 46: /* loglist: log  */
 #line 318 "Parser/dbotter.y"
-                                { yyval = MKWGTIME(PP,yyvsp[0]); }
-#line 1903 "Parser/dbotter.tab.c"
+                                 { yyval = MKWGPAIR(PP,yyvsp[0],MKWGNIL); }
+#line 1892 "Parser/dbotter.tab.c"
     break;
 
-  case 50: /* prim: STRING  */
+  case 47: /* loglist: log '|' loglist  */
 #line 319 "Parser/dbotter.y"
-                          { yyval = MKWGSTRING(PP,yyvsp[0]); }
-#line 1909 "Parser/dbotter.tab.c"
+                                 { yyval = MKWGPAIR(PP,yyvsp[-2],yyvsp[0]); }
+#line 1898 "Parser/dbotter.tab.c"
     break;
 
-  case 51: /* prim: VAR  */
-#line 320 "Parser/dbotter.y"
-                                { yyval = MKWGVAR(PP,yyvsp[0]); }
-#line 1915 "Parser/dbotter.tab.c"
-    break;
-
-  case 52: /* prim: URI  */
-#line 321 "Parser/dbotter.y"
-                            { yyval = MKWGURI(PP,yyvsp[0]); }
-#line 1921 "Parser/dbotter.tab.c"
-    break;
-
-  case 53: /* prim: CONSTURI  */
-#line 322 "Parser/dbotter.y"
-                              { yyval = MKWGCONSTURI(PP,yyvsp[0]); }
-#line 1927 "Parser/dbotter.tab.c"
-    break;
-
-  case 54: /* prim: UNIQUEURI  */
-#line 323 "Parser/dbotter.y"
-                              { yyval = MKWGUNIQUEURI(PP,yyvsp[0]); }
-#line 1933 "Parser/dbotter.tab.c"
-    break;
-
-  case 55: /* prim: ID  */
+  case 48: /* prim: TINT  */
 #line 324 "Parser/dbotter.y"
-                            { yyval = MKWGCONST(PP,yyvsp[0]); }
-#line 1939 "Parser/dbotter.tab.c"
+                           { yyval = MKWGINT(PP,yyvsp[0]); }
+#line 1904 "Parser/dbotter.tab.c"
     break;
 
-  case 56: /* prim: TCONST  */
+  case 49: /* prim: TFLOAT  */
 #line 325 "Parser/dbotter.y"
-                                   { yyval = MKWGCONST(PP,yyvsp[0]); }
-#line 1945 "Parser/dbotter.tab.c"
+                           { yyval = MKWGFLOAT(PP,yyvsp[0]); }
+#line 1910 "Parser/dbotter.tab.c"
     break;
 
-  case 57: /* prim: EMPTYSTRING  */
+  case 50: /* prim: TDATE  */
 #line 326 "Parser/dbotter.y"
+                           { yyval = MKWGDATE(PP,yyvsp[0]); }
+#line 1916 "Parser/dbotter.tab.c"
+    break;
+
+  case 51: /* prim: TIME  */
+#line 327 "Parser/dbotter.y"
+                                { yyval = MKWGTIME(PP,yyvsp[0]); }
+#line 1922 "Parser/dbotter.tab.c"
+    break;
+
+  case 52: /* prim: STRING  */
+#line 328 "Parser/dbotter.y"
+                          { yyval = MKWGSTRING(PP,yyvsp[0]); }
+#line 1928 "Parser/dbotter.tab.c"
+    break;
+
+  case 53: /* prim: VAR  */
+#line 329 "Parser/dbotter.y"
+                                { yyval = MKWGVAR(PP,yyvsp[0]); }
+#line 1934 "Parser/dbotter.tab.c"
+    break;
+
+  case 54: /* prim: URI  */
+#line 330 "Parser/dbotter.y"
+                            { yyval = MKWGURI(PP,yyvsp[0]); }
+#line 1940 "Parser/dbotter.tab.c"
+    break;
+
+  case 55: /* prim: CONSTURI  */
+#line 331 "Parser/dbotter.y"
+                              { yyval = MKWGCONSTURI(PP,yyvsp[0]); }
+#line 1946 "Parser/dbotter.tab.c"
+    break;
+
+  case 56: /* prim: UNIQUEURI  */
+#line 332 "Parser/dbotter.y"
+                              { yyval = MKWGUNIQUEURI(PP,yyvsp[0]); }
+#line 1952 "Parser/dbotter.tab.c"
+    break;
+
+  case 57: /* prim: ID  */
+#line 333 "Parser/dbotter.y"
+                            { yyval = MKWGCONST(PP,yyvsp[0]); }
+#line 1958 "Parser/dbotter.tab.c"
+    break;
+
+  case 58: /* prim: TCONST  */
+#line 334 "Parser/dbotter.y"
+                                   { yyval = MKWGCONST(PP,yyvsp[0]); }
+#line 1964 "Parser/dbotter.tab.c"
+    break;
+
+  case 59: /* prim: EMPTYSTRING  */
+#line 335 "Parser/dbotter.y"
                                { yyval = MKWGCONST(PP,yyvsp[0]); }
-#line 1951 "Parser/dbotter.tab.c"
+#line 1970 "Parser/dbotter.tab.c"
     break;
 
 
-#line 1955 "Parser/dbotter.tab.c"
+#line 1974 "Parser/dbotter.tab.c"
 
       default: break;
     }
@@ -2175,6 +2194,6 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 331 "Parser/dbotter.y"
+#line 340 "Parser/dbotter.y"
 
 

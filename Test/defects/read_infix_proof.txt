@@ -1,0 +1,2 @@
+-(5*2 = 10).
+% the negation of a true equation: 5*2 = 10 is (5*2) = 10, not 5*(2 = 10)

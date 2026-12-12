@@ -828,11 +828,7 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
               cJSON *seqrun=(run->child);
               int curseqnr=0;
               while(seqrun!=NULL) {
-                CP3
                 if (seqnr==curseqnr) {
-                  //out=cJSON_Print(seqrun);
-                  //printf("curseqnr %d %s \n",curseqnr,out);
-                  CP4
                   tmp=wr_parse_guide_section(g,seqrun,-1,outstr,seqnr);
                   if (tmp<0) return -1; 
                   return 0;

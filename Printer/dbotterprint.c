@@ -1016,6 +1016,11 @@ int wr_strprint_simpleterm_otter(glb* g, gint enc,int printlevel, char** buf, in
         if (g->print_clauses_json) {
           if (exdata && *exdata=='#' && *(exdata+1)=='\0') uniqueflag=1;
           else uniqueflag=0;
+          if (!uniqueflag && strdata && strdata[0] && !strdata[1] && strchr("+-*/<",strdata[0])) {
+            // a quoted name '+' of the input: in JSON "+" is arithmetic, so it prints
+            // as "'+'", which the JSON parser reads back as the quoted name
+            return pos+snprintf((*buf)+pos,(*len)-pos,"\"%s'%s'\"",isneg ? "-" : "",strdata);
+          }
           if (isneg) {
             if (wg_contains_dquote(strdata)) {                        
               pos+=wg_print_dquoted(buf,*len,pos,strdata,1,uniqueflag);                
@@ -1198,10 +1203,11 @@ int wg_should_quote(char* s) {
   return 0;
 }
 
+/* 1 when s needs escapes inside single quotes: a quote or a backslash */
 int wg_contains_quote(char* s) {
   if (!s) return 0;  
   for(; *s!=0; s++) {
-    if ((*s)=='\'') return 1;   
+    if ((*s)=='\'' || (*s)=='\\') return 1;   
   }
   return 0;
 }
@@ -1226,7 +1232,7 @@ int wg_print_quoted(char** buf, int len, int pos, char* s) {
   *((*buf)+pos)='\'';
   for(i=1; *s!=0; s++, i++) {
     c=*s;
-    if (c=='\'') {
+    if (c=='\'' || c=='\\') {
       *((*buf)+pos+i)='\\';
       i++;
     }     
@@ -1273,12 +1279,12 @@ int wg_print_quoted2(char** buf, int len, int pos, char* es, char* s) {
   for(j=0; *s!=0; s++, j++) {
     c=*s;
     if (dquote) {
-      if (c=='\"') {
+      if (c=='\"' || c=='\\') {
         *((*buf)+pos+i+j)='\\';
         j++;
       }
     } else {
-      if (c=='\'') {
+      if (c=='\'' || c=='\\') {
         *((*buf)+pos+i+j)='\\';
         j++;
       }     

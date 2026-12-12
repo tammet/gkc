@@ -77,7 +77,8 @@ extern int wg_yyotterdebug;
     NOR = 278,                     /* NOR  */
     NAND = 279,                    /* NAND  */
     AT = 280,                      /* AT  */
-    EMPTYSTRING = 281              /* EMPTYSTRING  */
+    EMPTYSTRING = 281,             /* EMPTYSTRING  */
+    UNEG = 282                     /* UNEG  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif

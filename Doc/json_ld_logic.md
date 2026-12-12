@@ -212,6 +212,12 @@ Lists can also be written in bracket notation: `[1, 2, 3]` within terms.
 
 Infix shorthand: `+`, `-`, `*`, `/` in terms.
 
+The strings `"+"`, `"-"`, `"*"`, `"/"` and `"<"` are the arithmetic of gkc. A
+plain symbol with one of these names, such as the quoted name `'+'` of a TPTP
+problem, is written with single quotes inside the string: `"'+'"`. The JSON
+output of gkc writes such a symbol in this form, so a proof read back keeps its
+meaning.
+
 ### String predicates
 
   * `$is_distinct`: test if argument is a string (distinct symbol)

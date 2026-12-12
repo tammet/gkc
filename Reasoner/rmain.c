@@ -1222,7 +1222,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
 
     if (!(g->proof_found) || !(wr_enough_answers(g))) {   
       if (guideres==10 && (g->guidetext)[0]) {
-        printf("\nseqstrat\n");
+        // a run that is an array of runs: its elements run one after the other
         int seqnr=0, seqguideres;
         //char *out;
         char* guidetext1;
@@ -1238,10 +1238,11 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
           wr_arithinst_reset_run(g);
           if (seqguideres<0) break;
           //seqguideres=0;
-          printf("seqnr %d seqguideres %d strat %s\n",seqnr,seqguideres,guidetext1);
+          if ((g->print_flag) && (g->print_runs)) {
+            wr_printf("\n**** run %d part %d starts with strategy\n%s\n",iter+1,seqnr+1,guidetext1);
+          }
           if (seqnr>0) (g->forward_subsume_derived)=0;
           res=wr_genloop(g);          
-          printf("\ngenloop ended with res %d\n",res);
           //wr_hashlists_explore(g);
           //exit(0);
           //print_datastructs(g);

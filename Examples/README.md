@@ -1617,10 +1617,13 @@ plus a few convenience operators for writing infix terms:
 
 Note: these convenience functions take also exactly two arguments.
 
-NB! Do not use a variable or a non-numeric constant as a first element of the 
-infix arithmetic expression like `p(X*2)`, otherwise 
-the whole expression will be parsed as a single variable `X*2`. No such restrictions
-apply for the prefix form.
+The infix operators bind as usual: * and / tighter than + and -, and all of
+them tighter than = and !=. So `5*2 = 10` is `(5*2) = 10`, and `1+2*3` is
+`1+(2*3)`. A negation binds looser than =: `-a = b` is the negation of `a = b`.
+The signs +, -, *, / are not part of a name: `X-1` is `$difference(X,1)`, and
+`p(X*2)` is `p($product(X,2))`. A name with these signs is written in quotes,
+as `'a-b'`. A literal that reads as an arithmetic term, such as
+`father-of(john,pete)` (father minus of(john,pete)), is an input error.
 
 GKC evaluates ground arithmetic during clause construction and performs a small
 amount of bounded numeric instantiation by default. It still does not

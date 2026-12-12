@@ -204,8 +204,6 @@ int wr_import_js_file(glb* g, char* filename, char* strasfile, cvec clvec, int i
   (g->print_initial_parser_result)=1;
   (g->print_generic_parser_result)=1;
 #endif        
-  (g->print_initial_parser_result)=1;
-  (g->print_generic_parser_result)=1;
   // set globals for parsing
   (g->filename)=filename;
   (g->parse_is_included_file)=isincluded;

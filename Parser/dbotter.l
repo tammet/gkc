@@ -146,12 +146,14 @@ DIGIT    [0-9]
    constituent; a word may also start with one, and is then an ATOM (the
    caps-as-var test in dbparse.c only accepts ASCII uppercase).
    See /opt/gk/Doc/MEMO_input_robustness.md I1/M2 and the same policy in
-   gk Converter/convcommon.c. */
-ID       [a-zA-Z\x80-\xff][a-zA-Z0-9_:+\-*/<>\x80-\xff]*
+   gk Converter/convcommon.c. 
+   The signs + - * / are operators and no part of a name: a-5 is a - 5
+   (2026-12-12; before, a-5 and X-1 were one name). */
+ID       [a-zA-Z\x80-\xff][a-zA-Z0-9_:<>\x80-\xff]*
 
 %%
 
-"!-"|"/"|"<"|">"|">="  {
+"!-"|"<"|">"|">="  {
               parseprintf( "an op: %s", yytext);
               *yylval=yytext;	      
               return URI; 
@@ -257,6 +259,7 @@ ID       [a-zA-Z\x80-\xff][a-zA-Z0-9_:+\-*/<>\x80-\xff]*
 <STRSTATE>\\n   { wg_strbuf_put('\n'); } 
 <STRSTATE>\\t   { wg_strbuf_put('\t'); } 
 <STRSTATE>\\\"  { wg_strbuf_put('\"'); } 
+<STRSTATE>\\\\  { wg_strbuf_put('\\'); } 
 <STRSTATE>\"    { *s = 0; BEGIN 0; 
                   parseprintf("found '%s'\n", elmparsestrbuf); 
 		              *yylval=elmparsestrbuf;
@@ -274,6 +277,7 @@ ID       [a-zA-Z\x80-\xff][a-zA-Z0-9_:+\-*/<>\x80-\xff]*
 <QUOTESTATE>\\n   { wg_strbuf_put('\n'); } 
 <QUOTESTATE>\\t   { wg_strbuf_put('\t'); } 
 <QUOTESTATE>\\\'  { wg_strbuf_put('\''); } 
+<QUOTESTATE>\\\\  { wg_strbuf_put('\\'); } 
 <QUOTESTATE>\'    { *s = 0; BEGIN 0; 
                   parseprintf("found '%s'\n", elmparsestrbuf); 
 		              *yylval=elmparsestrbuf;
@@ -336,6 +340,7 @@ ID       [a-zA-Z\x80-\xff][a-zA-Z0-9_:+\-*/<>\x80-\xff]*
 [&] return '&';
 
 [*] return '*';
+[/] return '/';
 [+] return '+';
 
 <<EOF>>     { parseprintf("file end\n"); 

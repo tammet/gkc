@@ -1,0 +1,2 @@
+father-of(john,pete).
+% + - * / are no part of a name: this literal is father - of(john,pete), an input error

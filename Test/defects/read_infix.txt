@@ -1,0 +1,6 @@
+p(5*2 = 10).
+q(3-5 = -2).
+r(X-5).
+s(7/2).
+t(a/b*c).
+% infix operators bind tighter than =, and + - * / are not part of a name

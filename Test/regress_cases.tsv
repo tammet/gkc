@@ -951,6 +951,14 @@ grammar_empty_parens	-tptp Test/defects/grammar_empty_parens.p	error:SZS status 
 grammar_and_missing	-tptp Test/defects/grammar_and_missing.p	error:SZS status InputError	10
 grammar_minus_number	-tptp Test/defects/grammar_minus_number.p	output:SZS status Theorem	10
 grammar_minus_equation	-tptp Test/defects/grammar_minus_equation.p	output:SZS status Theorem	10
+read_infix_clausify	-clausify Test/defects/read_infix.txt	output:p(=($product(5,2),10)).;;q(=($difference(3,5),-2)).;;r($difference(X0,5)).;;s($quotient(7,2)).;;t($product($quotient(a,b),c)).	10
+read_infix_proof	Test/defects/read_infix_proof.txt	proof	10
+read_arith_literal	Test/defects/read_arith_literal.txt	error:stands in the place of a literal	10
+read_backslash_name	-tptp Test/defects/read_backslash.p	output:SZS status Theorem;;fof('g', conjecture, p('a\\'),	10
+json_quoted_plus_symbol	-seconds 1 Test/defects/json_quoted_plus.js	output:time limit, proof not found	10
+json_quoted_plus_print	-json Test/defects/json_quoted_plus_out.p	output:["-p",["'+'","a","b"]]	10
+run_array_no_debug	-strategy Test/defects/run_array.json Test/defects/run_array.txt	output:proof found;;!seqstrat;;!CP3;;!seqnr;;!genloop ended	10
+json_include_simple_no_debug	Test/defects/json_include_simple.js	output:proof found;;!Otter parser result	10
 tptp_name_leading_zero	-tptp Test/defects/tptp_name_leading_zero.p	output:fof('007', axiom, p(c),;;fof(0, conjecture, p(c),;;[status(thm)],['007']	10
 tptp_source_two_inputs	-tptp 'Test/defects/source two/first.p' Test/defects/source_second.p	output:file('Test/defects/source two/first.p','ax1');;file('Test/defects/source_second.p','ax2');;file('Test/defects/source_second.p','g')	10
 tptp_quoted_plus	-tptp Test/defects/tptp_quoted_plus.p	output:SZS status Unsatisfiable;;p($sum(X,1),'+'(c,d));;~'<'(c,d);;!p($sum(X,1),$sum(c,d));;!~$less	10

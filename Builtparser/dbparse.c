@@ -1825,6 +1825,21 @@ void* wr_parse_atom(glb* g,void* mpool,void* term, int isneg, int issimple, char
   wg_mpool_print(db,term); 
   printf("\n");
 #endif  
+  // an arithmetic term in the place of a literal is no clause that can be meant:
+  // father-of(john,pete) is father - of(john,pete) since + - * / are no part of a
+  // name (a quoted name such as '+' has a prefix and is a plain predicate)
+  if (wg_ispair(db,term)) {
+    void* head=wg_first(db,term);
+    char* hs;
+    if (head && !wg_ispair(db,head) && wg_atomtype(db,head)!=WG_VARTYPE &&
+        (hs=wg_atomstr1(db,head)) && !wg_atomstr2(db,head) &&
+        (!strcmp(hs,"+") || !strcmp(hs,"-") || !strcmp(hs,"*") || !strcmp(hs,"/") ||
+         !strcmp(hs,"$sum") || !strcmp(hs,"$difference") || !strcmp(hs,"$product") ||
+         !strcmp(hs,"$quotient"))) {
+      wr_show_parse_error(g,"an arithmetic term %s(...) stands in the place of a literal; a name with + - * / is written in quotes, as 'father-of'",hs);
+      return NULL;
+    }
+  }
   // examine term
   
   termnr=0;
@@ -2157,6 +2172,13 @@ gint wr_parse_primitive(glb* g,void* mpool,void* atomptr, char** vardata, int po
         if (!str2 && str1 && *str1=='#' && *(str1+1)==':') {
           ret=wg_encode_uri(db,str1+2,"#");
          
+        } else if (!str2 && str1 && str1[0]=='\'' && str1[1] && strchr("+-*/<",str1[1]) &&
+                   str1[2]=='\'' && !str1[3]) {
+          // JSON "'+'": the quoted name '+' of a TPTP input, a plain symbol and no
+          // arithmetic (the JSON printer writes a quoted '+', '-', '*', '/', '<' so)
+          char one[2];
+          one[0]=str1[1]; one[1]=0;
+          ret=wg_encode_uri(db,one,"c");
         } else if (!pos) {
           if (str1 && *str1!='\0' && (*(str1+1)=='\0') &&
               ((*str1=='=') || (*str1=='-') || (*str1=='+') || (*str1=='*') || (*str1=='/')) ) {

@@ -80,9 +80,16 @@
 %token EMPTYSTRING
 
 
+/* from the loosest to the tightest: the connectives, the quantifiers, a negation
+   (-, ~), = and !=, + and -, * and /. A negation binds looser than =, so
+   -a = b is not(a = b); an operator binds tighter than =, so 3-5 = -2 is
+   (3-5) = -2 and 5*2 = 10 is (5*2) = 10 */
 %left '&' NAND '|' NOR IMP RIMP EQV NEQV AT
 %left '?' '!' 
-%left '-' '~'
+%right UNEG '~'
+%nonassoc EQ NEQ
+%left '+' '-'
+%left '*' '/'
 
 
 %% /* Grammar rules and actions follow */
@@ -134,10 +141,12 @@ term:      prim                   { $$ = $1; }
          | term '+' term          { $$ = MKWGPAIR(PP,MKWGCONST(PP,"+"),MKWGPAIR(PP,$1,MKWGPAIR(PP,$3,MKWGNIL))); }
          | term '-' term          { $$ = MKWGPAIR(PP,MKWGCONST(PP,"-"),MKWGPAIR(PP,$1,MKWGPAIR(PP,$3,MKWGNIL))); }
          | term '*' term          { $$ = MKWGPAIR(PP,MKWGCONST(PP,"*"),MKWGPAIR(PP,$1,MKWGPAIR(PP,$3,MKWGNIL))); }
+         | term '/' term          { $$ = MKWGPAIR(PP,MKWGCONST(PP,"/"),MKWGPAIR(PP,$1,MKWGPAIR(PP,$3,MKWGNIL))); }
+         | '/' '(' termlist ')'   { $$ = MKWGPAIR(PP,MKWGCONST(PP,"/"),$3); }
          /* a sign directly before a number is part of the number (TPTP signed numbers) */
-         | '-' term               { void* n=wr_parse_signed_number(PP->db,PP->mpool,$2,'-');
+         | '-' term %prec UNEG    { void* n=wr_parse_signed_number(PP->db,PP->mpool,$2,'-');
                                     $$ = n ? n : MKWGPAIR(PP,MKWGCONST(PP,"not"),MKWGPAIR(PP,$2,MKWGNIL)); }
-         | '+' term %prec '-'     { void* n=wr_parse_signed_number(PP->db,PP->mpool,$2,'+');
+         | '+' term %prec UNEG    { void* n=wr_parse_signed_number(PP->db,PP->mpool,$2,'+');
                                     $$ = n ? n : MKWGPAIR(PP,MKWGCONST(PP,"+"),MKWGPAIR(PP,$2,MKWGNIL)); }
          | '~' term               { $$ = MKWGPAIR(PP,MKWGCONST(PP,"not"),MKWGPAIR(PP,$2,MKWGNIL)); }
          | '(' loglist')'         { $$ = $2; }
@@ -299,7 +308,7 @@ connlog:   log '&' log    %prec '&'   { $$ = MKWGPAIR(
                                                        PP,
                                                        $6,
                                                        MKWGNIL))); }  
-         | '-' log  %prec '-'             { $$ = MKWGPAIR(PP,MKWGCONST(PP,"not"),MKWGPAIR(PP,$2,MKWGNIL)); }	 
+         | '-' log  %prec UNEG            { $$ = MKWGPAIR(PP,MKWGCONST(PP,"not"),MKWGPAIR(PP,$2,MKWGNIL)); }	 
          | '~' log  %prec '~'             { $$ = MKWGPAIR(PP,MKWGCONST(PP,"not"),MKWGPAIR(PP,$2,MKWGNIL)); } 
                                                                                                                                                         
         
