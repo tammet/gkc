@@ -947,3 +947,4 @@ tptp_name_integer	-tptp Test/defects/tptp_name_integer.p	output:fof(3, conjectur
 include_two_relative	-tptp Test/defects/include_two_relative.p	output:SZS status Theorem	10
 include_missing	-tptp Test/defects/include_missing.p	error:SZS status InputError	10
 tptp_name_leading_zero	-tptp Test/defects/tptp_name_leading_zero.p	output:fof('007', axiom, p(c),;;fof(0, conjecture, p(c),;;[status(thm)],['007']	10
+tptp_source_two_inputs	-tptp 'Test/defects/source two/first.p' Test/defects/source_second.p	output:file('Test/defects/source two/first.p','ax1');;file('Test/defects/source_second.p','ax2');;file('Test/defects/source_second.p','g')	10

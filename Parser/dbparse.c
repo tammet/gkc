@@ -189,6 +189,23 @@ char* wr_included_name_file(char* name) {
   return NULL;
 }
 
+/* the input files given on the command line: the first one whole (a path may
+   have spaces), and their count. A formula of the second or a later input file
+   has its name noted with its file (wr_note_included_name), so a run with one
+   input file notes nothing */
+
+static char* wr_first_input_file=NULL;
+static int wr_input_file_count=0;
+
+/* the input file of a formula name without IMPORTED_NAME_PREFIX, NULL when
+   unknown (a formula of a shared knowledge base read by another process) */
+
+char* wr_input_name_file(char* name) {
+  char* file;
+  if (wr_input_file_count>1 && (file=wr_included_name_file(name))) return file;
+  return wr_first_input_file;
+}
+
 /* In the input-wide SInE mode, gather raw formulas through the usual
    include resolver before any of the formulas is clausified. */
 struct sine_parse_list {
@@ -311,7 +328,13 @@ int wr_import_otter_file(glb* g, char* filename, char* strasfile, cvec clvec, in
   //(g->parse_newpred_nr)=0;
   (g->parse_errmsg)=NULL;
   (g->parse_errflag)=0;
-  if (!isincluded) wr_include_open_failed=0;
+  if (!isincluded) {
+    wr_include_open_failed=0;
+    if (filename && !strasfile) {
+      wr_input_file_count++;
+      if (wr_input_file_count==1) wr_first_input_file=strdup(filename);
+    }
+  }
 
   tmp_comp_funs=(g->use_comp_funs);
   (g->use_comp_funs)=0;
@@ -619,7 +642,9 @@ void* wr_preprocess_clauselist
         strncat(namebuf,wg_atomstr1(db,clname),900);
         clname=wg_mkatom(db,mpool,WG_URITYPE,namebuf, NULL);
         wr_note_included_name(namebuf,g->filename);
-      }        
+      } else if (wr_input_file_count>1 && wg_atomstr1(db,clname)) {
+        wr_note_included_name(wg_atomstr1(db,clname),g->filename);
+      }
       //printf("\n!!! clnamenew %s\n",wg_atomstr1(db,clname));
 #endif       
       clrole=wg_nth(db,cl,2); 
@@ -693,7 +718,9 @@ void* wr_preprocess_clauselist
         strncat(namebuf,wg_atomstr1(db,clname),900);
         clname=wg_mkatom(db,mpool,WG_URITYPE,namebuf, NULL);
         wr_note_included_name(namebuf,g->filename);
-      }        
+      } else if (wr_input_file_count>1 && wg_atomstr1(db,clname)) {
+        wr_note_included_name(wg_atomstr1(db,clname),g->filename);
+      }
       //printf("\n!!! clnamenew %s\n",wg_atomstr1(db,clname));
 #endif      
       clrole=wg_nth(db,cl,2);

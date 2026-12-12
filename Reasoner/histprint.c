@@ -513,7 +513,9 @@ static int wr_print_file_source(glb* g, char* name, char** buf, int* blen, int b
     plain=name+plen;
   }
   char first[1000]; // the input list in Main/gkc.c stops at 900 bytes
+  if (!file && plain==name) file=wr_input_name_file(name); // a formula of an input file
   if (!file && g->filename) {
+    // no file noted by the parser (a shared knowledge base read by another process):
     // g->filename lists the input files, each followed by a space: take the first
     int i;
     for(i=0;g->filename[i] && g->filename[i]!=' ' && i<999;i++) first[i]=g->filename[i];
