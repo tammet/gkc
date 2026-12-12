@@ -1,0 +1,6 @@
+% Three answers: two fathers, one with two children. The key max_answers sets how many
+% answers the run looks for (Test/regress_cases.tsv, key_max_answers).
+father(john,pete).
+father(pete,mark).
+father(pete,anna).
+-father(X,Y) | $ans(X).
