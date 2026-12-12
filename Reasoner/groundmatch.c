@@ -885,7 +885,7 @@ static int wr_gr_update(glb* g) {
       if (nargnew>=argnewcap) {
         long nc=(argnewcap ? 2*argnewcap : 1024);
         wr_gr_aentry* na=(wr_gr_aentry*)sys_realloc(argnew,sizeof(wr_gr_aentry)*nc);
-        if (!na) { if (argnew) sys_free(argnew); return -1; }
+        if (!na) { if (argnew) sys_free(argnew); if (termnew) sys_free(termnew); return -1; }
         argnew=na; argnewcap=nc;
       }
       if (isdatarec(ap[RECORD_HEADER_GINTS+p])) continue; // a compound term is not shared: no index by it
@@ -897,10 +897,10 @@ static int wr_gr_update(glb* g) {
   qsort(wr_gr_new,wr_gr_nnew,sizeof(wr_gm_entry),wr_gm_cmp);
   if (argnew) qsort(argnew,nargnew,sizeof(wr_gr_aentry),wr_gr_acmp);
   nall=wr_gr_nall; capall=0; nnew=wr_gr_nnew;
-  if (wr_gr_merge((void**)&wr_gr_all,&nall,&capall,wr_gr_new,nnew,sizeof(wr_gm_entry),wr_gm_cmp)<0) { if (argnew) sys_free(argnew); return -1; }
+  if (wr_gr_merge((void**)&wr_gr_all,&nall,&capall,wr_gr_new,nnew,sizeof(wr_gm_entry),wr_gm_cmp)<0) { if (argnew) sys_free(argnew); if (termnew) sys_free(termnew); return -1; }
   wr_gr_nall=(int)nall;
   cap2=wr_gr_argcap;
-  if (wr_gr_merge((void**)&wr_gr_arg,&wr_gr_narg,&cap2,argnew,nargnew,sizeof(wr_gr_aentry),wr_gr_acmp)<0) { if (argnew) sys_free(argnew); return -1; }
+  if (wr_gr_merge((void**)&wr_gr_arg,&wr_gr_narg,&cap2,argnew,nargnew,sizeof(wr_gr_aentry),wr_gr_acmp)<0) { if (argnew) sys_free(argnew); if (termnew) sys_free(termnew); return -1; }
   wr_gr_argcap=cap2;
   if (argnew) sys_free(argnew);
   if (termnew) {
