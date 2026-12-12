@@ -194,10 +194,16 @@ cnf('5', plain, (~p(c)),
   inference(instantiation,[status(thm),ground_with(c)],['2','4'])).
 ```
 
-The TPTP proofs of gkc parse in E and Vampire, and both find each proof
-contradictory when the conjecture is given as an axiom (tested in December
-2026 on the proofs of the regression cases with ground steps, and on CASC
-problems with `-parallel 4`).
+In December 2026 E and Vampire checked the TPTP proofs of gkc:
+
+* 269 proofs of CASC-J13 problems (FEQ, FNE and UEQ, one process, 3 s) and 4
+  proofs with quoted, integer and path names: E and Vampire parsed all of
+  them.
+* With the conjecture given as an axiom, E and Vampire found each of a sample
+  of 30 of these proofs contradictory.
+* The 93 TPTP proofs of a test of the ground methods (with and without
+  ground steps) and 5 CASC proofs with `-parallel 4`: both parsed each one and
+  found it contradictory.
 
 ## 5. Derived clauses and conversions
 
