@@ -901,7 +901,9 @@ static void nc_report(void) { fprintf(stderr,"DEMOD_NORM_CHECK literals %ld diff
 __attribute__((constructor)) static void nc_init(void) { atexit(nc_report); }
 #endif
 
-/* demod_derived on the half-built clause rptr: see the top of this part */
+/* demod_derived on the half-built clause rptr of rpos literals: see the top
+   of this part. Returns 1 when a literal was rewritten, -1 when the clause
+   is dropped (a full buffer, or a positive literal s=s), else 0. */
 int wr_demod_derived(glb* g, gptr rptr, int rpos) {
   ti_index* d=(ti_index*)(g->dmi_index);
   gptr vs=g->varstack;
@@ -1016,6 +1018,7 @@ int wr_demod_derived(glb* g, gptr rptr, int rpos) {
   }
   if (res<0) { (g->stat_demod_derived_dropped)++; (g->demod_this_clause)=0; return -1; }
   if (changed) {
+    // the early weight and the literal hashes were of the old literals
     (g->stat_demod_derived_rewritten)++;
     (g->demod_this_clause)=1;
     (g->early_weight_known)=0;
