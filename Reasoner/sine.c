@@ -383,6 +383,8 @@ int wr_sine_select_clauses(glb* g, void* db) {
   input=calloc(count,sizeof(*input));
   graph.formulas=calloc(count,sizeof(*graph.formulas));
   if (!input || !graph.formulas) goto done;
+  // each input clause with the name of its formula and its seed flag
+  // (sine_scope 2: a clause not from an included file is a seed)
   for (cell=list,i=0;cell;cell=link->cdr) {
     gint history;
     link=(gcell*)offsettoptr(db,cell);
@@ -396,6 +398,8 @@ int wr_sine_select_clauses(glb* g, void* db) {
     if (g->sine_scope==2 && !input[i].included) input[i].seed=1;
     i++;
   }
+  // the formulas: the clauses of one name (and the same included flag) are
+  // next to each other after the sort and form one formula of the graph
   qsort(input,count,sizeof(*input),sine_compare_clauses);
   for (i=0;i<count;) {
     struct sine_formula* f=graph.formulas+graph.count++;
@@ -413,6 +417,7 @@ int wr_sine_select_clauses(glb* g, void* db) {
   }
   if (!sine_select(&graph,g->sine_tol ? g->sine_tol : 15,g->sine_depth,
                    g->sine_g,g->sine_max_occ,g->sine_max_clauses)) goto done;
+  // the rank of each clause: the depth of its formula plus 1 (0: not selected)
   memset(g->sine_k_values,0,g->sine_k_bytes);
   for (i=0,j=0;i<graph.count;i++) {
     struct sine_formula* f=graph.formulas+i;
