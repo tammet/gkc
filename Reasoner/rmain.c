@@ -678,6 +678,20 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
         }          
       }       
       cpid=waitpid(-1,&stat, 0);
+      if (cpid<0) {
+        // no child left to wait for (or an error): stop waiting; a signal
+        // that interrupted the wait only repeats it
+        if (errno==EINTR) continue;
+        break;
+      }
+      if (WIFSIGNALED(stat)) {
+        // a fork ended by a signal (a crash, a kill) has ended without a proof
+        forkslive--;
+        for(i=0;i<forkscreated;i++) {
+          if (forkpids[i]==cpid) { forkpids[i]=0; break; }
+        }
+        continue;
+      }
 
       //printf("\nwaitpid ended for cpid %d\n",cpid);
       //fflush(stdout);
