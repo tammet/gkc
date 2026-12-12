@@ -941,3 +941,4 @@ key_arith_inst_global_limit	-print 15 Test/arithmetic/arithmetic_instantiation13
 key_arith_inst_keep_limit	-print 15 Test/arithmetic/arithmetic_instantiation13_cars_answer.txt -strategytext '{"strategy":["unit"],"query_preference":0,"max_given":200,"arith_inst_keep_limit":1}'	output:result: proof found;;kept=1 proofs=0	10
 key_arith_inst_max_vars	Test/arithmetic/arithmetic_instantiation13_cars_answer.txt -strategytext '{"strategy":["unit"],"query_preference":0,"max_given":200,"arith_inst_max_vars":1}'	output:result: proof found;;!unknown setting	10
 key_arith_inst_depth_limit	Test/arithmetic/arithmetic_instantiation13_cars_answer.txt -strategytext '{"strategy":["unit"],"query_preference":0,"max_given":200,"arith_inst_depth_limit":1}'	output:result: proof found;;!unknown setting	10
+fork_bad_second_run	Test/defects/fork_bad_second_run.txt -parallel 2 -strategytext '{"runs":[{"strategy":["unit"],"max_depth":2,"max_seconds":3}, 5, {"strategy":["unit"]}]}'	proof	10

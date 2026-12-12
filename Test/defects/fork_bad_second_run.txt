@@ -1,0 +1,8 @@
+% The strategy of the regress case fork_bad_second_run has a second run that is not an
+% object (the number 5). The fork of that run stops with an error and must exit with
+% code 1, so the parent waits for the fork of the first run, which finds the proof.
+p(a).
+-p(X) | p(f(X)).
+-p(X) | r(X,X).
+-r(X,Y) | r(f(X),Y).
+-r(f(f(f(f(f(f(f(f(f(f(f(f(a)))))))))))),f(f(f(f(f(f(f(f(f(f(f(f(a))))))))))))).
