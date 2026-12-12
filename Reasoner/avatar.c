@@ -70,17 +70,22 @@ struct wr_avatar_state {
   long cs_splits, cs_reused;
 };
 
+/* the FNV-1a hash of count words, folded to its low 32 bits */
 static uint64_t key_hash(const gint *words, int count) {
   uint64_t h=UINT64_C(0xcbf29ce484222325);
   for(int i=0;i<count;i++) h=(h^(uint64_t)words[i])*UINT64_C(0x100000001b3);
   return h^(h>>32);
 }
 
+/* the order of int for qsort and bsearch */
 static int compare_int(const void *p, const void *q) {
   int a=*(const int *)p,b=*(const int *)q;
   return (a>b)-(a<b);
 }
 
+/* sys_realloc of p to bytes, counted in s->bytes; NULL and s->failed set when
+   the state would pass AV_MAX_BYTES or the allocation fails. The count only
+   grows: a reallocation adds its full size. */
 static void *room(struct wr_avatar_state *s, void *p, size_t bytes) {
   void *q;
   if (bytes>(size_t)(AV_MAX_BYTES-s->bytes)) { s->failed=1; return NULL; }
@@ -90,12 +95,19 @@ static void *room(struct wr_avatar_state *s, void *p, size_t bytes) {
   return q;
 }
 
+/* the slot of key in the open-addressing table of size (a power of 2):
+   its entry, or the empty slot where it goes */
 static avatar_history *find_history(avatar_history *table, int size, gint key) {
   unsigned i=(unsigned)(key_hash(&key,1)&(uint64_t)(size-1));
   while (table[i].key && table[i].key!=key) i=(i+1)&(unsigned)(size-1);
   return table+i;
 }
 
+/* the AVATAR entry of a history record, or NULL; with create a missing
+   entry is made (zeroed except its key), and the table (first 256 slots)
+   doubles when half full. A pointer into the table is valid only until the
+   next call with create. NULL with s->failed set past AV_MAX_CLAUSES or
+   when the memory runs out. */
 static avatar_history *history_slot(glb *g, gint history, int create) {
   struct wr_avatar_state *s=g->avatar_state;
   avatar_history *slot;
@@ -126,6 +138,9 @@ static avatar_history *history_slot(glb *g, gint history, int create) {
   return slot;
 }
 
+/* gives the history record to the AVATAR entry of from (a copy of a
+   history record); the literals stay owned by the entry of from. 1 also
+   when from has no entry; 0 when the entry cannot be made. */
 int wr_avatar_copy_history(glb *g, gint from, gint to) {
   avatar_history *old=history_slot(g,from,0);
   if (!old) return 1;
@@ -138,15 +153,21 @@ int wr_avatar_copy_history(glb *g, gint from, gint to) {
   return 1;
 }
 
+/* the AVATAR entry of a clause (by its history), or NULL */
 static avatar_history *clause_slot(glb *g, gptr clause) {
   return clause ? history_slot(g,wr_get_history(g,clause),0) : NULL;
 }
 
+/* the support of a clause; NULL is the empty support */
 static avatar_set *support(glb *g, gptr clause) {
   avatar_history *h=clause_slot(g,clause);
   return h ? h->support : NULL;
 }
 
+/* the interned set of the sorted literals lits: an equal set made before,
+   or a new one; bits is a 64-bit filter of the literals for subset. NULL for
+   count 0 (the empty support) or when the memory runs out. The sets live
+   until wr_avatar_free. */
 static avatar_set *intern(struct wr_avatar_state *s, const int *lits, int count) {
   avatar_set *set;
   uint64_t bits=0,h=UINT64_C(0xcbf29ce484222325);
@@ -169,6 +190,7 @@ static avatar_set *intern(struct wr_avatar_state *s, const int *lits, int count)
   return set;
 }
 
+/* 1 when the set a is a subset of b (NULL is the empty set); both sorted */
 static int subset(const avatar_set *a, const avatar_set *b) {
   int i=0,j=0;
   if (!a || a==b) return 1;
@@ -202,6 +224,8 @@ static avatar_set *join_sets(struct wr_avatar_state *s, avatar_set *a, avatar_se
   return result;
 }
 
+/* the context of an inference with one or two parents (second may be
+   NULL): the union of their supports, the support of the derived clauses */
 void wr_avatar_context(glb *g, gptr first, gptr second) {
   struct wr_avatar_state *s=g->avatar_state;
   s->context=join_sets(s,support(g,first),support(g,second));
@@ -230,12 +254,17 @@ void wr_avatar_cut(glb *g, int on) {
   g->avatar_state->cut=on;
 }
 
+/* closes a cut lookup; returns clause (the reducer found, or NULL) */
 gptr wr_avatar_cut_used(glb *g, gptr clause) {
   g->avatar_state->cut=0;
   if (clause) wr_avatar_join(g,clause);
   return clause;
 }
 
+/* a new history record of a derived clause: its entry gets the support of
+   the context and the current epoch. Each parent must have a support inside
+   the context; otherwise (a fault of a caller) the state is marked failed,
+   which ends the AVATAR run. */
 void wr_avatar_history(glb *g, gptr history) {
   avatar_history *h=history_slot(g,wg_encode_record(g->db,history),1);
   if (!h) { g->avatar_state->failed=1; return; }
@@ -272,6 +301,8 @@ static int dead_slot(glb *g, gptr clause, avatar_history *h) {
   return 0;
 }
 
+/* 1 when the clause is back subsumed, or when a name of its support has
+   not been true in the model since the birth of the clause */
 int wr_avatar_dead(glb *g, gptr clause) {
   return dead_slot(g,clause,clause_slot(g,clause));
 }
@@ -302,11 +333,15 @@ int wr_avatar_rewriter(glb *g, gptr clause) {
   return result;
 }
 
+/* may first subsume (or rewrite) second: first is alive and its support is
+   a subset of the support of second */
 int wr_avatar_subsumes(glb *g, gptr first, gptr second) {
   avatar_history *h=clause_slot(g,first);
   return !dead_slot(g,first,h) && subset(h ? h->support : NULL,support(g,second));
 }
 
+/* the test after a pick: 0 for a clause picked before or no longer alive;
+   else the clause is marked picked and 1 is returned */
 int wr_avatar_pick(glb *g, gptr clause) {
   avatar_history *h=history_slot(g,wr_get_history(g,clause),1);
   if (!h) return 0;
@@ -315,11 +350,14 @@ int wr_avatar_pick(glb *g, gptr clause) {
   return 1;
 }
 
+/* marks a clause active (and picked): it may now reduce other clauses */
 void wr_avatar_active(glb *g, gptr clause) {
   avatar_history *h=history_slot(g,wr_get_history(g,clause),1);
   if (h) h->active=h->picked=1;
 }
 
+/* the AVATAR state of a run, with an incremental PicoSAT solver; 0 when the
+   memory runs out. The caller frees it with wr_avatar_free. */
 int wr_avatar_init(glb *g) {
   struct wr_avatar_state *s=sys_malloc(sizeof(*s));
   if (!s) return 0;
@@ -330,6 +368,8 @@ int wr_avatar_init(glb *g) {
   return 1;
 }
 
+/* frees the state, its sets, components, tables and the solver; the
+   clauses made in g->queue_termbuf stay (they belong to the run) */
 void wr_avatar_free(glb *g) {
   struct wr_avatar_state *s=g->avatar_state;
   if (!s) return;
@@ -351,6 +391,7 @@ void wr_avatar_free(glb *g) {
   g->avatar_state=NULL;
 }
 
+/* the two % AVATAR lines of the statistics */
 void wr_avatar_stats(glb *g) {
   struct wr_avatar_state *s=g->avatar_state;
   if (!s || !g->print_flag || !g->print_stats) return; // statistics: not at the default level 10
@@ -361,6 +402,9 @@ void wr_avatar_stats(glb *g) {
             s->kept_splits,s->joins,s->unasserted,s->nrows,s->late_proofs);
 }
 
+/* a new history record of the tag AVATAR with count parents (the priority
+   of the first parent) in g->queue_termbuf, and its entry of the given kind
+   and epoch. Returns the encoded record, or 0 (s->failed set). */
 static gint add_history(glb *g, enum avatar_node_kind kind, gptr *parents, int count) {
   gptr save=g->build_buffer;
   gptr h;
@@ -384,6 +428,9 @@ static gint add_history(glb *g, enum avatar_node_kind kind, gptr *parents, int c
   return history;
 }
 
+/* a new empty rule clause of count literals with the history, in
+   g->queue_termbuf; the caller fills the literals. NULL (s->failed set)
+   when the buffer is full. */
 static gptr new_clause(glb *g, int count, gint history) {
   gptr result=wr_create_raw_record(g,CLAUSE_EXTRAHEADERLEN+LIT_WIDTH*count,
                                   RECORD_META_RULE_CLAUSE,g->queue_termbuf);
@@ -392,6 +439,8 @@ static gptr new_clause(glb *g, int count, gint history) {
   return result;
 }
 
+/* a copy of the propositional literals of a SAT clause or a proof node in
+   the entry of its history (owned by the entry); 0 on a failure */
 static int put_lits(glb *g, gint history, const int *lits, int count) {
   avatar_history *h=history_slot(g,history,0);
   if (!h) return 0;
@@ -405,6 +454,9 @@ static int put_lits(glb *g, gint history, const int *lits, int count) {
   return 1;
 }
 
+/* adds the clause of names lits to the solver and as a row for the proof
+   replay; clause (no literals) holds the history of the SAT clause. The row
+   number must equal the clause number of the solver. 0 on a failure. */
 static int add_sat_clause(glb *g, gptr clause, int *lits, int count) {
   struct wr_avatar_state *s=g->avatar_state;
   gint history=wr_get_history(g,clause);
@@ -422,8 +474,10 @@ static int add_sat_clause(glb *g, gptr clause, int *lits, int count) {
   return 1;
 }
 
-/* Union-find uses literal positions. Variables in separate components
-   are subsequently canonicalised independently. */
+/* the partition of the literals of a clause into parts that share no
+   variable: a union-find over the literal positions (root), and each
+   variable once with the literal where it first occurs (owner). The parts
+   then get their canonical keys one by one. */
 typedef struct {
   gint variables[AV_MAX_WORDS];
   int owner[AV_MAX_WORDS];
@@ -431,11 +485,15 @@ typedef struct {
   int visited;
 } avatar_partition;
 
+/* the root of the literal position i in the union-find of p */
 static int root(avatar_partition *p, int i) {
   while (i!=p->root[i]) i=p->root[i];
   return i;
 }
 
+/* records the variables of term, a part of the literal at position owner:
+   a variable seen before in another literal joins the two literals. 0 past
+   AV_MAX_WORDS visited symbols or a depth of 128 (the clause is not split). */
 static int walk_variables(glb *g, gint term, avatar_partition *p, int owner, int depth) {
   int i;
   if (++p->visited>AV_MAX_WORDS || depth>128) return 0;
@@ -467,12 +525,16 @@ typedef struct {
   int used;
 } avatar_words;
 
+/* appends value to w; 0 when w is full (AV_MAX_WORDS) */
 static int append(avatar_words *w, gint value) {
   if (w->used>=AV_MAX_WORDS) return 0;
   w->data[w->used++]=value;
   return 1;
 }
 
+/* appends the encoding of t to w: a variable as 1 and its number under the
+   permutation, a constant as 2 and its gint, a record as 3, its length and
+   its fields. 0 for a full w or a variable outside the key. */
 static int encode_term(glb *g, gint t, const avatar_key *k, const int *permutation, avatar_words *w) {
   if (isvar(t)) {
     for(int i=0;i<k->nvars;i++) if (k->vars[i]==t)
@@ -487,11 +549,16 @@ static int encode_term(glb *g, gint t, const avatar_key *k, const int *permutati
   return 1;
 }
 
+/* the lexicographic order of two word arrays (a prefix is smaller) */
 static int compare_words(const gint *a, int na, const gint *b, int nb) {
   for(int i=0;i<na && i<nb;i++) if (a[i]!=b[i]) return a[i]<b[i] ? -1 : 1;
   return (na>nb)-(na<nb);
 }
 
+/* appends the encoding of literal i of clause to w: the sign (for a ground
+   part 0, so that p and ~p share one name), then 0 and the atom, or for an
+   equation 1 and its two sides in the order of their encodings, so that
+   s=t and t=s have one key. 0 when w is full. */
 static int encode_literal(glb *g, gptr clause, int i, const avatar_key *key,
                           const int *permutation, avatar_words *w) {
   gint atom=wg_get_rule_clause_atom(g->db,clause,i);
@@ -513,6 +580,7 @@ static int encode_literal(glb *g, gptr clause, int i, const avatar_key *key,
   return 1;
 }
 
+/* the next permutation of a in lexicographic order; 0 after the last */
 static int next_permutation(int *a, int n) {
   int i=n-2,j=n-1,tmp;
   while (i>=0 && a[i]>a[i+1]) i--;
@@ -523,6 +591,11 @@ static int next_permutation(int *a, int n) {
   return 1;
 }
 
+/* the canonical key of the part key->members of cl: for each numbering of
+   its variables, the literal encodings sorted with repeats dropped; the
+   smallest of these is key->key. Each numbering costs one unit of *budget
+   (shared by the parts of one clause). 0 when the budget, the time or the
+   words run out. */
 static int canonical(glb *g, gptr cl, avatar_key *key, int *budget) {
   int order[AV_MAX_LITS], starts[AV_MAX_LITS+1], permutation[AV_MAX_VARS];
   for(int i=0;i<key->nvars;i++) permutation[i]=i;
@@ -563,6 +636,8 @@ static int canonical(glb *g, gptr cl, avatar_key *key, int *budget) {
   return 1;
 }
 
+/* 1 when a URI with name exists in the string hash of the database, so a
+   new name of a component does not reuse a symbol of the input */
 static int existing_symbol(glb *g, char *name) {
   void *db=g->db;
   db_memsegment_header *h=dbmemsegh(db);
@@ -573,6 +648,8 @@ static int existing_symbol(glb *g, char *name) {
   return chain && wg_find_strhash_bucket(db,name,NULL,WG_URITYPE,size,chain);
 }
 
+/* a new clause of the literals key->members of clause (each negated with
+   negate), with the history; the atoms are shared with clause */
 static gptr copy_component(glb *g, gptr clause, const avatar_key *key, int negate, gint history) {
   gptr copy=new_clause(g,key->count,history);
   if (!copy) return NULL;
@@ -586,6 +663,11 @@ static gptr copy_component(glb *g, gptr clause, const avatar_key *key, int negat
   return copy;
 }
 
+/* the propositional variable of a part: an earlier component with the same
+   key, or a new one with a fresh name gkc_avatar_K, its definition, its
+   positive clause and (for a ground part) its negative clause. Returns the
+   signed variable (negative for a negative ground literal), or 0 on a
+   failure. */
 static int component(glb *g, gptr clause, const avatar_key *key) {
   struct wr_avatar_state *s=g->avatar_state;
   unsigned bucket=(unsigned)(key_hash(key->key,key->length)%AV_KEY_BUCKETS);
@@ -648,6 +730,12 @@ static int part_keys(glb *g, gptr clause, avatar_partition *p, int *roots, int n
   return 1;
 }
 
+/* the split of the picked clause into parts that share no variable: with
+   two parts or more, the clause of their names and of the negated support
+   of the clause goes to the solver (no SAT clause when it is a tautology).
+   After a split the loop drops the picked clause: its parts come back as the
+   clauses of the names that are true. 1 for a split, 0 for none, -1 for a
+   failure. */
 int wr_avatar_split(glb *g, gptr clause) {
   struct wr_avatar_state *s=g->avatar_state;
   avatar_partition p={0};
@@ -719,6 +807,8 @@ int wr_avatar_split_kept(glb *g, gptr clause) {
    With clause_split_ground, a clause with one part that is not ground and
    at least one ground literal also splits. */
 
+/* the slot of symbol in the open-addressing table of the names, or the
+   empty slot where it goes */
 static unsigned csname_slot(struct wr_avatar_state *s, gint symbol) {
   unsigned mask=(unsigned)s->csnames_capacity-1;
   unsigned i=(unsigned)key_hash(&symbol,1)&mask;
@@ -726,6 +816,8 @@ static unsigned csname_slot(struct wr_avatar_state *s, gint symbol) {
   return i;
 }
 
+/* adds a name symbol to the table (first 256 slots, doubling when half
+   full); 0 when the memory runs out */
 static int csname_add(struct wr_avatar_state *s, gint symbol) {
   if (2*(s->csnames_count+1)>s->csnames_capacity) {
     int size=(s->csnames_capacity ? 2*s->csnames_capacity : 256), old_size=s->csnames_capacity;
@@ -929,6 +1021,7 @@ void wr_csplit_select(glb *g, gptr cl) {
   }
 }
 
+/* the % clause_split line of the statistics */
 void wr_csplit_stats(glb *g) {
   struct wr_avatar_state *s=g->avatar_state;
   if (!s || !g->print_flag || !g->print_stats) return; // statistics: not at the default level 10
@@ -936,6 +1029,11 @@ void wr_csplit_stats(glb *g) {
          g->clause_split,s->cs_splits,s->nvars,s->cs_reused,s->limited,s->failed,g->clause_split_ground);
 }
 
+/* called by wr_register_answer for an empty clause with the history: with a
+   support, the negation of the support goes to the solver as a conflict
+   clause and 1 is returned (the empty clause is not an answer); without a
+   support 0 (a refutation). A copy of the history record keeps the
+   conflict for the proof. 1 also for a failed state. */
 int wr_avatar_conflict(glb *g, gint history) {
   struct wr_avatar_state *s=g->avatar_state;
   avatar_history *h=history_slot(g,history,0);
@@ -967,6 +1065,8 @@ int wr_avatar_conflict(glb *g, gint history) {
   return 1;
 }
 
+/* 1 when the loop must update the model before the next pick: a split or a
+   conflict since the last update, or a failure */
 int wr_avatar_pending(glb *g) {
   struct wr_avatar_state *s=g->avatar_state;
   return s && (s->dirty || s->failed) && !s->final;
@@ -984,6 +1084,9 @@ static int have_real_answer(glb *g) {
   return g->answers && (((g->answers)[1]-2)/2)>=1;
 }
 
+/* a component whose name became true: its clause (the positive one, or the
+   negative one of a ground part) is copied with the support {lit} and goes
+   to the pick queues. 0 on a failure. */
 static int activate(glb *g, int lit) {
   struct wr_avatar_state *s=g->avatar_state;
   avatar_component *c=&s->vars[abs(lit)-1];
@@ -1005,6 +1108,9 @@ static int activate(glb *g, int lit) {
   return !g->alloc_err;
 }
 
+/* the callback of wr_rup_replay: a proof node of the SAT side, a resolution
+   of two rows (or a weakening of one) with the literals lits; returns the
+   node as a relative pointer, or 0 on a failure */
 static intptr_t emit_rup(void *ctx, const int *lits, int n, intptr_t first, intptr_t second) {
   glb *g=ctx;
   gptr parents[2]={rotp(g,(gint)first),second ? rotp(g,(gint)second) : NULL};
@@ -1014,6 +1120,9 @@ static intptr_t emit_rup(void *ctx, const int *lits, int n, intptr_t first, intp
   return rpto(g,node);
 }
 
+/* the clock time when the run must stop: the earliest of the run limits
+   (max_run_dseconds, max_run_seconds) and the limit of all runs
+   (max_seconds); 0 for none */
 static long deadline(glb *g) {
   long result=0;
   if (g->max_run_dseconds) result=(long)g->run_start_clock+(long)g->max_run_dseconds*(CLOCKS_PER_SEC/10);
@@ -1077,6 +1186,12 @@ done:
   return ok;
 }
 
+/* solves the SAT side after a split or a conflict. Unsatisfiable: the RUP
+   proof is replayed, registered as the answer, and 1 is returned. Satisfiable:
+   the new model (made smaller with avatar_min_model) starts a new epoch, the
+   components that became true are activated, and 0 is returned. An empty
+   clause without a support from the same pick is the proof (1). -1 for a
+   failure or a limit (AV_MAX_SWITCHES, AV_MAX_BYTES, the deadline). */
 int wr_avatar_update(glb *g) {
   struct wr_avatar_state *s=g->avatar_state;
   if (s->failed) goto stop;
@@ -1156,6 +1271,8 @@ stop:
   return -1;
 }
 
+/* printf into *buf at pos, which grows as needed; the new position, or -1
+   (also when pos is -1, so a chain of calls stops at the first failure) */
 static int print_text(glb *g, char **buf, int *len, int pos, const char *fmt, ...) {
   va_list args;
   int needed;
@@ -1170,6 +1287,9 @@ static int print_text(glb *g, char **buf, int *len, int pos, const char *fmt, ..
   return pos+needed;
 }
 
+/* the TPTP form of a clause in a proof: the negated names of its support
+   before its literals; a SAT clause or proof node as its names. Returns the
+   new position, or -1. */
 int wr_avatar_print_clause(glb *g, gptr clause, gint history, char **buf, int *len, int pos) {
   struct wr_avatar_state *s=g->avatar_state;
   avatar_history *h=history_slot(g,history,0);
@@ -1196,6 +1316,9 @@ int wr_avatar_print_clause(glb *g, gptr clause, gint history, char **buf, int *l
   return print_text(g,buf,len,pos,")");
 }
 
+/* a proof line of an AVATAR or clause_split step: a definition as a fof
+   line, the other kinds as cnf lines with their inference name and the
+   proof numbers of their parents (from assoc). -1 on a failure. */
 int wr_avatar_print_node(glb *g, char **buf, int *len, int pos,
                          gint history, gptr clause, const char *name, void *assoc) {
   void *db=g->db;
