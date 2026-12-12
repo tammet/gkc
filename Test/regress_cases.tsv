@@ -942,3 +942,5 @@ key_arith_inst_keep_limit	-print 15 Test/arithmetic/arithmetic_instantiation13_c
 key_arith_inst_max_vars	Test/arithmetic/arithmetic_instantiation13_cars_answer.txt -strategytext '{"strategy":["unit"],"query_preference":0,"max_given":200,"arith_inst_max_vars":1}'	output:result: proof found;;!unknown setting	10
 key_arith_inst_depth_limit	Test/arithmetic/arithmetic_instantiation13_cars_answer.txt -strategytext '{"strategy":["unit"],"query_preference":0,"max_given":200,"arith_inst_depth_limit":1}'	output:result: proof found;;!unknown setting	10
 fork_bad_second_run	Test/defects/fork_bad_second_run.txt -parallel 2 -strategytext '{"runs":[{"strategy":["unit"],"max_depth":2,"max_seconds":3}, 5, {"strategy":["unit"]}]}'	proof	10
+tptp_name_quote	-tptp Test/defects/tptp_name_quote.p	output:fof('ax\'1', axiom, p(c),;;file('Test/defects/tptp_name_quote.p','ax\'1'));;[status(thm)],['ax\'1']	10
+tptp_name_integer	-tptp Test/defects/tptp_name_integer.p	output:fof(3, conjecture, q(c),;;file('Test/defects/tptp_name_integer.p',3));;fof('3_$neg', negated_conjecture;;[status(cth)],[3]));;fof(1, axiom,	10

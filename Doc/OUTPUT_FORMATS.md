@@ -149,6 +149,11 @@ clauses, each with its source:
   formula of the problem file keeps its name. A formula of an included file
   prints as `'$inc_<name>'`, and its source names that file. An input clause
   without a name gets `file('<file>')` as its source.
+* A name prints in single quotes, with a backslash before a quote in it:
+  `'ax\'1'`. An integer name prints as the integer, in the step, in
+  `file(...)` and as a parent: `fof(3, conjecture, ...)`. The names made from
+  an integer name have quotes: `'3_$neg'`, `'3_$sk'`. A path in `file(...)`
+  has a backslash before a quote and before a backslash.
 * A conjecture `c` is followed by its negation `c_$neg`
   (`assume_negation`, `status(cth)`) and by the result of the negation push
   and Skolemization `c_$sk` (`negpush_and_skolemize`, `status(esa)`).

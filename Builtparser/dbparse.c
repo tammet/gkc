@@ -1653,7 +1653,9 @@ void* wr_parse_clause(glb* g,void* mpool,void* cl,cvec clvec,
           
   } // end one clause processing loop
   // set history 
-  if (name && wg_isatom(db,name) && wg_atomtype(db,name)==WG_URITYPE) {
+  if (name && wg_isatom(db,name) &&
+      (wg_atomtype(db,name)==WG_URITYPE || wg_atomtype(db,name)==WG_INTTYPE)) {
+    // a TPTP name is a word or an integer: the name keeps its digits
     namestr=wg_atomstr1(db,name);
     if (!(namestr[0])) namestr=NULL;    
   } else {
