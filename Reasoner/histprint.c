@@ -63,8 +63,8 @@ static int wr_hprintf(glb* g, char** buf, int* blen, int bpos, const char* fmt, 
 }
 
 
-/* A TPTP name as it prints: an integer name as its digits (one digit, or
-   no leading 0), any other name in single quotes. In a name the parser has turned \' into ', and keeps \\ as
+/* A TPTP name as it prints: an integer name as its digits with its sign,
+   if any (one digit, or no leading 0), any other name in single quotes. In a name the parser has turned \' into ', and keeps \\ as
    two characters, so only ' gets a backslash. In a path (esc_backslash 1)
    both ' and \ get one. The result is the name followed by suffix (for
    example _$neg), in one of eight buffers that the next calls reuse. */
@@ -75,8 +75,10 @@ static char* wr_tptp_quote(const char* name, const char* suffix, int esc_backsla
   if (!name) name="";
   if (!suffix) suffix="";
   if (!esc_backslash && !suffix[0] && name[0]) { // a path always has quotes
-    for(i=0;name[i];i++) if (name[i]<'0' || name[i]>'9') { digits=0; break; }
-    if (name[0]=='0' && name[1]) digits=0; // 007 is no TPTP integer: it gets quotes
+    const char* d=name+((name[0]=='-' || name[0]=='+') ? 1 : 0); // a signed integer: -3, +4
+    if (!d[0]) digits=0;
+    for(i=0;d[i];i++) if (d[i]<'0' || d[i]>'9') { digits=0; break; }
+    if (d[0]=='0' && d[1]) digits=0; // 007 is no TPTP integer: it gets quotes
     if (digits) return (char*)name;
   }
   k=(k+1)&7;

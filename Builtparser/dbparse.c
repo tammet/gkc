@@ -156,6 +156,26 @@ static char** wr_inc_names=NULL;
 static char** wr_inc_files=NULL;
 static long wr_inc_n=0, wr_inc_cap=0;
 
+/* a TPTP name may be a signed integer (-3 or +4): the parser reads -3 as a
+   term not(3), so it becomes the integer atom with its sign again; any other
+   name is returned as it is */
+static void* wr_signed_integer_name(void* db, void* mpool, void* name) {
+  void *op, *rest, *num;
+  char *ops, *digits, buf[100];
+  if (!name || !wg_ispair(db,name)) return name;
+  op=wg_first(db,name); rest=wg_rest(db,name);
+  if (!op || !wg_isatom(db,op) || !rest || !wg_ispair(db,rest) || wg_rest(db,rest)) return name;
+  num=wg_first(db,rest);
+  if (!num || !wg_isatom(db,num) || wg_atomtype(db,num)!=WG_INTTYPE) return name;
+  ops=wg_atomstr1(db,op); digits=wg_atomstr1(db,num);
+  if (!ops || !digits || strlen(digits)>90) return name;
+  if (!strcmp(ops,"not") || !strcmp(ops,"-")) snprintf(buf,sizeof(buf),"-%s",digits);
+  else if (!strcmp(ops,"+")) snprintf(buf,sizeof(buf),"+%s",digits);
+  else return name;
+  num=wg_mkatom(db,mpool,WG_INTTYPE,buf,NULL);
+  return num ? num : name;
+}
+
 static void wr_note_included_name(char* name, char* file) {
   static char* lastfile=NULL;
   char** a;
@@ -636,7 +656,7 @@ void* wr_preprocess_clauselist
       resultclause=NULL;
     } else if (wr_is_tptp_cnf_clause(db,cl)) {
       // tptp cnf clause
-      clname=wg_nth(db,cl,1);
+      clname=wr_signed_integer_name(db,mpool,wg_nth(db,cl,1));
 #ifdef MARK_IMPORTED_NAMES      
       //printf("\n!!! clname %s\n",wg_atomstr1(db,clname));
       if (g->parse_is_included_file) {
@@ -712,7 +732,7 @@ void* wr_preprocess_clauselist
       resultclause=wg_mklist3(db,mpool,clname,clrole,resultclause);
     } else if (wr_is_tptp_fof_clause(db,cl)) {
       // tptp fof clause
-      clname=wg_nth(db,cl,1);
+      clname=wr_signed_integer_name(db,mpool,wg_nth(db,cl,1));
 #ifdef MARK_IMPORTED_NAMES      
       //printf("\n!!! clname %s\n",wg_atomstr1(db,clname));
       if (g->parse_is_included_file) {
