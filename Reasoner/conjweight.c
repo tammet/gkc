@@ -78,6 +78,8 @@ static void walk_term(glb* g, gint x, int mode, unsigned char* seen) {
   for(i=RECORD_HEADER_GINTS+(g->unify_funpos);i<end;i++) walk_term(g,xptr[i],mode,seen);
 }
 
+/* walk_term on the predicate symbol (not of an equality) and the arguments of
+   an atom; an answer literal is left out */
 static void walk_atom(glb* g, gint atom, int mode, unsigned char* seen) {
   gptr aptr;
   int i, end;
@@ -88,6 +90,7 @@ static void walk_atom(glb* g, gint atom, int mode, unsigned char* seen) {
   for(i=RECORD_HEADER_GINTS+(g->unify_funarg1pos);i<end;i++) walk_term(g,aptr[i],mode,seen);
 }
 
+/* walk_atom on each literal of a clause */
 static void walk_clause(glb* g, void* db, gptr rec, int mode, unsigned char* seen) {
   int i, n;
   if (wg_rec_is_rule_clause(db,rec)) {
