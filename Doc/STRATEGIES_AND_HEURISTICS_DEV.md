@@ -9,7 +9,7 @@ Primary source files:
 
 * `Reasoner/analyze.c`: pre-search problem analysis (`wr_analyze_clause_list`),
   summed stats (`sin_*`), and automatic guide assembly (`make_auto_guide`).
-* `Reasoner/makeguide.c`: the schedule builder (`make_auto_guide`) from the tables of `Reasoner/schedule/` for UEQ,
+* `Reasoner/makeguide.c`: the writer of the runs (`make_auto_runs`) from the tables of `Reasoner/schedule/` for UEQ,
   equality (FEQ), and non-equality (FNE) portfolios.
 * `Reasoner/guide.c`: JSON guide parser (`wr_parse_guide_*`; `wr_parse_guide_section`
   maps the keys of one run onto `glb` fields).
@@ -180,9 +180,13 @@ fills the mask `g->tmp_resolvability_vec` (one entry per literal):
   literal. `complex_horn` uses the maximal literals when the clause has a
   unique maximal head.
 * `single_best` and `fewest_inferences` choose one literal of either sign
-  (`wr_single_best_literal()`, `wr_fewest_literal()`); `fewest_inferences`
-  estimates the partners of a literal from the lengths of the buckets of the
-  resolution index (`wr_resolution_candidate_count()`).
+  (`wr_single_best_literal()`, `wr_fewest_literal()`). `fewest_inferences`
+  counts the generating inferences of each literal with the active clauses
+  (`wr_fewest_count()`): equality resolution, binary resolution and
+  paramodulation in both directions. A count stops above the best count so
+  far. `lookahead` estimates the partners of a negative literal from the
+  lengths of the buckets of the resolution index
+  (`wr_resolution_candidate_count()`).
 * `unique_max_or_complex` (E's `SelectMaxLComplexAvoidPosPred`) keeps the
   maximal literals when the clause has no negative literal or at most one
   maximal literal. Otherwise it chooses one negative literal
@@ -221,20 +225,23 @@ The strategy key `term_ordering` selects the ordering
 * `"weight_lex"`: the ordering coded until 2026-11. At equal weights a
   lexicographic order without weights decides (`wr_order_eqterms_lex_order`):
   the record length, then the symbols, then the arguments by the same
-  lexicographic order. It is a simplification ordering, but not KBO.
+  lexicographic order. It is not KBO.
 * `"lpo"`: the lexicographic path ordering over the precedence of
   `term_precedence`, with the arguments compared from the left (as Vampire's
-  LPO). Without `term_precedence` its precedence is `"invfreqconstmin"`. A
+  LPO). Without `term_precedence`, `kbo_precedence` and `kbo_scheme`, its
+  precedence is `"invfreqconstmin"`. A
   comparison stops after a recursion depth of 1000 or 50000 steps and then
   gives "neither side greater". Many runs of the automatic schedule use LPO
   with the precedence `arity` (key `lpo_auto`).
 
-Both orderings share:
+KBO and `weight_lex` share:
 
 1. Variable/occurs-in checks (`wr_order_eqterms_occurs_in`) for a variable
    side: `X` is smaller than a term that contains it, else not comparable.
 2. The weights: 10 for a variable (`EQ_ORDER_VAR_WEIGHT`), and
-   `wr_order_eqterms_const_weight()` for a symbol or a constant (10 today).
+   `wr_order_eqterms_const_weight()` for a symbol or a constant: 10 with the
+   equal weights (the default), else the weight of the table of
+   `kbo_weights`.
    `wr_order_eqterms_weight_vars()` sums them and counts the variables in
    `xcountedvarlist` / `ycountedvarlist`; a term is greater only if it has
    every variable of the other term at least as often. A list that is full
@@ -247,6 +254,8 @@ Both orderings share:
    `unary_first`, `arity`, `freq`, `occurrence`): `wr_kbo_scheme_init()`
    builds a table indexed by the URI id at the start of a run, and
    `wr_order_eqterms_const_weight()` and `wr_order_prec_cmp()` read it.
+   These keys act on the weights only under KBO. LPO uses only the
+   precedence of these keys. Under `weight_lex` the keys have no effect.
 
 **The data.** `wr_kbo_scheme_init()` runs at the start of each run, before
 the first comparison (`Reasoner/rmain.c`). It counts the symbols of the clause
@@ -288,10 +297,11 @@ passes `WR_DEMOD_WORDS_LPO` (2500000 words); the statistic
 **Builds.** The orderings and the literal selection have no code of their own
 for the 32-bit and browser builds: the same functions and defaults apply.
 
-The strategy key `order_selftest` tests the ordering on the cases of
-`Test/ordering/o1_cases.p`: stated results, the properties of a
-simplification ordering, and under KBO a second direct implementation of the
-definition as the reference.
+The strategy key `order_selftest` tests the ordering on the cases
+`ord(A,B,R)` of the input, for example `Test/ordering/o1_cases.p`. It checks
+the stated results and the properties of a simplification ordering. Under KBO
+and under LPO it compares the result with a second, direct implementation of
+the definition.
 
 **Developer caveats on `wr_order_eqterms`:**
 
