@@ -111,7 +111,7 @@ still passes through parser/import normalization.
 | `cutindex.c` | The double cut on the picked clause and the index of the strong cut (split from `subsume.c`). |
 | `backdemod.c`, `backdemod.h` | Backward demodulation and its index of the terms of the active clauses. |
 | `gjoin.c`, `gjoin.h` | Ground joinability of unit equations. |
-| `cnfsimp.c` | The simplifications of the input clauses: `cnf_pure`, `cnf_pred_elim`, `cnf_eq_res_del`. |
+| `cnfsimp.c` | The simplifications of the input clauses: `cnf_eq_res_del`, `cnf_pure`, `cnf_pred_elim`, `presat`; the equality axioms of `cnf_eq_axioms`. |
 | `eqpreproc.c`, `eqpreproc.h` | The run keys `eq_unfold`, `flatten_goal` and `ineq_split`, with a clause list for each combination. |
 | `sine.c`, `sine.h` | Formula-level SInE selection (`sine_v2`, `pre_sine`). |
 | `conjweight.c`, `conjweight.h` | The lower weight of goal symbols (`conj_sym_weight`). |

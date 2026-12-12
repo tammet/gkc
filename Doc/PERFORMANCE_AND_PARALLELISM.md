@@ -73,8 +73,8 @@ Key mechanics:
    stages of the special block of the automatic schedule, each in a helper
    process (`wr_run_special_helpers()`): a child that calls `execv` on gkc
    with the strategy text of the stage. The helper gets `SIGKILL` when its
-   fork ends (`PR_SET_PDEATHSIG`). A stage starts only when the call has at
-   least 20 s left, and all helpers of a call share 20 s of wall time. A
+   fork ends (`PR_SET_PDEATHSIG`). With `-seconds`, a stage starts only when
+   the call has at least 20 s left, and all helpers of a call share 20 s of wall time. A
    helper with a proof takes the print token and prints to the output of the
    call (`Doc/AUTOMATIC_SCHEDULE.md`).
 
