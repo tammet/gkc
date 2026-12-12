@@ -213,7 +213,7 @@ cnf('5', plain, (~p(c)),
 
 In December 2026 E and Vampire checked the TPTP proofs of gkc:
 
-* 269 proofs of CASC-J13 problems (FEQ, FNE and UEQ, one process, 3 s) and 4
+* 268 proofs of CASC-J13 problems (FEQ, FNE and UEQ, one process, 3 s) and 4
   proofs with quoted, integer and path names: E and Vampire parsed all of
   them.
 * With the conjecture given as an axiom, E and Vampire found each of a sample
