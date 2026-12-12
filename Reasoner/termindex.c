@@ -1292,7 +1292,9 @@ static void ti_test_compare(glb* g, ti_index* x, ti_test* t, gint q, int32_t i, 
       wr_print_term(g,q); wr_printf("\n");
     }
   }
-  // all matches
+  // all matches: the tree (ti_match_all, into t->found) against
+  // wr_match_term on every stored term, newest first: the same stored terms
+  // and the same values of their variables
   t->nfound=0;
   ti_match_all(g,x,i,end,ti_test_visit,t);
   for(j=t->n-1;j>=0;j--) {
@@ -1581,6 +1583,8 @@ void wr_ti_selftest(glb* g) {
             wrong+=ti_test_report(g,str && ((found && !strcmp(str,"yes")) || (!found && !strcmp(str,"none"))),e);
             continue;
           }
+          // mode 1: the best match l=r of T; r under its bindings must equal E
+          // (E none: no match)
           if (n>0 && ti_match_best(g,x,0,n,NULL,0,&payload,&aux,&tnv,&tvals)) {
             wr_printf(" -> stored term %d: ",(int)payload);
             wr_print_term(g,t.rhs[payload]);
