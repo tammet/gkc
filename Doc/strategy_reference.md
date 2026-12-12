@@ -2078,7 +2078,7 @@ scope and limits.
 
 Detail level. The same level bands are used by the command-line `-print` flag.
 
-In the `gkc` CLI, the nonzero database-header print level (default `15`, or the
+In the `gkc` CLI, the nonzero database-header print level (default `10`, or the
 value supplied with `-print`) is reapplied after each run object is parsed. It
 therefore overrides this strategy key in normal use. With `-print 0`, the
 header value is not reapplied and a strategy `print_level` can take effect:
