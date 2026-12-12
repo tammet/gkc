@@ -164,8 +164,10 @@ clauses, each with its source:
 
 * An input formula keeps its role and gets `file('<file>','<name>')`. A
   formula of the problem file keeps its name. A formula of an included file
-  prints as `'$inc_<name>'`, and its source names that file. An input clause
-  without a name gets `file('<file>')` as its source.
+  prints as `'$inc_<name>'`, and its source names that file. With several
+  input files on the command line, the source of a named formula names the
+  input file that holds it. An input clause without a name gets
+  `file('<file>')` as its source, with the first input file.
 * A name prints in single quotes, with a backslash before a quote in it:
   `'ax\'1'`. An integer name prints as the integer, in the step, in
   `file(...)` and as a parent: `fof(3, conjecture, ...)`; so does a signed

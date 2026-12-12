@@ -51,7 +51,11 @@ Key mechanics:
    `kill(forkpids[i], SIGKILL)` to every other live child, frees `analyze_g`,
    and calls `exit(0)`.
    A fork that ends its runs without a proof exits with status 1, so the
-   parent waits for the other forks.
+   parent waits for the other forks. A fork ended by a signal (a crash, a
+   kill) counts as a fork without a proof. When every fork has ended without
+   a proof, the parent prints `% SZS status GaveUp` (with `-tptp`) or
+   `result: proof not found.` and exits with status 0
+   (`Doc/OUTPUT_FORMATS.md`, the outcome table).
 7. **Orphan prevention (Linux):** Immediately after `fork()`, each child calls
    `prctl(PR_SET_PDEATHSIG, SIGTERM)` and checks `if (getppid() == 1) exit(1);`
    so workers do not outlive a terminated parent.

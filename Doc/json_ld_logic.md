@@ -72,8 +72,9 @@ Top-Level JSON Keys
 ### Include key
 
   * **`@include`** (string): Path to a file to include. The file is parsed
-    and its contents added to the problem. Searched in: current directory,
-    `$TPTP` environment variable path, `/opt/TPTP/`.
+    and its contents added to the problem. Searched in: the folder of the
+    JSON file that contains it; if not found there, the folder of the `TPTP`
+    environment variable, or `/opt/TPTP/` when `TPTP` is not set.
 
 GKC is a classical prover. GK-only confidence annotations, default-rule
 blockers, and similarity metadata are outside this format reference and are

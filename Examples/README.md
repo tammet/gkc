@@ -934,15 +934,15 @@ Problems may contain several include statements like
     include('Axioms/GEO004+2.ax').
     include('steam_kb.txt').
 
-in which case the included path is searched sequentially from the following
-locations until found:
-* in the folder of the input problem path,
-* in the folder indicated by the environment variable TPTP,
-* in the folder /opt/TPTP.
+in which case the included path is searched in two places:
+* in the folder of the file that contains the include statement,
+* if not found there, in the folder indicated by the environment variable TPTP,
+  or in the folder /opt/TPTP when TPTP is not set.
 
 When an included file is found, its contents are treated as if they were a part of the
 main problem file. The include file may again contain includes. When an include file
-is not found, gkc will output an error and stop.
+is not found, gkc will output an error and stop; with -tptp it prints
+`% SZS status InputError` and exits with code 1.
 
 The fof and cnf syntax described in the following section can be mixed with the
 simple syntax as in `example13.txt`:
@@ -1583,14 +1583,24 @@ plus a few convenience operators for writing infix terms:
 * Type conversion functions $to_int, $to_real.
 * Arithmetic functions on integers and reals:
   $sum, $difference, $product, 
-  $quotient, $quotient_e,
-  $remainder_e, $remainder_t, $remainder_f, 
+  $quotient, $quotient_e, $quotient_t, $quotient_f,
+  $remainder, $remainder_e, $remainder_t, $remainder_f, 
   $floor, $ceiling,
   $uminus, $truncate, $round.
  
   Note: these comparison predicates and arithmetic functions take exactly two arguments.
 
   Example: `$less($sum(1,$to_int(2.1)),$product(3,3))`.
+
+  The quotient and remainder functions follow TPTP, for integers and reals:
+  $quotient_t truncates the quotient towards zero, $quotient_f rounds it down
+  (floor), and $quotient_e makes the remainder non-negative (euclidean);
+  each $remainder_x is the remainder of the quotient $quotient_x, and
+  $remainder is $remainder_e. For two reals the quotient is an integral real.
+  Example: $quotient_e(-7,2) is -4 and $remainder_e(-7,2) is 1;
+  $quotient_t(-7,2) is -3 and $remainder_t(-7,2) is -1. $quotient of two
+  integers truncates: $quotient(7,2) is 3. A division by zero, or a result
+  that does not fit in an integer, leaves the term as it is.
 
 * Additional convenience predicate is used: $is_number is true
   if and only if $is_int or $is_real is true.

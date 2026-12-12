@@ -44,7 +44,13 @@ search.
 
 The parser reads the simple syntax, TPTP (FOF and CNF) or JSON
 (`Doc/json_ld_logic.md`). It follows TPTP `include` lines; a formula of an
-included file records the file as its source. A formula keeps its role and
+included file records the file as its source. The path of an include line
+is first taken relative to the folder of the file that holds the line (so a
+nested include is relative to the included file); if the file is not there,
+gkc looks in the folder of the environment variable `TPTP`, or in
+`/opt/TPTP` when `TPTP` is not set. A missing include file is an input
+error: with `-tptp`, `% SZS status InputError` and exit code 1. The error
+line names the last path that gkc tried. A formula keeps its role and
 its source for the proof. A formula of the problem file keeps its name; a
 formula of an included file gets the prefix `$inc_` on its name, and its
 source `file(...)` keeps the old name. The formulas are in a memory pool
