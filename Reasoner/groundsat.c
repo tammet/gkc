@@ -49,6 +49,10 @@ typedef struct {
   int igsince;    // instgen 3: the given clauses since the last solve
 } wr_ground_sat_state;
 
+/* the state of the ground step of g, made at the first call: a solver with
+   the trace for the clausal core, the phase and slice of the keys, and the
+   table srcs of 1024 entries. NULL when the memory runs out. Freed by
+   wr_ground_sat_end. */
 static wr_ground_sat_state* wr_ground_sat_get(glb* g) {
   wr_ground_sat_state* st=(wr_ground_sat_state*)(g->ground_sat_state);
   if (st) return st;
@@ -65,20 +69,11 @@ static wr_ground_sat_state* wr_ground_sat_get(glb* g) {
   return st;
 }
 
-/* the end of the share of the slice of the run in clock() ticks, or 0: no
-   limit known. The share is ground_sat percent of the run limit (max_run_dseconds,
-   max_run_seconds, or for a run without one max_seconds); the step runs after the
-   search stopped at the rest, so the deadline is the end of the run limit; at the
-   check of the input clauses (before the search) the step gets the share itself. */
-/* the check of the input clauses with its own time: every input clause of
-   the clause list is grounded, also one that the loading of the first run left
-   out (a weight or a size over the limits of the strategy, SInE); a ground
-   clause made at the loading is a repeat and is dropped */
 static int wr_ground_input_late_counted=0; // the check of the input clauses: its stop at the deadline is counted
 
 /* the key ground_eq_res: the check of the input clauses reads copies of the
    input clauses after equality resolution with deletion (cnf_eq_res_del on one
-   clause, Reasoner/analyze.c); each copy has the history of its steps from the
+   clause, Reasoner/cnfsimp.c); each copy has the history of its steps from the
    original, so the proof prints; the clause list and the search keep the
    original clauses. The copies are made once, in the order of the clause
    list; with cnf_eq_res_del on for the problem the key does nothing. */
@@ -148,6 +143,9 @@ gptr wr_ground_input_original(glb* g, gptr cl, long i) {
   return cl;
 }
 
+/* the input clause number i (cl itself) as the check grounds it: its copy
+   from before the forks, and with ground_eq_res its copy after equality
+   resolution with deletion (all copies made at the first call) */
 gptr wr_ground_input_clause(glb* g, gptr cl, long i) {
   void* db=g->db;
   cl=wr_ground_input_original(g,cl,i);
@@ -174,6 +172,13 @@ gptr wr_ground_input_clause(glb* g, gptr cl, long i) {
   return wr_ground_eqc[i];
 }
 
+/* the check of the input clauses with its own time: every input clause of
+   the clause list is grounded, also one that the loading of the first run left
+   out (a weight or a size over the limits of the strategy, SInE); a ground
+   clause made at the loading is a repeat and is dropped
+   (the order of the clause list, or with ground_check_reverse from its
+   end). Returns 2 for a contradiction found by the grounding, -1 on an
+   error, else 0 (also at the deadline or the cap ground_sat_clauses). */
 int wr_ground_sat_input_all(glb* g) {
   void* db=g->db; gint cell; gcell* cellptr; int r;
   long dl=((g->ground_sat_in_input) ? (g->ground_sat_input_deadline) : 0);
@@ -204,6 +209,11 @@ int wr_ground_sat_input_all(glb* g) {
   return 0;
 }
 
+/* the end of the share of the slice of the run in clock() ticks, or 0: no
+   limit known. The share is ground_sat percent of the run limit (max_run_dseconds,
+   max_run_seconds, or for a run without one max_seconds); the step runs after the
+   search stopped at the rest, so the deadline is the end of the run limit; at the
+   check of the input clauses (before the search) the step gets the share itself. */
 long wr_ground_sat_deadline(glb* g) {
   double lim=0, used;
   clock_t start;
@@ -225,6 +235,8 @@ long wr_ground_sat_deadline(glb* g) {
   return (long)(start+(clock_t)(lim*(double)CLOCKS_PER_SEC));
 }
 
+/* 1 when the ground step runs in this run: ground_sat is set and the run
+   slice is not below ground_sat_min_slice */
 int wr_ground_sat_active(glb* g) {
   if (!(g->ground_sat)) return 0;
   if ((g->ground_sat_min_slice)>0 && (g->max_run_dseconds)>0 &&
@@ -232,18 +244,13 @@ int wr_ground_sat_active(glb* g) {
   return 1;
 }
 
-/* the key ground_pure: the solver is made again from all ground clauses of the
-   run, without the clauses that the repeated pure-literal filter removes (a
-   clause with a literal whose variable occurs with one sign only among the
-   clauses left; repeated until no clause is removed), the unit clauses first
-   and then the others by length (as eground). Returns the clauses given, -1 on
-   an error. */
-
 /* the literals of a ground clause for the solver: a buffer that grows, so a
    ground clause of any length reaches the solver (the grounder itself skips a
    clause longer than the key ground_sat_max_len unless instgen is on) */
 static int* wr_gs_lits=NULL; static int wr_gs_litscap=0;
 
+/* the literal buffer with room for len+1 literals; NULL when it cannot grow.
+   The buffer lives in the process and is overwritten by the next call. */
 static int* wr_gs_litbuf(int len) {
   if (len+1>wr_gs_litscap) {
     int nc=(len+1>2*wr_gs_litscap ? len+1 : 2*wr_gs_litscap);
@@ -256,6 +263,12 @@ static int* wr_gs_litbuf(int len) {
 
 static int wr_ground_sat_input_late(glb* g);
 
+/* the key ground_pure: the solver is made again from all ground clauses of the
+   run, without the clauses that the repeated pure-literal filter removes (a
+   clause with a literal whose variable occurs with one sign only among the
+   clauses left; repeated until no clause is removed), the unit clauses first
+   and then the others by length (as eground). Returns the clauses given, -1 on
+   an error. */
 static int wr_ground_sat_add_pure(glb* g, wr_ground_sat_state* st) {
   // the repeated pure-literal filter as a work list: the clauses with a variable
   // of one sign, found through the occurrence lists of the variables, so each
@@ -402,6 +415,11 @@ static int wr_ground_sat_input_late(glb* g) {
           (long)clock()>=(g->ground_sat_input_deadline)) ? 1 : 0;
 }
 
+/* gives the ground clauses made since the last call (from st->given on) to
+   the solver, and notes the ground clause of each solver clause in srcs
+   (for the proof). With ground_pure the solver is made again instead. The
+   deadline of the check of the input clauses stops it. Returns the number
+   of clauses given, -1 on an error. */
 int wr_ground_sat_add(glb* g) {
   void* db=g->db;
   wr_ground_sat_state* st=wr_ground_sat_get(g);
@@ -474,6 +492,8 @@ static int *cc_xpar=NULL, *cc_xst=NULL; static int cc_capx=0, cc_xstamp=0; // th
 
 static void wr_ground_cc_em_reset(void);
 
+/* frees the closure, its tables and the matcher (the state that lives in
+   the process, not in the run); the lengths of the conflict clauses stay */
 void wr_ground_cc_reset(void) {
   // the lengths of the conflict clauses stay for the statistics of the process
   int** a[]={&cc_ap,&cc_hc,&cc_atom,&cc_eqs,&cc_eqt,&cc_uses,&cc_ufirst,&cc_par,&cc_size,&cc_next,&cc_pfp,&cc_pfl,&cc_stamp,&cc_pa,&cc_pb,&cc_sig,&cc_q,&cc_xpar,&cc_xst,&cc_sigpos};
@@ -486,6 +506,9 @@ void wr_ground_cc_reset(void) {
   wr_ground_cc_em_reset();
 }
 
+/* grows the int array *a to at least need entries (first 1024, then
+   doubling), the new entries set to fill; 0 also when it is large enough,
+   -1 when the memory runs out */
 static int cc_grow(int** a, int* cap, long need, int fill) {
   long nc; int* na; long i;
   if (need<=*cap) return 0;
@@ -549,6 +572,8 @@ static int cc_lookup(gint sym, int n, int* ids) {
   return id;
 }
 
+/* the hash-consing table at twice its size (first 8192), every term
+   inserted again; -1 when the memory runs out */
 static int cc_rehash(void) {
   long nc=(cc_caphc ? 2*cc_caphc : 8192), s; int i;
   int* nh=(int*)sys_malloc(sizeof(int)*nc);
@@ -625,6 +650,8 @@ static int cc_atoms(glb* g, int nv) {
 
 static int cc_find(int a) { while (cc_par[a]!=a) { cc_par[a]=cc_par[cc_par[a]]; a=cc_par[a]; } return a; }
 
+/* queues the merge of the terms a and b with its reason (a propositional
+   variable, or -(k+1) for the congruence pair k); -1 on no memory */
 static int cc_push(int a, int b, int reason) {
   if (cc_grow(&cc_q,&cc_capq,cc_nq+3,0)<0) return -1;
   cc_q[cc_nq++]=a; cc_q[cc_nq++]=b; cc_q[cc_nq++]=reason;
@@ -656,6 +683,10 @@ static int cc_sig_rebuild(void) {
   return 0;
 }
 
+/* puts the compound term u into the signature table under its signature
+   (its symbol and the classes of its arguments); when another term of
+   another class has that signature, the two are congruent: the pair is
+   noted as a reason and their merge queued. -1 on no memory. */
 static int cc_sig_check(int u) {
   cc_term_t* t=&cc_t[u]; unsigned long h; long s; int i, ids[64];
   if (t->n==0 || t->n>64) return 0;
@@ -690,6 +721,10 @@ static void cc_pf_add(int a, int b, int reason) {
   cc_pfp[a]=b; cc_pfl[a]=reason;
 }
 
+/* the union of the classes of a and b (the smaller into the larger), with
+   the edge a -> b of the proof forest; the terms that use a member of the
+   smaller class get their new signatures. 0, -1 on no memory, -2 at the
+   deadline. */
 static int cc_merge(int a, int b, int reason) {
   int ra=cc_find(a), rb=cc_find(b), m, k;
   if (ra==rb) return 0;
@@ -786,8 +821,6 @@ static int cc_add_clause(glb* g, int* expl, int ne, int* extra, int nx) {
   return 0;
 }
 
-/* the closure on the model of the last solve; the conflict clauses (at most
-   cap) into the ground set. Returns their number, -1 on an error. */
 static int cc_valid=0, cc_gen=0; // 1: the merges of the last closure ended; the number of the closure
 
 /* the key ground_cc_check: a naive closure of the true equalities, apart
@@ -798,6 +831,8 @@ static int cc_valid=0, cc_gen=0; // 1: the merges of the last closure ended; the
    mean equal classes. */
 static int cc_nfind(int* nf, int a) { while (nf[a]!=a) { nf[a]=nf[nf[a]]; a=nf[a]; } return a; }
 
+/* the naive closure described above; the difference of the class counts is
+   added to stat_ground_cc_check_diff */
 static void wr_ground_cc_naive_check(glb* g, wr_satsolver* solver, int nv) {
   int *nf, *tb, i, pv, k, changed, nn=0, nc=0, ids[64];
   long cap=4L*cc_nt+16, s;
@@ -836,6 +871,9 @@ static void wr_ground_cc_naive_check(glb* g, wr_satsolver* solver, int nv) {
   sys_free(nf); sys_free(tb);
 }
 
+/* the closure on the model of the last solve; the conflict clauses (at most
+   cap) into the ground set. Returns their number, -1 on an error, -2 at the
+   deadline (the classes are then not complete and cc_valid stays 0). */
 static int cc_check(glb* g, wr_satsolver* solver, int cap) {
   int nv=wr_sat_var_count(solver)+1, pv, i, nconf=0, expl[4096], ne, r;
   long s;
@@ -931,12 +969,16 @@ static int (*em_cb)(glb*,void*,int)=NULL; static void* em_ctx=NULL; static long 
 static int em_linear=0; static long em_cap=0, em_steps0=0; static int em_cur[32];
 static unsigned long* em_used=NULL; static long em_usedcap=0, em_usedn=0;
 static unsigned long em_ukey(int j, int u) { return ((unsigned long)(j+1)<<40) ^ (unsigned long)(u+1); }
+/* the linear rule: did the term u serve at the trigger position j in a
+   made instance (a table of keys (j,u), open addressing) */
 static int em_is_used(int j, int u) {
   unsigned long k=em_ukey(j,u); long s;
   if (!em_usedcap) return 0;
   for(s=(long)((k*1099511628211UL)%(unsigned long)em_usedcap); em_used[s]; s=(s+1)%em_usedcap) if (em_used[s]==k) return 1;
   return 0;
 }
+/* notes that the term u served at the trigger position j; the table
+   doubles when half full (first 1024); on no memory nothing is noted */
 static void em_mark_used(int j, int u) {
   unsigned long k=em_ukey(j,u); long s;
   if (2*(em_usedn+1)>em_usedcap) {
@@ -952,6 +994,8 @@ static void em_mark_used(int j, int u) {
 }
 static glb* em_g=NULL;
 
+/* frees the tables of the E-matching (the linear rule, the gkc terms, the
+   smallest members, the index by symbol) */
 static void wr_ground_cc_em_reset(void) {
   if (em_used) sys_free(em_used);
   em_used=NULL; em_usedcap=0; em_usedn=0;
@@ -978,6 +1022,8 @@ static int cc_lookup_only(gint sym, int n, int* ids) {
   return -1;
 }
 
+/* the term id of the ground gkc term t, without making one; -1 when the
+   closure has no such term or t has a variable */
 static int cc_id_only(glb* g, gint t) {
   gptr tp; int i, n, ids[64];
   if (isvar(t)) return -1;
@@ -1026,6 +1072,7 @@ static int cc_minmember(int id) {
   return best;
 }
 
+/* the order of the index cc_sx: by symbol, then by term id */
 static int cc_sxcmp(const void* a, const void* b) {
   gint x=cc_t[*(const int*)a].sym, y=cc_t[*(const int*)b].sym;
   if (x<y) return -1;
@@ -1033,18 +1080,21 @@ static int cc_sxcmp(const void* a, const void* b) {
   return (*(const int*)a<*(const int*)b) ? -1 : (*(const int*)a>*(const int*)b);
 }
 
+/* the first position of sym in the sorted index cc_sx (binary search) */
 static int cc_sxfirst(gint sym) {
   int lo=0, hi=cc_nsx;
   while (lo<hi) { int m=(lo+hi)/2; if (cc_t[cc_sx[m]].sym<sym) lo=m+1; else hi=m; }
   return lo;
 }
 
+/* the number of the clause variable p in em_nums, or -1 */
 static int em_var(gint p) {
   int i;
   for(i=0;i<em_nv;i++) if (em_nums[i]==decode_var(p)) return i;
   return -1;
 }
 
+/* 1 when the pattern p has a variable */
 static int em_hasvar(glb* g, gint p) {
   gptr tp; int i, len;
   if (isvar(p)) return 1;
@@ -1056,6 +1106,9 @@ static int em_hasvar(glb* g, gint p) {
 
 static int em_trigger(int j);
 
+/* a full match: binds each clause variable to a gkc term of its class (the
+   smallest member) and calls the callback with 1 (make the instance); the
+   bindings are cleared after. Returns the result of the callback (1 stops). */
 static int em_emit(void) {
   glb* g=em_g; int i, r;
   for(i=0;i<em_nv;i++) {
@@ -1116,6 +1169,9 @@ static int em_top(int j, int u, gptr tp, int n) {
   return em_goals(j,n);
 }
 
+/* matches the trigger j (and then the later ones): at the terms that use a
+   member of the class of a bound variable argument, or else at every term of
+   its symbol in the index. 1 when the matching must stop. */
 static int em_trigger(int j) {
   glb* g=em_g; gptr tp; gint f; int n, i, bc=-1, r, e;
   if (j==em_ntrig) return em_emit();
@@ -1164,6 +1220,8 @@ static int cc_sx_build(void) {
   return 0;
 }
 
+/* 1 when the closure has a compound term of sym with a signature entry, 0 when
+   not, -1 when the closure is not ready or the index cannot be built */
 int wr_ground_cc_has_sym(gint sym) {
   int e;
   if (!wr_ground_cc_ready()) return -1;
@@ -1172,6 +1230,13 @@ int wr_ground_cc_has_sym(gint sym) {
   return (e<cc_nsx && cc_t[cc_sx[e]].sym==sym) ? 1 : 0;
 }
 
+/* E-matching of the ntrig triggers (at most 32) with the nv clause variables
+   nums (at most 64) over the classes of the last closure. cb(g,ctx,1) makes
+   an instance from the bindings in g->varbanks; cb(g,ctx,0) asks whether to
+   stop (the deadline); a result 1 of cb stops the matching. ground_match 6
+   adds the linear rule and the step cap ground_match_steps. Returns 1 when
+   stopped, -1 when the closure is not ready or the arguments are out of
+   range, else 0. */
 int wr_ground_cc_ematch(glb* g, gint* trig, int ntrig, int* nums, int nv, int (*cb)(glb*,void*,int), void* ctx) {
   int i, r;
   if (!wr_ground_cc_ready() || ntrig<1 || ntrig>32 || nv<1 || nv>64) return -1;
@@ -1228,6 +1293,12 @@ int wr_ground_sat_solve_once(glb* g, int decision_limit) { return wr_ground_sat_
 
 int wr_ground_sat_solve(glb* g, int decision_limit) { return wr_ground_sat_solve_core(g,decision_limit,1); }
 
+/* one solve of the ground set; with repeat, at the decision limit the solve
+   goes on with a ten times larger limit until the deadline of the step. With
+   ground_cc the closure loop follows a satisfiable solve. Unsatisfiable: the
+   empty clause with the ground clauses of the clausal core as parents is
+   registered as the answer. Returns WR_SAT_SATISFIABLE, _UNSATISFIABLE or
+   _UNKNOWN. */
 static int wr_ground_sat_solve_core(glb* g, int decision_limit, int repeat) {
   wr_ground_sat_state* st=wr_ground_sat_get(g);
   int res, k, ncore=0;
@@ -1286,6 +1357,8 @@ static int wr_ground_sat_solve_core(glb* g, int decision_limit, int repeat) {
   return res;
 }
 
+/* the value of the atom var in the model of the last satisfiable solve: 1,
+   -1, or 0 (unknown, no model) */
 int wr_ground_sat_value(glb* g, int var) {
   wr_ground_sat_state* st=(wr_ground_sat_state*)(g->ground_sat_state);
   if (!st || !(st->sat) || var<=0 || var>wr_sat_var_count(st->solver)) return 0;
@@ -1321,6 +1394,7 @@ int wr_instgen_solver_check(glb* g, int force) {
   return (res==WR_SAT_SATISFIABLE) ? 1 : 0;
 }
 
+/* frees the state of the ground step of g and (with ground_cc) the closure */
 void wr_ground_sat_end(glb* g) {
   wr_ground_sat_state* st=(wr_ground_sat_state*)(g->ground_sat_state);
   if (g->ground_cc) wr_ground_cc_reset();
@@ -1331,18 +1405,12 @@ void wr_ground_sat_end(glb* g) {
   (g->ground_sat_state)=NULL;
 }
 
-/* the experiment mode (the key ground_sat_exp): after a slice of N seconds
-   without a proof, the grounding for at most N seconds (the input clauses, the
-   given clauses as active ones, the kept clauses as passive ones, with the
-   options that are set), then the solver for at most N seconds (the decision
-   limit ten times larger after each solve that ends at it). With ground_stages
-   the stages alternate with the solves: the grounding of each stage takes its
-   time from the N seconds of the grounding, each solve from the N seconds of
-   the solver; the step ends when one of them is used up. Returns 2 when a proof
-   was found, 0 when not, -1 on an error. */
 
+/* the milliseconds from the clock value a to b */
 static long wr_exp_ms(clock_t a, clock_t b) { return (long)(1000.0*(double)(b-a)/(double)CLOCKS_PER_SEC); }
 
+/* the experiment mode: grounds the input clauses, the active and the
+   passive clauses until the deadline; 1 when the deadline ended it */
 static int wr_ground_exp_ground(glb* g, clock_t deadline) {
   // the clauses of the run: 1 when the deadline ended it
   void* db=g->db;
@@ -1390,6 +1458,9 @@ static int wr_ground_exp_ground(glb* g, clock_t deadline) {
   return i;
 }
 
+/* the experiment mode: gives the new clauses to the solver and solves until
+   an answer or the deadline (the decision limit ten times larger after each
+   solve that ends at it); the result of the last solve, -1 on an error */
 static int wr_ground_exp_solve(glb* g, clock_t deadline) {
   // the solver until an answer or the deadline
   wr_ground_sat_state* st;
@@ -1409,6 +1480,15 @@ static int wr_ground_exp_solve(glb* g, clock_t deadline) {
   return res;
 }
 
+/* the experiment mode (the key ground_sat_exp): after a slice of N seconds
+   without a proof, the grounding for at most N seconds (the input clauses, the
+   given clauses as active ones, the kept clauses as passive ones, with the
+   options that are set), then the solver for at most N seconds (the decision
+   limit ten times larger after each solve that ends at it). With ground_stages
+   the stages alternate with the solves: the grounding of each stage takes its
+   time from the N seconds of the grounding, each solve from the N seconds of
+   the solver; the step ends when one of them is used up. Returns 2 when a proof
+   was found, 0 when not, -1 on an error. */
 int wr_ground_sat_exp_step(glb* g) {
   double n=0;
   clock_t t0, gdl, sdl, a;
@@ -1486,6 +1566,11 @@ int wr_ground_sat_exp_step(glb* g) {
   return (res==WR_SAT_UNSATISFIABLE || (g->proof_found)) ? 2 : 0;
 }
 
+/* the ground step of a run (after the search, or as the check of the input
+   clauses): the new clauses to the solver, a solve within the share of the
+   slice, then the stages (ground_stages) or the matching rounds
+   (ground_match), each followed by a solve. Returns 2 on a proof, -1 on an
+   error, else 0. */
 int wr_ground_sat_step(glb* g) {
   int res;
   clock_t t0=clock();
