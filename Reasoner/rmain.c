@@ -188,6 +188,9 @@ static void wr_helper_atexit(void) {
 }
 #endif
 
+/* a helper: sends the standard output to /dev/null and keeps the old one
+   for the proof (above descriptor 2); registers the exit code 1 for a
+   helper that ends without the print token. On an error the output stays. */
 void wr_helper_quiet(void) {
 #if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
   int nul;
@@ -251,7 +254,8 @@ int wr_call_mbsize=0; // -mbsize of the call (Main/gkc.c), passed on to a helper
    with the fork). The fork waits for each helper without using the processor.
    Returns 1 when a helper printed a proof (its exit code 0), else 0: also
    when fork or execv fails or a helper crashes; the fork then goes on with its
-   own runs. A stage starts only when the call has 20 s left */
+   own runs. A stage starts only when the call has 20 s left.
+   wr_run_special_helpers below runs the stages; inputname is the input file. */
 #define SPECIAL_MIN_SECONDS_LEFT 20
 /* the wall time of all helpers of a call together: each helper gets the rest
    as an alarm before execv; the alarm stays after execv, a helper has no
@@ -259,6 +263,7 @@ int wr_call_mbsize=0; // -mbsize of the call (Main/gkc.c), passed on to a helper
    while a helper prints (wr_take_print_token) */
 #define SPECIAL_HELPER_SECONDS 20
 
+/* runs the helpers of the special block in turn: see the comment above */
 static int wr_run_special_helpers(void* db, char* inputname) {
   int i, k, st;
   pid_t me=getpid(), c, w;
@@ -2216,9 +2221,11 @@ void wr_print_clausify_counts(void* db) {
 /* the test option -addkeys: a json object of strategy keys, put into the top
    level and into every run of the strategy (also of the automatic schedule),
    in place of a key of the same name; NULL when not given */
-
 char* wr_addkeys_text=NULL;
 
+/* puts the keys of add into obj and into each run of obj (also the runs of a
+   run array), in place of a key of the same name; the key runs of add is
+   left out */
 static void wr_guide_add_keys(cJSON* obj, cJSON* add) {
   cJSON *it, *runs, *s;
   if (!obj || !cJSON_IsObject(obj)) return;
