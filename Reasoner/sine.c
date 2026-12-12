@@ -21,6 +21,23 @@
 *
 */
 
+/** @file sine.c
+ *  The SInE selection of formulas by their symbols (Hoder and Voronkov,
+ *  2011), in two uses. The run key sine_v2 (with sine_tol, sine_depth,
+ *  sine_g, sine_max_occ, sine_scope and sine_max_clauses) gives each input
+ *  clause of a run the depth of its formula: 1 uses the depths as the key
+ *  sine does, 2 orders the initial clauses by depth
+ *  (wr_sine_select_clauses, wr_sine_order_initial). The input key pre_sine
+ *  drops the formulas that are not selected before the clausification
+ *  (wr_sine_select_input).
+ *
+ *  A symbol triggers a formula when it occurs in at most G formulas (the
+ *  key pre_sine_g or sine_g), or when it occurs in at most tol/10 times as
+ *  many formulas as the rarest symbol of the formula (and, with sine_max_occ,
+ *  in at most that many formulas). The seeds have depth 0; a formula
+ *  triggered by a symbol of a formula of depth d gets depth d+1.
+ */
+
 #include <ctype.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -75,6 +92,8 @@ static void sine_free(struct sine_graph* graph) {
   free(graph->occurrences);
 }
 
+/* grows the array old to at least need items (first 64, then doubling),
+   the new items set to 0; NULL when the memory runs out (old stays) */
 static void* sine_grow(void* old, size_t* capacity, size_t need, size_t item_size) {
   size_t old_capacity=*capacity;
   size_t new_capacity=old_capacity ? old_capacity : 64;
@@ -91,6 +110,8 @@ static void* sine_grow(void* old, size_t* capacity, size_t need, size_t item_siz
   return mem;
 }
 
+/* notes an occurrence of the symbol uri in the formula that is being read
+   (the formula graph->count), once per formula; 0 when the memory runs out */
 static int sine_add_symbol(glb* g, struct sine_graph* graph, gint uri) {
   size_t index, marker=graph->count;
   gint id=wg_decode_uri_id(g->db,uri);
@@ -133,6 +154,7 @@ static int sine_symbol_name(const char* name) {
   return 1;
 }
 
+/* notes the symbols of a term or an atom; 0 when the memory runs out */
 static int sine_walk_term(glb* g, struct sine_graph* graph, gint term) {
   void* db=g->db;
   gptr rec;
@@ -149,6 +171,7 @@ static int sine_walk_term(glb* g, struct sine_graph* graph, gint term) {
   return 1;
 }
 
+/* notes the symbols of a clause; 0 when the memory runs out */
 static int sine_walk_clause(glb* g, struct sine_graph* graph, gptr clause) {
   void* db=g->db;
   int i, n;
@@ -160,6 +183,7 @@ static int sine_walk_clause(glb* g, struct sine_graph* graph, gptr clause) {
   return 1;
 }
 
+/* notes the symbols of a parsed input formula; 0 on an error */
 static int sine_walk_input(glb* g, struct sine_graph* graph, void* node) {
   void* db=g->db;
   while (wg_ispair(db,node)) {
@@ -175,11 +199,17 @@ static int sine_walk_input(glb* g, struct sine_graph* graph, void* node) {
   return 1;
 }
 
+/* 1 when a symbol in occurrence formulas triggers a formula whose rarest
+   symbol is in rarest formulas: at most floor formulas, or (at most ceiling,
+   0 no limit) at most tolerance/10 times rarest */
 static int sine_triggers(size_t occurrence, size_t rarest, int tolerance, int floor, int ceiling) {
   return occurrence<=(size_t)floor ||
     ((!ceiling || occurrence<=(size_t)ceiling) && 10*(uint64_t)occurrence<=(uint64_t)tolerance*rarest);
 }
 
+/* the edges from a symbol to the formulas it triggers. With edges NULL it
+   only counts them in end_trigger; with edges it fills them from
+   first_trigger on (the caller sets end_trigger=first_trigger before). */
 static void sine_trigger_edges(struct sine_graph* graph, int tolerance, int floor, int ceiling,
                                size_t* edges) {
   size_t i, j;
@@ -200,6 +230,7 @@ static void sine_trigger_edges(struct sine_graph* graph, int tolerance, int floo
   }
 }
 
+/* keeps the formula f at depth and queues its symbols not yet active */
 static void sine_visit(struct sine_graph* graph, struct sine_formula* f, int depth,
                         size_t* queue, size_t* tail) {
   size_t i;
@@ -214,6 +245,11 @@ static void sine_visit(struct sine_graph* graph, struct sine_formula* f, int dep
   }
 }
 
+/* the selection: the seeds (and the formulas without a symbol) at depth 0,
+   then a breadth-first walk through the trigger edges up to max_depth (0 no
+   limit). The walk stops before a new depth when max_clauses (0 no limit)
+   clauses are kept; capped is then set when a formula was left out. Without
+   a seed every formula is kept at depth 0. 0 when the memory runs out. */
 static int sine_select(struct sine_graph* graph, int tolerance, int max_depth,
                         int floor, int ceiling, int max_clauses) {
   size_t *edges, *queue, i, j, tail=0, head=0, nedges=0;
@@ -310,6 +346,8 @@ const char* wr_sine_input_name(glb* g, gptr clause) {
   return sine_formula_name(g,clause,&included,&seed);
 }
 
+/* the order of the input clauses: by the name of the formula (no name
+   last), the formulas of included files after the others, then by clause id */
 static int sine_compare_clauses(const void* left, const void* right) {
   const struct sine_input_clause *a=left, *b=right;
   int cmp;
@@ -323,6 +361,11 @@ static int sine_compare_clauses(const void* left, const void* right) {
   return (a->id>b->id)-(a->id<b->id);
 }
 
+/* the key sine_v2: groups the input clauses of the run by their formula,
+   selects, and stores for each clause its depth+1 (at most SINE_MAX_RANK;
+   0 for a clause of a formula not selected) in g->sine_k_values. Returns 1
+   when the values are set, 0 when not (no history, an attached kb, an id out
+   of range, no memory). */
 int wr_sine_select_clauses(glb* g, void* db) {
   struct sine_graph graph={0};
   struct sine_input_clause* input=NULL;
