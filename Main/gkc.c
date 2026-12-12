@@ -440,6 +440,10 @@ int gkc_main(int argc, char **argv) {
       if (err) {
         // a helper of the special block without a proof prints nothing
         if (wr_helper_mode) return(1);
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+        // the result line below is the last line: no Timeout line may follow it
+        alarm(0);
+#endif
         if (printlevel>11) printf("\n\n");
         if (json) printf("\n{\"result\": \"proof not found\"}\n");
         else if (tptp)  {

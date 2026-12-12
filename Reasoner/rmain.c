@@ -217,12 +217,14 @@ int wr_take_print_token(void) {
   sigset_t set;
   char c;
   ssize_t n;
-  if (wr_print_token_fd<0) return 1;
   // a helper whose saved output is gone could not print: it leaves the token
-  if (wr_helper_mode && (wr_helper_stdout<0 || fcntl(wr_helper_stdout,F_GETFD)<0)) return 0;
+  if (wr_print_token_fd>=0 && wr_helper_mode &&
+      (wr_helper_stdout<0 || fcntl(wr_helper_stdout,F_GETFD)<0)) return 0;
+  // also without a token (one process): a time limit must not cut the print
   sigemptyset(&set);
   sigaddset(&set,SIGALRM);
   sigprocmask(SIG_BLOCK,&set,NULL);
+  if (wr_print_token_fd<0) return 1;
   do { n=read(wr_print_token_fd,&c,1); } while (n<0 && errno==EINTR);
   if (n<0 && errno!=EAGAIN) fprintf(stderr,"print token: read error %d\n",errno);
   if (n==1 && wr_helper_mode) {
