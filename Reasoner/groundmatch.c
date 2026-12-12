@@ -192,7 +192,9 @@ static gint wr_gm_sym(glb* g, gint atom) {
 static int wr_gr_signs(glb* g);
 
 /* the signs of the ground clauses made since the last call, and the two
-   indexes: all atoms with a sign, and those new since the last round */
+   indexes: all atoms with a sign, and those new since the last round.
+   Returns the number of the new atoms; 0 also when the deadline of the step
+   passed (no round), -1 on an error. */
 static int wr_gm_update(glb* g) {
   void* db=g->db; cvec gr=rotp(g,g->prop_groundings);
   int i, top=(int)(g->prop_counter), cnt;
@@ -206,6 +208,7 @@ static int wr_gm_update(glb* g) {
   wr_gm_new=(wr_gm_entry*)sys_malloc(sizeof(wr_gm_entry)*(top+1));
   if (!wr_gm_all || !wr_gm_new) return -1;
   wr_gm_nall=0; wr_gm_nnew=0;
+  // gr[2*i]: the atom of the propositional variable i
   for(i=1;i<top;i++) {
     gint a;
     if (!wr_gm_sign[i]) continue;
@@ -508,6 +511,8 @@ static void wr_gm_triggers(glb* g, wr_gm_state* s) {
     if (!wr_gm_nosk || cover==all) break;
   }
   wr_gm_nosk=0;
+  // cands: the candidate terms of the clause, cmask: the variables of each as
+  // bits; a single trigger is a candidate with all variables of the clause
   for(i=0;i<nc;i++) if (cmask[i]==all) single=1;
   if (single) {
     // each single trigger alone
@@ -553,6 +558,8 @@ static void wr_gm_triggers(glb* g, wr_gm_state* s) {
     if (ntrig==0) { wr_gm_emit(g,s); return; }
   }
   if (modcc && wr_ground_cc_ematch(g,trig,ntrig,s->nums,s->nv,wr_gm_cc_cb,s)>=0) return;
+  // the term k of the trigger matched with a new term, the others with all
+  // terms (wr_gm_tjoin): each match has at least one new term
   for(k=0;k<ntrig && s->count<s->budget && s->res!=2 && s->res>=0;k++) {
     gint sym=((gptr)decode_record(g->db,trig[k]))[RECORD_HEADER_GINTS+(g->unify_funpos)]; long e;
     for(e=wr_gm_tfirst(wr_gm_tnew,wr_gm_ntnew,sym); e<wr_gm_ntnew && wr_gm_tnew[e].sym==sym; e++) {
@@ -607,6 +614,9 @@ int wr_ground_match_round(glb* g, int round) {
   if (nnew<0) return -1;
   if (nnew==0) return 1;
   (g->stat_ground_match_rounds)++;
+  // each source clause: its budget of instances (ground_inst_budget by its
+  // kind, else ground_inst_cap) and of match attempts (ground_match_steps,
+  // else 16 times the budget)
   for(c=0;c<wr_gm_nsrc;c++) {
     gptr cl=wr_gm_src[c]; int seen[GROUND_MAX_VARS], lits[GROUND_MAX_VARS];
     if (wr_ground_past_deadline()) break;
@@ -633,6 +643,9 @@ int wr_ground_match_round(glb* g, int round) {
       wr_gm_triggers(g,&s);
       wr_ground_count_kind(g,cl,(g->stat_prop_inst_derived_cl)-before);
     } else {
+      // values 1 to 3: a literal with a variable against the new atoms that
+      // occur with the other sign (want: bit 1 positive, bit 2 negative); the
+      // other literals then against all atoms (wr_gm_join)
       int before=(g->stat_prop_inst_derived_cl);
       for(k=0;k<s.len && s.count<s.budget && s.res!=2 && s.res>=0;k++) {
         gint sym; int want;
@@ -655,7 +668,7 @@ int wr_ground_match_round(glb* g, int round) {
     if (s.res<0) return -1;
     if (wr_ground_deadline_hit) break;
   }
-  if ((g->print_flag) && (g->print_level_flag)>15) // above the default level of -tptp
+  if ((g->print_flag) && (g->print_level_flag)>15) // print level 16 and above
     wr_printf("%% ground_match round %d: %d new atoms, %d instances\n",round,nnew,(g->stat_ground_match_made)-made0);
   UNUSED(i);
   return 0;
@@ -846,6 +859,10 @@ static int wr_gr_update(glb* g) {
   wr_gr_new=(wr_gm_entry*)sys_malloc(sizeof(wr_gm_entry)*(top+1));
   if (!wr_gr_new) return -1;
   wr_gr_nnew=0;
+  // the new atoms with a positive sign: wr_gr_new by the symbol, argnew by
+  // the symbol, the place and the value of an argument that is not compound;
+  // with ground_reach_depth and a function symbol in a source clause also
+  // the ground terms of the arguments (termnew)
   for(i=1;i<top && i<wr_gm_signcap;i++) {
     gint a, sym; gptr ap;
     if (!(wr_gm_sign[i]&1) || wr_gr_seen[i]) continue;
@@ -876,6 +893,7 @@ static int wr_gr_update(glb* g) {
       argnew[nargnew].val=ap[RECORD_HEADER_GINTS+p]; argnew[nargnew].pv=i; nargnew++;
     }
   }
+  // sorted, and merged into the indexes of all reachable atoms
   qsort(wr_gr_new,wr_gr_nnew,sizeof(wr_gm_entry),wr_gm_cmp);
   if (argnew) qsort(argnew,nargnew,sizeof(wr_gr_aentry),wr_gr_acmp);
   nall=wr_gr_nall; capall=0; nnew=wr_gr_nnew;
@@ -1115,7 +1133,7 @@ static int wr_gr_round_match(glb* g, wr_gm_state* s, int round, int nnew, int ma
     if (s->res<0) return -1;
     if (wr_ground_deadline_hit) break;
   }
-  if ((g->print_flag) && (g->print_level_flag)>15) // above the default level of -tptp
+  if ((g->print_flag) && (g->print_level_flag)>15) // print level 16 and above
     wr_printf("%% ground_match round %d: %d atoms with a new positive sign, %d reachable, %d instances\n",
       round,nnew,wr_gr_nall,(g->stat_ground_match_made)-made0);
   return 0;
