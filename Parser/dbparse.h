@@ -89,5 +89,6 @@ int wr_show_parse_error(glb* g, char* format, ...);
 char* wr_included_name_file(char* name); // the file of an included formula name (dbparse.c)
 char* wr_input_name_file(char* name); // the input file of a formula name (dbparse.c)
 void wr_note_input_file(char* filename); // main: an input file is read next (dbparse.c)
+void wr_note_kb_call(void); // main: a -usekb call (dbparse.c)
 
 #endif

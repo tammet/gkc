@@ -633,6 +633,7 @@ int gkc_main(int argc, char **argv) {
     (dbmemsegh(shmptrlocal)->parse_newpred_nr)=(dbmemsegh(shmptr)->parse_newpred_nr)+1;
 
     strcat(inputname,"kb "); 
+    wr_note_kb_call(); // the source file of a formula: the list "kb ..." (Reasoner/histprint.c)
     if (lfiles) {      
       for(filenr=0; lfiles[filenr] && !err; filenr++) {
         //printf("\nfilesnr %d files %s\n",filenr,lfiles[filenr]); 

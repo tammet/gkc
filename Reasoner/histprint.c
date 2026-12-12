@@ -528,10 +528,9 @@ static int wr_print_file_source(glb* g, char* name, char** buf, int* blen, int b
     plain=name+plen;
   }
   char first[1000]; // the input list in Main/gkc.c stops at 900 bytes
-  // a formula of an input file; with -usekb (the list starts with "kb ") a
-  // formula may come from the shared knowledge base: the list as before
-  if (!file && plain==name && !(g->filename && !strncmp(g->filename,"kb ",3)))
-    file=wr_input_name_file(name);
+  // a formula of an input file (NULL with -usekb: a formula may come from the
+  // shared knowledge base, and the list of inputs below names it "kb")
+  if (!file && plain==name) file=wr_input_name_file(name);
   if (!file && g->filename) {
     // no file noted by the parser (a shared knowledge base read by another process):
     // g->filename lists the input files, each followed by a space: take the first

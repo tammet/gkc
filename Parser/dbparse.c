@@ -222,6 +222,12 @@ static int wr_input_file_count=0;
    wr_input_name_file: the input file of a formula name without
    IMPORTED_NAME_PREFIX, NULL when no input file was read */
 
+/* -usekb: a formula may come from the shared knowledge base, which this
+   process did not read; wr_input_name_file then gives NULL */
+static int wr_input_with_kb=0;
+
+void wr_note_kb_call(void) { wr_input_with_kb=1; }
+
 void wr_note_input_file(char* filename) {
   if (!filename) return;
   wr_input_file_count++;
@@ -230,6 +236,7 @@ void wr_note_input_file(char* filename) {
 
 char* wr_input_name_file(char* name) {
   char* file;
+  if (wr_input_with_kb) return NULL;
   if (wr_input_file_count>1 && (file=wr_included_name_file(name))) return file;
   return wr_first_input_file;
 }
