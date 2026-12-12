@@ -168,9 +168,13 @@ clauses, each with its source:
   without a name gets `file('<file>')` as its source.
 * A name prints in single quotes, with a backslash before a quote in it:
   `'ax\'1'`. An integer name prints as the integer, in the step, in
-  `file(...)` and as a parent: `fof(3, conjecture, ...)`. The names made from
+  `file(...)` and as a parent: `fof(3, conjecture, ...)`; so does a signed
+  integer name such as `-3`, and `'007'` keeps its quotes. The names made from
   an integer name have quotes: `'3_$neg'`, `'3_$sk'`. A path in `file(...)`
   has a backslash before a quote and before a backslash.
+* A name from JSON input with a single backslash prints it doubled
+  (`'a\\b'`). A control character in a name (a tab, a newline) has no TPTP
+  form and prints as a space.
 * A conjecture `c` is followed by its negation `c_$neg`
   (`assume_negation`, `status(cth)`) and by the result of the negation push
   and Skolemization `c_$sk` (`negpush_and_skolemize`, `status(esa)`).
