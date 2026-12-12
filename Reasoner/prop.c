@@ -633,8 +633,11 @@ static int wr_ground_split_clause(glb* g, gptr cl, gptr* out, int* nout) {
     wr_gv_walk(g,a,nums,lits,&nv,seen,i);
   }
   if (nv<3 || nv>GROUND_SPLIT_MAXV) return 0;
+  // lm[i]: the variables of the literal i as bits of their places in nums
   for(i=0;i<len;i++) { lm[i]=0; wr_gs_litvars(g,wg_get_rule_clause_atom(db,cl,i),nums,nv,&lm[i]); }
   allv=(nv==64 ? ~0UL : ((1UL<<nv)-1));
+  // the sets V of n variables, n from 0 up, each n in the order of comb: the
+  // first V that gives two or more parts is used
   for(n=0; n<=GROUND_SPLIT_MAXN && n<nv-1; n++) {
     for(i=0;i<n;i++) comb[i]=i;
     for(;;) {
@@ -692,6 +695,8 @@ static int wr_ground_split_clause(glb* g, gptr cl, gptr* out, int* nout) {
           wr_set_history(g,b,wr_build_groundsplitdef_history(g,c2cl,cl));
           wr_set_history(g,a,wr_build_groundsplit_history(g,cl,b));
           (g->stat_ground_splits)++;
+          // the two new clauses are split further; a clause that does not
+          // split is a piece (at most GROUND_SPLIT_MAXOUT pieces)
           if (wr_ground_split_clause(g,a,out,nout)==0 && *nout<GROUND_SPLIT_MAXOUT) out[(*nout)++]=a;
           if (wr_ground_split_clause(g,b,out,nout)==0 && *nout<GROUND_SPLIT_MAXOUT) out[(*nout)++]=b;
           return 1;
@@ -708,10 +713,6 @@ static int wr_ground_split_clause(glb* g, gptr cl, gptr* out, int* nout) {
   return 0;
 }
 
-/* the key ground_sat: the ground instances of a clause, with the counters of
-   the ground clauses made by the kind of the clause */
-
-
 /* 1 when a literal of the clause has a variable */
 int wr_ground_clause_has_var(glb* g, gptr cl) {
   void* db=g->db; int k, n;
@@ -721,6 +722,12 @@ int wr_ground_clause_has_var(glb* g, gptr cl) {
   return 0;
 }
 
+/* the ground instances of the clause cl for the propositional methods
+   (wr_cl_create_propinst_all), except when a later step grounds: the
+   experiment mode of ground_sat grounds only after the search,
+   ground_sat_input_only only in the check of the input clauses. With
+   ground_sat the instances are counted by the kind of cl. Returns 2 when the
+   grounding found a contradiction, -1 on an error, else 0 or 1. */
 int wr_cl_create_propinst(glb* g, gptr cl) {
   int before=(g->stat_prop_inst_derived_cl), res;
   if ((g->ground_sat) && (g->ground_sat_exp) && !(g->ground_exp_grounding)) return 0; // the experiment mode: only after the search
@@ -766,6 +773,13 @@ static int wr_ground_kind_none(glb* g, gptr cl) {
   return (kind>=0 && kind<4 && shares[(g->ground_inst_kind)-1][kind]==GROUND_KIND_NONE);
 }
 
+/* the ground instances of cl. Without the instance keys (GROUND_INST_ON)
+   one instance under g->prop_constant (wr_cl_create_propinst1); else the
+   tuples of the list of constants for the variables of cl, within the limits
+   of each variable (ground_inst_l, _l1, _l2, _lk), the share of the kind of
+   cl, the budget, the stages, the cap and the deadline. With ground_split the
+   pieces of a split of cl are grounded in its place. Returns as
+   wr_cl_create_propinst. */
 static int wr_cl_create_propinst_all(glb* g, gptr cl) {
   void* db=g->db;
   int nums[GROUND_MAX_VARS], lits[GROUND_MAX_VARS], seen[GROUND_MAX_VARS], lim[GROUND_MAX_VARS], idx[GROUND_MAX_VARS];
@@ -785,6 +799,7 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
   }
   if (!(g->ground_consts)) wr_ground_make_consts(g);
   if ((g->ground_nconsts)<1) return wr_cl_create_propinst1(g,cl);
+  // the variables of cl (nums) and the number of literals each occurs in (lits)
   len=(wg_rec_is_rule_clause(db,cl) ? wg_count_clause_atoms(db,cl) : 1);
   for(k=0;k<len;k++) {
     gint a=(wg_rec_is_rule_clause(db,cl) ? wg_get_rule_clause_atom(db,cl,k) : encode_record(db,cl));
@@ -811,7 +826,7 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
   }
   for(i=0;i<nv;i++) if (nums[i]>maxnum) maxnum=nums[i];
   if (nv>(g->stat_ground_max_vars)) (g->stat_ground_max_vars)=nv; // after a split: the variables of a piece
-  if (nv>=GROUND_MAX_VARS) return wr_cl_create_propinst1(g,cl);
+  if (nv>=GROUND_MAX_VARS) return wr_cl_create_propinst1(g,cl); // too many variables: one instance
   if (g->ground_inst_kind) {
     // the key ground_inst_kind: the limits by the kind of the clause
     static const int shares[3][4]=GROUND_KIND_SHARES;
@@ -848,6 +863,7 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
     }
     wr_ground_kind_share=100;
   }
+  // the limits scaled by the share of the kind, at most the list of constants
   maxlim=0;
   for(i=0;i<nv;i++) {
     if (wr_ground_kind_share<=0) lim[i]=1;
@@ -926,11 +942,7 @@ static int wr_cl_create_propinst_all(glb* g, gptr cl) {
   return res;
 }
 
-/* the grounder with a constant per variable (g->prop_subst, set): the ground
-   instance of a term or an atom as a new record (in g->build_buffer); a
-   subterm without variables is shared. A variable without an entry gets
-   g->prop_constant. With g->prop_subst NULL the grounder does not call it:
-   the atom table then compares the atom under g->prop_constant, as before. */
+/* 1 when the term t has a variable */
 
 int wr_prop_has_var(glb* g, gint t) {
   gptr tp; int i, len;
@@ -941,6 +953,12 @@ int wr_prop_has_var(glb* g, gint t) {
     if (wr_prop_has_var(g,tp[i])) return 1;
   return 0;
 }
+
+/* the grounder with a constant per variable (g->prop_subst, set): the ground
+   instance of a term or an atom as a new record (in g->build_buffer); a
+   subterm without variables is shared. A variable without an entry gets
+   g->prop_constant. With g->prop_subst NULL the grounder does not call it:
+   the atom table then compares the atom under g->prop_constant, as before. */
 
 gint wr_prop_ground_term(glb* g, gint t, int isatom) {
   gptr tp, rp; int i, len, n, v;
