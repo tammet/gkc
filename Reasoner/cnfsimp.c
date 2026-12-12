@@ -582,11 +582,18 @@ int wr_cnf_pred_eliminate(glb* g, void* db, gint eqsymb) {
       }
     }
     sys_free(cls); sys_free(removed); sys_free(touched); sys_free(keys); sys_free(cnt); sys_free(twice); sys_free(done);
-    cls=NULL;
+    cls=NULL; removed=NULL; touched=NULL; keys=NULL; cnt=NULL; twice=NULL; done=NULL;
     total+=elim;
     if (!elim) break;
   }
-  if (cls) { sys_free(cls); }
+  // a round that stopped on no memory leaves its arrays here
+  if (cls) sys_free(cls);
+  if (removed) sys_free(removed);
+  if (touched) sys_free(touched);
+  if (keys) sys_free(keys);
+  if (cnt) sys_free(cnt);
+  if (twice) sys_free(twice);
+  if (done) sys_free(done);
   if (occstart) sys_free(occstart);
   if (occcl) sys_free(occcl);
   if (occlit) sys_free(occlit);
