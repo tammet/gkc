@@ -1397,7 +1397,8 @@ static int ps_demod_rounds(glb* g, ps_cl* c, long ncl) {
   ps_dmcl=c;
   for(round=0; round<PS_MAXROUNDS; round++) {
     changed=0;
-    // the demodulators of this round
+    // the demodulators of this round: the positive unit equations with one
+    // side larger, whose variables occur in it at least as often as in the other
     ps_ndm=0;
     for(i=0;i<ncl && ps_ndm<PS_MAXDEMODS;i++) {
       long sl, sr;
@@ -1412,6 +1413,8 @@ static int ps_demod_rounds(glb* g, ps_cl* c, long ncl) {
     }
     if (!ps_ndm) break;
     qsort(ps_dm,ps_ndm,sizeof(ps_demod),ps_dm_cmp);
+    // each clause rewritten (rw: the demodulators used, for the history); a
+    // changed clause is made again, then the passes of presat 1 follow
     for(i=0;i<ncl && ps_st.steps<PS_MAXDEMODSTEPS && ps_st.rchecks<PS_MAXDEMODCHECKS;i++) {
       ps_cl* x=&c[i];
       long size=0;
@@ -1442,7 +1445,8 @@ static int ps_demod_rounds(glb* g, ps_cl* c, long ncl) {
         if (!x->keep) { x->del=1; ps_st.taut++; changed++; }
         continue;
       }
-      if (k==0) { atoms[0]=pe_atom(db,x->cl,0); negs[0]=(pe_isneg(db,x->cl,0) ? 1 : 0); k=1; } // not reached: m>1 above
+      // all m>1 literals became u != u: the first literal of the old clause stays
+      if (k==0) { atoms[0]=pe_atom(db,x->cl,0); negs[0]=(pe_isneg(db,x->cl,0) ? 1 : 0); k=1; }
       rec=ps_newcl(g,x->cl,atoms,negs,k,NULL,rw);
       if (!rec) break;
       ps_st.rewritten++;
