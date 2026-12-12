@@ -494,7 +494,11 @@ static void* cnf_define(glb* g, void* mpool, void* frm, int pol, void** defs) {
       if (eq) cnf_eqdefs=wg_mkpair(db,mpool,wg_mklist2(db,mpool,name,eq),cnf_eqdefs);
     }
     if (ok) {
-      e=wg_alloc_mpool(db,CNF_KEEP(mpool),sizeof(cnf_shared));
+      { // the pool gives any address (a string before may have an odd length):
+        // the entry starts at the next multiple of the size of a pointer
+        char* raw=wg_alloc_mpool(db,CNF_KEEP(mpool),sizeof(cnf_shared)+sizeof(void*));
+        e=(raw ? (cnf_shared*)(raw+((sizeof(void*)-((size_t)raw)%sizeof(void*))%sizeof(void*))) : NULL);
+      }
       if (e) {
         e->canon=wg_alloc_mpool(db,CNF_KEEP(mpool),strlen(buf)+1);
         if (e->canon) {
