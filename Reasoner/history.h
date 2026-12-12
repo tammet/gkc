@@ -215,6 +215,7 @@ char* wr_print_one_history
 void wr_print_clause_name_history(glb* g, gint history);
 
 int wr_show_result(glb* g, gint history);
+char* wr_tptp_quote(const char* name, const char* suffix, int esc_backslash); // a TPTP name (histprint.c)
 int wr_strprint_flat_history(glb* g, void* mpool, char** buf, int* blen, int bpos,
                              int maxclnr, void **assoc);
 //char** wr_collect_inputs(glb* g,void **assoc, int* inputcountptr);

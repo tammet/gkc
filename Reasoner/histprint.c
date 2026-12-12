@@ -65,10 +65,12 @@ static int wr_hprintf(glb* g, char** buf, int* blen, int bpos, const char* fmt, 
 
 /* A TPTP name as it prints: an integer name as its digits with its sign,
    if any (one digit, or no leading 0), any other name in single quotes. In a name the parser has turned \' into ', and keeps \\ as
-   two characters, so only ' gets a backslash. In a path (esc_backslash 1)
-   both ' and \ get one. The result is the name followed by suffix (for
+   two characters, so only ' gets a backslash; a single \ (a name from JSON
+   input) gets a second one. In a path (esc_backslash 1) both ' and \ get
+   one. A control character (a tab, a newline) has no TPTP form and prints as
+   a space. The result is the name followed by suffix (for
    example _$neg), in one of eight buffers that the next calls reuse. */
-static char* wr_tptp_quote(const char* name, const char* suffix, int esc_backslash) {
+char* wr_tptp_quote(const char* name, const char* suffix, int esc_backslash) {
   static char* ring[8]; static size_t cap[8]; static int k=0;
   const char* parts[2]; size_t need; int i, p, digits=1;
   char* out;
@@ -93,6 +95,17 @@ static char* wr_tptp_quote(const char* name, const char* suffix, int esc_backsla
   for(i=0;i<2;i++) {
     const char* c;
     for(c=parts[i];*c;c++) {
+      if ((unsigned char)*c<32 || *c==127) { // no TPTP form: a space
+        out[p++]=' ';
+        continue;
+      }
+      if (*c=='\\' && !esc_backslash) {
+        // \\ from the TPTP parser stays as it is; a single backslash (a name
+        // from JSON input) gets a second one
+        out[p++]='\\'; out[p++]='\\';
+        if (c[1]=='\\') c++;
+        continue;
+      }
       if (*c=='\'' || (esc_backslash && *c=='\\')) out[p++]='\\';
       out[p++]=*c;
     }

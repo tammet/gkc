@@ -2473,7 +2473,13 @@ int wr_print_all_clauses(glb* g, void* child_db) {
         bpos+=snprintf(buf+bpos,blen-bpos,"\n");
       } 
       if (nameflag && wg_should_quote(namestr)) {
-        bpos+=snprintf(buf+bpos,blen-bpos,"cnf('%s',%s,",namestr,priorstr);
+        // a name of the input that needs quotes: escaped as in a TPTP proof
+        char* q=wr_tptp_quote(namestr,NULL,0);
+        if (!wr_str_guarantee_space(g,&buf,&blen,bpos+strlen(q)+100)) {
+          if (buf) wr_free(g,buf);
+          return -1;
+        }
+        bpos+=snprintf(buf+bpos,blen-bpos,"cnf(%s,%s,",q,priorstr);
       } else {
         bpos+=snprintf(buf+bpos,blen-bpos,"cnf(%s,%s,",namestr,priorstr);
       }
