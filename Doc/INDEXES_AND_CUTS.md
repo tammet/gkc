@@ -18,19 +18,23 @@ is in `Doc/SEARCH_AND_DERIVATION_PIPELINE.md`.
 | Unit tables | `hash_pos_groundunits`, `hash_neg_groundunits` and the `active` pair | `Reasoner/subsume.c`, `Reasoner/hash.c` | unit clauses, by the hash of their atom | the cut and subsumption by an equal unit |
 | Double hash | `hash_pos_grounddoubles`, `hash_neg_grounddoubles`, `hash_doublepairs`, `hash_doublepreds` | `Reasoner/simp.c`, `Reasoner/cutindex.c` | two-literal clauses | the double cut |
 | Unit trees | `ucm_pos`, `ucm_neg` | `Reasoner/termindex.c`, used in `Reasoner/subsume.c` | one perfect discrimination tree of unit atoms per sign | the cut and subsumption by a more general unit |
-| Demodulator trees | `dmi_index`, `dmu_index` | `Reasoner/termindex.c`, used in `Reasoner/rewrite.c` | the greater sides of the unit equations | forward demodulation |
+| Demodulator trees | `dmi_index`, `dmu_index` | `Reasoner/termindex.c`, used in `Reasoner/rewrite.c` | the greater sides of the oriented unit equations (`dmi_index`); both sides of the unorientable ones (`dmu_index`) | forward demodulation |
 | Strong cut index | `sci_index` | `Reasoner/cutindex.c` | unit clauses, in two trees | the strong cut |
 | Forward subsumption index | `fsi_index` | `Reasoner/subsume.c` | the clauses of `clactivesubsume`, one literal each | the subsumption of the picked clause |
 | Back demodulation index | `bd_index` | `Reasoner/backdemod.c` | the subterms of the active clauses, by their shapes | backward demodulation |
 | Unit propagation tables | `up_index` | `Reasoner/propagate.c` | the literals of the clauses in the queues | unit propagation |
 
 The trees, the strong cut index, the forward subsumption index and the pair
-table of the double cut are built only in 64-bit builds (section 11). These
-indexes, the back demodulation index and the unit propagation tables are each
-`NULL` until their first insert, lives in the process heap (`sys_malloc`), and
-is freed at the end of a run by `wr_glb_free_shared_complex()`
-(`Reasoner/glb.c`). None of them is filled while a shared knowledge base is
-built (`g->inkb`), since a heap pointer is not valid in another process.
+table of the double cut are built only in 64-bit builds (section 11). The
+trees, the strong cut index, the forward subsumption index, the back
+demodulation index and the unit propagation tables are `NULL` until their
+first insert. The pair table is allocated when the run starts. All of them
+live in the process heap (`sys_malloc`), and `wr_glb_free_shared_complex()`
+(`Reasoner/glb.c`) frees them at the end of a run. The trees, the strong cut
+index, the forward subsumption index and the double cut tables are not filled
+while a shared knowledge base is built (`g->inkb`), since a heap pointer is
+not valid in another process. The back demodulation index and the unit
+propagation tables skip the clauses of an attached knowledge base.
 
 ## 2. The perfect discrimination tree
 
@@ -62,8 +66,9 @@ heap. They refer to each other by `int32_t` index, not by pointer, and each
 array doubles with `sys_realloc` when it is full. The first sizes are 1024
 nodes, 256 extensions, 64 skip-list nodes and 512 entries.
 
-* `ti_node` (32 bytes): the symbol of the node (`tok`), the greatest entry
-  number below it (`maxe`), the first slot child (`vchild`) and the next slot
+* `ti_node` (32 bytes): the symbol of the node (`tok`), the greatest rank
+  below it (`maxe`; the rank is the entry number, unless the caller gives a
+  rank with `ti_insert_ranked()`), the first slot child (`vchild`) and the next slot
   child of its parent (`vsib`), the first entry (`entries`), the first child
   with a record or constant symbol (`child`), and an extension (`ext`).
   Most inner nodes have one child; the comment of the file gives 83 to 95 %.
@@ -103,7 +108,7 @@ tree, and the accept function of a lookup skips it (section 3).
 | `ti_match_all(g, x, start, end, visit, ctx)` | calls `visit` for each match |
 | `ti_candidates(g, x, start, end, unify, visit, ctx)` | the entries that can unify with the query (a filter: the walk binds nothing) |
 | `ti_term_vars()`, `ti_rename_copy()` | rename a term of an entry (a right side) to the slots of the tree |
-| `ti_failed(x)` | 1 after a failed allocation |
+| `ti_failed(x)` | 1 after a failed allocation, or after a stored term with more than `TI_MAXSLOTS` (1000) variables |
 | `ti_stats(x, &s)` | nodes, entries, bytes, steps of the walks |
 | `ti_free(x)` | frees the tree |
 
@@ -115,14 +120,17 @@ of the stack back to the position at the node
 (`wr_clear_varstack_topslice()`). The bindings below, such as the unifier of
 the parents of a derived clause, stay. A variable of the query term is a
 constant for the walk: only a slot child can take it. A node keeps the
-greatest entry number below it, so the walk for the newest match skips the
-subtrees that hold only older entries.
+greatest rank below it, so the walk for the entry with the highest rank skips
+the subtrees whose greatest rank is not higher than the best rank found.
 
 ### Failures and conditions
 
 A failed allocation sets the `failed` flag of the tree. The caller then frees
 the tree and sets its `glb` field to `(void*)1`. From then on the lists answer
-for the rest of the run, with the same answers. The trees need the default
+for the rest of the run. For the demodulator tree and the strong cut index,
+the answers stay the same. The unit tables find only equal units, so the cut
+by a more general unit stops. No list holds the unorientable equations, so
+their rewriting stops. The trees need the default
 settings `unify_samelen` 1 and `unify_maxuseterms` 0. With other values a
 caller does not build them: the unit trees record the stop reason 3 in
 `stat_ucm_stopped`, and the reason 1 is a failed allocation.
@@ -139,8 +147,10 @@ one of its literals or more general. The unit is a parent of the step.
 per literal, so that a variant also has the same hash.
 
 **The unit trees** find a more general unit. `ucm_pos` holds the positive
-units, `ucm_neg` the negative ones. `ucm_scratch` is a record for an equation
-with its two sides swapped.
+units, `ucm_neg` the negative ones. An equation is looked up a second time
+with its two sides read in the other order (`ti_match_first_term()` with
+`swapped` 1). The check build `GKC_UCM_WALK_CHECK` copies the swapped
+equation into `ucm_scratch`.
 
 * *Filing* (`wr_ucm_insert()`). With `unit_tree_units` 2 (the default) a unit
   is filed when its clause becomes active (`wr_add_cl_to_active_unithash()`
@@ -201,7 +211,8 @@ Without an index the test walks this list.
 
 The forward subsumption index (`fsi_index`, 64-bit builds, no key) files each
 clause of `clactivesubsume` once, under one of its literals: the literal whose
-predicate and sign are the rarest among the literals filed so far
+predicate and sign are the rarest among all literals of the clauses filed
+so far
 (`wr_fsi_insert()`, called where the clause enters `clactivesubsume` in
 `Reasoner/rgenloop.c`). The key is the predicate, the sign and the top symbols
 of the first two arguments; a variable or a number at an argument of the
@@ -252,7 +263,8 @@ parent of the step.
 A stored two-literal clause `~A | B` removes `A` from a clause `A | B | R`: the
 resolvent `B | R` subsumes the clause.
 
-* **The legacy check** (always on). The picked clause is checked in
+* **The legacy check** (no key; with `avatar` only when `avatar_simp` has
+  bit 2). The picked clause is checked in
   `wr_simplify_cl()` against `hash_pos_grounddoubles` and
   `hash_neg_grounddoubles` (`wr_atom_doublecut()`), and a resolvent in
   `wr_simplify_doublecut_cl()` (`Reasoner/simp.c`). The lookup uses the
@@ -277,9 +289,10 @@ resolvent `B | R` subsumes the clause.
   literals; a variable argument of a binary is filed as 0 (any symbol). A
   lookup tries, at each argument place, the top symbol and 0. The variables of
   the target clause are constants for the matcher, which keeps the bindings in
-  a local array of at most `DCM_MAXVARS` (64) variables. Of several binaries
-  that cut, the first filed one is taken, the same binary as a walk of all
-  binaries in filing order.
+  a local array of at most `DCM_MAXVARS` (64) variables. The cut literal and
+  the other literal are tried in clause order. For each such pair, the binary
+  filed first is taken. A walk of all binaries in filing order takes the same
+  binary for that pair.
 
 The counters `stat_dc_pick_probes`, `stat_dc_pick_cands`,
 `stat_dc_pick_exact`, `stat_dc_pick_variant`, `stat_dc_pick_instance`,
@@ -380,7 +393,8 @@ depth 2 with `prohibit_deep_para`) is filed in a bucket for each shape it has:
 | `K2` | `f(t1,t2,...)` with `t2` not a variable | `(f, arity, top(t2))` |
 | `K0` | `f(...)` | `(f, arity)` |
 
-A number is a wildcard, since a number can have more than one encoding. An
+A number is a wildcard (`bdi_isnumber()`). In a 32-bit build a number can
+have more than one encoding. An
 entry of a bucket is a clause with the largest size, depth and number of
 non-variable positions of its terms in the bucket. If `l` matches `t`, every
 shape of `l` is a shape of `t` with the same key, and `t` is not smaller than
@@ -453,7 +467,8 @@ trees.
 | `pick_full_simplify` | 1 | 0: the pick is rewritten and cut once, by equal units |
 | `tree_compress` | 1 | 0 |
 | `demod_derived` | 1 | not compiled: only the picked clause is rewritten |
-| forward subsumption index, strong cut index, pair table of the double cut | built | the lists |
+| forward subsumption index, pair table of the double cut | built | the lists |
+| strong cut index | built with `strong_cut` 1 | the lists |
 
 A 64-bit build with `-DGKC_NO_TERM_INDEX`, `-DGKC_NO_DEMOD_INDEX` or
 `-DGKC_NO_SCUT_INDEX` keeps the 32-bit behaviour for its part. In a 64-bit
@@ -483,12 +498,17 @@ with `double_cut_pick_match`. `back_demod` forces
 
 ## 13. Checks and tests
 
-Each index has a check build (add `-DNAME` to the compiler call) that compares
-its answers with the plain lists on every call and prints the counts at the
-end (`Doc/DEVELOPMENT_GUIDE.md`):
+The trees, the strong cut index and the double cut by `hash_doublepreds` have
+check builds (add `-DNAME` to the compiler call). A check build compares the
+answers with a plain method and prints the counts at the end
+(`Doc/DEVELOPMENT_GUIDE.md`). The forward subsumption index, the pair table,
+the back demodulation index and the unit propagation tables have no check
+build:
 
 * `GKC_TI_TWIN_CHECK`: each tree is kept in both forms, compressed and plain,
-  and every lookup is compared;
+  and the lookups of `ti_match_best()` and `ti_match_first()` are compared
+  (not those of `ti_match_first_term()`, `ti_match_all()` and
+  `ti_candidates()`);
 * `GKC_UCM_CHECK`: a unit that the unit tables find must also be found by the
   tree; `GKC_UCM_WALK_CHECK`: the walk that reads the term against the walk over
   the preorder array; `GKC_UCM_FAIL_TEST=N`: the unit trees stop after N
