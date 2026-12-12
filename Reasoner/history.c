@@ -1657,10 +1657,20 @@ int wr_show_result(glb* g, gint history) {
   if (buf==NULL) {   
     return -1;
   }   
-  if (!wr_str_guarantee_space(g,&buf,&blen,bpos+100)) {
-    if (buf) wr_free(g,buf);
-    return -1;
-  }  
+  {
+    // room for the lines up to the SZS status line: the file name occurs
+    // twice and the strategy text once, each of any length
+    long need=bpos+300;
+    if (g->filename) need+=2*(long)strlen(g->filename);
+    need+=(long)strlen(g->guidetext);
+#ifdef TPTP
+    if (wr_helper_stage>0) need+=(long)strlen(special_stage_callkeys(wr_helper_stage-1));
+#endif
+    if (need>1000000000L || !wr_str_guarantee_space(g,&buf,&blen,(int)need)) {
+      if (buf) wr_free(g,buf);
+      return -1;
+    }
+  }
   if (((g->answers)[1])<=2) {
     // no results
     if (g->print_json) {
