@@ -1366,22 +1366,25 @@ gint wr_compute_fun_arith2(glb* g, gptr tptr, int comp) {
         if (ai==(gint)INTPTR_MIN && bi==-1) return encode_record(db,tptr);
         ri=ai / bi;
         break;  
+      // the quotients exactly in integers (not through a double, which loses
+      // the low bits above 2^53): q=(a-r)/b, where a-r is a multiple of b
       case COMP_FUN_QUOTIENT_E:
         if (!bi) return encode_record(db,tptr);
+        if (ai==(gint)INTPTR_MIN && bi==-1) return encode_record(db,tptr);
         // euclidean: the remainder ai-bi*q is never negative
-        if (bi<0) rd=ceil((double)ai / (double)bi);
-        else rd=floor((double)ai / (double)bi);
-        if (!wr_double_to_gint_checked(rd,&ri)) return encode_record(db,tptr);
+        if (!wr_gint_sub_checked(ai,wr_remainder_e(ai,bi),&ri)) return encode_record(db,tptr);
+        ri=ri / bi;
         break;  
       case COMP_FUN_QUOTIENT_T:
         if (!bi) return encode_record(db,tptr);
-        rd=trunc((double)ai / (double)bi);
-        if (!wr_double_to_gint_checked(rd,&ri)) return encode_record(db,tptr);
+        if (ai==(gint)INTPTR_MIN && bi==-1) return encode_record(db,tptr);
+        ri=ai / bi; // C division truncates
         break;   
       case COMP_FUN_QUOTIENT_F:
         if (!bi) return encode_record(db,tptr);
-        rd=floor((double)ai / (double)bi);
-        if (!wr_double_to_gint_checked(rd,&ri)) return encode_record(db,tptr);
+        if (ai==(gint)INTPTR_MIN && bi==-1) return encode_record(db,tptr);
+        if (!wr_gint_sub_checked(ai,wr_remainder_f(ai,bi),&ri)) return encode_record(db,tptr);
+        ri=ri / bi;
         break;   
       case COMP_FUN_REMAINDER_E:
         if (!bi) return encode_record(db,tptr);
@@ -1420,45 +1423,31 @@ gint wr_compute_fun_arith2(glb* g, gptr tptr, int comp) {
         if (bd==0.0) return encode_record(db,tptr);
         rd=ad/bd;
         break; 
+      // reals: the quotient is an integral real and the remainder a real,
+      // both of the type of the arguments (TPTP), not integers
       case COMP_FUN_QUOTIENT_E:       
         if (bd==0.0) return encode_record(db,tptr);        
-        if (bd<0) rd=ceil(ad/bd);
-        else rd=floor(ad/bd);
-        if (!wr_double_to_gint_checked(rd,&ri)) return encode_record(db,tptr);
-        return WR_ARITH_INT(ri);        
+        rd=(bd<0) ? ceil(ad/bd) : floor(ad/bd);
         break;  
       case COMP_FUN_QUOTIENT_T:        
         if (bd==0.0) return encode_record(db,tptr);
         rd=trunc(ad/bd);
-        if (!wr_double_to_gint_checked(rd,&ri)) return encode_record(db,tptr);
-        return WR_ARITH_INT(ri);
         break;   
       case COMP_FUN_QUOTIENT_F:
         if (bd==0.0) return encode_record(db,tptr);       
         rd=floor(ad/bd);
-        if (!wr_double_to_gint_checked(rd,&ri)) return encode_record(db,tptr);
-        return WR_ARITH_INT(ri);
         break;  
       case COMP_FUN_REMAINDER_E:       
-        if (!wr_double_to_gint_checked(ad,&ai) ||
-            !wr_double_to_gint_checked(bd,&bi) || !bi)
-          return encode_record(db,tptr);
-        ri=wr_remainder_e(ai,bi);
-        return WR_ARITH_INT(ri);        
+        if (bd==0.0) return encode_record(db,tptr);
+        rd=ad-bd*((bd<0) ? ceil(ad/bd) : floor(ad/bd));
         break;  
       case COMP_FUN_REMAINDER_T:        
-        if (!wr_double_to_gint_checked(ad,&ai) ||
-            !wr_double_to_gint_checked(bd,&bi) || !bi)
-          return encode_record(db,tptr);
-        ri=(ai==(gint)INTPTR_MIN && bi==-1) ? 0 : (gint)(ai % bi);
-        return WR_ARITH_INT(ri);
+        if (bd==0.0) return encode_record(db,tptr);
+        rd=ad-bd*trunc(ad/bd);
         break;   
       case COMP_FUN_REMAINDER_F:
-        if (!wr_double_to_gint_checked(ad,&ai) ||
-            !wr_double_to_gint_checked(bd,&bi) || !bi)
-          return encode_record(db,tptr);
-        ri=wr_remainder_f(ai,bi);
-        return WR_ARITH_INT(ri);
+        if (bd==0.0) return encode_record(db,tptr);
+        rd=ad-bd*floor(ad/bd);
         break;      
       default: 
         return encode_record(db,tptr);
