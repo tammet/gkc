@@ -685,6 +685,10 @@ void* wr_preprocess_clauselist
     } else if (wr_is_tptp_cnf_clause(db,cl)) {
       // tptp cnf clause
       clname=wr_signed_integer_name(db,mpool,wg_nth(db,cl,1));
+      // the clause keeps the atom: a name read as a term may hold a stale
+      // pointer of the parser (the name +5 after another formula), which a
+      // copy of the clause below would follow
+      if (clname && wg_ispair(db,wg_rest(db,cl))) *((gint*)wg_rest(db,cl))=(gint)clname;
 #ifdef MARK_IMPORTED_NAMES      
       //printf("\n!!! clname %s\n",wg_atomstr1(db,clname));
       if (g->parse_is_included_file) {
@@ -761,6 +765,10 @@ void* wr_preprocess_clauselist
     } else if (wr_is_tptp_fof_clause(db,cl)) {
       // tptp fof clause
       clname=wr_signed_integer_name(db,mpool,wg_nth(db,cl,1));
+      // the clause keeps the atom: a name read as a term may hold a stale
+      // pointer of the parser (the name +5 after another formula), which a
+      // copy of the clause below would follow
+      if (clname && wg_ispair(db,wg_rest(db,cl))) *((gint*)wg_rest(db,cl))=(gint)clname;
 #ifdef MARK_IMPORTED_NAMES      
       //printf("\n!!! clname %s\n",wg_atomstr1(db,clname));
       if (g->parse_is_included_file) {
