@@ -1548,9 +1548,18 @@ void wr_ti_selftest(glb* g) {
         }
         if (pass==0 && wr_equality_atom(g,atom)) {
           if (t.n>=t.cap) {
+            gint *nl, *nr, *nc;
             t.cap*=2;
-            t.lhs=sys_realloc(t.lhs,sizeof(gint)*t.cap); t.rhs=sys_realloc(t.rhs,sizeof(gint)*t.cap);
-            t.rhsc=sys_realloc(t.rhsc,sizeof(gint)*t.cap);
+            nl=sys_realloc(t.lhs,sizeof(gint)*t.cap); if (nl) t.lhs=nl;
+            nr=sys_realloc(t.rhs,sizeof(gint)*t.cap); if (nr) t.rhs=nr;
+            nc=sys_realloc(t.rhsc,sizeof(gint)*t.cap); if (nc) t.rhsc=nc;
+            if (!nl || !nr || !nc) {
+              wr_printf("TI_TEST result: no memory\n");
+              ti_free(x); sys_free(t.lhs); sys_free(t.rhs); sys_free(t.rhsc); sys_free(cls);
+              if (t.found) sys_free(t.found);
+              if (t.fvals) sys_free(t.fvals);
+              return;
+            }
           }
           t.lhs[t.n]=ap[RECORD_HEADER_GINTS+(g->unify_funarg1pos)];
           t.rhs[t.n]=ap[RECORD_HEADER_GINTS+(g->unify_funarg2pos)];
