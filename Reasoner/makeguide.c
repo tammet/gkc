@@ -107,6 +107,7 @@ int make_guide_special_stages(int probsize, int eq, int force) {
   return res;
 }
 
+/* the number of the stages of the special block */
 int special_stage_count(void) {
   return (int)(sizeof(special_stages)/sizeof(special_stages[0]));
 }
