@@ -585,11 +585,11 @@ static int wr_ground_pos_cands(glb* g, gptr cl, int v, gint* cand, int max) {
 
 static int wr_ground_split_symcount=0;
 
-static void wr_gs_litvars(glb* g, gint x, int* nums, int nv, unsigned long* mask) {
+static void wr_gs_litvars(glb* g, gint x, int* nums, int nv, uint64_t* mask) {
   gptr xp; int i, len, v;
   if (isvar(x)) {
     v=decode_var(x);
-    for(i=0;i<nv;i++) if (nums[i]==v) { *mask|=(1UL<<i); return; }
+    for(i=0;i<nv;i++) if (nums[i]==v) { *mask|=((uint64_t)1<<i); return; }
     return;
   }
   if (!isdatarec(x)) return;
@@ -597,11 +597,11 @@ static void wr_gs_litvars(glb* g, gint x, int* nums, int nv, unsigned long* mask
   for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm); i<RECORD_HEADER_GINTS+len; i++) wr_gs_litvars(g,xp[i],nums,nv,mask);
 }
 
-static int wr_gs_bits(unsigned long m) { int n=0; while (m) { n+=(int)(m&1UL); m>>=1; } return n; }
+static int wr_gs_bits(uint64_t m) { int n=0; while (m) { n+=(int)(m&1UL); m>>=1; } return n; }
 
 /* a new clause of the literals of cl in sel (a bit per literal), with the extra
    literal extra (0: none) first; NULL on an error */
-static gptr wr_gs_make(glb* g, gptr cl, unsigned long sel, gint extra, int extraneg) {
+static gptr wr_gs_make(glb* g, gptr cl, uint64_t sel, gint extra, int extraneg) {
   void* db=g->db; int len=wg_count_clause_atoms(db,cl), n=wr_gs_bits(sel)+(extra ? 1 : 0), i, k=0;
   gptr rec=wr_create_rule_clause(g,n);
   UNUSED(db); // the clause macros do not use it
@@ -610,7 +610,7 @@ static gptr wr_gs_make(glb* g, gptr cl, unsigned long sel, gint extra, int extra
     wr_set_rule_clause_atom_meta(g,rec,k,(extraneg ? ATOM_META_NEG : 0));
     wr_set_rule_clause_atom(g,rec,k,extra); k++;
   }
-  for(i=0;i<len;i++) if (sel & (1UL<<i)) {
+  for(i=0;i<len;i++) if (sel & ((uint64_t)1<<i)) {
     wr_set_rule_clause_atom_meta(g,rec,k,wg_get_rule_clause_atom_meta(db,cl,i));
     wr_set_rule_clause_atom(g,rec,k,wg_get_rule_clause_atom(db,cl,i)); k++;
   }
@@ -622,7 +622,7 @@ static gptr wr_gs_make(glb* g, gptr cl, unsigned long sel, gint extra, int extra
 static int wr_ground_split_clause(glb* g, gptr cl, gptr* out, int* nout) {
   void* db=g->db;
   int nums[GROUND_MAX_VARS], lits[GROUND_MAX_VARS], seen[GROUND_MAX_VARS];
-  unsigned long lm[64], allv, vset, c1, comp[64], used;
+  uint64_t lm[64], allv, vset, c1, comp[64], used;
   int nv=0, len, i, j, k, n, ncomp, best, comb[GROUND_SPLIT_MAXN+1];
   if (!wg_rec_is_rule_clause(db,cl)) return 0;
   len=wg_count_clause_atoms(db,cl);
@@ -635,24 +635,24 @@ static int wr_ground_split_clause(glb* g, gptr cl, gptr* out, int* nout) {
   if (nv<3 || nv>GROUND_SPLIT_MAXV) return 0;
   // lm[i]: the variables of the literal i as bits of their places in nums
   for(i=0;i<len;i++) { lm[i]=0; wr_gs_litvars(g,wg_get_rule_clause_atom(db,cl,i),nums,nv,&lm[i]); }
-  allv=(nv==64 ? ~0UL : ((1UL<<nv)-1));
+  allv=(nv==64 ? ~(uint64_t)0 : (((uint64_t)1<<nv)-1));
   // the sets V of n variables, n from 0 up, each n in the order of comb: the
   // first V that gives two or more parts is used
   for(n=0; n<=GROUND_SPLIT_MAXN && n<nv-1; n++) {
     for(i=0;i<n;i++) comb[i]=i;
     for(;;) {
       vset=0;
-      for(i=0;i<n;i++) vset|=(1UL<<comb[i]);
+      for(i=0;i<n;i++) vset|=((uint64_t)1<<comb[i]);
       // the parts: literals joined when they share a variable outside V
       ncomp=0; used=0;
       for(i=0;i<len;i++) {
-        unsigned long cv;
-        if (!(lm[i] & ~vset) || (used & (1UL<<i))) continue;
-        c1=(1UL<<i); cv=lm[i] & ~vset; used|=(1UL<<i);
+        uint64_t cv;
+        if (!(lm[i] & ~vset) || (used & ((uint64_t)1<<i))) continue;
+        c1=((uint64_t)1<<i); cv=lm[i] & ~vset; used|=((uint64_t)1<<i);
         for(;;) {
           int grew=0;
-          for(j=0;j<len;j++) if (!(used & (1UL<<j)) && (lm[j] & cv)) {
-            c1|=(1UL<<j); cv|=(lm[j] & ~vset); used|=(1UL<<j); grew=1;
+          for(j=0;j<len;j++) if (!(used & ((uint64_t)1<<j)) && (lm[j] & cv)) {
+            c1|=((uint64_t)1<<j); cv|=(lm[j] & ~vset); used|=((uint64_t)1<<j); grew=1;
           }
           if (!grew) break;
         }
@@ -660,23 +660,23 @@ static int wr_ground_split_clause(glb* g, gptr cl, gptr* out, int* nout) {
       }
       if (ncomp>=2) {
         // C1: the part with the fewest variables; C2: all other literals
-        unsigned long c2=0, v1=0;
+        uint64_t c2=0, v1=0;
         int bv=999;
         best=0;
         for(k=0;k<ncomp;k++) {
-          unsigned long vk=0; int b;
-          for(i=0;i<len;i++) if (comp[k] & (1UL<<i)) vk|=lm[i];
+          uint64_t vk=0; int b;
+          for(i=0;i<len;i++) if (comp[k] & ((uint64_t)1<<i)) vk|=lm[i];
           b=wr_gs_bits(vk & ~vset);
           if (b<bv) { bv=b; best=k; v1=vk; }
         }
         c1=comp[best];
-        for(i=0;i<len;i++) if (!(c1 & (1UL<<i))) c2|=(1UL<<i);
+        for(i=0;i<len;i++) if (!(c1 & ((uint64_t)1<<i))) c2|=((uint64_t)1<<i);
         UNUSED(v1); UNUSED(allv);
         {
           // the atom S(V) of a new predicate
           char sname[40]; gint sym, satom; gptr sp, a, b, c2cl; int si=0;
           int vn[GROUND_SPLIT_MAXN+1], vc=0, t;
-          for(i=0;i<nv;i++) if (vset & (1UL<<i)) vn[vc++]=nums[i];
+          for(i=0;i<nv;i++) if (vset & ((uint64_t)1<<i)) vn[vc++]=nums[i];
           for(i=0;i<vc;i++) for(j=i+1;j<vc;j++) if (vn[j]<vn[i]) { t=vn[i]; vn[i]=vn[j]; vn[j]=t; }
           snprintf(sname,39,"$gs%d",++wr_ground_split_symcount);
           sym=wg_encode_uri(db,sname,NULL);
