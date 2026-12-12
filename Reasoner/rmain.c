@@ -410,7 +410,8 @@ static void wr_set_filename(glb* g, char* filename) {
 
 /* an error path of a run in a fork: exit with code 1 (no proof), since a
    return would print a result line in the fork and exit with 0, which the
-   parent reads as a proof (it would stop the other forks); see 6bed3fd */
+   parent reads as a proof (it would stop the other forks). The rule: a fork
+   without a proof exits with 1; see the end of the run loop */
 #if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
 #define WR_FORK_ERROR_EXIT(pid,maxforks) { if (!(pid) && (maxforks)) { fflush(stdout); exit(1); } }
 #else
@@ -936,7 +937,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       (g->guidetext)[0]=0;
       sys_free(g);
       if (analyze_g) analyze_g=wr_free_analyze_g(analyze_g);
-      WR_FORK_ERROR_EXIT(pid,maxforks); // completes 6bed3fd: a fork exits with 1
+      WR_FORK_ERROR_EXIT(pid,maxforks); // in a fork: exit with 1
       return -1;
     } else if (guidetext) {
       tmp=strlen(guidetext);
@@ -991,7 +992,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
         if (!wr_avatar_init(g)) {
           wr_glb_free_local_simple(g);
           sys_free(g);
-          WR_FORK_ERROR_EXIT(pid,maxforks); // completes 6bed3fd: a fork exits with 1
+          WR_FORK_ERROR_EXIT(pid,maxforks); // in a fork: exit with 1
           return -1;
         }
       }
@@ -1010,7 +1011,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       if (guide!=NULL) cJSON_Delete(guide); 
       wr_glb_free_shared_complex(g);
       sys_free(g);
-      WR_FORK_ERROR_EXIT(pid,maxforks); // completes 6bed3fd: a fork exits with 1
+      WR_FORK_ERROR_EXIT(pid,maxforks); // in a fork: exit with 1
       return -1;
     }  
     tmp=wr_glb_init_local_complex(g); // creates and fills in local tables, substructures, etc: fast
@@ -1022,7 +1023,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       wr_glb_free_local_complex(g);
       sys_free(g);
       if (analyze_g) analyze_g=wr_free_analyze_g(analyze_g);
-      WR_FORK_ERROR_EXIT(pid,maxforks); // completes 6bed3fd: a fork exits with 1
+      WR_FORK_ERROR_EXIT(pid,maxforks); // in a fork: exit with 1
       return -1;
     }   
     // the weights and the precedence of KBO (keys kbo_weights, kbo_precedence), before the first comparison
@@ -1239,7 +1240,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
               if (guide!=NULL) cJSON_Delete(guide); 
               wr_glb_free_shared_complex(g);
               sys_free(g);
-              WR_FORK_ERROR_EXIT(pid,maxforks); // completes 6bed3fd: a fork exits with 1
+              WR_FORK_ERROR_EXIT(pid,maxforks); // in a fork: exit with 1
               return -1;
             }  
             //CP1
@@ -1252,7 +1253,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
               wr_glb_free_local_complex(g);
               sys_free(g);
               if (analyze_g) analyze_g=wr_free_analyze_g(analyze_g);
-              WR_FORK_ERROR_EXIT(pid,maxforks); // completes 6bed3fd: a fork exits with 1
+              WR_FORK_ERROR_EXIT(pid,maxforks); // in a fork: exit with 1
               return -1;
             }   
             //CP2          
