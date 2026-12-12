@@ -92,8 +92,8 @@ or:
 make
 ```
 
-When adding a source file, update the five build files and the two CI
-workflows:
+When adding a source file, update the five build files and the Windows CI
+workflow:
 
 * `compile.sh`: Linux, the default build;
 * `compile_osx.sh`: macOS;
@@ -101,8 +101,8 @@ workflows:
   shared memory);
 * `compile.bat`: Windows;
 * `makefile`: an alternative Linux build;
-* `.github/workflows/windows-build.yml` and `.github/workflows/macos-build.yml`
-  have their own copies of the source list.
+* `.github/workflows/windows-build.yml` has its own copy of the source list;
+  `.github/workflows/macos-build.yml` reads the list from `compile.sh`.
 
 The parser is built in one of two ways. `compile.sh` and the others use the
 generated files of `Builtparser/` and need no flex or bison. The `makefile`
@@ -629,7 +629,7 @@ Use existing print flags or `#ifdef DEBUG` style local diagnostics.
 ### Regression script
 
 `Test/regress.py` runs the cases of `Test/regress_cases.tsv` (Python 3,
-standard library only; about 770 cases, about 4 minutes):
+standard library only; about 800 cases, about 5 minutes on one CPU):
 
 ```sh
 python3 Test/regress.py                         # tests ./gkc
@@ -642,11 +642,14 @@ outcomes are `proof`, `noproof`, `answer:A1;;A2` (every answer text must occur
 in an answer line), `error:TEXT` and `output:T1;;T2` (every text must occur in
 the output; a text that starts with `!` must not occur; `\n` in a text stands
 for a line end). Many cases use `output:` to check proof steps or printed
-statistics; a case that reads statistics needs `-print 15` or more. Every case runs with `-parallel 0`; the
-script kills the whole process group at the timeout. It prints one line per
-failed case and a final count. The exit code is 0 only when all cases pass.
+statistics; a case that reads statistics needs `-print 13` or more, and some
+statistics lines need `-print 15` or `-print 16`. A case runs with
+`-parallel 0` unless its arguments give `-parallel`. The script kills the
+whole process group at the timeout. It prints one line per failed case and a
+final count. The exit code is 0 only when all cases pass.
 
-For every proof the script checks that the proof output is complete. Plain
+For a case with the outcome `proof` or `answer:`, the script checks that the
+proof output is complete. Plain
 output needs a `proof:` line, steps numbered 1 to n, parents with smaller
 numbers, and a last step `false` or an answer clause. TPTP output needs the
 `SZS output start` and `SZS output end` lines. JSON output must parse and
@@ -663,10 +666,11 @@ temporary file, `-deletekb`, `-loadkb` of the file and a `-usekb` query that
 must find a proof. The dump file has about 1 GB and is removed at the end.
 
 The script also calls `Test/arithmetic/check_arithmetic_instantiation.py`.
-That driver always tests `./gkc`, so `regress.py` skips it for another binary.
+That driver always tests `./gkc`, so `regress.py` skips it for another binary
+and when `--only` is given.
 
-The expected outcomes come from the binary of the commit that added the
-script. Add a case when a change reaches a new path. Change an expected
+The expected outcome of a case comes from the binary of the commit that
+added the case. Add a case when a change reaches a new path. Change an expected
 outcome only when the change of behavior is intended and documented.
 
 ### Targeted cases
@@ -779,7 +783,8 @@ wr_clear_varstack(g, g->varstack);
 ### Hashing or Decoding a Constant Instead of Using Its `gint`
 
 A symbol or constant is one `gint`, and for every kind that the parsers
-produce except decimal numbers, equal values have equal `gint` values.
+produce, equal values have equal `gint` values. Two different decimal numbers
+of the input can round to the same 4-byte float and then have one `gint`.
 
 Bad:
 
