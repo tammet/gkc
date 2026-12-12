@@ -267,7 +267,10 @@ int wr_gj_test(glb* g, gptr cl, gptr self, int keep) {
   start=CVEC_NEXT(g->gj_termbuf);
   budget=GJ_BUDGET;
   res=1;
-  // the identity, then all variables equal, then the other orders
+  // the identity, then all variables equal, then the other orders: every
+  // rank vector that is onto (an order with ties), the two done first left
+  // out (kind). The first order that does not join (0) or ends the test (-1)
+  // keeps the equation
   for(i=0;i<n;i++) r[i]=i;
   res=gj_order(g,a,b,vs,r,n,&budget);
   (g->stat_gj_orders)++;
