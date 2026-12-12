@@ -320,7 +320,7 @@ special value null (unassigned)         integer 0
 Pointers to word-len ints end with            ?01  = not eq (32-bit builds only)
 Pointers to data records end with             000  = not eq
 Pointers to long string records end with      100  = eq
-Pointers to doubleword-len doubles end with   010  = not eq (no build creates them)
+Pointers to doubleword-len doubles end with   010  = not eq (32-bit builds only, from arithmetic)
 Pointers to 32byte string records end with    110  = not eq
 
 
