@@ -136,6 +136,7 @@ void* wr_process_tptp_import_clause(glb* g, void* mpool, void* cl);
    process; wr_import_otter_file compares it with its value at entry, so
    that a file with include lines only is not reported as empty */
 static int wr_included_files_with_clauses=0;
+static int wr_include_open_failed=0; // an include line named a file that did not open
 
 void db_err_printf2(char* s1, char* s2);
 
@@ -310,6 +311,7 @@ int wr_import_otter_file(glb* g, char* filename, char* strasfile, cvec clvec, in
   //(g->parse_newpred_nr)=0;
   (g->parse_errmsg)=NULL;
   (g->parse_errflag)=0;
+  if (!isincluded) wr_include_open_failed=0;
 
   tmp_comp_funs=(g->use_comp_funs);
   (g->use_comp_funs)=0;
@@ -328,6 +330,7 @@ int wr_import_otter_file(glb* g, char* filename, char* strasfile, cvec clvec, in
       //if (g->print_flag)
       //printf("\ncould not open file %s\n",fnamestr);
       db_err_printf2("could not open file",fnamestr);
+      if (isincluded) wr_include_open_failed=1; // the input as a whole is an input error
       return 1;
     }
     pp.db=db;
@@ -449,6 +452,12 @@ int wr_import_otter_file(glb* g, char* filename, char* strasfile, cvec clvec, in
      clause all exited 1 with no output at all
      (/opt/gk/Doc/MEMO_input_robustness.md S1/S2). Say what happened when
      nothing else has. */
+  if (!isincluded && wr_include_open_failed) {
+    // an include line named a file that could not be opened (its message is
+    // printed): an input error, as for a missing input file
+    wr_include_open_failed=0;
+    return 1;
+  }
   if (!pres && pres2==NULL && !(g->parse_errmsg) && !(g->parse_errflag) &&
       wr_included_files_with_clauses>included_before) {
     /* the file has include lines only, and the included files yielded
@@ -1333,7 +1342,9 @@ void* wr_process_tptp_import_clause(glb* g, void* mpool, void* cl) {
 #endif   
   tmp=(g->parse_is_included_file);
   int has_fof=(g->in_has_fof); // wr_import_otter_file clears it for the included file
+  char* outer_filename=(g->filename); // wr_import_otter_file sets it to the included file
   if (!wr_import_otter_file(g,filename,NULL,NULL,1)) wr_included_files_with_clauses++;
+  (g->filename)=outer_filename; // a later include line is relative to this file again
   (g->parse_is_included_file)=tmp;
   (g->in_has_fof)|=has_fof;
   return NULL;

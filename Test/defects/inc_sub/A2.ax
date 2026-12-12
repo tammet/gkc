@@ -1,0 +1,2 @@
+% included by Test/defects/include_two_relative.p
+fof(a2,axiom,![X]:(p(X)=>q(X))).

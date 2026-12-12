@@ -1,0 +1,2 @@
+% included by Test/defects/include_two_relative.p
+fof(a1,axiom,p(c)).
