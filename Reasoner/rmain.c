@@ -1355,10 +1355,12 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
     //printf("\n res is %d\n",res);
     if (res==0) {
       //wr_printf("\n\nProof found.\n"); 
-      wr_show_result(g,g->proof_history);
+      // no memory for the result (nothing printed): a fork exits with 1, since
+      // its exit code 0 tells the parent that a proof is printed
+      if (wr_show_result(g,g->proof_history)<0) WR_FORK_ERROR_EXIT(pid,maxforks);
     } else if (res==1) {
       if (wr_have_answers(g)) {
-        wr_show_result(g,g->proof_history);
+        if (wr_show_result(g,g->proof_history)<0) WR_FORK_ERROR_EXIT(pid,maxforks);
         // the search goes on (too few answers): the time limit applies again
         wr_release_print_alarm();
       } else {
