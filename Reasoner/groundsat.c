@@ -349,7 +349,7 @@ static int wr_ground_sat_add_pure(glb* g, wr_ground_sat_state* st) {
       }
     }
   }
-  UNUSED(late);
+  UNUSED(late); // after the deadline the clauses still alive go to the solver unfiltered
   // the clauses left by length (a counting sort), unit clauses first
   lcount=(int*)sys_malloc(sizeof(int)*(maxlen+2)); order=(int*)sys_malloc(sizeof(int)*(n+1));
   if (!lcount || !order) goto FAIL;
@@ -372,12 +372,14 @@ static int wr_ground_sat_add_pure(glb* g, wr_ground_sat_state* st) {
     int nalive=lcount[maxlen], k;
     for(k=0;k<nalive;k++) {
       int idx;
+      // the deadline of the check: the clauses not given yet stay out of the solver
       if ((k&4095)==4095 && wr_ground_sat_input_late(g)) break;
       i=order[k];
       rec=rotp(g,clauses[i+2]); len=wg_count_prop_clause_atoms(db,rec);
       for(j=0;j<len;j++) lits[j]=(int)wg_get_prop_clause_atom(db,rec,j);
       idx=wr_sat_add_clause(st->solver,lits,len);
-      if (idx<0) continue;
+      if (idx<0) continue; // a literal 0: not added
+      // srcs maps the index of the solver clause to the ground clause, for the core
       if (idx>=st->capsrcs) {
         gint* ns=(gint*)sys_realloc(st->srcs,sizeof(gint)*2*(st->capsrcs));
         if (!ns) goto FAIL;
@@ -1495,6 +1497,8 @@ int wr_ground_sat_exp_step(glb* g) {
   long gms=0, sms=0;
   int res=WR_SAT_UNKNOWN, stage, hit=0;
   if (!wr_ground_sat_active(g)) return 0;
+  // N: the time limit of the run (max_dseconds, else the seconds of the run,
+  // else of the call), at least 1 s
   if (g->max_run_dseconds) n=(g->max_run_dseconds)/10.0;
   else if (g->max_run_seconds) n=(double)(g->max_run_seconds);
   else if (g->max_seconds) n=(double)(g->max_seconds);
@@ -1548,7 +1552,7 @@ int wr_ground_sat_exp_step(glb* g) {
       gms+=wr_exp_ms(b,clock());
       if (clock()>=gend) hit=1;
       if (sres==2 || (g->proof_found)) break;
-      if (sres!=0) break;
+      if (sres!=0) break; // the stage made nothing, or an error
       if (sms>=(long)(n*1000)) break;
       b=clock(); send=b+(clock_t)((n-sms/1000.0)*(double)CLOCKS_PER_SEC);
       res=wr_ground_exp_solve(g,send);
@@ -1645,9 +1649,11 @@ int wr_ground_sat_step(glb* g) {
     wr_ground_match_reset(g);
   }
   (g->ground_sat_done)=1;
+  // the slices of the solves of this step to stat_ground_sat_slices
   { wr_ground_sat_state* sst=(wr_ground_sat_state*)(g->ground_sat_state);
     if (sst && sst->solver) { long sl=wr_sat_slices(sst->solver); (g->stat_ground_sat_slices)+=(int)(sl-sst->slices0); sst->slices0=sl; } }
   if ((g->print_flag) && (g->print_level_flag)>=20) {
+    // print level 20: the constants of the grounding and the size of the solver
     wr_ground_sat_state* st=(wr_ground_sat_state*)(g->ground_sat_state);
     if (GROUND_INST_ON(g)) {
       int ci;
