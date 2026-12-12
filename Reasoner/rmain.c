@@ -2332,6 +2332,15 @@ static gint wr_print_clause_name(glb* g, void* db, gint history) {
   return 0;
 }
 
+/* 1 for a TPTP lower word: a lower-case letter, then letters, digits and _ */
+static int wr_tptp_lower_word(const char* s) {
+  int i;
+  if (!s || s[0]<'a' || s[0]>'z') return 0;
+  for(i=1;s[i];i++)
+    if (!((s[i]>='a' && s[i]<='z') || (s[i]>='A' && s[i]<='Z') || (s[i]>='0' && s[i]<='9') || s[i]=='_')) return 0;
+  return 1;
+}
+
 int wr_print_all_clauses(glb* g, void* child_db) {
   void* db=child_db;
   void *rec=NULL; 
@@ -2474,8 +2483,9 @@ int wr_print_all_clauses(glb* g, void* child_db) {
       if (clnr!=1) {
         bpos+=snprintf(buf+bpos,blen-bpos,"\n");
       } 
-      if (nameflag && wg_should_quote(namestr)) {
-        // a name of the input that needs quotes: escaped as in a TPTP proof
+      if (nameflag && (wg_should_quote(namestr) || !wr_tptp_lower_word(namestr))) {
+        // a name of the input that is not a plain lower-case word (Abc, _x and
+        // 007 read as variables or are invalid): escaped as in a TPTP proof
         char* q=wr_tptp_quote(namestr,NULL,0);
         if (!wr_str_guarantee_space(g,&buf,&blen,bpos+strlen(q)+100)) {
           if (buf) wr_free(g,buf);
