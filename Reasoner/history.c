@@ -1821,7 +1821,8 @@ int wr_show_result(glb* g, gint history) {
     }  
     assoc=wg_reverselist(db,mpool,assoc); 
     if (!(g->print_json)) {
-      if (!wr_str_guarantee_space(g,&buf,&blen,bpos+100)) return -1;
+      // the start line names the input files
+      if (!wr_str_guarantee_space(g,&buf,&blen,bpos+100+(g->filename ? strlen(g->filename) : 0))) return -1;
 #ifdef TPTP  
       if (!(g->print_tptp)) {
         bpos+=snprintf(buf+bpos,blen-bpos,"proof:");
@@ -1880,6 +1881,11 @@ int wr_show_result(glb* g, gint history) {
     }
 
     if (mpool) wg_free_mpool(db,mpool); 
+  }
+  // the end line names the input files
+  if (!wr_str_guarantee_space(g,&buf,&blen,bpos+100+(g->filename ? strlen(g->filename) : 0))) {
+    if (buf) wr_free(g,buf);
+    return -1;
   }
   if (g->print_json) {
     if (g->print_level_flag>9) {
