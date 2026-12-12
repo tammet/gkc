@@ -18,9 +18,13 @@ The method follows AVATAR of Vampire (Voronkov, 2014).
 * **The SAT side.** The split clause becomes the propositional clause
   `n1 | ... | nk | ~s1 | ... | ~sm` of the names of its components and the
   negated names of its own support `s1 ... sm`. PicoSAT (incremental) holds
-  these clauses. Its model chooses one name of each split clause.
-* **The first-order side.** For each name that is true in the model, its
-  component is in the search as a clause with that name as its assumption.
+  these clauses. Its model makes at least one literal of each such clause
+  true.
+* **The first-order side.** When a name becomes true in the model, its
+  component goes into the search as a clause with that name as its
+  assumption. For a ground component, a false name puts the negated literal
+  into the search. With `avatar_min_model`, a name whose value the model
+  changes gives no clause when no SAT clause needs it.
   Each derived clause has a support: the set of names it depends on (the
   union of the supports of its parents).
 * **Conflicts.** An empty clause with a non-empty support is a conflict: the
@@ -81,8 +85,10 @@ of its parents.
 * `context`: the support of the inference being made, the union of the
   supports of its parents (`wr_avatar_context()`, `wr_avatar_context_n()`).
 
-The memory comes from `sys_realloc` through one function that counts the
-bytes. The state is made by `wr_avatar_init()` at the start of a run and freed
+The tables of the state come from `sys_realloc` through `room()`, which
+counts the bytes against `AV_MAX_BYTES`. The solver counts its own memory
+(`wr_sat_bytes()`) with the same limit. The state record and some temporary
+arrays come from `sys_malloc` and are not counted. The state is made by `wr_avatar_init()` at the start of a run and freed
 by `wr_avatar_free()` at its end.
 
 **The canonical key.** A component equal to an earlier one up to the names of
@@ -155,8 +161,9 @@ cnf('16',plain,($false),inference(resolution,[status(thm)],['12','15'])).
 
 ### In the automatic schedule
 
-The tables of the automatic schedule (`Reasoner/schedule/runs.tsv`) have 14
-runs with `avatar` 1, with different values of the other AVATAR keys.
+`Reasoner/schedule/runs.tsv` has 6 runs with `avatar` 1 (r225, r226, r274,
+r310, r311, r312), with different values of the other AVATAR keys.
+`Reasoner/schedule/order.tsv` puts them into 45 places of the blocks.
 
 ## 2. Splitting by new predicates (`clause_split`)
 
@@ -178,10 +185,12 @@ proof prints the definitions and the steps `split_definition` and
 
 The code is in `Reasoner/avatar.c` (`wr_csplit_init()`, `wr_csplit_store()`).
 It uses the state of AVATAR for its names and their canonical keys, with a
-table of the symbols of the names (`csnames`), but no SAT solver. The
-conditions are those of AVATAR: `-tptp`, the history, no `-json`, no shared
-knowledge base, no answer clauses; and `avatar` must be off. The names print
-as propositional atoms `$pr(gkc_split_K)` in the plain form. The statistics
+table of the symbols of the names (`csnames`). The state has a PicoSAT
+solver, but `clause_split` does not use it. The conditions are those of
+AVATAR: `-tptp`, the history, no `-json`, no shared knowledge base, no answer
+clauses, a strategy that is a JSON object; and `avatar` must be off. The trace
+of the search (print level 20) prints the names as propositional atoms
+`$pr(gkc_split_K)`. The statistics
 line `% clause_split` gives the splits and the reused names.
 
 ## 3. Tests
