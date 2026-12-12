@@ -34,6 +34,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdint.h> // uint64_t: the 64-bit masks (long has 32 bits on Windows)
 
 #ifdef _WIN32
 #include "../config-w32.h"

@@ -390,11 +390,18 @@ static long wr_gm_tfirst(wr_gm_tentry* e, long n, gint sym) {
   return lo;
 }
 
+/* the number of 1 bits of a mask of variables */
+#if defined(__GNUC__) || defined(__clang__)
+#define wr_gm_popcount(x) __builtin_popcountll(x)
+#else
+static int wr_gm_popcount(uint64_t x) { int n=0; while (x) { x&=x-1; n++; } return n; }
+#endif
+
 // the set of the clause variables (by their index in s->nums) of a term, as bits
-static unsigned long wr_gm_tvars(glb* g, gint t, wr_gm_state* s) {
-  gptr tp; int i, len; unsigned long m=0;
+static uint64_t wr_gm_tvars(glb* g, gint t, wr_gm_state* s) {
+  gptr tp; int i, len; uint64_t m=0;
   if (isvar(t)) {
-    for(i=0;i<s->nv && i<64;i++) if (s->nums[i]==decode_var(t)) return (1UL<<i);
+    for(i=0;i<s->nv && i<64;i++) if (s->nums[i]==decode_var(t)) return ((uint64_t)1<<i);
     return 0;
   }
   if (!isdatarec(t)) return 0;
@@ -444,8 +451,8 @@ static int wr_gm_has_unground(glb* g, gint t) {
 
 /* the candidates: the compound terms with variables (not the atoms); a term
    is left out when one of its subterms has the same variables (cvc5's min) */
-static void wr_gm_tcands(glb* g, gint t, wr_gm_state* s, gint* cands, unsigned long* cmask, int* nc) {
-  gptr tp; int i, len, sub=0; unsigned long m;
+static void wr_gm_tcands(glb* g, gint t, wr_gm_state* s, gint* cands, uint64_t* cmask, int* nc) {
+  gptr tp; int i, len, sub=0; uint64_t m;
   if (!isdatarec(t)) return;
   if (wr_gm_nosk==1 && wr_gm_has_skolem(g,t)) return; // its subterms with a Skolem term too
   if (wr_gm_nosk==2 && wr_gm_has_unground(g,t)) return;
@@ -490,15 +497,15 @@ static int wr_gm_cc_cb(glb* g, void* ctx, int emit) {
    (value 4); with the value 5 all matches modulo the classes of the closure of
    the last model (Reasoner/groundsat.c), or as 4 when no closure is complete */
 static void wr_gm_triggers(glb* g, wr_gm_state* s) {
-  gint cands[GM_MAXTRIG], trig[GM_MAXTRIG]; unsigned long cmask[GM_MAXTRIG], all, have;
+  gint cands[GM_MAXTRIG], trig[GM_MAXTRIG]; uint64_t cmask[GM_MAXTRIG], all, have;
   int nc=0, k, i, ntrig, single=0, modcc=((g->ground_match)>=5 && wr_ground_cc_ready());
-  all=(s->nv>=64 ? ~0UL : ((1UL<<s->nv)-1));
+  all=(s->nv>=64 ? ~(uint64_t)0 : (((uint64_t)1<<s->nv)-1));
   wr_gm_modcc=modcc;
   // with ground_trig_noskolem first without the Skolem terms (or the terms of
   // symbols without a ground term); when these leave a variable uncovered, all
   // terms as before
   for(wr_gm_nosk=(g->ground_trig_noskolem); ; wr_gm_nosk=0) {
-    unsigned long cover=0;
+    uint64_t cover=0;
     nc=0;
     for(k=0;k<s->len;k++) {
       gptr ap; int al, ai;
@@ -542,7 +549,7 @@ static void wr_gm_triggers(glb* g, wr_gm_state* s) {
   if (g->ground_trig_order) {
     while (have!=all && ntrig<GM_MAXTRIG) {
       int best=-1, bn=0, c;
-      for(i=0;i<nc;i++) { c=__builtin_popcountl(cmask[i]&~have); if (c>bn) { bn=c; best=i; } }
+      for(i=0;i<nc;i++) { c=wr_gm_popcount(cmask[i]&~have); if (c>bn) { bn=c; best=i; } }
       if (best<0) break;
       trig[ntrig++]=cands[best]; have|=cmask[best];
     }
