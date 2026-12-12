@@ -278,6 +278,8 @@ static long kbo_prec_class(long i) {
   return 0;
 }
 
+/* the order of two symbol ids for the sort of the precedence under the
+   scheme kbo_sort_mode (static, set by the caller of qsort) */
 static int kbo_prec_qcmp(const void* x, const void* y) {
   long i=*(const long*)x, j=*(const long*)y, a, b;
   // occurrence: the id of the symbol, which grows in the order of creation
@@ -307,6 +309,9 @@ static int kbo_prec_qcmp(const void* x, const void* y) {
   return (kbo_sort_rank[i]<kbo_sort_rank[j] ? -1 : (kbo_sort_rank[i]>kbo_sort_rank[j]));
 }
 
+/* counts the occurrences of the symbols of t (ids below n) into freq, notes
+   the arity of each function symbol and the rank of its first occurrence,
+   and with inconj marks a symbol of the conjecture in conj */
 static void kbo_count_term(glb* g, gint t, long n, long* freq, long* arity, long* rank, long* nextrank, long* conj, int inconj) {
   void* db=g->db; gptr tp; int i, start, end; gint fun; long id, k;
   if (isvar(t)) return;
@@ -459,6 +464,9 @@ static long wr_kbo_sym_prec(glb* g, gint a) {
   return (g->kbo_symtab_n)+1+id;
 }
 
+/* the precedence of two heads x and y with records of xlen and ylen fields
+   (0 for a constant): the table of kbo_precedence for KBO and LPO, else
+   fewer fields smaller, then fields_gint. 1: x greater, 2: y greater, 0: equal */
 static int wr_order_prec_cmp(glb* g, gint x, int xlen, gint y, int ylen) {
   long px, py;
   if ((g->kbo_symtab) && (g->kbo_precedence)!=KBO_PREC_FIELDS_GINT &&
@@ -478,8 +486,6 @@ static int wr_order_prec_cmp(glb* g, gint x, int xlen, gint y, int ylen) {
   if (wr_order_eqterms_const_lex_smaller(g,x,y)) return 2;
   return 1;
 }
-
-/* 0: equal, 1: a greater, 2: b greater, 3: not comparable */
 
 /* ground_join: the order of the variables of a tested equation (g->gj_ranks,
    NULL outside a test; Reasoner/gjoin.h). The comparison then holds for
@@ -533,6 +539,10 @@ static int wr_gj_vars_ge(glb* g, cvec alist, cvec blist) {
   return 1;
 }
 
+/* KBO of the terms a and b, the variables dereferenced through vb (NULL: no
+   bindings). 0: equal, 1: a greater, 2: b greater, 3: not comparable. Uses
+   the lists g->xcountedvarlist and g->ycountedvarlist; a nested call clears
+   them, so the variable conditions are computed before the arguments. */
 int wr_kbo_cmp(glb* g, gint a, gint b, gptr vb) {
   void* db=g->db;
   gptr aptr, bptr;
@@ -695,6 +705,9 @@ static int lpo_cma(glb* g, gint s, gint t, gint* tl, int n, gptr vb) {
   return LPO_GT;
 }
 
+/* the rest of the arguments after an incomparable pair, as Vampire's cAA:
+   LPO_GT when an argument of sl is at least t, else the reverse of an
+   argument of tl at least s */
 static int lpo_caa(glb* g, gint s, gint t, gint* sl, gint* tl, int n, gptr vb) {
   if (lpo_alpha(g,sl,n,t,vb)==LPO_GT) return LPO_GT;
   return lpo_reverse(lpo_alpha(g,tl,n,s,vb));
@@ -748,6 +761,8 @@ static int lpo_majo(glb* g, gint s, gint* tl, int n, gptr vb) {
   return LPO_GT;
 }
 
+/* the one-directional lexMAE: s at least t when the heads are equal; the
+   first pair of arguments that is not equal decides */
 static int lpo_lexmae(glb* g, gint s, gint t, gint* sl, gint* tl, int n, gptr vb) {
   int i, r;
   for(i=0;i<n;i++) {
@@ -805,11 +820,14 @@ static int wr_order_eqterms_kbo(glb* g, gint a, gint b, gptr vb) {
   return (c==0 ? 3 : c);
 }
 
+/* LPO with the results of wr_order_eqterms: 1 a greater, 2 b greater, 3 neither (also equal) */
 static int wr_order_eqterms_lpo(glb* g, gint a, gint b, gptr vb) {
   int c=wr_lpo_cmp(g,a,b,vb);
   return (c==0 ? 3 : c);
 }
 
+/* the weight of a constant or a symbol: the weight of kbo_weights under
+   KBO, else 10 */
 static int wr_order_eqterms_const_weight(glb* g, gint a) {
   // the weights of the key kbo_weights (KBO only; weight_lex keeps 10)
   if ((g->kbo_symtab) && (g->term_ordering)==TERM_ORDER_KBO) return (int)wr_kbo_sym_weight(g,a);
@@ -847,6 +865,7 @@ static int wr_order_eqterms_const_weight(glb* g, gint a) {
 }
 
 
+/* empties a counted variable list (the layout is described below) */
 void wr_clear_countedvarlist(glb* g, cvec varlist) {
   UNUSED(g);
   varlist[1]=4;
@@ -893,6 +912,7 @@ void wr_record_varocc(glb* g, gint x, cvec varlist) {
   varlist[1]=nxt+2; // increase freeptr
 }
 
+/* prints a counted variable list, for debugging */
 void wr_show_countedvarlist(glb* g, cvec varlist) {
   int i;
   
@@ -910,6 +930,8 @@ void wr_show_countedvarlist(glb* g, cvec varlist) {
   }
 }
 
+/* 1 when the variable x occurs in the term y (dereferenced through vb); with
+   ground_join ranks also when y has a variable of rank at least that of x */
 static int wr_order_eqterms_occurs_in(glb* g, gint x, gint y, gptr vb) { 
   void* db=g->db;
   gptr yptr;
@@ -948,6 +970,8 @@ static int wr_order_eqterms_occurs_in(glb* g, gint x, gint y, gptr vb) {
 }  
 
 
+/* the weight of the term x (a variable weighs EQ_ORDER_VAR_WEIGHT), with
+   each occurrence of a variable counted into the list vars */
 static int wr_order_eqterms_weight_vars(glb* g, gint x, gptr vars, gptr vb) {
   void* db;
   gptr xptr;
@@ -965,7 +989,7 @@ static int wr_order_eqterms_weight_vars(glb* g, gint x, gptr vars, gptr vb) {
   if (!isdatarec(x)) {
     // now we have a simple value     
     if (isvar(x)) {
-      // store var and return 0 as weight
+      // count the variable, return the weight of a variable
       wr_record_varocc(g,x,vars);
       return EQ_ORDER_VAR_WEIGHT; 
     } else {
@@ -1062,23 +1086,14 @@ int wr_countedvarlist_is_subset(glb* g, cvec xlist, cvec ylist) {
   return 1;
 }
 
-/* 
-
-  returns:
-    0 if terms are lex-equal
-    1 if x is smaller than y
-    2 if y is smaller than x
-    3 if terms are not lex-comparable
-
-*/
-
-
-/* the lexicographic part of wr_order_eqterms on its own: 1 if x is smaller
-   than y, 2 if y is smaller than x, 0 if equal (see wr_order_eqterms) */
+/* the lexicographic part of wr_order_eqterms on its own: 0 equal, 1 x
+   smaller, 2 y smaller, 3 not comparable (see wr_order_eqterms_lex_order) */
 int wr_order_eqterms_lex(glb* g, gint x, gint y, gptr vb) {
   return wr_order_eqterms_lex_order(g,x,y,vb);
 }
 
+/* the lexicographic comparison of x and y: 0 equal, 1 x smaller, 2 y
+   smaller, 3 not comparable (a variable against another term) */
 static int wr_order_eqterms_lex_order(glb* g, gint x, gint y, gptr vb) {
   void* db;
   gptr xptr,yptr;
@@ -1161,90 +1176,8 @@ static int wr_order_eqterms_lex_order(glb* g, gint x, gint y, gptr vb) {
   return 0;        
 }        
 
-/* 
 
-  returns:
-    0 if terms are lex-equal
-    1 if x is smaller than y
-    2 if y is smaller than x
-    3 if terms are not lex-comparable
-
-*/
-/*
-
-static int wr_order_eqterms_lex_order2(glb* g, gint x, gint y, gptr vb) {
-  void* db;
-  gptr xptr,yptr;
-  //int i, start, end;  
-  //int w;
-  gint encx,ency,tmp; // used by VARVAL_F
-  int xlen,ylen,uselen,ilimit,i;
-
-#ifdef EQORDER_DEBUG
-  wr_printf("wr_order_eqterms_lex_order2 called with x %ld and y %ld: ",x,y);
-  wr_print_term(g,x);
-  wr_printf("\n");
-  wr_print_term(g,y);
-  wr_printf("\n");
-#endif     
-
-  if (x==y) return 0; // equal
-  if (vb!=NULL) {
-    if (isvar(x)) x=VARVAL_F(x,vb);
-    if (isvar(y)) y=VARVAL_F(y,vb);
-    if (x==y) return 0; // equal
-  } 
-  if (isvar(x) || isvar(y)) return 3; // not comparable
-  // here none can be a var   
-  if (!isdatarec(x)) {
-    // now x has a have a simple value     
-    if (!isdatarec(y)) {
-      if (wr_order_eqterms_const_lex_smaller(g,x,y)) return 1;
-      else return 2;      
-    } else {
-      // consider function terms as lex bigger than constants
-      return 1; 
-    }
-  } else if (!isdatarec(y)) {
-    // x is a function term and y is a constant
-    return 2;
-  }
-  // x and y are both complex terms     
-  db=g->db;
-  xptr=decode_record(db,x);
-  yptr=decode_record(db,y);
-  xlen=get_record_len(xptr);
-  ylen=get_record_len(yptr);
-  // let smaller-arity funs be lex-smaller 
-  // normal in May 2020
-#ifdef NORMAL_CONSTANT_ORDER  
-  if (xlen<ylen) return 1;
-  else if (ylen<xlen) return 2;   
-#else  
-  // TESTING 
-  if (xlen>ylen) return 1;
-  else if (ylen>xlen) return 2;  
-#endif  
-
-  // here the arities are same
-  uselen=xlen;
-  if (g->unify_maxuseterms) {
-    if (((g->unify_maxuseterms)+(g->unify_firstuseterm))<uselen) 
-      uselen=(g->unify_firstuseterm)+(g->unify_maxuseterms);
-  }    
-  ilimit=RECORD_HEADER_GINTS+uselen;
-  for(i=RECORD_HEADER_GINTS+(g->unify_firstuseterm); i<ilimit; i++) {
-    encx=*(xptr+i);
-    ency=*(yptr+i);    
-    if (encx==ency) continue;
-    tmp=wr_order_eqterms_lex_order(g,encx,ency,vb);
-    if (tmp==0) continue;
-    else return tmp;   
-  }      
-  return 0;        
-}        
-*/
-
+/* 1 when the constant x is lexicographically smaller than y: the larger gint is smaller */
 static int wr_order_eqterms_const_lex_smaller(glb* g, gint x, gint y) {
   //if (x<y) return 1;  // TESTING
   if (x>y) return 1; // Normal in may 2020
@@ -1268,6 +1201,7 @@ static gint ot_t[OT_MAXT];
 static int ot_n=0;
 static long ot_fail_shown=0;
 
+/* adds t and its argument subterms to the terms of the tests, once each, at most OT_MAXT */
 static void ot_add(glb* g, gint t) {
   int i, start, end;
   gptr tp;
@@ -1279,6 +1213,7 @@ static void ot_add(glb* g, gint t) {
   for(i=start+1;i<end;i++) ot_add(g,tp[i]); // the arguments (the symbol is field start)
 }
 
+/* prints a failure of the property what, at most 30 in all */
 static void ot_show(glb* g, char* what, gint a, gint b, int r, int r2) {
   if (ot_fail_shown>=30) return;
   ot_fail_shown++;
@@ -1286,6 +1221,7 @@ static void ot_show(glb* g, char* what, gint a, gint b, int r, int r2) {
   wr_printf(" gives %d (%d)\n",r,r2);
 }
 
+/* 1 when t has no variable */
 static int ot_ground(glb* g, gint t) {
   int i, start, end; gptr tp;
   if (isvar(t)) return 0;
@@ -1314,6 +1250,7 @@ static gint ot_replace(glb* g, gint t, gint v, gint s) {
   return encode_record(g->db,np);
 }
 
+/* the distinct variables of t added to vs (at most max) */
 static void ot_vars(glb* g, gint t, gint* vs, int* n, int max) {
   int i, k, start, end; gptr tp;
   if (isvar(t)) { for(k=0;k<*n;k++) if (vs[k]==t) return; if (*n<max) vs[(*n)++]=t; return; }
@@ -1323,6 +1260,7 @@ static void ot_vars(glb* g, gint t, gint* vs, int* n, int max) {
   for(i=start;i<end;i++) ot_vars(g,tp[i],vs,n,max);
 }
 
+/* 1 when s is a proper subterm of t */
 static int ot_proper_subterm(glb* g, gint s, gint t) {
   int i, start, end; gptr tp;
   if (!isdatarec(t)) return 0;
@@ -1342,6 +1280,7 @@ static gint okr_deref(glb* g, gint t, gptr vb) {
   return t;
 }
 
+/* the weight of t as in wr_kbo_cmp */
 static long okr_weight(glb* g, gint t, gptr vb) {
   gptr tp; int i, start, end; long w=0;
   t=okr_deref(g,t,vb);
@@ -1353,6 +1292,7 @@ static long okr_weight(glb* g, gint t, gptr vb) {
   return w;
 }
 
+/* the number of occurrences of the variable v in t */
 static long okr_count(glb* g, gint v, gint t, gptr vb) {
   gptr tp; int i, start, end; long n=0;
   t=okr_deref(g,t,vb);
@@ -1376,6 +1316,7 @@ static int okr_varcond(glb* g, gint s, gint t, gint whole, gptr vb) {
   return 1;
 }
 
+/* 1 when s and t are equal after the dereference */
 static int okr_equal(glb* g, gint s, gint t, gptr vb) {
   gptr sp, tp; int i, start, end;
   s=okr_deref(g,s,vb); t=okr_deref(g,t,vb);
@@ -1414,6 +1355,7 @@ static int okr_gt(glb* g, gint s, gint t, gptr vb) {
   return 0;
 }
 
+/* the reference KBO: 1 s greater, 2 t greater, 3 neither */
 static int okr_cmp(glb* g, gint s, gint t, gptr vb) {
   if (okr_gt(g,s,t,vb)) return 1;
   if (okr_gt(g,t,s,vb)) return 2;
@@ -1450,12 +1392,14 @@ static int olr_gt(glb* g, gint s, gint t, gptr vb) {
   return 0;
 }
 
+/* the reference LPO: 1 s greater, 2 t greater, 3 neither */
 static int olr_cmp(glb* g, gint s, gint t, gptr vb) {
   if (olr_gt(g,s,t,vb)) return 1;
   if (olr_gt(g,t,s,vb)) return 2;
   return 3;
 }
 
+/* the name of a value of kbo_precedence, for the output of the self test */
 static const char* wr_kbo_prec_name(int p) {
   switch(p) {
   case KBO_PREC_INVFREQ: return "invfreq";
@@ -1469,6 +1413,9 @@ static const char* wr_kbo_prec_name(int p) {
   return "fields_gint";
 }
 
+/* the self test (key order_selftest): runs the cases ord(A,B,R) of the
+   input, then the property tests over the collected terms against the
+   reference orderings, and prints the results */
 void wr_order_selftest(glb* g) {
   void* db=g->db;
   gint cell, atom, a, b, r, sym;
