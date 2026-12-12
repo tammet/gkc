@@ -1498,11 +1498,22 @@ void wr_ti_selftest(glb* g) {
   t.cap=1024;
   t.lhs=sys_malloc(sizeof(gint)*t.cap); t.rhs=sys_malloc(sizeof(gint)*t.cap); t.rhsc=sys_malloc(sizeof(gint)*t.cap);
   x=ti_new((g->varbanks)+TREE_VARBANK*NROF_VARSINBANK,g->tree_compress);
-  if (!x || !t.lhs || !t.rhs || !t.rhsc) { wr_printf("TI_TEST result: no memory\n"); return; }
+  if (!x || !t.lhs || !t.rhs || !t.rhsc) {
+    wr_printf("TI_TEST result: no memory\n");
+    if (x) ti_free(x);
+    if (t.lhs) sys_free(t.lhs);
+    if (t.rhs) sys_free(t.rhs);
+    if (t.rhsc) sys_free(t.rhsc);
+    return;
+  }
   // the clause list holds the newest clause first: take the clauses in input order
   for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) { cellptr=(gcell*)offsettoptr(db,cell); ncl++; }
   cls=sys_malloc(sizeof(gptr)*(ncl+1));
-  if (!cls) { wr_printf("TI_TEST result: no memory\n"); return; }
+  if (!cls) {
+    wr_printf("TI_TEST result: no memory\n");
+    ti_free(x); sys_free(t.lhs); sys_free(t.rhs); sys_free(t.rhsc);
+    return;
+  }
   cli=ncl;
   for(cell=(dbmemsegh(db)->clauselist); cell; cell=cellptr->cdr) {
     cellptr=(gcell*)offsettoptr(db,cell);
