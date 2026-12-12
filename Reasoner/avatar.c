@@ -1236,6 +1236,7 @@ int wr_avatar_update(glb *g) {
     int v=wr_sat_value(s->sat,i+1);
     s->vars[i].next_value=s->vars[i].registered ? (v>0 ? 1 : -1) : 0;
   }
+  // the check of the model: every SAT clause given (s->rows) is true in it
   for(int i=0;i<s->nrows;i++) {
     const wr_rup_clause *row=&s->rows[i];
     int j;
@@ -1246,6 +1247,8 @@ int wr_avatar_update(glb *g) {
     if (j==row->count) goto stop;
   }
   if (g->avatar_min_model && !minimise(s)) goto stop;
+  // a new epoch: the new values; a component that had a value and changes
+  // it counts as one switch of this update (the limit AV_MAX_SWITCHES)
   s->epoch++;
   int flipped=0;
   for(int i=0;i<s->nvars;i++) {
@@ -1257,6 +1260,8 @@ int wr_avatar_update(glb *g) {
     else c->negative_since=s->epoch;
   }
   s->flips+=flipped;
+  // the components that got their value in this epoch: their clauses go to
+  // the search (activate)
   for(int i=0;i<s->nvars;i++) {
     avatar_component *c=&s->vars[i];
     if (c->value>0 && c->positive_since==s->epoch && !activate(g,i+1)) goto stop;
