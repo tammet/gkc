@@ -312,6 +312,8 @@ static void wr_process_derived_final(glb* g, gptr res, gint* lithash, gint histo
     WR_BD_REASON(g,WR_BD_R_PROOF);
     return;
   }
+  // the double cut on res; with avatar only when avatar_simp has the bit 2.
+  // NULL: all literals were cut (a proof) or no memory; res is not kept
   if (doublecutflag && (!WR_AVATAR(g) || ((g->avatar_simp)&2))) {
     gptr simp2=NULL;
     gint cl_metablock2[CLMETABLOCK_ELS];
@@ -387,7 +389,8 @@ static void wr_process_derived_final(glb* g, gptr res, gint* lithash, gint histo
       if (g->print_derived_cl) wr_printf("\nw discarded overweight");
       return;
     }
-    // experimental: the clause lies beyond the reach of its queue block
+    // experimental: the clause lies beyond the reach of its queue block (not
+    // for the rewritten form of a clause of back_demod, bd_open)
     if ((g->queue_weight_limit) && weightcheckflag && !(g->bd_open) && wr_qwl_drop(g,res,weight)) {
       (g->stat_queue_limit_dropped)++;
       WR_BD_REASON(g,WR_BD_R_QUEUE);
@@ -466,6 +469,7 @@ static void wr_process_derived_final(glb* g, gptr res, gint* lithash, gint histo
       wr_push_cl_clpick_queues(g,(g->clpick_queues),res,weight);
     }
     if ((g->demod_source)==2) wr_demod_file_kept(g,res); // the kept clause is a demodulator now
+    // the ground instances of the kept clause; 2: the grounding found a contradiction
     tmp=wr_cl_create_propinst(g,res);
     if (tmp==2) {  return;  }
   }
