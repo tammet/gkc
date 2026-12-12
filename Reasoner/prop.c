@@ -1155,7 +1155,9 @@ int wr_cl_create_propinst1(glb* g, gptr cl) {
     // the key ground_sat: the literals sorted, and a ground clause made before is
     // dropped (a given clause is grounded again as an active clause, and its
     // first tuple comes twice); a dropped clause is not counted
-    int r=wr_ground_clset_find(g,store+1,length);
+    // the vector itself: store can point to the old one when the last
+    // wr_vec_store grew it
+    int r=wr_ground_clset_find(g,(g->tmp_litinf_vec)+1,length);
     if (r>0) {
       (g->stat_ground_sat_repeated)++;
       (g->build_buffer)=tmp_build_buffer;
