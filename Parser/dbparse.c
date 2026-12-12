@@ -156,13 +156,19 @@ static char** wr_inc_names=NULL;
 static char** wr_inc_files=NULL;
 static long wr_inc_n=0, wr_inc_cap=0;
 
-/* the integer atom of a formula name that the parser read as a term not(N),
-   -(N) or +(N) (the TPTP names -3 and +4); NULL for any other term */
+/* the integer atom of a formula name that the parser read as a term not(N)
+   or -(N) (the TPTP name -3), or as +((),N) (the name +4: the binary rule of
+   + with an empty left side); NULL for any other term */
 static void* wr_signed_integer_name_pair(void* db, void* mpool, void* name) {
   void *op, *rest, *num;
   char *ops, *digits, buf[100];
   op=wg_first(db,name); rest=wg_rest(db,name);
-  if (!op || !wg_isatom(db,op) || !rest || !wg_ispair(db,rest) || wg_rest(db,rest)) return NULL;
+  if (!op || !wg_isatom(db,op) || !rest || !wg_ispair(db,rest)) return NULL;
+  if (wg_rest(db,rest)) {
+    // +((),N): an empty first argument, then N as the last one
+    if (wg_first(db,rest) || !wg_ispair(db,wg_rest(db,rest)) || wg_rest(db,wg_rest(db,rest))) return NULL;
+    rest=wg_rest(db,rest);
+  }
   num=wg_first(db,rest);
   if (!num || !wg_isatom(db,num) || wg_atomtype(db,num)!=WG_INTTYPE) return NULL;
   ops=wg_atomstr1(db,op); digits=wg_atomstr1(db,num);
@@ -175,13 +181,19 @@ static void* wr_signed_integer_name_pair(void* db, void* mpool, void* name) {
 
 /* a formula name as an atom: a signed integer (-3, +4) becomes the integer
    atom with its sign; any other name that is not an atom (-a, [a,b]; no TPTP
-   name) becomes the atom $invalid_name, since the code after this reads a
-   name as an atom */
+   name) becomes the atom $invalid_name_N (N counts them), since the code
+   after this reads a name as an atom */
 static void* wr_signed_integer_name(void* db, void* mpool, void* name) {
   void* res;
   if (!name || !wg_ispair(db,name)) return name;
   res=wr_signed_integer_name_pair(db,mpool,name);
-  if (!res) res=wg_mkatom(db,mpool,WG_URITYPE,"$invalid_name",NULL);
+  if (!res) {
+    // a number for each, so that two such formulas keep two names
+    static long invalid_nr=0;
+    char buf[50];
+    snprintf(buf,sizeof(buf),"$invalid_name_%ld",++invalid_nr);
+    res=wg_mkatom(db,mpool,WG_URITYPE,buf,NULL);
+  }
   return res ? res : name;
 }
 
