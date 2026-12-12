@@ -114,3 +114,9 @@ makefile.orig
 
 __pycache__/
 *.pyc
+
+# outputs of sanitizer and debug runs
+ubsan.*
+core
+core.[0-9]*
+*.dSYM/
