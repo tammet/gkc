@@ -196,7 +196,11 @@ int wr_gj_test(glb* g, gptr cl, gptr self, int keep) {
   gptr tp;
   int n=0, i, res, kind, r[GJ_MAXVARS];
   long syms;
+#ifdef _WIN32
+  clock_t t0, t1; // MSVC has no clock_gettime
+#else
   struct timespec t0, t1;
+#endif
   // the saved state of the rewriting
   int s_subst, s_rename, s_rewrite, s_comp, s_guard, s_rwbase, s_oldform, s_depth;
   gint s_calc;
@@ -240,7 +244,11 @@ int wr_gj_test(glb* g, gptr cl, gptr self, int keep) {
   }
   (g->stat_gj_tests)++;
   if (keep) (g->stat_gj_tests_keep)++;
+#ifdef _WIN32
+  t0=clock();
+#else
   clock_gettime(CLOCK_MONOTONIC,&t0);
+#endif
   // save the state of the rewriting
   s_subst=(g->build_subst); s_rename=(g->build_rename); s_rewrite=(g->build_rewrite);
   s_calc=(g->build_calc); s_comp=(g->use_comp_funs); s_buffer=(g->build_buffer);
@@ -305,8 +313,13 @@ int wr_gj_test(glb* g, gptr cl, gptr self, int keep) {
   (g->rw_test_at)=s_testat; (g->rw_word_test_at)=s_wordtestat;
   (g->rw_watch_rew0)=s_rew0; (g->rw_watch_word0)=s_word0;
   (g->stat_dmu_tests)=s_dmut; (g->stat_dmu_rewrites)=s_dmur;
+#ifdef _WIN32
+  t1=clock();
+  (g->stat_gj_usec)+=(long)((double)(t1-t0)*1000000.0/CLOCKS_PER_SEC);
+#else
   clock_gettime(CLOCK_MONOTONIC,&t1);
   (g->stat_gj_usec)+=(long)((t1.tv_sec-t0.tv_sec)*1000000L+(t1.tv_nsec-t0.tv_nsec)/1000);
+#endif
   if (res!=1) return 0;
   if (keep) (g->stat_gj_discarded_keep)++;
   else (g->stat_gj_discarded_pick)++;
