@@ -95,7 +95,9 @@ expands an id: `'http://x.org/john'`.
 
 GKC is a classical prover. GK-only confidence annotations, default-rule
 blockers, and similarity metadata are outside this format reference and are
-not interpreted here as GK's nonclassical mechanisms.
+not interpreted here as GK's nonclassical mechanisms. The parser knows the GK
+connective `"@"` and the GK role `"ask"`, but gkc does not use them: the role
+`"ask"` is an input error (`unknown role value used`).
 
 
 Formulas

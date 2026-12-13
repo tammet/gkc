@@ -327,8 +327,21 @@ setting `CVEC_NEXT(buffer) = CVEC_START`.
 memory helpers.
 
 Unlike `wr_cvec_store()` and `wr_cvec_push()`, `wr_alloc_from_cvec()` does not
-grow its buffer. It sets `g->alloc_err` and returns `NULL` if the fixed build
-buffer lacks room. Size build buffers in their initialization code rather than
+grow its buffer. It returns `NULL` if the fixed build buffer lacks room. In
+three cases only one clause or step is lost and the run goes on:
+
+* `derived_termbuf` while a derived clause is half built
+  (`g->derived_build_active`): it sets `g->derived_build_overflow`, and the
+  `wr_process_*_result` function drops this clause;
+* `gj_termbuf` (`ground_join`): it sets `g->gj_overflow`, and the equation is
+  kept untested;
+* `queue_termbuf` during the rewriting of the picked clause
+  (`g->pick_rewrite_active`): it sets `g->pick_rewrite_overflow`, and
+  `wr_simplify_cl` keeps the clause as it was.
+
+In every other case it sets `g->alloc_err` to 1 and the run ends; the next
+run of the schedule goes on. The message `local temp buffer overflow` comes
+only from print level 12. Size build buffers in their initialization code rather than
 expecting raw allocation to reallocate them.
 
 `wr_malloc()`, `wr_calloc()`, and vector allocation depend on `g->inkb`: during
@@ -790,22 +803,8 @@ mechanisms. Do not mix accessors across families:
    | 2 | `CLTERM_HASHNODE_PATH_POS` | Term path for paramodulation/rewrite indexes. |
    | 3 | `CLTERM_HASHNODE_NEXT_POS` | Next node in bucket. |
 
-   **The prefix scheme of the resolution indexes.** `hash_pos_atoms` and
-   `hash_neg_atoms` file an atom under up to three keys
-   (`wr_atom_calc_prefhashes()`, `wr_cl_store_res_terms()` in
-   `Reasoner/clstore.c`). The prefix of an atom is the start of the symbols
-   of the atom in preorder (the predicate, then the symbols of the arguments,
-   function symbols included), at most `ATOM_PREFHASH_MAXLEN` (3) symbols; the
-   prefix ends at the first variable. Each `prefhash[j]` combines the hashes
-   of the first j+1 symbols. With prefix length n the atom is
-   filed n times: the j-th key is `WR_HASH_NORM(WR_HASH_ADD(n-1, prefhash[j]))`.
-   A query atom (`Reasoner/resolve.c`, the loop over `plen`) looks up one key
-   for each prefix length 1 to 3 that a partner can have: `p(X,Z)` asks with
-   its predicate hash and the lengths 0, 1 and 2; `p(a,Z)` asks `p` for length
-   0 and `p,a` for the lengths 1 and 2; `p(a,b)` asks `p`, `p,a` and `p,a,b`.
-   So a candidate list holds only atoms whose prefix agrees with the query to
-   the length of the shorter one. `SIMPLE_ACTIVE_SEARCH_HASH` turns the scheme
-   off: one key, the hash of the predicate.
+   The resolution indexes `hash_pos_atoms` and `hash_neg_atoms` file an atom
+   under one key for each prefix length (section 12, Resolution Scan Pattern).
 
    `CLTERM_HASHNODE_LEN_POS` aliases position 0 for allocation/free-list
    handling. With `MALLOC_HASHNODES` enabled, nodes come from malloc; otherwise
@@ -862,6 +861,28 @@ subsumption in `Reasoner/subsume.c`, and the strong cut index of
 * The compare order is the one of `wr_equal_term()`
   (`Doc/TERM_MATCHING.md`, section 4).
 
+### The 64-bit Literal Hash and the Build Flags of the Indexes
+
+On a 64-bit build `wr_lit_hash()` (`Reasoner/hash.c`) is a 64-bit hash made in
+one walk with unsigned arithmetic (`USE_LIT_HASH64`, `Reasoner/hash.h`). A
+32-bit build (wasm) and a build with `-DGKC_OLD_LIT_HASH` use the old hash.
+The tables of a shared KB always use the old hash: `wr_lit_hash()` returns it
+while the KB is built (`g->inkb`), and `wr_lit_hash_kb()` gives it for a
+lookup into a KB table.
+
+The trees and the immediate floats exist only in 64-bit builds. Each has a
+macro that a compiler flag turns off:
+
+| Macro | Set when | Turned off by |
+| --- | --- | --- |
+| `USE_TERM_INDEX` (`Reasoner/termindex.h`) | 64-bit build | `-DGKC_NO_TERM_INDEX` |
+| `USE_DEMOD_INDEX` (`Reasoner/rewrite.h`) | `USE_TERM_INDEX` | `-DGKC_NO_DEMOD_INDEX` |
+| `USE_SCUT_INDEX` (`Reasoner/subsume.h`) | `USE_TERM_INDEX` | `-DGKC_NO_SCUT_INDEX` |
+| `USE_LIT_HASH64` (`Reasoner/hash.h`) | 64-bit build | `-DGKC_OLD_LIT_HASH` |
+| `USE_IMMEDIATE_FLOAT` (`Db/dbdata.h`) | 64-bit build | no flag |
+
+Without a tree the hash lists answer in its place.
+
 ### Pointer-vs-Offset Storage in Clause Containers
 
 Not every clause container in `Reasoner/clstore.c` stores clauses in the same
@@ -909,6 +930,7 @@ Paramodulation paths are packed integers:
 | literal number | `PARA_TERMPATH_LITNRSHIFT == 16`, `PARA_TERMPATH_LITNRMASK` | `PARA_TERMPATH_MAXLITNR == 255` |
 | term position/path | `PARA_TERMPATH_POSMASK` | `PARA_TERMPATH_MAXPOS == 60000` |
 | left/right flag | `PARA_TERMPATH_LEFTMASK` | one bit |
+| oriented flag (`hash_eq_terms`: the side is the greater side of an oriented equation) | `PARA_TERMPATH_ORIENTEDMASK` | one bit |
 
 Use `wr_encode_para_termpath()`, `wr_decode_para_termpath_litnr()`, and
 `wr_decode_para_termpath_pos()` rather than open-coding these masks.
@@ -922,16 +944,21 @@ single functor-only hash:
 1. For an indexed active literal, `wr_atom_calc_prefhashes(g, atom, prefhashes)`
    walks the atom in preorder up to `ATOM_PREFHASH_MAXLEN == 3` non-variable
    symbols, stopping at the first variable and recording cumulative hashes
-   (`WR_HASH_ADD` + `WR_HASH_NORM`) in `prefhashes[0..preflen-1]`. The active
-   literal is stored in the bucket for its longest ground prefix
-   (`prefhashes[preflen - 1]`).
+   (`WR_HASH_ADD`) in `prefhashes[0..preflen-1]`. Function symbols inside
+   the arguments count as symbols of the prefix. `wr_cl_store_res_terms()`
+   (`Reasoner/clstore.c`) stores the active literal under `preflen` keys, one
+   for each `j` in `0 .. preflen-1`:
+   `WR_HASH_NORM(WR_HASH_ADD(preflen-1, prefhashes[j]))`. The prefix length
+   is part of the key.
 2. For a given literal in `resolve.c`, `wr_atom_calc_prefhashes()` computes its
-   prefix hashes `prefhashes[0..preflen-1]`, and the scan probes **every
-   prefix level** `0 .. preflen - 1` in the opposite-polarity active atom index
-   (`hash_pos_atoms` for a negative given literal, `hash_neg_atoms` for a
-   positive given literal). Thus a ground literal `p(a, b)` probes buckets for
-   `p` (finding `p(X, Y)`), `p(a` (finding `p(a, Y)`), and `p(a, b` (finding
-   `p(a, b)`).
+   prefix hashes, and the scan probes one key for each prefix length
+   `plen` 0 to 2 that a partner can have, in the opposite-polarity active atom
+   index (`hash_pos_atoms` for a negative given literal, `hash_neg_atoms` for
+   a positive given literal). The key is
+   `WR_HASH_ADD(plen, prefhashes[min(plen, preflen-1)])`. Thus a ground literal
+   `p(a, b)` probes `p` with length 0 (finding `p(X, Y)`), `p(a` with length 1
+   (finding `p(a, Y)`), and `p(a, b` with length 2 (finding `p(a, b)`); a
+   literal `p(X, Z)` probes `p` with the lengths 0, 1 and 2 and finds all three.
 3. For each node in the probed bucket(s), decode the clause offset with
    `rotp(g, node[CLTERM_HASHNODE_CL_POS])` and call `wr_unify_term(g, xatom, yatom, 1)`.
 4. On success, build the resolvent through `wr_process_resolve_result()`.
@@ -973,9 +1000,19 @@ use `HISTORY_PARENT1_POS` and `HISTORY_PARENT2_POS`; paramodulation uses
 
 The tag head packs tag, extra bits, and literal positions with
 `WR_HISTORY_TAG_SHIFT`, `WR_HISTORY_EXTRA_SHIFT`, and
-`WR_HISTORY_POS1_SHIFT`. Tags include resolve, factorial, para, equality
-reflexive, simplify, propagate, propinst, instgen, external prop, and
-ARITHINST.
+`WR_HISTORY_POS1_SHIFT`. The tags (`Reasoner/history.h`) are 1 resolve,
+2 factorial, 3 para, 4 equality reflexive, 5 simplify, 6 propagate,
+7 propinst, 8 instgen, 9 external prop, 10 ARITHINST, 11 ground SAT,
+12 ground split, 13 the definition clause of a ground split, 14 a conflict
+clause of the congruence closure, 15 a `flatten_goal` definition,
+16 unit-resulting resolution, 17 an `ineq_split` definition and 18 AVATAR.
+A new tag takes 19 or more, at most `WR_HISTORY_TAG_BITS` (31).
+
+The decoded priority of a history holds the role in the bits 0 to 3 and the
+used bit in bit 8 (`WR_HISTORY_USED_BIT_POS`). With the key
+`deriv_depth_weight` above 0 it also holds the derivation depth of the
+clause in the bits 16 to 23 (`WR_HISTORY_DEPTH_SHIFT`, at most 255; read it
+with `WR_HISTORY_DEPTH_OF`). With the key at 0 these bits stay 0.
 
 Input histories are built with `wr_build_input_history()`. Derived histories
 are built by operation-specific helpers such as:

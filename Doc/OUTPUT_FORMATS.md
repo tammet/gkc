@@ -108,8 +108,11 @@ $ ./gkc Examples/example2.txt -json
 ```
 
 A step is a list `[N, ["rule", parents...], clause]` with the rule names of
-the plain form. A clause is a list of literals; a negative literal starts with
-`-`; a variable is a string `"?:X"`. Without a proof the object is
+the plain form. A named input step is `["in", "a"]`. A clause is a list of
+literals; a negative literal starts with `-`; a variable is a string `"?:X"`.
+The last step of a proof without an answer has the clause `false`, which is
+not a list. An `arithinst` step gives the values as a nested list:
+`["arithinst", 1, [["V0",6],["V1",1]]]`. Without a proof the object is
 `{"result": "proof not found"}` or `{"result": "time limit, proof not found"}`.
 An error is `{"error": "..."}`.
 
@@ -173,8 +176,8 @@ column "checked" says whether a run of December 2026 confirmed the row.
 | time limit of `-seconds` | `% SZS status Timeout` | `{"result": "time limit, proof not found"}` | 1 | yes |
 | missing input file | `{"error": "could not open file ..."}`, then `% SZS status InputError` | the `{"error": ...}` line | 1 | yes |
 | missing file of an include line | the same as for a missing input file | the `{"error": ...}` line | 1 | yes |
-| syntax error | `{"error": "syntax error, ..."}`, then `% SZS status InputError` | the `{"error": ...}` line | 1 | yes |
-| unknown command line option | `Error: unknown keyword ...` (no SZS line) | the same | 1 | yes |
+| syntax error | `{"error": "syntax error, ..."}`, then `% SZS status InputError` (with `-convert -tptp` only the `{"error": ...}` line) | the `{"error": ...}` line | 1 | yes |
+| unknown command line option | `Error: unknown keyword ...` (no SZS line), then the usage text of `-help` | the same | 1 | yes |
 | memory limit | not checked | not checked | not checked | no |
 
 With `-tptp` a proof also prints the lines `result: proof found` and

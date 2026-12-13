@@ -1674,7 +1674,7 @@ checkout.
 
 ### The ground step with PicoSAT: `ground_sat` and its keys
 
-`ground_sat` N (percent; 0 or absent: off): the grounder of `Reasoner/prop.c`
+`ground_sat` N (percent, 0 to 90: a value above 90 is read as 90, a negative one as 0; 0 or absent: off): the grounder of `Reasoner/prop.c`
 makes a ground instance of every input clause and every kept clause, and
 `Reasoner/groundsat.c` gives the ground clauses to the SAT solver PicoSAT
 (`Picosat/`). The ground clauses of the input are checked once per process
@@ -1998,7 +1998,7 @@ argument place, a Skolem constant of the clausification included.
   so on. (Before 30 November 2026 the walk visited all tuples up to s and kept
   those with the largest index s, in the order (0,1), (1,0), (1,1) for stage 1;
   a cap that cuts a stage now keeps other tuples than before.)
-* `ground_inst_kind` 1, 2 or 3: the limits above by the kind of a clause (the
+* `ground_inst_kind` 1, 2 or 3 (0: off; another value is read as 1): the limits above by the kind of a clause (the
   shares `GROUND_KIND_SHARES` in `Reasoner/prop.h`). 1: an input clause of the
   question or of an assumption gets them in full, another input clause and a
   given (active) clause half of them (at least 1), a kept clause that is not yet
