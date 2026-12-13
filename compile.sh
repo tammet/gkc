@@ -22,7 +22,7 @@ fi
 #   remove it if the compiler or linker lacks LTO support
 # * optionally add other switches, like -pg switch for profiling:
 
-# PicoSAT (Picosat/, MIT licence) is compiled on its own, with the flags E uses:
+# PicoSAT (Picosat/, MIT licence) is compiled on its own, with these flags:
 # -DTRACE keeps the trace code that the clausal core needs, -DNDEBUG drops its asserts
 
 ${CC} -O3 -DTRACE -DNDEBUG -c -o Picosat/picosat.o Picosat/picosat.c || exit 1

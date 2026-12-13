@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "rincludes.h"
+#include "makeguide.h"
 
 typedef struct {
   int comp;
@@ -30,8 +31,13 @@ typedef struct {
 static int wr_arith_add_value(glb*,wr_arith_value*,int*,int,gint,
                               unsigned char,unsigned short);
 static void wr_arith_scan_term(glb*,gint,int,int,wr_arith_scan*);
+static int wr_arith_has_any_var(glb*,gint);
 
 void wr_arithinst_configure(glb* g) {
+  // the key arith (Reasoner/makeguide.c): off, on or auto
+  if (wr_arith_mode<0) g->arith_instantiation=0;
+  else if (wr_arith_mode>0 && !g->arith_instantiation) g->arith_instantiation=1;
+  g->arith_eq_frontiers=(wr_arith_mode>0 || (wr_arith_mode==0 && g->have_number_eq));
   if (g->arith_instantiation<0 || g->arith_instantiation>2) {
     wr_warn(g,"arith_instantiation must be 0, 1, or 2; clamping it");
     if (g->arith_instantiation<0) g->arith_instantiation=0;
@@ -433,6 +439,28 @@ static void wr_arith_scan_equality_hints(glb* g,gint atom,wr_arith_scan* scan) {
   if (wr_arith_decode_number(g,a,&target)) wr_arith_inverse_expression(g,b,&target,scan);
 }
 
+/* the key arith: a literal number = term (or term = number) where the term
+   has a variable is a frontier too, and the number a candidate: an instance
+   lets the ground calculation decide the literal */
+static void wr_arith_scan_equality_frontier(glb* g,gint atom,int literal,
+                                            int negative,wr_arith_scan* scan) {
+  gptr ptr;
+  gint a,b;
+  wr_arith_value value;
+  if (!g->arith_eq_frontiers || !isdatarec(atom)) return;
+  ptr=decode_record(g->db,atom);
+  if (wr_computable_termptr(g,ptr)!=COMP_FUN_EQUAL) return;
+  a=ptr[RECORD_HEADER_GINTS+g->unify_funarg1pos];
+  b=ptr[RECORD_HEADER_GINTS+g->unify_funarg2pos];
+  if (wr_arith_decode_number(g,a,&value) && wr_arith_has_any_var(g,b)) {
+    wr_arith_add_frontier(g,scan,COMP_FUN_EQUAL,literal,negative,b);
+    wr_arith_add_boundary(g,scan,&value);
+  } else if (wr_arith_decode_number(g,b,&value) && wr_arith_has_any_var(g,a)) {
+    wr_arith_add_frontier(g,scan,COMP_FUN_EQUAL,literal,negative,a);
+    wr_arith_add_boundary(g,scan,&value);
+  }
+}
+
 static void wr_arith_mark_direct_bindable(glb* g,gint atom,wr_arith_scan* scan) {
   gptr ptr;
   int i,index,start,end;
@@ -461,12 +489,14 @@ static void wr_arith_scan_clause(glb* g,gptr cl,wr_arith_scan* scan) {
       negative=wg_atom_meta_is_neg(g->db,meta)!=0;
       wr_arith_scan_term(g,atom,i,negative,scan);
       wr_arith_scan_equality_hints(g,atom,scan);
+      wr_arith_scan_equality_frontier(g,atom,i,negative,scan);
       wr_arith_mark_direct_bindable(g,atom,scan);
     }
   } else {
     atom=encode_record(g->db,cl);
     wr_arith_scan_term(g,atom,0,0,scan);
     wr_arith_scan_equality_hints(g,atom,scan);
+    wr_arith_scan_equality_frontier(g,atom,0,0,scan);
     wr_arith_mark_direct_bindable(g,atom,scan);
   }
 }
@@ -876,7 +906,8 @@ int wr_generate_arith_instances(glb* g,gptr cl) {
   int f,previous,i,j,sum,limit,clause_probes=0,kept=0;
 
   if (!g->arith_instantiation || !g->use_comp_funs_strat ||
-      !g->use_comp_arithmetic || !g->have_nonground_arithmetic) return 0;
+      !g->use_comp_arithmetic ||
+      !(g->have_nonground_arithmetic || g->arith_eq_frontiers)) return 0;
   if (!g->arith_inst_cache && !g->arith_inst_cache_saturated) {
     g->arith_inst_cache=(wr_arith_cache_entry*)sys_calloc(
       WR_ARITH_CACHE_SIZE,sizeof(wr_arith_cache_entry));

@@ -124,11 +124,12 @@ Three subtle invariants follow directly from this mechanism:
   `stat_internlimit_discarded_cl`, sets `g->alloc_err = 3`, and returns
   `WG_ILLEGAL`.
 * **Same-bank collision hazard:** Unifying two clauses from the **same** bank
-  (for example, two Bank-2 active clauses during backward demodulation, or a
-  clause with itself during self-paramodulation or factoring across distinct
-  copies) silently equates variables with the same number (`X0` in clause A
-  collides with `X0` in clause B). Whenever unifying two clauses that could
-  reside in the same bank, rename one clause into a disjoint bank first.
+  equates variables with the same number without a warning (`X0` in clause A
+  collides with `X0` in clause B). The existing inferences avoid it: the given
+  clause is renamed into Bank 1 and the active clauses are in Bank 2, and
+  factoring works inside one clause, where equal numbers are the same
+  variable. Whenever new code unifies two clauses that could reside in the
+  same bank, rename one clause into a disjoint bank first.
 
 ## 3. The Three Core Relations
 
@@ -336,7 +337,9 @@ Common call patterns:
 | Module | Pattern |
 | --- | --- |
 | `resolve.c` | Uses `wr_unify_term()` for binary resolution, factoring, and paramodulation candidates; clears varstack after each candidate. |
-| `rewrite.c` | Uses `wr_match_term(g, rewrite_lhs, term, 1)` to apply rewrite rules; uses `wr_equal_term()` to avoid no-op rewrites. |
+| `resolve.c` (unit-resulting resolution) | `wr_urr_unify()` unifies whole atoms; the nucleus is in bank 1 and the unit in bank 2. Its swapped try crosses the two arguments and is made only when both atoms are equalities. `wr_urr_apply()` builds the remaining literals with their variables in bank 1, so the next match starts from fresh bindings. |
+| `order.c` | `wr_order_eqterms(g,a,b,vb)` compares two terms under the bindings `vb` without building the instances; the ordering tests after a unification use it. |
+| `rewrite.c` | In a 64-bit build the demodulators are found by the tree walk (`ti_match_best()` on `dmi_index` and `dmu_index`, `ti_match_best_ext()` for `demod_derived`); without a tree it uses `wr_match_term(g, rewrite_lhs, term, 1)` on the hash lists. It uses `wr_equal_term()` to avoid no-op rewrites. |
 | `derive.c` | Uses `wr_equal_term()` for duplicate/tautology checks over half-built literals and clears varstack around derived-clause processing. |
 | `arithinst.c` | Binds selected encoded variables directly with `SETVAR`, rebuilds the parent under substitution, and clears the whole varstack on every probe exit. It never binds constants or leaves candidate bindings live. |
 | `hash.c` | Uses `wr_equal_term()` after hash-bucket lookup to confirm an indexed term/atom match. |

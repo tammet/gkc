@@ -168,7 +168,7 @@ static void wr_qwl_update(glb* g, float run_seconds, float total_seconds) {
 }
 
 /* ======== instgen 3: instance generation guided by the model of PicoSAT ========
-   As in iProver (Korovin, Inst-Gen; instantiation_loop.ml): the solver runs on
+   As in Inst-Gen (Korovin): the solver runs on
    the ground set during the search (wr_instgen_solver_check); a given clause
    takes part in the pairs of instances with one literal only, one that is true
    in the latest model (or in the unit values of the grounder); an active clause
@@ -177,8 +177,8 @@ static void wr_qwl_update(glb* g, float run_seconds, float total_seconds) {
 
 static gptr* wr_ig_act=NULL; static int* wr_ig_sel=NULL; static int wr_ig_n=0, wr_ig_cap=0;
 
-/* instgen 5 (the combined form, as iProver's instantiation and superposition
-   loops that share their clauses): an active clause takes part in resolution
+/* instgen 5 (the combined form: the instantiation and superposition
+   loops share their clauses): an active clause takes part in resolution
    with the literals that the strategy selects, and in the instances with the
    literal that is true in the model. The table keeps, by the active clause
    (the pointer itself as the key), the mask of its resolution literals and its
@@ -712,7 +712,7 @@ int wr_genloop(glb* g) {
     // -- check part 1 ends ---
 
     if (WR_AVATAR(g)) wr_avatar_context(g,given_cl_cand,NULL);
-    // instgen 3: no subsumption of the picked clause (as iProver: inst_subs_given false)
+    // instgen 3: no subsumption of the picked clause 
     if (!(g->endgame_mode) && (g->instgen_strat)<3 && wr_given_cl_subsumed(g,given_cl_cand,given_cl_metablock)) {      
 #ifdef DEBUG
       wr_printf("\ngiven cl is subsumed\n");
@@ -735,7 +735,7 @@ int wr_genloop(glb* g) {
       if (g->alloc_err) return -1;
     }
     if (g->arith_instantiation && g->use_comp_funs_strat &&
-        g->use_comp_arithmetic && g->have_nonground_arithmetic &&
+        g->use_comp_arithmetic && (g->have_nonground_arithmetic || g->arith_eq_frontiers) &&
         g->stat_arithinst_probes < g->arith_inst_global_limit) {
       wr_generate_arith_instances(g,given_cl_cand);
       if (g->alloc_err) return -1;

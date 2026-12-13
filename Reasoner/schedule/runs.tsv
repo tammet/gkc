@@ -369,3 +369,11 @@ r367	{"max_dseconds":%d, "strategy":["unit", "posunitpara"], "query_preference":
 r368	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":2, "sine":2}	base schedule
 r369	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":2}	base schedule
 r370	{"max_dseconds":%d, "strategy":["hardness_pref"], "query_preference":0, "sine":5}	base schedule
+r371	{"max_dseconds":%d, "strategy":["negative_pref"], "query_preference":0, "weight_select_ratio":100, "depth_penalty":100, "length_penalty":100, "flatten_goal":1}	all-strategy 1 s run: LCL898+1 (16 clauses): 0.28 s
+r372	{"max_dseconds":%d, "strategy":["query_focus","posunitpara"], "query_preference":1, "depth_penalty":50, "length_penalty":100, "flatten_goal":1}	all-strategy 1 s run: SEV671+1 (7216 clauses after the input steps): 0.77 s
+r373	{"max_dseconds":%d, "strategy":["unit"], "query_preference":1, "depth_penalty":50, "sine":1, "eq_unfold":2, "flatten_goal":2, "back_demod":1}	all-strategy 1 s run: SWX194+1 (72 clauses): 0.93 s
+r374	{"max_dseconds":%d, "strategy":["unit"], "query_preference":0, "var_weight":70, "repeat_var_weight":70, "depth_penalty":100, "eq_unfold":2, "flatten_goal":2, "back_demod":1}	all-strategy 1 s run: ARI765-1 (16 clauses): 0.32 s
+r375	{"max_dseconds":%d, "strategy":["unit","prohibit_deep_para","prohibit_unordered_para"], "query_preference":1, "back_demod":1}	all-strategy 1 s run: GRP766-1 (20 clauses): 0.29 s
+r376	{"max_dseconds":%d, "strategy":["unit"], "query_preference":1, "var_weight":70, "repeat_var_weight":70, "eq_unfold":2, "back_demod":1}	all-strategy 1 s run: LAT229-10 (15 clauses): 0.15 s
+r377	{"max_dseconds":%d, "strategy":["unit"], "query_preference":1, "weight_select_ratio":2, "sine":1, "eq_unfold":2, "flatten_goal":2, "back_demod":1}	all-strategy 1 s run: PLA007-10 (32 clauses): 0.63 s
+r378	{"max_dseconds":%d, "strategy":["unit","prohibit_deep_para","prohibit_unordered_para"], "query_preference":0, "var_weight":1, "repeat_var_weight":1, "weight_select_ratio":20, "depth_penalty":100, "eq_unfold":2, "flatten_goal":2, "back_demod":1}	all-strategy 1 s run: REL016-3 (17 clauses): 0.75 s

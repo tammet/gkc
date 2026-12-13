@@ -43,7 +43,7 @@ gint wr_prop_ground_term(glb* g, gint t, int isatom);
 
 // the key ground_const_order: the order of the list of constants
 #define GROUND_ORDER_FQA 0           // "freq_question_assumption": the most frequent, then the question, then the assumptions
-#define GROUND_ORDER_RAREST_CONJ 1   // "rarest_conjecture": the constants of the question, the rarest first (E), then the rest
+#define GROUND_ORDER_RAREST_CONJ 1   // "rarest_conjecture": the constants of the question, the rarest first, then the rest
 #define GROUND_ORDER_FQA_REST 2      // "freq_question_assumption_rest": FQA, then the other constants by frequency
 // several instances per clause are on: ground_stages, or some limit ground_inst_* above 1
 #define GROUND_INST_ON(g) ((g)->ground_sat && ((g)->ground_stages || (g)->ground_inst_budget_on || (g)->ground_inst_l>1 || (g)->ground_inst_l1>1 || (g)->ground_inst_l2>1 || (g)->ground_inst_lk>1))

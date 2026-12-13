@@ -39,24 +39,22 @@
     long strings (find_create_longstr looks first into an attached KB),
     the numbers (a 64-bit build keeps every integer and
     every 4-byte float in the gint) and the other immediate kinds this is
-    the rule of wr_equal_term (unify.c:777) and WR_EQUAL_TERM (unify.h:46)
+    the rule of wr_equal_term (unify.c:779) and WR_EQUAL_TERM (unify.h:46)
     with uniquestrflag 1, which wr_match_term_aux uses. For a short string
     and a full integer of a 32-bit build, wr_equal_term compares by value
-    (wr_equal_ptr_primitives, unify.c:983), and their encoders allocate a
+    (wr_equal_ptr_primitives, unify.c:986), and their encoders allocate a
     new object per value (Doc/DATA_REPRESENTATION.md, section 1). The tree
     is built only in 64-bit builds, and no input syntax gives a short
     string, so the tree compares the gints. No hash is computed;
   * a variable gives the symbol "slot k": the variables of a stored term
-    are numbered 0,1,2.. in the order of their first occurrence (as E's
-    variables after ClauseNormalizeVars), so variants of a term share one
+    are numbered 0,1,2.. in the order of their first occurrence, so variants of a term share one
     path. Slot k is variable k of the variable bank of the tree (cells
     given to ti_new), a bank that no term given to the tree uses; the
     caller renames the other terms of an entry (a right side) to that bank
     by slot number (ti_term_vars, ti_rename_copy).
 
-  The tree is a full tree (every symbol is a node, no cut at a depth). As in
-  E's perfect discrimination tree (CLAUSES/ccl_pdtrees.c), the walk over a
-  query term binds and clears the variables of the tree: at the first
+  The tree is a full tree (every symbol is a node, no cut at a depth). The
+  walk over a query term binds and clears the variables of the tree: at the first
   occurrence of slot k on the path the walk binds slot k to the query
   subterm; at a later occurrence it compares the bound term with the query
   subterm (wr_equal_term) and goes on only if they are equal; on
@@ -518,7 +516,7 @@ static int32_t ti_pool_add(ti_index* x, int32_t i, int32_t n) {
 
 #define TI_MAXE(a,r) { if ((r)>(a)) (a)=(r); } // a: the greater of a and r
 
-/* the compressed form (as the index of Twee): a node holds a prefix, the
+/* the compressed form (a radix tree): a node holds a prefix, the
    run of symbols that every stored term below it has after the symbol of the
    node. An insert follows the symbols through the prefixes; at the first
    symbol that differs from a prefix the node is split (a new node takes the

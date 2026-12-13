@@ -21,7 +21,12 @@ the proof. It prints no statistics. Higher levels add information (see
 `-print` in `Doc/cli_reference.md`):
 
 * 11: the line `by run N fork M strategy {...}` with the run that found the
-  proof, and the role of each input clause (`[in, axiom]`);
+  proof, and the role of each step: `[in, axiom]` for an input clause and
+  `[mp, 1, 2, fromaxiom]` for a derived one. The role words are `goal`,
+  `assumption`, `axiom`, `extaxiom` (a formula of an included file),
+  `fromgoal`, `fromassumption`, `fromga` (from a goal and an assumption),
+  `fromaxiom` and `dp N` (`Reasoner/histprint.c`; `Examples/README.md`
+  explains `fromaxiom`);
 * 12: the start of every run with its strategy text;
 * 13 and more: statistics of the input and of each run, and the planned runs
   of the automatic schedule.
@@ -46,6 +51,15 @@ proof:
   is one line for each answer found.
 * Each proof step is `N: [rule, parents...] clause`. A parent is the number of
   an earlier step. A parent `8.1` names literal 1 (counted from 0) of step 8.
+  A merge step gives `N.i.j` (literals i and j of step N), and a
+  paramodulation step gives the position of the term, such as `2.0.3`. In a
+  `[=, ...]` step the numbers after the two parents are the unit equations
+  that simplified the result. In JSON a parent with a literal prints as
+  `[N,i]`.
+* A propositional atom prints with the wrapper `$pr`: the input
+  `p. -p|q. -q.` gives `1: [in] -$pr(p) | $pr(q).` (also with `-json` and
+  `-clausify`). Only the TPTP form leaves the wrapper out. A clause with
+  `$pr(q)` reads back as the same clause.
 * `[in]` is an input clause; with a name in the input it is `[in,name]`.
 * The last step is `false` or an answer clause.
 
@@ -137,6 +151,15 @@ cnf('3', plain, ($false),
 | `GaveUp` | all runs ended without a proof before the time limit |
 | `InputError` | the input could not be read or parsed |
 
+`Theorem` needs a TPTP `fof` conjecture: a conjecture of a JSON file and a
+proof of a question in the simple syntax give `Unsatisfiable`. With answers,
+the line `answer: ($ans(pete))` comes between the status line and `SZS output
+start`. `-tptp` together with `-json` prints
+`{"error": "do not set both -tptp and -json output parameters at the same time"}`
+and exits with code 0. The LTB batch mode adds the lines
+`% SZS status Started for ...` and `% SZS status Ended for ...` around each
+problem.
+
 gkc never prints `Satisfiable` or `CounterSatisfiable`: most runs of the
 automatic schedule are incomplete, so the end of the runs proves nothing.
 
@@ -179,17 +202,22 @@ clauses, each with its source:
   form and prints as a space.
 * A conjecture `c` is followed by its negation `c_$neg`
   (`assume_negation`, `status(cth)`) and by the result of the negation push
-  and Skolemization `c_$sk` (`negpush_and_skolemize`, `status(esa)`).
+  and Skolemization `c_$sk` (`negpush_and_skolemize`, `status(esa)`). Every
+  other formula `a` of the proof also gets a step `a_$sk` with the role
+  `plain` (`negpush_and_skolemize`); when the formula has definitions, this
+  step also cites them: `['big','big_$df2','big_$df1']`.
 * A clause made by the clausification cites its formula
   (`cnf_transformation`). A definition made by the clausification
   (`cnf_naming`) prints as its own formula with the role `definition` and
   `introduced(definition,[new_symbols(definition,['$dfK'])])`, only when a
-  step of the proof uses it.
+  step of the proof uses it. The printed formula is an equivalence,
+  `('$df1' <=> (p1 & q1))`, even when the clausification made only the clauses
+  of one direction (`-$df1 | p1`).
 * A derived clause is `inference(rule,[status(thm)],[parents])`. The rules are
   `resolution`, `factorization`, `paramodulation`, `reflexivity`, `simplify`,
   `propagate`, `unit_resulting_resolution`, `instgen`, `arithinst`,
   `instantiation` (a ground instance; `ground_with(c)` gives the constants) and
-  `cdclpropres` (a propositional refutation, as E names it). `then_simplify`
+  `cdclpropres` (a propositional refutation). `then_simplify`
   in the status list means that unit clauses simplified the result. Other
   steps: `split` and the AVATAR steps (`avatar_split`, `avatar_component`,
   `split_clause`, `split_definition`, `weakening`). The definitions of
@@ -231,13 +259,21 @@ In December 2026 E and Vampire checked the TPTP proofs of gkc:
 ## 5. Derived clauses and conversions
 
 * `-derived` prints every derived clause, whatever the print level.
-* `-convert` with `-tptp` or `-json` prints the input formulas in that form:
-  `fof(...)` lines, or a JSON list of objects with `@name`, `@role` and
-  `@logic`. Without `-tptp` or `-json`, `-convert` prints nothing.
+* `-convert` with `-tptp` or `-json` prints the input formulas in that form.
+  Formulas of the simple or TPTP syntax give `fof(...)` lines, and clauses
+  give `cnf(...)` lines (`cnf('frm_1',axiom,father(john,pete)).`); with
+  `-json` a named formula gives an object with `@name`, `@role` and `@logic`,
+  and an unnamed clause a bare array. Without `-tptp` or `-json`, `-convert`
+  prints nothing.
+* JSON input converts only to TPTP: `-convert -tptp` prints `fof` lines;
+  `-convert -json` and plain `-convert` print nothing. Both exit with code 1.
 * `-clausify` prints the clauses of the clausification: in the simple syntax
-  by default, with `-tptp` as `cnf(...)` lines, with `-json` as a JSON list.
-  The `%` lines of the clausification steps (`cnf_eq_res_del`, `cnf_pure` and
-  others) come only above print level 15.
+  by default, with `-tptp` as `cnf(...)` lines, with `-json` as a JSON list
+  (objects with `@name` and `@logic`, without `@role`; bare arrays for clauses
+  without a name). Each clause gets the name of its formula, so a name can
+  repeat; a clause without a name gets `cl_N`. The `%` lines of the
+  clausification steps (`cnf_eq_res_del`, `cnf_pure` and others) come only
+  above print level 15, and never with `-json`.
 
 ```
 $ ./gkc Examples/steam.txt -clausify -tptp

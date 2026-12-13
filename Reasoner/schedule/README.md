@@ -7,9 +7,17 @@ Python.
 
 To change the schedule:
 
-1. Edit `runs.tsv`, `order.tsv` or `order_web.tsv`.
-2. Run `python3 Reasoner/schedule/gen.py`.
-3. Commit the tables and the header together.
+1. Edit `runs.tsv`, `order.tsv` or `moves.tsv`.
+2. Run `python3 Reasoner/schedule/single.py`: it writes `order_web.tsv`, the
+   lists for one process (the browser build, and `-parallel 0` or 1): the
+   blocks of `order.tsv` with the moves of `moves.tsv`. Do not edit
+   `order_web.tsv` by hand.
+3. Run `python3 Reasoner/schedule/gen.py`.
+4. Commit the tables and the header together.
+
+After new test runs, `cut.py` writes the column `keep` and the cover order of
+`order.tsv` first; then `arith.py` (the rows of numeric instantiation), then
+`single.py` and `gen.py`.
 
 `Doc/AUTOMATIC_SCHEDULE.md` explains the blocks, the lists, the order of the
 rows and the recipes for changes in detail.
@@ -17,18 +25,19 @@ rows and the recipes for changes in detail.
 `python3 Reasoner/schedule/gen.py --check` fails when the header differs from
 the tables. Before the change to the tables, the schedule written from them
 was compared with the code of before on 206 848 combinations of input facts,
-also for the browser build and with compactstrats; that comparison is not in
-this repository.
+also for the browser build and with the former key compactstrats; that
+comparison is not in this repository.
 
-## The key compactstrats
+## The key strategies
 
-With `-compactstrats` or the key `"compactstrats":1` the schedule leaves out
-the runs without any known proof: the runs whose rows in `order.tsv` and
-`order_web.tsv` all have 0 in `proofs`. A run with a proof in one form,
-division, size class or block keeps all its rows. A new row gets `-` in
-`proofs` (no count yet), and its run is kept. When the counts are written
-again, the set of runs left out changes with them. The browser build always
-uses compactstrats.
+The key `strategies` (or the option `-strategies VALUE`) chooses the rows by
+the column `keep`: `all` every row, `default` (the default) the rows marked
+`default` or `strong`, `strong` (the default of the browser build) the rows
+marked `strong`. The prop block and the special block are never cut.
+`cut.py` writes the column `keep` and puts the cover rows first in the blocks
+1 and 2 of `order.tsv`; its head comment gives the rules, and
+`Doc/AUTOMATIC_SCHEDULE.md` section 5 explains them. A new row gets `-` in
+`proofs` and `strong` in `keep`.
 
 ## The order of a list
 
@@ -60,13 +69,11 @@ One line per run text.
 
 One line per row of a list. A list holds the runs of one division, one size
 class and one block, in the order of the schedule. `order_web.tsv` holds the
-lists of the browser build (`__EMSCRIPTEN__`): one list per division and size
-class, all in block 1, made of the rows of `order.tsv` of all blocks. The browser build runs one run after another, so its
-list starts with the runs most likely to give a proof soon: the rows are
-ordered by the known proofs per second of their limit, with the levels of the
-order above; the rows without any count come after them, by the limit, then in
-their earlier order. Its limits are numbers. It has no prop block and no special
-block, and its LTB mode writes no runs.
+lists for one process (the browser build, and the native build with
+`-parallel 0` or 1). `single.py` writes it: the five blocks of `order.tsv`, with
+the moves of `moves.tsv` (a few rows moved to an earlier block or place, for
+fast proofs of the logictools.org and tutorial examples). The browser build has
+no prop block and no special block, and its LTB mode writes no runs.
 
 * `division`: UEQ (unit equality), FEQ (equality, not only units), FNE (no
   equality).
@@ -86,10 +93,13 @@ block, and its LTB mode writes no runs.
 * `add_keys`: the keys added at the end of the run, in this order: `lpo` the
   LPO keys of lpo_auto (equality, 50 input clauses or more), `eqpre` the keys
   of eqpre_auto for unit equality, `bd` the key back_demod 1 of
-  back_demod_auto 1, `fg1` the key flatten_goal 1 of eqpre_auto for FEQ.
+  back_demod_auto 1, `fg1` the key flatten_goal 1 of eqpre_auto for FEQ,
+  `ai2` the key arith_instantiation 2 (numeric instantiation mode 2), `nai2`
+  the same only with the fact numarith (both written by arith.py).
 * `proofs`: the known proofs of the row's forms in all divisions, at any
-  limit and size, or `-` for no count yet: written by the order script, read
-  by gen.py for the key compactstrats.
+  limit and size, or `-` for no count yet: written by the order script.
+* `keep`: `strong`, `default` or `all`, the cut level for the key
+  strategies: written by `cut.py`, read by gen.py.
 * `query_rule`: the value of `{Q}`. `q1`: 1 when qp1ok, else 0. `q12`: 2
   when qp2ok, else as `q1`.
 
@@ -99,7 +109,9 @@ preference can be used), `sineok` (more than 50 input clauses), `eqpre_feq`,
 `lpo`, `sine_auto`, `longrun`, `gjrun`, `eqwrun`, `urr_auto` (the schedule
 keys of these names apply to the input), `kb` (a shared knowledge base),
 `ltb` (the LTB mode), `ordinary_fo` (not unit equality, no knowledge base,
-not the LTB mode), `eqpre==N`, `bd==N`, `ground_block==N`, `probsize>=N` and
+not the LTB mode), `web` (the browser build; single.py gives it
+to a moved 5 s row), `numarith` (a number with arithmetic or equality in the
+input, or the key arith on), `eqpre==N`, `bd==N`, `ground_block==N`, `probsize>=N` and
 `probsize<N` (the input clause count). A `!` before a fact negates it.
 
 Above 100 000 000 input clauses the code of before the tables wrote no runs

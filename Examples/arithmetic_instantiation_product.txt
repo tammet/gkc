@@ -1,5 +1,6 @@
 % Tutorial: two variables must be instantiated before $product(X,Y) can be evaluated.
-% The unrelated facts make useful candidate numerals 2 and 3 available.
+% The facts make the numerals 2 and 3 available as candidates; the proof can also use other
+% values: the instance found by mode 2 is V0=6, V1=1.
 number_seed(2).
 number_seed(3).
 $product(X,Y) != 6.

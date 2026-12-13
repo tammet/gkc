@@ -47,7 +47,7 @@ The other files are minimal problems with equality. Each is unsatisfiable
 * s1 to s10: the variable of such an equation also occurs in another
   literal of its clause (positive, negative, under a function symbol, in
   the negated conjecture). gkc leaves out the steps from such a variable
-  side, as Vampire does. With the strategy `negative_pref`, s1 and s4 end
+  side. With the strategy `negative_pref`, s1 and s4 end
   without a proof by this condition (regress cases with the expected result
   noproof); the automatic strategy proves them.
 

@@ -133,6 +133,11 @@ int wg_import_js_file(void *db, char* filename, int iskb, int* informat,
   *informat=3;
   (g->print_json)=1; 
   (g->print_clauses_json)=1;
+#ifdef __EMSCRIPTEN__
+  // wasm: the name prefixes of wr_import_otter_file / wr_import_js_file
+  wr_str_free(g,(g->parse_skolem_prefix));
+  wr_str_free(g,(g->parse_newpred_prefix));
+#endif
   sys_free(g); // no complex values given to glb elements
 
   //dprintf("wg_import_otterfile ends with res\n"); 
@@ -177,6 +182,11 @@ int wg_import_js_string(void *db, char* instr, int iskb, int* informat,
   *informat=3;
   (g->print_json)=1; 
   (g->print_clauses_json)=1;
+#ifdef __EMSCRIPTEN__
+  // wasm: the name prefixes of wr_import_otter_file / wr_import_js_file
+  wr_str_free(g,(g->parse_skolem_prefix));
+  wr_str_free(g,(g->parse_newpred_prefix));
+#endif
   sys_free(g); // no complex values given to glb elements
 
   //dprintf("wg_import_otterfile ends with res\n"); 
@@ -207,6 +217,11 @@ int wr_import_js_file(glb* g, char* filename, char* strasfile, cvec clvec, int i
   // set globals for parsing
   (g->filename)=filename;
   (g->parse_is_included_file)=isincluded;
+#ifdef __EMSCRIPTEN__
+  // wasm: an included file comes here again with the same g
+  wr_str_free(g,(g->parse_skolem_prefix));
+  wr_str_free(g,(g->parse_newpred_prefix));
+#endif
   (g->parse_skolem_prefix)=wr_str_new(g,100);
   strncpy((g->parse_skolem_prefix),DEFAULT_SKOLEM_PREFIX,99);
   //(g->parse_skolem_nr)=0;

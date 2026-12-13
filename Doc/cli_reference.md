@@ -67,7 +67,10 @@ This is the default command.
 
 Create a shared-memory KB from a logic file. GKC deletes any existing shared DB
 with the same `-mbnr`, creates a new shared segment, imports the logic file, and
-calls `init_shared_database()` to build shared reasoner indexes.
+calls `init_shared_database()` to build shared reasoner indexes. Only the first
+file argument is imported; `-text`, `-jstext`, `-strategy` and
+`-strategytext` are ignored (the strategy comes only from the second file
+argument). The same holds for `-readwritekb`.
 
 On Unix, use at least `-mbsize 1000` when specifying a size explicitly. On
 Windows, the explicit minimum is 100 MB. If omitted, the platform default is
@@ -84,9 +87,10 @@ initialization as a strategy filename.
 ### `-usekb <query-file> [<query-file> ...]`
 
 Attach an existing shared KB and create a writable local child database for the
-query. The current command dispatcher requires at least one query filename.
-Additional query files, `-text`, and `-jstext` values are imported into the
-local child DB; the shared KB is used as background axioms.
+query. A query file is optional: `-text` or `-jstext` alone are accepted, and
+with no input at all the KB alone is searched. Query files, `-text`, and
+`-jstext` values are imported into the local child DB; the shared KB is used as
+background axioms.
 
 `-clausify` is rejected with `-usekb`. `-convert` returns after parsing the
 query input. SINE is disabled for shared-KB query runs in `rmain.c`.
@@ -172,12 +176,20 @@ Strategy files can also set per-run `max_seconds` / `max_dseconds` and total
 ### `-parallel <n>`
 
 Set the number of worker processes for strategy runs. `0` and `1` both run
-without forking and are useful for deterministic debugging. Values above 64
-are accepted by the command-line parser but capped at 64 in `rmain.c`. Negative
-values are rejected. On Windows and Emscripten, GKC forces `parallel = 0`.
+without forking and are useful for deterministic debugging. With `0` or `1`
+the automatic mode uses its lists for one process: the same blocks with a few
+rows moved for fast proofs of the examples (see `Doc/AUTOMATIC_SCHEDULE.md`). Values from 65
+to 9999 are accepted by the command-line parser but capped at 64 in `rmain.c`.
+Negative values and values from 10000 on are rejected. The default is 4. On Windows and Emscripten, GKC forces `parallel = 0`.
 
 If omitted, `DEFAULT_PARALLEL == 4` is used on Unix-like builds. The parent only
 waits for workers; it does not run a strategy.
+
+Run number i (from 1) of a schedule goes to worker (i-1) mod N. Only one
+process prints a result (the print token, `Doc/PERFORMANCE_AND_PARALLELISM.md`).
+With 4 or more workers on Linux and an input file, the last worker also starts
+the helper processes of the special block after the 1 s block
+(`Doc/AUTOMATIC_SCHEDULE.md`).
 
 ```sh
 ./gkc Examples/example1.txt -parallel 0
@@ -225,8 +237,8 @@ Useful levels:
 | `31` to `50` | Detailed parser, active/passive, derived, and selection diagnostics. |
 | `51+` | Detailed diagnostics plus internal data structure dumps. |
 
-The exact flags are set in `Reasoner/rmain.c` by the `wr_set_*_printout()`
-helpers.
+`Reasoner/rmain.c` chooses the `wr_set_*_printout()` helper for the level; the
+helpers are in `Reasoner/rstats.c`.
 
 ## Strategy Options
 
@@ -249,6 +261,14 @@ Read strategy JSON directly from the command line.
 See `Doc/strategy_reference.md` for accepted keys. Unknown strategy settings
 are warnings, not silently ignored.
 
+**Which source wins.** With both `-strategy` and `-strategytext`, the file is
+used and the text is ignored. The keys read before the input is parsed come
+from the text, then the file, then `-addkeys`; a later source overrides an
+earlier one. A key `strategies` or `arith` in a strategy overrides the options
+`-strategies` and `-arith`, since it is read after the command line. A
+non-zero `-print` level (the default is 10) overrides `print_level` of a
+strategy, so use `-print` to choose the output detail.
+
 ### `-addkeys '<json object>'`
 
 Add strategy keys to every run: to the top level of the strategy and to each
@@ -267,22 +287,41 @@ the 1 s block, and `2` gives a schedule with this block alone. See
 `ground_block` in `Doc/strategy_reference.md`. The value must be a JSON
 object: for another value gkc prints an error and does no search.
 
-### `-compactstrats`
+The keys that apply before the parsing or to the whole input are also read
+from this object: the `cnf_*` keys, `presat` and `presat_min_clauses`, the
+`pre_sine*` keys, `eqpre_auto`, the other `*_auto` keys and `special_block`.
+So `-addkeys '{"sine_auto":0}'` gives the automatic schedule without its SInE
+block.
 
-Leave out the runs of the automatic schedule that have no known proof: it
-sets the strategy key `compactstrats` to 1. See "The order of the runs,
-`compactstrats` and the browser build" in `Doc/strategy_reference.md` and
-`Doc/AUTOMATIC_SCHEDULE.md`.
+### `-strategies VALUE`
+
+Choose the rows of the automatic schedule: `all` uses every row; `default`
+(also without the option) leaves out the 1 s rows without known proofs in
+their class and the 5 s rows without known proofs in their division; `strong`
+cuts more. It sets the strategy key
+`strategies`. See "The order of the runs, `strategies` and the browser build"
+in `Doc/strategy_reference.md` and `Doc/AUTOMATIC_SCHEDULE.md`.
 
 ```sh
-./gkc Examples/example1.txt -compactstrats
+./gkc Examples/example1.txt -strategies all
 ```
 
-Arithmetic instantiation has no separate command-line switch. Conservative
-mode 1 is the strategy default. Use `-strategy` or `-strategytext` with
-`"arith_instantiation":0` to disable it or `"arith_instantiation":2` for the
-bounded two-variable mode. Exact limits and examples are in
+### `-arith VALUE`
+
+Numeric instantiation for arithmetic: `auto` (also without the option), `on`
+or `off`. `off` prohibits it in every run. `on` forces at least the
+conservative mode 1 in every run (avatar runs excepted), also probes literals
+`number = term`, and adds the schedule rows with the stronger mode 2. `auto`
+probes the literals `number = term` when the input has a number and equality,
+and adds the mode 2 rows when the input has a number together with arithmetic
+or equality. It sets the strategy key `arith`; a key `arith` in a strategy
+overrides the option. With `auto`, a single run can set
+`"arith_instantiation"` 0, 1 or 2 in `-strategytext`; with `on`, 0 becomes 1. Details are in
 `Doc/ARITHMETIC_INSTANTIATION.md`.
+
+```sh
+./gkc Examples/arithmetic_instantiation_product.txt -arith on
+```
 
 ## Direct Input Options
 
@@ -325,7 +364,12 @@ prints nothing; `-clausify` prints the clauses in the simple syntax.
 ### `-clausify`
 
 Parse input and convert it to clausal normal form instead of searching for a
-proof. `-clausify` cannot be used with `-usekb`.
+proof. `-clausify` cannot be used with `-usekb`. The printed clauses come
+after the input steps of a search: `cnf_eq_res_del`, `cnf_pure`,
+`cnf_pred_elim`, `presat`, and then a top-level `eq_unfold` or `flatten_goal`
+of the strategy; `ineq_split` is not applied. Above print level 15 a line
+`% clausified: clauses N literals M definitions D` follows. The steps are
+described in `Doc/INPUT_PROCESSING.md`.
 
 ### `-derived`
 
@@ -335,6 +379,18 @@ Print all derived clauses regardless of the normal `-print` level. Use with
 ```sh
 ./gkc problem.txt -parallel 0 -derived -strategy one_run.json
 ```
+
+## Result Lines and Exit Codes
+
+| Case | Last line (plain output) | Exit code |
+|---|---|---|
+| proof found | the proof, after `result: proof found` | 0 |
+| all runs ended without a proof | `result: proof not found.` (`{"result": "proof not found"}` with `-json`, `% SZS status GaveUp` with `-tptp`) | 0 |
+| the time limit `-seconds` ended the search | `{"result": "time limit, proof not found"}` (also without `-json`; `% SZS status Timeout` with `-tptp`) | 1 |
+| syntax error, missing file, wrong option | a JSON line `{"error": ...}` (with `-tptp` also `% SZS status InputError`) | 1 |
+
+A script should test the last line, not only the exit code: a search that
+ends without a proof before the time limit exits with 0.
 
 ## Shared-Memory Workflow
 

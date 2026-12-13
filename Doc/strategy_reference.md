@@ -75,7 +75,8 @@ The generator derives several gates from those statistics:
   is false, the outer guide sets `"equality": 0`, and equality-dependent run
   templates are omitted.
 * `ueq` is true only when every clause is a unit equality clause. This selects a
-  dedicated unit-equality group at the start of `make_guide()`.
+  dedicated unit-equality list of the schedule tables (`make_auto_runs`,
+  `Reasoner/makeguide.c`).
 * The generated templates gate SINE variants at more than 50 clauses. The
   literal-selection entries below also use SINE on smaller inputs.
 * query-preference variants are suppressed when the analyzed role distribution
@@ -113,7 +114,7 @@ The exact run list is implementation-specific. Selection and time growth live
 in `Reasoner/analyze.c`; the runs and their order live in the tables of
 `Reasoner/schedule`.
 
-### The order of the runs, `compactstrats` and the browser build
+### The order of the runs, `strategies` and the browser build
 
 Inside each block the runs are ordered by their known proofs: the problems
 proved by the text of the run in 180 s tests. A run comes earlier when it has
@@ -121,26 +122,49 @@ more proofs in its division and size class at its limit; ties go by the
 neighbouring size classes and time slices, then by the same keys in the
 division, then in all divisions, then by fewer restricting keys. Runs without
 a known proof keep their earlier order after the runs with proofs. A run whose
-limit lies in another time slice than its block keeps its position. The sections
-below say which runs a key adds, not where in the block they stand.
+limit lies in another time slice than its block keeps its position. The 0.1 s
+and 1 s blocks start with a few cover rows: together they prove most problems
+that any row proves within 0.1 s or 1 s in a test of every run alone. The
+sections below say which runs a key adds, not where in the block they stand.
 
-`compactstrats` (0 or 1; the default 0, 1 in the browser build; another value
-is an error) leaves out the runs without any known proof, in any form,
-division, size class or block: 149 of the 370 runs of the tables. It is read
-before the input is parsed, from the guide or with `-addkeys`; the option
-`-compactstrats` sets it to 1. The set of left-out runs is fixed by the
-`proofs` column of the tables and changes when the counts are written again;
-a run added later is kept until it has a count.
+`strategies` (`"all"`, `"default"` or `"strong"`; the default `"default"`,
+`"strong"` in the browser build; another value is an error) chooses the rows
+of the schedule tables:
+- `all`: every row.
+- `default`: all rows of the 0.1 s block. In the 1 s block, the rows whose run
+  proved a problem of the same division and size class in the 180 s tests,
+  and the cover rows. In the 5 s block, also the rows whose run proved a
+  problem of the division. All rows of the longer blocks.
+- `strong`: the 0.1 s, 1 s and 5 s blocks keep only the proving rows of the
+  class and the cover rows. The longer blocks keep the rows that proved a
+  problem of the division.
 
-The browser (wasm) build runs one run after another. Its schedule is one list
-per division and size class, in the first block, with the runs of all time
-slices: runs with known proofs first, by the known proofs per second of their
-limit, then the runs without a count by their limit. It has no block of
-propositional methods and no special block.
+In a size class with fewer than 20 proofs in the tests, the proofs of the
+whole division count as the proofs of the class. For FEQ with 10 to 99
+clauses, the first three blocks have 158, 153 and 135 rows with `all`. With
+`default` they have 158, 55 and 78, and with `strong` 57, 55 and 47. (These
+counts leave out the 2 rows of numeric instantiation in each block, which are
+`strong` and are written only with the fact `numarith`.) The prop
+block and the special block are never cut. The key is read before the input is
+parsed, from the guide or with `-addkeys`. The option `-strategies VALUE` sets
+it too. `Doc/AUTOMATIC_SCHEDULE.md` gives the exact rules.
+
+With one process, the browser (wasm) build and the native build with
+`-parallel 0` or 1 run one run after another. Their schedule has the same
+blocks, with a few 1 s rows (and in the browser one 5 s row) moved into the
+0.1 s block, and two rows of the 0.1 s block moved to an earlier place, so
+that the examples of logictools.org and of the tutorial get fast proofs. A
+moved row is `strong`, so `strategies` never cuts it. The browser build has no block of propositional methods and no special
+block. Copy a run from a printed schedule with its `max_dseconds`: from half of
+its limit on a run keeps only light clauses, so with another limit it is
+another search.
 
 For standalone problems with fewer than 1,000 input clauses after
 clausification, auto adds the following runs to both the 0.1-second and
-1-second template blocks. FEQ means equality is present and the input is
+1-second template blocks. The tables below show all rows (`-strategies all`);
+the default value of `strategies` leaves out the rows of the cut level `all`,
+for example r221 and r223 in the FEQ blocks 2 and 3 (`Reasoner/schedule/order.tsv`,
+column `keep`). FEQ means equality is present and the input is
 outside the unit-equality class. FNE means equality is absent.
 
 | Class | Literal selector | Strategy | `query_preference` | Additional settings |
@@ -200,9 +224,9 @@ clausification (`make_ground_block` in `Reasoner/analyze.c`):
 
 | class | runs |
 |---|---|
-| unit equality | the cvc5-style check from the ground clauses (`ground_match` 5, `ground_trig_noskolem` 1, `ground_trig_order` 1, `ground_seed_ground_only` 1, `ground_eq_res` 1), then trigger matching modulo the closure from one instance of every clause (`ground_match` 5); both with `ground_inst_cap` 1000 |
-| no function symbols (no function symbol of arity 1 or more in any clause, Skolem functions included) | the cvc5-style check; the grounding over the reachable atoms (`ground_match` 7, cap 3,000,000); the grounding with all constants in stages (`ground_stages` 1, cap 3,000,000) when the estimated full grounding is at most 3,000,000 ground clauses; without equality also Inst-Gen with dismatching constraints (`instgen` 3, `instgen_dismatch`, `instgen_group`, `instgen_drop_replaced`) |
-| equality with function symbols | the cvc5-style check with `ground_inst_cap` 64 (the default) and with 1000, then with the wider trigger rules (`ground_trig_noskolem` 2, `ground_trig_multi` 1), then with 64 and `ground_check_reverse` 1 |
+| unit equality | the trigger check from the ground clauses (`ground_match` 5, `ground_trig_noskolem` 1, `ground_trig_order` 1, `ground_seed_ground_only` 1, `ground_eq_res` 1), then trigger matching modulo the closure from one instance of every clause (`ground_match` 5); both with `ground_inst_cap` 1000 |
+| no function symbols (no function symbol of arity 1 or more in any clause, Skolem functions included) | the trigger check; the grounding over the reachable atoms (`ground_match` 7, cap 3,000,000); the grounding with all constants in stages (`ground_stages` 1, cap 3,000,000) when the estimated full grounding is at most 3,000,000 ground clauses; without equality also Inst-Gen with dismatching constraints (`instgen` 3, `instgen_dismatch`, `instgen_group`, `instgen_drop_replaced`) |
+| equality with function symbols | the trigger check with `ground_inst_cap` 64 (the default) and with 1000, then with the wider trigger rules (`ground_trig_noskolem` 2, `ground_trig_multi` 1), then with 64 and `ground_check_reverse` 1 |
 | no equality, with function symbols | no block |
 
 Every check run has `ground_check_run` 1, `ground_cc` 1, `ground_sat` 20,
@@ -342,7 +366,7 @@ statistics print `stat_ground_neg_unit_eq_kept`, the kept derived clauses that
 are ground negative unit equations, and `stat_para_lit_exempt`, the steps into
 such a literal made without the test; `stat_para_lit_exempt_new` counts those of
 them that the test of `2` would have left out. The key has no effect with `query_focus`,
-where the ordering is off (see `sos_ordering`).
+where the ordering is off, unless `sos_ordering` is `"full"` (see `sos_ordering`).
 
 ### `demod_derived`
 
@@ -354,7 +378,7 @@ top of a side is not rewritten by a demodulator that matches it by a
 renaming. A rewritten clause lists its demodulators as extra parents of its
 derivation step. Partial results of hyperresolution, instance generation
 and unit propagation are not rewritten. `0`: only the picked clause is
-rewritten. No effect with `query_focus`, which has no demodulators, in a
+rewritten. No effect with `query_focus` (unless `sos_ordering` is `"full"`), which has no demodulators, in a
 32-bit build, which has no tree of the demodulators, or in a run where the
 tree failed. With an attached KB, the demodulators of the KB rewrite a
 derived clause through their lists.
@@ -376,7 +400,8 @@ a missing key: such an equation is not used for rewriting. No effect with
 
 ### `avatar` (experimental, default 0)
 
-Set `avatar` to `1` in an explicit standalone TPTP proof-search guide.
+Set `avatar` to `1` in a strategy. The automatic schedule has six AVATAR runs
+for first-order problems (`Doc/AVATAR_AND_SPLITTING.md`).
 gkc splits eligible given clauses into variable-disjoint components and uses
 an incremental PicoSAT model to select components. Simplification requires
 the simplifier's branch assumptions to be a subset of the target's. Search
@@ -386,9 +411,18 @@ definitions, guarded first-order inferences and the reconstructed
 propositional refutation.
 
 This mode uses core resolution, factoring, paramodulation, subsumption,
-demodulation and basic unit cuts. Unit-resulting resolution, strong cut,
-double cut, unoriented demodulation, propagation and ground-SAT extensions
-are disabled for the AVATAR run. Use `-tptp` to enable proof output.
+demodulation and basic unit cuts. `wr_avatar_methods_off` (`Reasoner/rmain.c`)
+turns off for the AVATAR run: ground SAT and the ground check, ground
+joinability, propagation and unit propagation, `propgen` and Inst-Gen,
+numeric instantiation (`arith_instantiation`, also with `-arith on`),
+unit back subsumption, unit-resulting resolution (unless `avatar_simp` bit
+4), the strong cut, the double cut, unoriented demodulation, the matched unit
+cut and unit subsumption (unless `avatar_simp` bit 1), `demod_source`, and
+hyperresolution.
+
+AVATAR needs a TPTP proof print (`-tptp`, or `print_tptp` 1). Without it, or
+with JSON output, answer literals, a shared KB or a sequence of run parts, the
+key `avatar` is set to 0 without a warning, and the run is an ordinary run.
 
 The following keys change the AVATAR run. Each is `0` (default) or `1`,
 except `avatar_simp`. Without the key `avatar` they have no effect. The
@@ -547,7 +581,7 @@ demodulator. `1` or a missing key: when it is picked (activated), as
 before. `2`: when it is kept, and an input equation when it enters the
 queues; the picked clause is then not rewritten with its own entry and is
 not filed a second time at its activation. The key is independent of
-`demod_derived`. No effect with `query_focus`.
+`demod_derived`. No effect with `query_focus`, unless `sos_ordering` is `"full"`.
 
 ### `tree_compress`
 
@@ -569,8 +603,9 @@ unit tables are asked first; the units are also kept in a discrimination
 tree per sign, which finds what the tables miss. The unit is a parent of the
 derivation step. `0`: only an equal literal (a variant with
 `unit_variant_hash`) is cut, the default until December 2026 and in a build
-without the trees (32-bit, or `-DGKC_NO_TERM_INDEX`). The picked clause and
-the units of an attached KB are not searched in the tree. `2`: the tree in
+without the trees (32-bit, or `-DGKC_NO_TERM_INDEX`). With `1` the picked
+clause is also cut by the tree, after the tables. The units of an attached KB
+are not in the tree. `2`: the tree in
 place of the local unit tables, for the derived clauses and at the pick:
 every stored unit that matches a literal cuts it, found by the tree alone.
 The tables of an attached KB are still asked, and when a tree has failed (no
@@ -613,7 +648,7 @@ trees, and keep the earlier defaults of the four keys `tree_compress`,
 
 ### `term_ordering`
 
-The term ordering of the equations (`wr_order_eqterms`, Reasoner/strat.c). It
+The term ordering of the equations (`wr_order_eqterms`, Reasoner/order.c). It
 decides which side of an equation rewrites and which sides paramodulation
 uses; the literal selections that look for maximal literals (for example
 `"superposition"`) compare the literals with it.
@@ -639,7 +674,8 @@ strategy file (`-strategy`), and of `-addkeys`. In the sections of a run they
 have no effect. When absent, `cnf_naming` is 24 and `cnf_eq_res_del` is 1, and
 the other two are off; an explicit 0 turns either default off. Another value is
 an error of the strategy. The kb commands (`-readkb`, `-readwritekb`, `-usekb`)
-read no strategy, and they keep `cnf_naming` and `cnf_eq_res_del` at 0.
+read none of the keys read before the parse, and they keep `cnf_naming` and
+`cnf_eq_res_del` at 0. (`-usekb` reads the strategy of its runs.)
 
 * `cnf_naming` N (a number; default 24; 0 off): the definitional clausification. Before
   the negation is pushed in, gkc estimates the number of clauses of each
@@ -666,7 +702,7 @@ read no strategy, and they keep `cnf_naming` and `cnf_eq_res_del` at 0.
   for a problem without an equality atom and without arithmetic (a number or
   a built-in function symbol); not for a predicate of a question (a clause
   with an answer literal), not with an attached KB; the exclusions of
-  `cnf_pure` hold too. `2`: also for a problem with equality: a resolvent then
+  `cnf_pure` hold too. A resolvent has at most 30 literals (`PE_MAXRESLEN`). `2`: also for a problem with equality: a resolvent then
   gets the disequalities `si != ti` of the arguments that are not bound.
   A resolvent prints in a proof as a resolution step from its two parents.
 * `cnf_eq_res_del` 1 (the default; 0 off): equality resolution with deletion. In an
@@ -680,11 +716,12 @@ read no strategy, and they keep `cnf_naming` and `cnf_eq_res_del` at 0.
 * `cnf_neg_eqv` 1 (test switch, default 0): a negated equivalence
   `~(A <=> B)` becomes `(A | B) & (~A | ~B)`, with no disjunction of
   conjunctions for the distribution. Read before parsing, as the keys above.
-* `cnf_def_onedir` 1 (test switch, default 0): a definition of
-  `cnf_naming` gets only the clauses `~def | part` (one direction, as by
-  Plaisted and Greenbaum); `def | ~part` and its nested definitions are left
-  out. The proof print keeps the equivalence of the definition. Read before
-  parsing.
+* `cnf_def_onedir` 1 (test switch, default 0): a definition of the older
+  definition code (`wr_clausify_makedef`, used only with `cnf_naming` 0) gets
+  only the clauses `~def | part` (one direction, as by Plaisted and
+  Greenbaum); `def | ~part` and its nested definitions are left out. With
+  `cnf_naming` above 0 (the default 24) the switch has no effect. The proof
+  print keeps the equivalence of the definition. Read before parsing.
 
 ### The goal and equality run keys: `eq_unfold`, `flatten_goal`, `ineq_split`
 
@@ -784,7 +821,7 @@ attached KB and not in the LTB mode.
 `lpo_auto` 1 (the default; 0 off) is read before the input is parsed, from the
 top level of a strategy text or of `-addkeys`, like `eqpre_auto`. It changes
 only the automatic schedule (`make_auto_guide` in `Reasoner/analyze.c`,
-`make_guide` in `Reasoner/makeguide.c`); a strategy with runs keeps its runs.
+`make_auto_runs` in `Reasoner/makeguide.c`); a strategy with runs keeps its runs.
 With `lpo_auto` 0 the unit equality schedule keeps the three LPO runs of the
 block of `back_demod_auto` 1 (the default; see below) and the two LPO runs of
 `gj_auto` 1 (the default; see below).
@@ -921,7 +958,7 @@ clausification: from the top level of `-strategytext`, of a strategy file and
 of `-addkeys`. Another value is an error of the strategy. `presat` changes the
 clause list once, after `cnf_eq_res_del`, `cnf_pure` and `cnf_pred_elim` and
 before the analysis of the clauses, so every run of the schedule starts from
-the changed list (`wr_presat_clauses` in `Reasoner/analyze.c`). With
+the changed list (`wr_presat_clauses` in `Reasoner/cnfsimp.c`). With
 `-clausify` the printed clauses are the changed ones, after a line of counts
 (`% presat ...`; with `-json` the line is not printed).
 
@@ -950,7 +987,8 @@ the changed list (`wr_presat_clauses` in `Reasoner/analyze.c`). With
 * Each step has its own limit of match checks (500000 for the units that are
   instances of other units, 2000000 for the unit subsumption and the unit
   cut, 5000000 for the rewriting) and of rewrite steps (50000); a limit ends
-  only its own step.
+  only its own step. At most 60 units cut one clause (`PS_MAXCUTS`), and a
+  rewritten clause of more than 2000 nodes is not kept (`PS_MAXSIZE`).
 * Nothing changes with fewer than `presat_min_clauses` clauses, with more
   than 20000 clauses, with more than 5000 clauses and no equality, when every
   clause is a unit equality or a unit disequality, with an attached KB, and
@@ -998,6 +1036,9 @@ Its values (larger is greater):
   occurrences is smaller, then the earlier first occurrence.
 - `"freq"` (E): the constants smallest; then more occurrences is greater,
   then the smaller arity, then the earlier first occurrence.
+- `"occurrence"` (Vampire's `sp=occurrence`): the symbols in the order of
+  their creation, a later symbol greater. No run of the automatic schedule
+  uses it.
 
 The occurrences are counted at the start of each run, over all literals of
 the clauses of the run (after `presat`, `eq_unfold` and `flatten_goal`),
@@ -1043,7 +1084,7 @@ Another value is an error of the strategy. The key has no effect without
 
 ### `order_selftest` (test only)
 
-`1`: gkc tests its term ordering (`wr_order_eqterms`, Reasoner/strat.c) on
+`1`: gkc tests its term ordering (`wr_order_eqterms`, Reasoner/order.c) on
 the input clauses and stops before the search. A unit clause `ord(A,B,R)`
 states the result `R` for `A` against `B` (1: `A` greater, 2: `B` greater, 3:
 neither); `ordw` and `ordk` state a result under `weight_lex` and under KBO
@@ -1083,7 +1124,9 @@ as the stored terms (as `unit_cut_match` and `unit_subsume_match` store
 them); a clause `ti_query(T,E)` then asks whether a stored atom matches `T`,
 with `E` the constant `yes` or `none`. The test files are in
 Test/termindex/; `Test/termindex/selftest.sh` runs the test on any input
-files. `0` or a missing key: no test.
+files. `3`: as `2`, but the tree is compared with a plain unification (not
+a match) against every stored atom; `Test/termindex/selftest.sh -m 3` uses
+it. `0` or a missing key: no test.
 
 ### `unit_propagate` (experimental)
 
@@ -1253,7 +1296,7 @@ The side weights of `unique_max_or_complex` are E's standard weights: 2 for each
 ### `query_preference`
 
 Controls how input roles are mapped to initial clause queues. Internally this
-sets `g->cl_pick_queue_strategy`.
+sets `g->cl_pick_queue_strategy`. The default is 0.
 
 | Value | Meaning |
 | --- | --- |
@@ -1269,7 +1312,7 @@ distinct value-4 behavior above.
 ### `given_queue_ratio`
 
 Set `g->pick_given_queue_ratio`, the ratio controlling selection from priority
-queues versus regular queues.
+queues versus regular queues. The default is 5.
 
 ### `weight_select_ratio`
 
@@ -1412,8 +1455,11 @@ Set `g->sine_strat`. Common values are:
 | `0` | No SINE filtering. |
 | `1` | Less restrictive SINE filtering. |
 | `2` | More restrictive SINE filtering. |
+| `3` | Up to n/10 trigger symbols (10 to 10000), tolerance 4, generality 2. |
+| `4` | Up to n/15 trigger symbols (10 to 10000), tolerance 2, generality 1. |
+| `5` | Up to n/20 trigger symbols (10 to 1000), tolerance 1, generality 1; the schedule uses it (run r214). |
 
-Automatic strategies may emit other experimental values. In `-usekb` runs,
+n is the count of input clauses (`Reasoner/analyze.c`). In `-usekb` runs,
 `rmain.c` disables SINE for the local strategy run after detecting the shared KB
 split.
 
@@ -1455,7 +1501,7 @@ Four keys change the selection of `pre_sine`; they are read before parsing,
 as `pre_sine`:
 
 - `pre_sine_tol` (1 to 1000, default 15): the tolerance in tenths; 15 is 1.5.
-- `pre_sine_depth` (0 to 20, default 3): the number of expansion layers.
+- `pre_sine_depth` (0 to 20, default 3): the number of expansion layers; 0 means no bound.
 - `pre_sine_g` (0 to 1000, default 0): every symbol that occurs in at most
   this many formulas is a trigger for all of them, as `sine_g`.
 - `pre_sine_scope` (1 or 2, default 1): `1` seeds the conjectures, negated
@@ -1494,8 +1540,9 @@ block of formula-level `sine_v2` runs (`deep5`, `included3`, `hypos2`,
 and for equality with 100 or more clauses `hypos3` and `floor16_d3` with
 `sine_g` 16) is added to the blocks. Equality runs inherit the schedule's term
 ordering (`lpo` with `arity` when `lpo_auto` is `1`, KBO when `0`).
-Set `sine_auto` to `0` to restore the previous schedule without
-`sine_v2` runs. The default for `pre_sine` is `0`.
+Set `sine_auto` to `0` to leave this block out. Some other runs of the
+schedule also have `sine_v2` (rows of `urr_auto` and of the ordinary first-order
+block in `Reasoner/schedule/order.tsv`); they stay with `sine_auto` 0. The default for `pre_sine` is `0`.
 
 ## Advanced Generation Modes
 
@@ -1840,7 +1887,7 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   that cut, the first filed one is taken. Counters `stat_dc_pick_*` (exact, variant and instance cuts,
   candidates compared, passes), `stat_dc_derived` and
   `stat_dc_filed_rewritten` are printed when one of the two keys is on.
-* `ground_trig_noskolem` (0 or 1, default 0): with `ground_match` 4 to 6, a
+* `ground_trig_noskolem` (0, 1 or 2, default 0; another value is 0): with `ground_match` 4 to 6, a
   term that is or contains a term with a Skolem function is no trigger term. A
   Skolem term of a clause has no ground instance before an instance of the
   clause makes one, so as a trigger it blocks the clause. cvc5 has no such term:
@@ -1904,14 +1951,18 @@ propositional variable, a ground `t = t` makes its clause true and a ground
   original, so a proof cites the step. With `cnf_eq_res_del` on for the
   problem the key does nothing. `stat_ground_eq_res_lits` counts the literals
   removed in the copies. The copies are made inside the time of the check
-  (`ground_sat_input_ms`). Without the key the seed
-  holds one instance of every input clause, and the terms of these instances
-  are candidates of the triggers. cvc5's candidates are only the terms of the
-  asserted literals. With `ground_match` 6 a seed term can take a term that
-  the needed instance uses under the linear rule (Test/match/m14).
-  The instances of one clause in one round stop at the budget of its kind
-  (`ground_inst_budget`, else `ground_inst_cap`). The statistics print
-  `stat_ground_match_rounds`, `_made` and `_matches`.
+  (`ground_sat_input_ms`). `cnf_eq_res_del` is 1 by default, so the
+  `ground_eq_res` 1 of the runs of the ground block changes nothing in a
+  default call; it acts with `-addkeys '{"cnf_eq_res_del":0}'`.
+
+  On `ground_seed_ground_only` and `ground_match`: without
+  `ground_seed_ground_only` the seed holds one instance of every input clause,
+  and the terms of these instances are candidates of the triggers. cvc5's
+  candidates are only the terms of the asserted literals. With `ground_match`
+  6 a seed term can take a term that the needed instance uses under the linear
+  rule (Test/match/m14). The instances of one clause in one round stop at the
+  budget of its kind (`ground_inst_budget`, else `ground_inst_cap`). The
+  statistics print `stat_ground_match_rounds`, `_made` and `_matches`.
 * `ground_sat_exp` 1: an experiment mode, for the search of useful settings
   under looser limits; not for the final schedule. The search of a run gets its
   whole slice of N seconds and no ground clause is made during it; after a slice
@@ -2043,11 +2094,22 @@ mode 1 is enabled by default; set the key to `0` to disable it explicitly.
 | `arith_inst_depth_limit` | `1` / `2` | Maximum numeric-instantiation ancestry depth. |
 | `arith_inst_global_limit` | `1000` | Candidate probes allowed in one run. |
 
+The key `arith` (`auto`, `on`, `off`; also the option `-arith`) is read only
+at the top level, before the input is parsed; in the section of a run it has
+no effect. A key `arith` in a strategy overrides the option `-arith`, since it
+is read later. It acts on all runs: `off` sets mode 0, `on` at least mode 1 and also probes literals
+`number = term`; `auto` probes these literals when the input has a number and
+equality. With a number and arithmetic or equality in the input (`auto`), or
+always (`on`), the automatic schedule uses mode 2 in more runs: the first two
+runs of each block again, right after them, and every third run of the block
+from the fifth on (`Doc/AUTOMATIC_SCHEDULE.md`).
+
 The paired values are for modes `1` and `2`. Explicit limits override those
 mode defaults and are clamped to safe ranges. The feature is inert unless
-computation functions are enabled and input contains a recognized non-ground
-arithmetic operation, comparison, conversion, rounding operation, unary minus,
-or numeric type test. It targets arithmetic arguments and comparison boundaries
+computation functions are enabled and either the input contains a recognized
+non-ground arithmetic operation, comparison, conversion, rounding operation,
+unary minus, or numeric type test, or the probing of `number = term` literals
+of the key `arith` applies (a number and equality in the input, or `on`). It targets arithmetic arguments and comparison boundaries
 sparingly; a generated instance is retained only when ground calculation gives
 immediate syntactic progress. The original clause remains available.
 
@@ -2101,8 +2163,10 @@ If nonzero, request JSON output and JSON clause printing.
 
 ### `print_tptp`
 
-If nonzero, request TPTP/CASC-style output and proof printing. If set to `0`,
-`guide.c` also disables FOF source/skolem proof storage flags and leaves
+If nonzero, request TPTP/CASC-style output and proof printing. `1` also turns
+arithmetic computation off (`use_comp_arithmetic` 0), and with it numeric
+instantiation; the option `-tptp` keeps arithmetic computation on. If set to
+`0`, `guide.c` also disables FOF source/skolem proof storage flags and leaves
 arithmetic computation enabled.
 
 Do not request both JSON and TPTP output in the same run.
@@ -2204,49 +2268,11 @@ Run it with:
 
 ## Accepted Top-Level Keys
 
-As of this checkout, `Reasoner/guide.c` accepts these top-level keys:
-
-```text
-print
-print_json
-print_tptp
-print_level
-max_answers
-max_seconds
-total_seconds
-max_dseconds
-total_dseconds
-max_given
-queue_weight_limit
-queue_weight_bound
-eq_side_weight
-eq_rule_div
-given_queue_ratio
-weight_select_ratio
-sine
-max_weight
-max_size
-max_depth
-max_length
-depth_penalty
-length_penalty
-var_weight
-repeat_var_weight
-equality
-rewrite
-reverse_clauselist
-query_preference
-instgen
-propgen
-arith_instantiation
-arith_inst_max_vars
-arith_inst_candidate_limit
-arith_inst_probe_limit
-arith_inst_keep_limit
-arith_inst_depth_limit
-arith_inst_global_limit
-strategy
-runs
-```
+Every key that `Reasoner/guide.c` reads has a heading in this file: the keys of
+a run (`wr_parse_guide_section`) and the keys read before the input is parsed
+(the table `wr_preparse_keys`: the `cnf_*` and `presat` keys, `pre_sine*`, the
+`*_auto` schedule keys, `special_block`, `strategies`, `arith`). A key that
+gkc does not know gives a warning. The key `max_forks` is not read (its code
+is commented out), so it gives this warning too.
 
 The accepted strategy names are listed in the Strategy Names section above.

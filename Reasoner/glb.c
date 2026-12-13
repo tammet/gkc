@@ -266,8 +266,8 @@ int wr_glb_init_simple(glb* g) {
   (g->propgen_strat)=0;
   (g->ground_sat)=0;              // strategy key ground_sat: off
   (g->ground_sat_min_slice)=0;    // strategy key ground_sat_min_slice: every run
-  (g->ground_sat_clauses)=100000; // strategy key ground_sat_clauses (E has no cap: sat_check_size_limit is the largest integer)
-  (g->ground_sat_decisions)=10000; // strategy key ground_sat_decisions: E's sat_check_decision_limit
+  (g->ground_sat_clauses)=100000; // strategy key ground_sat_clauses
+  (g->ground_sat_decisions)=10000; // strategy key ground_sat_decisions
   (g->ground_sat_state)=NULL;
   (g->ground_sat_done)=0;
   (g->prop_subst)=NULL;
@@ -383,6 +383,8 @@ int wr_glb_init_simple(glb* g) {
   (g->arith_inst_global_limit)=1000;
   (g->arith_inst_explicit_mask)=0;
   (g->have_nonground_arithmetic)=0;
+  (g->have_number_eq)=0;
+  (g->arith_eq_frontiers)=0;
   (g->use_rewrite_terms_strat)=1; // general strategy // NORMAL 1
   (g->have_rewrite_terms)=0; // do we actually have rewrite terms
   (g->use_strong_unit_cutoff)=0; // if 1, then cut off also with unification, not just with hash equality
@@ -492,6 +494,11 @@ int wr_glb_init_simple(glb* g) {
   (g->stat_bd_requeued)=0;
   (g->stat_bd_candidates)=0;
   (g->stat_bd_unlinked)=0;
+#ifdef __EMSCRIPTEN__
+  (g->bd_unlinked_nodes)=NULL;
+  (g->bd_unlinked_n)=0;
+  (g->bd_unlinked_cap)=0;
+#endif
   (g->hash_rewrite_terms_u)=0;
   (g->dmu_index)=NULL;
   (g->dmu_perm)=NULL;
@@ -823,6 +830,8 @@ int wr_glb_init_simple(glb* g) {
 
   (g->in_has_fof)=0;
   (g->in_has_nonground_arithmetic)=0;
+  (g->in_has_number)=0;
+  (g->in_has_arith)=0;
 
   (g->in_clause_count)=0;
   (g->in_rule_clause_count)=0;
@@ -894,6 +903,8 @@ int wr_glb_init_simple(glb* g) {
   (g->sin_max_const_ucount)=0;
   (g->sin_max_occ_const)=0;
   (g->sin_has_nonground_arithmetic)=0;
+  (g->sin_has_number)=0;
+  (g->sin_has_arith)=0;
 
   (g->current_run_nr)=0;
   (g->current_fork_nr)=0;
@@ -1601,6 +1612,11 @@ int wr_glb_free_shared_complex(glb* g) {
   if (g->para_terms_buckets) { wr_free(g,rotp(g,g->para_terms_buckets)); (g->para_terms_buckets)=0; }
   wr_clterm_hashlist_free(g,rotp(g,g->hash_rewrite_terms));
   if (g->hash_rewrite_terms_u) wr_clterm_hashlist_free(g,rotp(g,g->hash_rewrite_terms_u));
+#ifdef __EMSCRIPTEN__
+  // the hash-list nodes that back_demod unlinked: the walks above do not reach them.
+  // A browser page runs gkc again and again in one wasm memory (Doc/PERFORMANCE_AND_PARALLELISM.md)
+  wr_clterm_free_unlinked(g);
+#endif
   // prop
   if (WR_PROP_ON(g)) {
     wr_free_prop_termhash(g,rotp(g,g->prop_hash_atoms)); 

@@ -52,7 +52,10 @@
 
 /* the keys of the automatic schedule (Reasoner/makeguide.c) */
 extern int wr_lpo_auto, wr_back_demod_auto, wr_long_auto, wr_gj_auto, wr_eqw_auto, wr_sine_auto, wr_urr_auto;
-extern int wr_compactstrats;
+extern int wr_strategies;
+extern int wr_arith_mode;
+int wr_arith_mode_value(const char* s);
+int wr_strategies_value(const char* s);
 
 /* a part of the buffer of the automatic schedule (Reasoner/analyze.c) */
 #define AVATAR_RUNS_MAXTEXT 4096
@@ -78,6 +81,9 @@ typedef struct {
   int queryok, qp1ok, qp2ok, qp3ok, sineok;
   int eqpre, eqpre_feq, lpo, bd, sine_auto, longrun, gjrun, eqwrun, urr_auto, ordinary_fo;
   int ground_block;    // the key ground_block
+  int single;          // one process (the browser build, or -parallel 0 or 1): the lists for one process
+  int numarith;        // a number with arithmetic or equality (the key arith: on always, off never)
+  int web;             // the browser build (the condition fact web: moved 5 s rows of order_web.tsv)
   long min_loop, max_loop; // the first and last iteration (LTB mode)
   int start_dsecs;     // the limit of the first iteration, in tenths of a second
   int iterations;

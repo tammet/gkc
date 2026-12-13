@@ -36,7 +36,7 @@ extern "C" {
 #include "../Db/dballoc.h"  // for ACONST_TRUE/FALSE
 
 
-/* ======== the key instgen_dismatch: dismatching constraints (as iProver) ========
+/* ======== the key instgen_dismatch: dismatching constraints ========
    When the instance of a clause C under a substitution s is made, C gets the
    constraint s; a later unifier t for C is not used when t is an instance of a
    stored s (then the instance of C under t is an instance of the instance under
@@ -89,8 +89,8 @@ static wr_dm_entry* wr_dm_tab=NULL; static long wr_dm_cap=0, wr_dm_n=0;
 static wr_dm_entry* wr_dm_get(gptr cl, int create);
 
 /* a re-selected clause gets a new record in the active list; it uses the
-   constraints of the first record of the clause (as iProver, where the
-   constraints stay with the clause when its selection changes).
+   constraints of the first record of the clause (the constraints stay with
+   the clause when its selection changes).
    wr_dm_root follows the links from a record to that first record (at most
    64 steps). */
 

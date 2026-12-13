@@ -32,7 +32,7 @@
  *  Nothing is made with an attached kb, without equality, or with
  *  arithmetic.
  *
- *  eq_unfold 1 (E's unfolding of equational definitions): a positive unit
+ *  eq_unfold 1 (the unfolding of equational definitions): a positive unit
  *  equation f(X1,...,Xn) = r of an axiom or an assumption, with distinct
  *  variables Xi, every variable of r among them, and f not in r, is a
  *  definition of f when f has the arity n and is no predicate everywhere,
@@ -56,8 +56,8 @@
  *  literal) each ground compound subterm t gets, bottom-up, a new constant
  *  $gfK and the unit equation t = $gfK, an axiom with the history of an
  *  introduced definition. Equal subterms share one constant; at most
- *  EQP_MAXDEFS definitions. 1: the goal clauses stay (E's goal definitions);
- *  2: they are also replaced by the folded ones (Twee's flattened goal), each
+ *  EQP_MAXDEFS definitions. 1: the goal clauses stay (goal definitions);
+ *  2: they are also replaced by the folded ones (the flattened goal), each
  *  with the history of a simplification from the goal clause and the
  *  definitions it uses, keeping its role.
  *
@@ -85,10 +85,10 @@ int wr_flatten_goal=0;
    Reasoner/analyze.c); 0 leaves the schedule as it was */
 int wr_eqpre_auto=1;
 
-#define EQP_MAXDELTA 20       // the growth of a definition: size(r) - (n+1) (E's eqdef_incrlimit)
+#define EQP_MAXDELTA 20       // the growth of a definition: size(r) - (n+1)
 #define EQP_MAXGROWTH 200     // occurrences * delta of a definition
 #define EQP_MAXSIZE 2000      // the nodes of a clause after unfolding
-#define EQP_MAXCLAUSES 20000  // eq_unfold: not for more input clauses (E's eqdef_maxclauses)
+#define EQP_MAXCLAUSES 20000  // eq_unfold: not for more input clauses
 #define EQP_MAXPASSES 16
 #define EQP_MAXV 2000         // the variable numbers of a definition
 #define EQP_MAXDEFS 2000      // flatten_goal: the definitions of a problem

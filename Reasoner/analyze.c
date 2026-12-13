@@ -131,6 +131,24 @@ static int wr_term_has_nonground_arithmetic(glb* g, gint term, int* found) {
   return hasvar;
 }
 
+/* sets *num when the term has a number and *arith when it has an arithmetic
+   function or predicate (a computable one: $sum, +, $less, ...) */
+static void wr_term_number_arith(glb* g, gint term, int* num, int* arith) {
+  gptr ptr;
+  int i,start,end,type;
+  if (isvar(term)) return;
+  if (!isdatarec(term)) {
+    type=wg_get_encoded_type(g->db,term);
+    if (type==WG_INTTYPE || type==WG_DOUBLETYPE) *num=1;
+    return;
+  }
+  ptr=decode_record(g->db,term);
+  if (wr_computation_is_arithmetic(wr_computable_termptr(g,ptr))) *arith=1;
+  start=wr_term_unify_startpos(g);
+  end=wr_term_unify_endpos(g,ptr);
+  for(i=start;i<end;i++) wr_term_number_arith(g,ptr[i],num,arith);
+}
+
 int wr_analyze_clause(glb* g, gptr cl, int haveextdb) {
   void* db=g->db;
   gint history;
@@ -221,6 +239,7 @@ int wr_analyze_clause(glb* g, gptr cl, int haveextdb) {
     poslit=1;
     atom=encode_record(db,cl);
     wr_term_has_nonground_arithmetic(g,atom,&(g->in_has_nonground_arithmetic));
+    wr_term_number_arith(g,atom,&(g->in_has_number),&(g->in_has_arith));
     if (wr_answer_lit(g,atom)) {
       //printf("\n!!! Warning: single ans clause\n");
       anslit++;
@@ -239,6 +258,7 @@ int wr_analyze_clause(glb* g, gptr cl, int haveextdb) {
       meta=wg_get_rule_clause_atom_meta(db,cl,i);
       atom=wg_get_rule_clause_atom(db,cl,i);
       wr_term_has_nonground_arithmetic(g,atom,&(g->in_has_nonground_arithmetic));
+      wr_term_number_arith(g,atom,&(g->in_has_number),&(g->in_has_arith));
       if (wg_atom_meta_is_neg(db,meta)) neglit++;
       else poslit++;
       if (wr_answer_lit(g,atom)) {        
@@ -1221,24 +1241,24 @@ static int make_ground_block(glb* g, char* buf, int pos, int eq, int ueq) {
   int dsecs=GROUND_BLOCK_DSECS;
   int nofun=((g->sin_max_depth)<=1);
   char check[400];
-  const char* cvc="\"ground_match\":5, \"ground_trig_noskolem\":1, \"ground_trig_order\":1, \"ground_seed_ground_only\":1, \"ground_eq_res\":1";
+  const char* trig="\"ground_match\":5, \"ground_trig_noskolem\":1, \"ground_trig_order\":1, \"ground_seed_ground_only\":1, \"ground_eq_res\":1";
   sprintf(check,"\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"query_preference\":0, "
     "\"ground_check_run\":1, \"ground_sat\":20, \"ground_sat_input_ms\":%d, \"ground_sat_input_only\":1, "
     "\"ground_cc\":1, \"ground_const_order\":\"freq_question_assumption_rest\"",dsecs,dsecs*100);
   if (ueq) {
-    // unit equality: the cvc5-style check from the ground clauses, then trigger
+    // unit equality: the trigger check from the ground clauses, then trigger
     // matching modulo the classes of the closure from one instance of every
     // clause; both with 1000 instances per clause and round
-    pos+=sprintf(buf+pos,"{%s, %s, \"ground_inst_cap\":1000},\n",check,cvc);
+    pos+=sprintf(buf+pos,"{%s, %s, \"ground_inst_cap\":1000},\n",check,trig);
     pos+=sprintf(buf+pos,"{%s, \"ground_match\":5, \"ground_inst_cap\":1000},\n",check);
     wr_ground_block_has_check=1;
   } else if (nofun) {
-    // no function symbols: the cvc5-style check; the grounding over the
+    // no function symbols: the trigger check; the grounding over the
     // reachable atoms; the grounding with all constants in stages when the
     // full grounding fits under the cap; without equality also Inst-Gen with
     // dismatching constraints
     long size=wr_ground_full_size(g,GROUND_BLOCK_STAGES_CAP);
-    pos+=sprintf(buf+pos,"{%s, %s},\n",check,cvc);
+    pos+=sprintf(buf+pos,"{%s, %s},\n",check,trig);
     pos+=sprintf(buf+pos,"{%s, \"ground_match\":7, \"ground_sat_clauses\":%d, \"ground_sat_max_len\":1000},\n",
       check,GROUND_BLOCK_STAGES_CAP);
     wr_ground_block_has_check=1;
@@ -1249,14 +1269,14 @@ static int make_ground_block(glb* g, char* buf, int pos, int eq, int ueq) {
       pos+=sprintf(buf+pos,"{\"max_dseconds\":%d, \"strategy\":[\"negative_pref\"], \"ground_sat\":20, "
         "\"instgen\":3, \"instgen_dismatch\":1, \"instgen_group\":1, \"instgen_drop_replaced\":1},\n",dsecs);
   } else if (eq) {
-    // equality with function symbols: the cvc5-style check with 64 and with 1000
+    // equality with function symbols: the trigger check with 64 and with 1000
     // instances per clause and round, then with the wider trigger rules, then
     // with 64 and the input clauses read from the end of the clause list
-    pos+=sprintf(buf+pos,"{%s, %s},\n",check,cvc);
-    pos+=sprintf(buf+pos,"{%s, %s, \"ground_inst_cap\":1000},\n",check,cvc);
+    pos+=sprintf(buf+pos,"{%s, %s},\n",check,trig);
+    pos+=sprintf(buf+pos,"{%s, %s, \"ground_inst_cap\":1000},\n",check,trig);
     pos+=sprintf(buf+pos,"{%s, \"ground_match\":5, \"ground_trig_noskolem\":2, \"ground_trig_multi\":1, "
       "\"ground_trig_order\":1, \"ground_seed_ground_only\":1, \"ground_eq_res\":1},\n",check);
-    pos+=sprintf(buf+pos,"{%s, %s, \"ground_check_reverse\":1},\n",check,cvc);
+    pos+=sprintf(buf+pos,"{%s, %s, \"ground_check_reverse\":1},\n",check,trig);
     wr_ground_block_has_check=1;
   }
   // no equality with function symbols: no block
@@ -1438,6 +1458,16 @@ char* make_auto_guide(glb* g, glb* kb_g, int guideparam) {
   facts.eqpre=eqpre; facts.eqpre_feq=eqpre_feq; facts.lpo=lpo; facts.bd=bd; facts.sine_auto=sine_auto;
   facts.longrun=longrun; facts.gjrun=gjrun; facts.eqwrun=eqwrun; facts.urr_auto=urr_auto;
   facts.ordinary_fo=ordinary_fo; facts.ground_block=wr_ground_block;
+  /* the fact numarith: the input has a number and an arithmetic function or
+     predicate or equality; the key arith (Reasoner/makeguide.c) on: always,
+     off: never. The rows with this condition add numeric instantiation mode 2 */
+  facts.numarith=(wr_arith_mode>0 ||
+    (wr_arith_mode==0 && (g->sin_has_number) && ((g->sin_has_arith) || eq)));
+#ifdef __EMSCRIPTEN__
+  facts.single=1; facts.web=1;
+#else
+  facts.single=((dbmemsegh(db)->max_forks)<=1); facts.web=0;
+#endif
   facts.min_loop=min_strat_timeloop_nr; facts.max_loop=max_strat_timeloop_nr;
   facts.start_dsecs=dsecs; facts.iterations=iterations;
   pos=make_auto_runs(buf,pos,bufsize,&facts,make_ground_block_cb,g,&special_pos);
@@ -1482,6 +1512,8 @@ void make_sum_input_stats(glb* g, glb* kb_g) {
  
   (g->sin_clause_count)=(g->in_clause_count);
   (g->sin_has_nonground_arithmetic)=(g->in_has_nonground_arithmetic);
+  (g->sin_has_number)=(g->in_has_number);
+  (g->sin_has_arith)=(g->in_has_arith);
   (g->sin_rule_clause_count)=(g->in_rule_clause_count);
   (g->sin_fact_clause_count)=(g->in_fact_clause_count);
   (g->sin_answer_clause_count)=(g->in_answer_clause_count);
@@ -1522,6 +1554,8 @@ void make_sum_input_stats(glb* g, glb* kb_g) {
 
     (g->in_has_fof)|=(kb_g->in_has_fof);
     if (kb_g->in_has_nonground_arithmetic) (g->sin_has_nonground_arithmetic)=1;
+    if (kb_g->in_has_number) (g->sin_has_number)=1;
+    if (kb_g->in_has_arith) (g->sin_has_arith)=1;
 
     (g->sin_clause_count)+=(kb_g->in_clause_count);
     (g->sin_rule_clause_count)+=(kb_g->in_rule_clause_count);
@@ -1591,6 +1625,10 @@ void wr_copy_sin_stats(glb* fromg, glb* tog) {
   if (fromg->kb_g && ((glb*)fromg->kb_g)->in_has_nonground_arithmetic)
     (tog->sin_has_nonground_arithmetic)=1;
   (tog->have_nonground_arithmetic)=(tog->sin_has_nonground_arithmetic);
+  (tog->sin_has_number)=(fromg->in_has_number);
+  (tog->sin_has_arith)=(fromg->in_has_arith);
+  if (fromg->kb_g && ((glb*)fromg->kb_g)->in_has_number) (tog->sin_has_number)=1;
+  if (fromg->kb_g && ((glb*)fromg->kb_g)->in_has_arith) (tog->sin_has_arith)=1;
 
   (tog->sin_clause_count)=(fromg->in_clause_count);
   (tog->sin_rule_clause_count)=(fromg->in_rule_clause_count);
@@ -1604,6 +1642,10 @@ void wr_copy_sin_stats(glb* fromg, glb* tog) {
   (tog->in_poseq_clause_count)=(fromg->in_poseq_clause_count);
   (tog->in_negeq_clause_count)=(fromg->in_negeq_clause_count);
   (tog->in_unitposeq_clause_count)=(fromg->in_unitposeq_clause_count);
+  // numeric instantiation at number = term literals (Reasoner/arithinst.c, key arith)
+  (tog->have_number_eq)=((tog->sin_has_number) &&
+    ((fromg->in_poseq_clause_count)+(fromg->in_negeq_clause_count)>0 ||
+     (fromg->kb_g && (((glb*)fromg->kb_g)->in_poseq_clause_count)+(((glb*)fromg->kb_g)->in_negeq_clause_count)>0)));
   (tog->in_chain_clause_count)=(fromg->in_chain_clause_count);
   (tog->in_min_length)=(fromg->in_min_length);
   (tog->in_max_length)=(fromg->in_max_length);

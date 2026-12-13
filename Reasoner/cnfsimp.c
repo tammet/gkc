@@ -789,10 +789,10 @@ int wr_cnf_has_arith(glb* g, void* db) {
 }
 
 /* ======== the key cnf_eq_axioms: the equality axioms for the runs with instgen ========
-   As iProver does for its instantiation part (iprover.ml, Eq_axioms.eq_axiom_list):
+   The axioms for the instantiation calculus:
    reflexivity, symmetry, transitivity, and for each function symbol and each
    predicate symbol of the input clauses the congruence one argument at a time
-   (iProver's eq_ax_congr_red). A run with instgen builds them at its start in
+   (the reduced congruence axioms). A run with instgen builds them at its start in
    its own buffer (g->queue_termbuf) and adds them to its input clauses
    (Reasoner/rmain.c); they are not in the clause list of the database, so a run
    without instgen has the same search as without the key. Each axiom has an

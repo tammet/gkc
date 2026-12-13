@@ -1,4 +1,4 @@
-% No function symbols and no equality: the block has the cvc5-style check, the
+% No function symbols and no equality: the block has the trigger check, the
 % grounding over the reachable atoms, the grounding with all constants in
 % stages (the full grounding is small) and Inst-Gen with dismatching
 % constraints. Unsatisfiable.

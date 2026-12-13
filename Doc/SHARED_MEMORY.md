@@ -14,6 +14,34 @@ Read this with:
 * `Db/dballoc.h`: `wg_attached_kb_segment` and `wg_in_attached_kb()`.
 * `Db/dbdata.h`: `encode_kb_offset()` and base conversion helpers.
 * `Doc/DATA_REPRESENTATION.md`: encoded values, records, offsets, and `glb`.
+* `Doc/cli_reference.md`: the commands `-readkb`, `-usekb`, `-writekb`,
+  `-loadkb`, `-readwritekb`, `-deletekb` and the options `-mbnr`, `-mbsize`.
+
+## 0. The Commands in Short
+
+```sh
+./gkc -readkb Examples/steam_kb.txt -mbnr 4711 -mbsize 1000   # build the KB, then exit
+./gkc -usekb Examples/steam_query.txt -mbnr 4711              # query it, any number of times
+./gkc -writekb kb.dump -mbnr 4711                             # dump it to a file
+./gkc -deletekb -mbnr 4711                                    # remove the segment
+./gkc -loadkb kb.dump -mbnr 4711                              # load the dump into a new segment
+```
+
+* `-mbnr` selects the segment (default 1000). `-mbsize` is the size in MB
+  (10 to 99999); `-readkb` needs at least 1000 on Unix. Without `-mbsize` the
+  KB gets 5 GB and the local child DB of a query 1 GB; with `-mbsize` both get
+  that size.
+* `-readkb` deletes an earlier segment of the same number first. It imports
+  only its first file argument; a second file argument is a strategy file
+  whose first section `init_shared_database()` reads.
+* `-readkb`, `-readwritekb` and `-usekb` read none of the keys read before the
+  parse and set `cnf_naming` and `cnf_eq_res_del` to 0. A `-usekb` query also
+  skips `cnf_pure`, `cnf_pred_elim`, `presat`, the equality axioms,
+  `eq_unfold` and `flatten_goal` (`Reasoner/rmain.c`), and sets
+  `conj_sym_weight` to 0. `-usekb -clausify` is rejected.
+* `-writekb` attaches the KB read-only and dumps it without a lock.
+* `-loadkb` copies a dump made by `-writekb` into a new segment; the indexes
+  come with the dump, so it does not call `init_shared_database()`.
 
 ## 1. Segment Model
 
@@ -37,7 +65,7 @@ When `-usekb` is active, `Main/gkc.c` attaches the existing shared segment and
 then creates a local child DB whose header points to the shared KB:
 
 ```c
-dbmemsegh(local_db)->kb_db = shared_kb;
+dbh->kb_db=kb;   // Db/dballoc.c, reached through wg_attach_local_database_with_kb (Db/dbmem.c)
 ```
 
 The rest of the code detects the presence of a KB with `db_get_kb_db(db)`.
@@ -227,6 +255,8 @@ Current gkc has guards or local allocation in the important write classes:
 | Computed integer/double/string/list values in `build.c` | Allocating encodes use `g->local_db`; `g->db` is used only as decode/base. |
 | URI reasoner hash cache in `hash.c` | Lazy cache write is skipped for KB-resident URI/string objects. |
 | Allocation error flags in `dballoc.c` | Error paths do not poison the attached KB header. |
+| Back demodulation index in `backdemod.c` | A KB-resident clause is not inserted. |
+| Unit propagation index in `propagate.c` | A KB-resident clause is not registered. |
 
 These guards are not optional. Removing one can either crash under `SHM_RDONLY`
 or corrupt a writable mapping/platform.
@@ -295,8 +325,11 @@ Known limitations or fragile areas in current gkc:
    `wg_in_attached_kb()` or write to local state instead.
 5. **Read-only attach catches bugs only after KB creation.** The KB builder must
    remain writable; query attach must remain read-only on Unix.
-6. **Test coverage is mostly example/script based.** There is no single modern
-   test harness that proves every shared-KB invariant.
+6. **Test coverage.** `Test/regress.py` has the case kinds `kbcheck` (a sha256
+   checksum of the segment before and after a `-usekb` query must be equal) and
+   `kbdump` (the round trip `-readkb`, `-writekb`, `-deletekb`, `-loadkb`,
+   `-usekb`); the cases `kb_steam`, `kb_steam_dump` and `e3_kb_sine_order` use
+   them. They do not prove every shared-KB invariant.
 
 ## 11. Development Checklist
 
@@ -319,8 +352,8 @@ When changing shared-KB-capable code, ask these questions:
 8. Does the change work with `-parallel 0` and the default forked runs?
 9. On Unix, does a representative `-usekb` query still run with the KB mapped
    read-only?
-10. If possible, compare a dump/hash of the shared KB before and after query;
-    it should be byte-identical.
+10. Run the `kbcheck` cases (`python3 Test/regress.py --only kb`): they compare
+    a checksum of the shared KB before and after the query.
 
 ## 12. Suggested Regression Scenarios
 
@@ -337,8 +370,8 @@ For changes that touch shared-memory behavior, run small targeted scenarios:
    URI/string already present in the KB.
 6. Run with `-parallel 0` for deterministic traces, then with the default forked
    mode to catch process-local/shared-state mistakes.
-7. If tooling is available, hash or dump the shared segment before and after the
-   query and verify it is unchanged.
+7. Add a `kbcheck` case to `Test/regress_cases.tsv`: it checks that the
+   segment is unchanged after the query.
 8. Query a KB containing a non-ground arithmetic rule. Confirm that the numeric
    candidate and ARITHINST history are allocated locally and that an entirely
    non-arithmetic KB/query performs zero arithmetic scans and probes.

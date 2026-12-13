@@ -18,7 +18,9 @@ Primary source files:
 * `Reasoner/clstore.c`: multi-queue clause storage and picking
   (`clpick_queues`, priority queues, `hyper_queue`).
 * `Reasoner/strat.c`: literal selection (`wr_calc_clause_resolvability`,
-  `wr_calc_atom_hardness`) and equality term ordering (`wr_order_eqterms`).
+  `wr_calc_atom_hardness`).
+* `Reasoner/order.c`: the term ordering of equalities (`wr_order_eqterms`,
+  `wr_kbo_cmp`).
 * `Reasoner/rgenloop.c`: given-clause loop, phase transitions, and endgame
   mode.
 
@@ -50,7 +52,13 @@ Before forking workers, `wr_analyze_clause_list()` walks all input clauses
   `sin_negeq_clause_count`, `sin_unitposeq_clause_count`,
   `sin_chain_clause_count`, min/max/average length, depth, size, and variable
   counts.
-* Feature flags: `in_has_fof`, `sin_has_nonground_arithmetic`.
+* Feature flags: `in_has_fof`, `sin_has_nonground_arithmetic`, `sin_has_number`
+  and `sin_has_arith` (a number, an arithmetic symbol: they decide the fact
+  `numarith`), and `have_number_eq` (a number and an equality literal).
+
+The keys `strategies` (the cut level of the rows) and `arith` (auto, on, off)
+are read before the input is parsed, with the schedule keys
+(`Doc/AUTOMATIC_SCHEDULE.md`, section 6).
 
 From these counts, `make_auto_guide()` computes the facts (`guide_facts`)
 passed to `make_auto_runs()`, which writes the runs from the tables:
@@ -67,7 +75,7 @@ passed to `make_auto_runs()`, which writes the runs from the tables:
 `make_auto_guide()` writes the automatic schedule: five blocks of runs with the
 limits 0.1, 1, 5, 25 and 125 s per run. The runs of each block come from the
 tables of `Reasoner/schedule/` (`runs.tsv`, `order.tsv`, and `order_web.tsv`
-for the browser build), chosen by the division (unit equality, equality,
+for one process: the browser build and `-parallel` 0 or 1), chosen by the division (unit equality, equality,
 no equality), the count of input clauses and facts of the analysis. `gen.py`
 turns the tables into `Reasoner/schedule_tables.h`, which the build uses.
 After the 1 s block come the block of propositional methods (`ground_block`,
@@ -98,6 +106,21 @@ priority used to insert a clause into priority queues and to enforce
   adjustments apply.
 * Outputs `size`, `depth`, and `length` alongside the combined weight so the
   caller can check hard limits without re-walking the clause.
+
+Keys that change the weight (`Doc/strategy_reference.md` has their details):
+
+* `eq_side_weight` M: an equality atom weighs `w(=) + M*max + min`, with max
+  and min the weights of its two sides (`Reasoner/clmeta.c`).
+* `eq_rule_div` 4, 2 or 1: the divisor of the weight of an oriented positive
+  unit equation (4, the default: two halvings; 2: one; 1: none; another value
+  counts as 4).
+* `conj_sym_weight` W (default 20): a symbol of a goal or assumption clause
+  weighs `100/W` in place of 10 (`Reasoner/conjweight.c`). The answer
+  predicate and equality are left out. A value of 10 or less turns it off.
+* `deriv_depth_weight` W: W times the derivation depth is added to the pick
+  weight only; the weight limits and the mean kept weight use the weight
+  without it (`Reasoner/derive.c`). The depth is kept in bits 16 to 23 of the
+  priority field of the history (`Reasoner/history.h`).
 
 ### Multi-Queue Clause Selection (`Reasoner/clstore.c`)
 
@@ -132,10 +155,10 @@ selection to hunt for short-clause contradictions before timeout:
 
 | `passed_ratio` threshold | Automatic adjustment in `rgenloop.c` |
 | --- | --- |
-| `> 0.50` | Sets `g->pick_given_queue_ratio = 100` (strong weight bias). |
-| `> 0.70` | Caps `g->res_shortarglen_limit = 2`. |
+| `> 0.50` | A derived clause is kept only when its weight is below the mean weight of the kept clauses (`wr_derived_weight_check()` in `Reasoner/derive.c`). The loop also sets `g->pick_given_queue_ratio = 100`, but the role queues copied the ratio when they were made, and the function that reads the global value (`wr_pick_given_cl()`) is not called, so this setting has no effect on the picks. |
+| `> 0.70` | Caps `g->res_shortarglen_limit = 2`. A derived clause is kept only when its weight is below half of the mean kept weight. |
 | `> 0.85` | Caps `g->res_shortarglen_limit = 1`. |
-| `> 0.90` | Enters `g->endgame_mode = 1`, sets `g->res_arglen_limit = 1`, skips non-unit given clauses (`wr_count_cl_nonans_atoms > 1`), and skips `back_subsume` checks on given candidates. |
+| `> 0.90` | Enters `g->endgame_mode = 1`, sets `g->res_arglen_limit = 1`, skips non-unit given clauses (`wr_count_cl_nonans_atoms > 1`), skips `back_subsume` checks on given candidates and the forward subsumption of the picked clause, stores no paramodulation terms, turns `back_demod` off and sets `build_rewrite` to 0. No derived clause is kept. |
 
 Be aware of this behavior when debugging runs near their `max_seconds` /
 `max_dseconds` limit: a strategy that behaves differently in its final 10–50%
@@ -164,6 +187,11 @@ paramodulation:
   selection functions of E. Without the key, or with `"default"`, the
   selection of the strategy applies. The table of the values is in
   `Doc/strategy_reference.md`.
+* The automatic schedule has 19 table runs with `literal_selection`
+  (`best_negative`, `complex_horn`, `first_negative`, `single_best` and
+  `fewest_inferences`; the list is in `Doc/strategy_reference.md`). In the
+  first held-out test the selectors reproduced 10 new proofs, 8 in FEQ and 2
+  in FNE.
 
 **How `literal_selection` acts.** The selection applies only when
 `WR_USE_LITERAL_SELECTION(g)` holds (`Reasoner/glb.h`): the key is set, and the
@@ -328,15 +356,16 @@ explicit:
 | `hyper` | Complete for positive hyperresolution in non-equality CNF; interacts subtly with equality | Generates positive clauses only; pair with binary resolution runs. |
 | `positive_pref` | Complete for resolution in CNF, but often slower on typical Horn goals | Useful complementary diversity slice. |
 | `query_focus` | **Incomplete** in general | Heavily biases search toward goal-derived clauses; great early slice, never sole fallback. |
-| `prohibit_unordered_para` | **Incomplete** (especially with non-orientable equations such as commutativity/associativity) | Drops paramodulation from/into unoriented equations; `makeguide.c` restricts these to `iteration < 4`. |
+| `prohibit_unordered_para` | **Incomplete** (especially with non-orientable equations such as commutativity/associativity) | Drops paramodulation from/into unoriented equations. The schedule tables have 54 such runs. Their rows stand mostly in the early blocks (138, 132 and 123 rows in blocks 1 to 3; 3 and 2 in blocks 4 and 5), always beside complete runs. For example, r134 stands in all five blocks of FEQ with fewer than 100 clauses. |
 | `prohibit_deep_para` / `prohibit_nested_para` | **Incomplete** | Blocks paramodulation at deep subterm positions; fast heuristic filter only. |
 | `posunitpara` | **Incomplete** for non-unit equality | Restricts paramodulation to positive unit equalities. |
 | `max_size` / `max_depth` / `max_weight` caps | **Incomplete** | Prunes large derived clauses; keep uncapped runs in later portfolio tiers. |
-| `sine` (axiom selection) | **Incomplete** (drops unselected axioms) | Essential for large theories (`probsize > 9`); always pair with full-axiom fallback runs. |
+| `sine` (axiom selection) | **Incomplete** (drops unselected axioms) | Essential for large theories: the fact `sineok` needs more than 50 input clauses, `sine_auto` applies from 50, and the sine value `{S}` is 5 from 500 clauses, else 2. Always pair with full-axiom fallback runs. |
 | `rewrite: 0` | Preserves completeness (disables demodulation) | Valuable fallback when aggressive rewriting or non-KBO orientation stalls a proof. |
 
-**Portfolio design rule:** Fast incomplete heuristics belong in early slices
-(`iteration < 4`, small `dsecs`). Later tiers and fallback slices must always
+**Portfolio design rule:** Fast incomplete heuristics belong in early blocks.
+The tables place a run where its test proofs were found (`Doc/AUTOMATIC_SCHEDULE.md`,
+section 5); no code limits incomplete runs to some blocks. Later blocks must always
 retain unrestricted, complete configurations (no `max_depth`/`max_size` caps,
 no `prohibit_unordered_para`/`prohibit_deep_para`, `query_preference: 0`, and
 at least one `rewrite: 0` fallback for equality).
@@ -353,16 +382,21 @@ at least one `rewrite: 0` fallback for equality).
    selection / ordering, `resolve.c` / `rewrite.c` for inference filtering,
    `rgenloop.c` for loop phases).
 4. **Verify in isolation first:** Test with `-parallel 0` and an explicit
-   single-run `-strategy` JSON file before touching `makeguide.c`.
-5. **Respect completeness and time budgets in `makeguide.c`:**
-   * Gate problem-specific slices with `analyze.c` flags (`eq`, `ueq`,
-     `probsize`, `qp*ok`, `sineok`) so irrelevant strategies do not waste
-     portfolio time.
-   * Keep incomplete heuristics out of late fallback tiers (`iteration >= 4`).
+   single-run `-strategy` JSON file before changing the schedule tables.
+5. **Respect completeness and time budgets in the schedule tables**
+   (`Reasoner/schedule/`, `Doc/AUTOMATIC_SCHEDULE.md` section 7):
+   * Restrict problem-specific rows with the conditions of `order.tsv` (facts
+     such as `eqpre_feq`, `sineok`, `probsize>=N`; recipes 7.2 and 7.4), so
+     that irrelevant strategies do not waste time.
+   * Keep complete runs in every block, so that an incomplete run (`unit`,
+     `prohibit_unordered_para`, `max_depth`, ...) is never the only kind of
+     run of a late block.
    * Verify `make_auto_guide()` buffer capacity in `Reasoner/analyze.c` if the
      emitted JSON string grows substantially.
-   * Keep the `#ifdef __EMSCRIPTEN__` compact schedule in mind for browser
-     builds.
+   * One process (the browser build, `-parallel` 0 or 1) uses the lists of
+     `order_web.tsv`, written by `single.py`. The browser build uses the key
+     `strategies` `strong` by default and has no prop block and no special
+     block.
 6. **Check hot-path cost:** Ensure the new heuristic does not introduce
    `malloc()`, string decoding, or redundant term walks inside inner loops
    (see `Doc/PERFORMANCE_AND_PARALLELISM.md`).

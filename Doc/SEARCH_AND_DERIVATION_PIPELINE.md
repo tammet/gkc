@@ -39,7 +39,7 @@ Every strategy run executes `wr_genloop(g)` (`Reasoner/rgenloop.c`), cycling
 clauses through fixed arenas and variable banks:
 
 ```text
-Passive queues (queue_termbuf, Bank 0)
+Passive queues (queue_termbuf: input clauses with Bank-0 variables, derived clauses with Bank-3 variables)
   │  1. Time / passed_ratio / endgame checks
   │  2. Pick candidate: hyper_queue -> clpick_queues (4 role blocks x [priorqueue, simplequeue])
   │  3. Cheap filters: arglen/endgame, tautology, backsubsumed/blocked
@@ -56,11 +56,12 @@ Passive queues (queue_termbuf, Bank 0)
   ▼
 Derived-clause pipeline (wr_process_resolve_result / wr_process_paramodulate_result)
   │  A. Build half-built substituted clause in derived_termbuf (Bank 3)
+  │  A2. demod_derived: rewrite the half-built clause (wr_demod_halfbuilt -> wr_demod_derived)
   │  B. Unit cut/subsumption (hash_*_groundunits) + strong cut + duplicate removal
   │  C. Copy final clause to queue_termbuf (or hyper_termbuf) + build history
   │  D. Pure-answer check + [resolution only] wr_simplify_doublecut_cl
   │  E. Weight & dynamic resource/time cutoff (wr_calc_clause_weight + wr_derived_weight_check)
-  │  F. Passive indexing & propagation (wr_calc_clause_meta, unithash, doublehash, propagate)
+  │  F. Passive indexing (wr_calc_clause_meta, unithash, doublehash)
   │  G. Push into clpick_queues (both simplequeue and priorqueue)
   ▼
 Back to Passive queues
@@ -104,7 +105,8 @@ Candidate selection happens in two layers:
    `wr_pick_from_clpick_queues(g, rotp(g, g->clpick_queues), given_cl_metablock)`
    selects from `g->clpick_queues` (`NROF_CLPICK_QUEUES == 4` role blocks in
    `Reasoner/clstore.c`):
-   * Block 0 (`GOAL_ASSUMPTIONS_QUEUE_POS`): goal + assumptions combined.
+   * Block 0 (`GOAL_ASSUMPTIONS_QUEUE_POS`): only the clauses derived from both
+     a goal and an assumption (role `FROMGOALASSUMPTION`).
    * Block 1 (`GOAL_QUEUE_POS`): goal / from-goal clauses.
    * Block 2 (`ASSUMPTIONS_QUEUE_POS`): assumptions / from-assumption clauses.
    * Block 3 (`AXIOMS_QUEUE_POS`): axioms / background clauses (used as the sole
@@ -116,15 +118,16 @@ Inside `wr_pick_from_clpick_queues()`:
   block's `CLPICK_THIS_QUEUE_RATIO` / `CLPICK_THIS_QUEUE_RATIO_COUNTER`.
 * Inside a block, interleaves the bucketed weight priority queue
   (`CLPICK_PRIORQUEUE_POS`, picked via `wr_pick_priorqueue()` in ascending
-  weight order `0 .. MAX_USED_PRIOR`) with the FIFO age queue
+  weight order up to the highest used weight, `PRIORQUEUE_MAX_USED_PRIOR_POS`) with the FIFO age queue
   (`CLPICK_QUEUE_POS`, indexed by `CLPICK_QUEUE_GIVEN_POS`), governed by
   `CLPICK_PRIORQUEUE_RATIO` / `CLPICK_PRIORQUEUE_RATIO_COUNTER`.
 * Because every kept clause is pushed into **both** the FIFO `simplequeue` and
   the weight `priorqueue` of its block, picked clauses are marked via
   `wr_cl_mark_given()` so the twin sub-queue skips already-picked clauses
   (`wr_cl_ismarked_given()`).
-* If no candidate is found on the first iteration, returns `0` if answers exist
-  or `2`; if Passive empties later, returns `1` (saturated without proof).
+* Returns `NULL` when no block has a candidate. Then `wr_genloop()` returns
+  `0` if answers exist, or `2` when it found no candidate in the first round,
+  and `1` when Passive emptied later (saturated without proof).
 
 ### Step 2.3: Pre-Simplification Filters
 
@@ -136,7 +139,10 @@ immediately if:
 * `g->endgame_mode` is active and `wr_count_cl_nonans_atoms() > 1`;
 * `wr_tautology_cl()` succeeds;
 * `g->back_subsume && !g->endgame_mode && wr_get_cl_backsubsumed()` is true;
-* `g->propagate && wg_rec_is_blocked_clause()` is true.
+* `g->propagate && wg_rec_is_blocked_clause()` is true (`g->propagate` is
+  always 0: `glb.c` sets it to 0 and the old propagation does not work; the
+  unit propagation of the key `unit_propagate` is in `Reasoner/propagate.c`,
+  `wr_up_*`).
 
 ### Step 2.4: Given-Clause Simplification (`Reasoner/simp.c`)
 
@@ -184,8 +190,10 @@ immediately if:
    skipped in `endgame_mode`):**
    * First probes `hash_{pos,neg}_active_groundunits` (local and shared KB) for
      ground-unit subsumption.
-   * Then linearly scans `g->clactivesubsume` (and `r_kb_g(g)->clactivesubsume`
-     under `-usekb`) in 6-`gint` `CLMETABLOCK` blocks, prefiltering with
+   * Then, in a 64-bit build, probes the forward subsumption index `fsi_index`
+     (`Doc/INDEXES_AND_CUTS.md`, section 4). Without the index it scans
+     `g->clactivesubsume` (and `r_kb_g(g)->clactivesubsume` under `-usekb`) in
+     6-`gint` `CLMETABLOCK` blocks, prefiltering with
      `wr_clmetablock_can_subsume()` before calling `wr_subsume_cl()` (one-way
      matching with backtracking).
    * If subsumed, discards `given_cl_cand` and starts the next loop iteration.
@@ -247,7 +255,14 @@ All generating inferences unify `given_cl` (**Bank 1**) against Active clauses
    **`wr_paramodulate_into_all_active()`** — run when
    `use_equality && !rewrite_only_strat && !endgame_mode` (and not blocked by
    `prohibit_nested_para` on a paramodulation-derived given clause). Each
-   ordering-allowed unifying pair invokes `wr_process_paramodulate_result()`,
+   ordering-allowed unifying pair invokes `wr_process_paramodulate_result()`.
+   With `para_into_ordered` (default 2; values 0 to 3) the ordering tests are
+   repeated after the substitution: 1 also for the given clause as the "into"
+   clause, 2 also for the "into" literal. An equation with a variable side
+   (`X = t` with X not in t, or `X = Y`) paramodulates from that side through
+   `hash_eq_varsides` only when the instance of X is not the smaller side, and
+   not when X occurs in another literal of its clause.
+   The call
    then clears `g->varstack`.
 
 ### Step 2.8: Steps of Further Keys, in the Order of the Loop
@@ -305,11 +320,12 @@ The filters of Step 2.3 have two more cases:
   propagation made the clause unusable. Its shorter replacement is picked in
   its place, after at most 64 steps of replacements.
 
+Just before the forward subsumption of Step 2.5, `wr_avatar_context()`
+(`avatar`) sets the split assertions of the clause. With `instgen` 3 or more
+there is no forward subsumption of the picked clause.
+
 Between the forward subsumption of Step 2.5 and the activation:
 
-* `wr_avatar_context()` (`avatar`) sets the split assertions of the clause.
-  With `instgen` 3 or more there is no forward subsumption of the picked
-  clause.
 * `wr_avatar_split()` (`avatar`): a clause with two or more parts without
   shared variables is split. The clause of the part names goes to the SAT
   solver, and the picked clause is dropped. A part goes to the queues when
@@ -403,8 +419,12 @@ Still operating on the half-built array `rptr` (before touching `queue_termbuf`)
      * **Opposite polarity match:** marks `rptr[i].meta = 0`, appends the
        cutting unit clause to `g->cut_clvec`, and increments `cuts`.
 2. **Optional strong unit cut:** If `g->use_strong_unit_cutoff` is enabled,
-   `wr_derived_cl_strong_cut()` attempts non-ground matching against
-   `hash_{pos,neg}_units`.
+   `wr_derived_cl_strong_cut()` matches the literals against the stored units;
+   when the clause has at most one literal with variables it also unifies.
+   With `strong_cut` 1 the units come from `sci_index`, else from the lists
+   `hash_{pos,neg}_units`. The strong cut is skipped for the rewritten form of
+   backward demodulation (`g->bd_open`), and that form is cut and subsumed only
+   by the active unit tables (`Doc/INDEXES_AND_CUTS.md`, section 8).
 3. If any cuts occurred, `wr_process_resolve_result_remove_cuts()` compacts
    `rptr`; if `rpos == 0`, sets `g->proof_found = 1` (including `g->cut_clvec`
    in the proof history) and returns.
@@ -472,7 +492,7 @@ For all normal finished clauses:
      non-units).
    * Calls `wr_add_cl_to_doublehash(g, res)`: inserts all 2-literal rule
      clauses into `hash_{pos,neg}_grounddoubles` under both literals' hashes.
-4. **Optional eager unit propagation (`wr_process_resolve_result` when `g->propagate` is set):**
+4. **Old eager unit propagation (`wr_process_resolve_result` when `g->propagate` is set; dead code, since `g->propagate` is always 0):**
    * If `hash >= 0` (kept unit): calls `wr_propagate_unit(g, res, resmeta, hash, xcl_as_active)`
      (`Reasoner/propagate.c`), which looks up `g->hash_atom_occurrences` and
      resolves away opposite-polarity occurrences via
@@ -607,13 +627,18 @@ After the unit hash:
 | `hyper_queue` | Partial hyperres | Derived Phase D (`wr_push_cl_hyper_queue`) | Loop Step 2.2 (`wr_pick_from_hyper_queue`, before `clpick_queues`) |
 | `hash_{pos,neg}_groundunits` | All kept units (ground + non-ground) | Derived Phase D (`wr_add_cl_to_unithash`) | Derived Phase B (`wr_derived_cl_cut_and_subsume`) & Given Step 2.4 (`wr_simplify_cl`) |
 | `hash_{pos,neg}_grounddoubles` | All kept 2-literal rule clauses | Derived Phase D (`wr_add_cl_to_doublehash`) & Given Step 2.6 (if shortened to len 2) | Derived Phase C (`wr_simplify_doublecut_cl` in resolution) & Given Step 2.4 (`wr_simplify_cl`) |
-| `hash_atom_occurrences` | Multi-literal clauses (when `g->propagate`) | Derived Phase D (`wr_store_atom_occurrences`) | Derived Phase D (`wr_propagate_unit`) |
+| `hash_atom_occurrences` | Multi-literal clauses (when `g->propagate`, which is always 0: unused) | Derived Phase D (`wr_store_atom_occurrences`) | Derived Phase D (`wr_propagate_unit`) |
 | `hash_{pos,neg}_active_groundunits` | Active **ground** units only | Given Step 2.6 (`wr_add_cl_to_active_unithash`) | Given Step 2.5 (`wr_given_cl_subsumed`) & `-usekb` lookups |
 | `clactivesubsume` | Active non-ground units + active multi-literal clauses | Given Step 2.6 (`wr_add_given_cl_active_list`) | Given Step 2.5 (`wr_given_cl_subsumed`) & Step 2.6 (`wr_given_cl_backsubsume`) |
 | `hash_{pos,neg}_atoms` | Active eligible resolution literals (3-level prefix hash) | Given Step 2.6 (`wr_cl_store_res_terms`) | Given Step 2.7 (`wr_resolve_binary_all_active`) |
-| `hash_para_terms`, `hash_eq_terms`, `hash_rewrite_terms` | Active equality/paramodulation/rewrite terms | Given Step 2.6 (`wr_cl_store_para_terms`) | Given Step 2.4 (`wr_simplify_cl`), Derived Phase A (`wr_build_calc_term`), & Given Step 2.7 (`wr_paramodulate_{from,into}_all_active`) |
+| `hash_para_terms`, `hash_eq_terms`, `hash_rewrite_terms` | Active equality/paramodulation/rewrite terms | Given Step 2.6 (`wr_cl_store_para_terms`) | `hash_rewrite_terms`: the rewriting of `wr_rewrite_term` / `wr_rewrite_constant` (`Reasoner/rewrite.c`), called in Given Step 2.4 (`wr_simplify_cl`), Derived Phase A (`wr_build_calc_term`) and Phase A2 (`demod_derived`); `hash_para_terms`, `hash_eq_terms`: Given Step 2.7 (`wr_paramodulate_{from,into}_all_active`) |
 | `ucm_pos`, `ucm_neg` (unit trees, 64-bit) | Active units (`unit_tree_units` 2, the default) or all kept units (1) | Given Step 2.6 (`wr_add_cl_to_active_unithash`) or Derived Phase D (`wr_add_cl_to_unithash_h`), through `wr_ucm_insert` | Derived Phase B and Given Step 2.4 (`wr_derived_cl_cut_and_subsume`, `wr_atom_cut_and_subsume`) |
 | `dmi_index` (demodulator tree, 64-bit) | Greater sides of the oriented demodulators of `hash_rewrite_terms` | Given Step 2.6 (`wr_cl_store_term_rewriter` calls `wr_dmi_insert`) | Rewriting (`wr_dmi_best`), `demod_derived` (`wr_demod_derived`) |
 | `dmu_index` | Sides of unorientable equations (`demod_unoriented`) | Given Step 2.6 (`wr_cl_store_unoriented_rewriter` calls `wr_dmu_insert`) | Rewriting |
 | `sci_index` | Units for the strong cut (strategy key `strong_cut` 1; the index is not used when the strong cut comes from the time rule without the key) | Derived Phase D (`wr_cl_store_res_units` calls `wr_sci_insert`) | Derived Phase B (`wr_derived_cl_strong_cut`) |
+| `fsi_index` (64-bit) | The clauses of `clactivesubsume`, one literal each | Given Step 2.6 (`wr_fsi_insert`) | Given Step 2.5 (`wr_given_cl_subsumed`) |
+| `hash_doublepairs`, `hash_doublepreds` (64-bit) | Two-literal clauses, by the pair of their literals; by predicate and argument tops | Derived Phase D, with the double hash | The double cut (`Doc/INDEXES_AND_CUTS.md`, section 6) |
+| `urr_index` | Active units and nuclei for unit-resulting resolution | Given Step 2.6 (`wr_urr_index_clause`) | Given Step 2.7 (unit-resulting resolution) |
+| `hash_eq_varsides` | Variable sides of active positive equations | Given Step 2.6 (`wr_cl_store_varside`) | Given Step 2.7 (paramodulation from a variable side) |
+| `up_index` | Literals of the queued clauses (`unit_propagate`) | Derived Phase D | Unit propagation |
 | `bd_index` | Terms of the active clauses (`back_demod`, default 0) | Given Step 2.8 (`wr_bdi_insert`) | Given Step 2.8 (`wr_back_demod_given`) |

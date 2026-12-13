@@ -66,7 +66,7 @@ extern "C" {
   the node of the hash list (term, clause, path) and an insert number.
 
   wr_dmi_best walks the tree with the term to rewrite. The walk binds the
-  variables of the tree and clears them on backtracking, as in E, and
+  variables of the tree and clears them on backtracking, and
   gives the newest demodulator that matches and passes the tests of the
   list loop (not blocked, not rewrite_self, and with rewrite_guard a
   substitution that is not a renaming): the demodulator that the list
@@ -569,7 +569,7 @@ static void dmi_check(glb* g, gint x, vec hashvec, gint hash) {
   wr_demod_derived rewrites the literals of the half-built clause rptr
   (rpos literals in derived_termbuf) with the demodulators, after the
   literals of both parents are built and before the cuts, the subsumption
-  and the weight check, as E does. Only a literal with a candidate is built
+  and the weight check. Only a literal with a candidate is built
   again: a walk of the tree over each subterm of its atom (one preorder array
   per atom; a subterm is a slice of the symbols) finds whether a demodulator
   matches somewhere. The build is the build of the pick (wr_build_calc_term

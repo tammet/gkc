@@ -7,12 +7,16 @@ We will first give a brief introduction to gkc input and output, then
 * continue towards [more advanced use](#Advanced-examples) and 
 * finally [JSON syntax examples](#JSON-examples).
 
-On Linux the pre-compiled executable is called gkc, on Windows gkc.exe
-and on OS X (macOS) it is gkcosx. Please change the filename on OS X
-to gkc or just use gkcosx in the following examples instead of gkc.
+On Linux the executable is `gkc` in the top folder (built by `./compile.sh`).
+The macOS executable `bin/gkc-macos-arm64` and the Windows executable
+`bin/gkc-windows-x64.exe` are builds of the older version 1.0.5: they run
+most examples below, but not the options and keys of version 2.0 (such as
+`-strategies`, `-addkeys`, `-arith`, `avatar` and `term_ordering`). For these,
+build gkc from the source; [`bin/README.md`](../bin/README.md) gives the
+build commands of each platform.
 
-The Wasm version for use in the browser consists of the files gkcjs.wasm
-and gkcjs.js: see the [logictools.org](http://logictools.org) for the
+The Wasm version for use in the browser consists of the files `html/gkcjs.wasm`
+and `html/gkcjs.js`: see [logictools.org](http://logictools.org) for the
 browser version in action along with the examples selected and explained
 as a tutorial.
 
@@ -644,26 +648,26 @@ Output:
 
     answer: $ans(mike).
     proof:
-    1: [in] =(father(mike),pete).
-    2: [in] grandfather(father(father(X)),X).
-    3: [=, 1, 2.0.2] grandfather(father(pete),mike).
-    4: [in] =(father(pete),mark).
-    5: [simp, 3, 4] grandfather(mark,mike).
-    6: [in] -grandfather(mark,X) | $ans(X).
-    7: [mp, 5, 6] $ans(mike).
+     1: [in] =(father(mike),pete).
+     2: [in] grandfather(father(father(X)),X).
+     3: [in] =(father(pete),mark).
+     4: [=, 1, 2.0.2, 3] grandfather(mark,mike).
+     5: [in] -grandfather(mark,X) | $ans(X).
+     6: [mp, 4, 5] $ans(mike).
 
     answer: $ans(john).
     proof:
-    1: [in] =(father(john),pete).
-    2: [in] grandfather(father(father(X)),X).
-    3: [=, 1, 2.0.2] grandfather(father(pete),john).
-    4: [in] =(father(pete),mark).
-    5: [simp, 3, 4] grandfather(mark,john).
-    6: [in] -grandfather(mark,X) | $ans(X).
-    7: [mp, 5, 6] $ans(john).
+     1: [in] =(father(john),pete).
+     2: [in] grandfather(father(father(X)),X).
+     3: [in] =(father(pete),mark).
+     4: [=, 1, 2.0.2, 3] grandfather(mark,john).
+     5: [in] -grandfather(mark,X) | $ans(X).
+     6: [mp, 4, 5] $ans(john).
 
-The [=, 1, 2.0.2] means that the clause at step 1 was used to replace a 2th subterm
+The [=, 1, 2.0.2, 3] means that the clause at step 1 was used to replace a 2th subterm
 (numbering 0,1,2,...) of the 0th atom of a clause at step 2 using equality.
+The numbers after these two parents, here 3, are the unit equations that then
+simplified the result: step 3 rewrote `father(pete)` to `mark`.
 
 Observe that the two answers have (obviously) different proofs.
 
@@ -674,6 +678,10 @@ last line at the end:
     result: proof not found.
   
 essentially indicating that the required number of different proofs (3) were not found.  
+
+The file [example10a.txt](example10a.txt) is a variant of this example with
+arithmetic in the terms (`$to_int(1.1)`, `bar(1)=2`, `$greater`); its answer is
+`$ans(gg(smbdy))`.
 
 
 ###  Example algebra
@@ -713,18 +721,27 @@ the simplification replacement.
     for algebra.txt 
 
     proof:
-    1: [in] =(m(X,i(X)),e).
-    2: [in] =(m(X,m(Y,Z)),m(m(X,Y),Z)).
-    3: [=, 1, 2.0.3] =(m(X3,e),m(m(X3,Y3),i(Y3))).
-    4: [in] =(m(X,e),X).
-    5: [simp, 3, 4] =(X,m(m(X,Y),i(Y))).
-    6: [=, 1, 5.0.3] =(X,m(e,i(i(X)))).
-    7: [=, 5.0.R, 5.0.3] =(m(X,Y),m(X,i(i(Y)))).
-    8: [in] -=(m(e,c),c).
-    9: [=, 6.0.R, 7.0.4, 8] false
+     1: [in] =(m(X,i(X)),e).
+     2: [in] =(m(X,m(Y,Z)),m(m(X,Y),Z)).
+     3: [=, 1, 2.0.7] =(m(X,m(i(X),Y)),m(e,Y)).
+     4: [=, 1, 3.0.3] =(m(X3,e),m(e,i(i(X3)))).
+     5: [in] =(m(X,e),X).
+     6: [simp, 4, 5] =(X,m(e,i(i(X)))).
+     7: [=, 5, 2.0.7] =(m(X,m(e,Y)),m(X,Y)).
+     8: [=, 6.0.R, 7.0.3] =(m(X,Y),m(X,i(i(Y)))).
+     9: [=, 8.0.R, 6.0.2] =(X,m(e,X)).
+     10: [=, 9.0.R, 3.0.7] =(m(X,m(i(X),Y)),Y).
+     11: [in] -=(m(e,c),c).
+     12: [=, 1, 7.0.3] =(m(X3,e),m(X3,i(e))).
+     13: [simp, 12, 5] =(X,m(X,i(e))).
+     14: [=, 2.0.R, 1.0.1] =(m(X,m(Y,i(m(X,Y)))),e).
+     15: [=, 13.0.R, 14.0.6] =(m(X,m(i(e),i(X))),e).
+     16: [=, 1, 15.0.3, 5] =(i(e),e).
+     17: [=, 10, 9.0.2, 11, 16] false
 
-The [=, 1, 2.0.3, fromaxiom] means that the clause at step 1 was used to replace a 3th subterm
-(numbering 0,1,2,...) of the 0th atom of a clause at step 2 using equality.
+The [=, 1, 3.0.3] means that the clause at step 1 was used to replace a 3th subterm
+(numbering 0,1,2,...) of the 0th atom of a clause at step 3 using equality.
+A parent `6.0.R` uses the equation of step 6 from right to left.
 
 
 ###  Example with an unprovable problem
@@ -751,11 +768,11 @@ of allocated time or memory. Thus, running
   
 will produce no output for quite some time.
 
-Running gkc with the -tptp 1 parameter added will cause it
+Running gkc with the print level 12 will cause it
 to produce a lot of output, indicating the progress of proof
 search runs. Try it:
 
-    ./gkc example11.txt -tptp 1
+    ./gkc example11.txt -print 12 -seconds 20
   
 and you will see that for some strategies
 gkc terminates very quickly, while for others it runs until the
@@ -769,7 +786,7 @@ nevertheless actually provable, try the fof-format problem
 
     ./gkc example12.txt
   
-It will probably run until the time of about 8 minutes allocated 
+It will probably run until the time of about 6 minutes allocated 
 by the automatic strategy selection runs out.
 
 You can check out 
@@ -786,7 +803,12 @@ Using a time limit like
 
     ./gkc example12.txt -seconds 20
   
-is useful to avoid very long runs.
+is useful to avoid very long runs. When the time limit stops the search,
+gkc prints
+
+    {"result": "time limit, proof not found"}
+
+(in this JSON form also in the plain output mode) and exits with the code 1.
 
 ###  Examples with nontrivial blocks world problems 
 
@@ -816,18 +838,21 @@ Running
 
     ./gkc blocks3.txt -print 11
 
-will probably take over ten seconds with a large number of search
-strategies tried out and the output of the successful search 
-starting (if -parallel 0 were added) as
+will take a second or two, with several search strategies tried out.
+With `-parallel 0` added the output of the successful search starts as
 
     result: proof found
     for blocks3.txt 
-    by run 39 strategy {"max_dseconds":10,"strategy":["query_focus"],"query_preference":1}
+    by run 7 strategy {"max_dseconds":10,"strategy":["hardness_pref"],"query_preference":0}
 
     answer: $ans(do(putdown(b,a),do(pickup(b),do(putdown(a,d),do(pickup(a),
-            do(putdown(d,c),do(pickup(d),do(putdown(c,table),do(pickup(c),s0))))))))).
+            do(putdown(d,c),do(pickup(d),do(putdown(c,table),do(pickup(c),
+            do(putdown(a,b),do(pickup(a),s0))))))))))).
     proof:
     ...
+
+This plan has ten moves: its first two moves are not needed. The shorter
+plan of eight moves comes with the strategy below.
 
 In the following [advanced examples chapter](#Advanced-examples) we will look at
 guiding gkc search by using a strategy selection file. A suitable simple strategy
@@ -863,9 +888,11 @@ Topics considered:
 * [Example with json output](#Example-with-json-output)
 * [Telling gkc what is actually the question clause in input](#Telling-gkc-what-is-actually-the-question-clause-in-input)
 * [Directing the prover and changing the settings](#Directing-the-prover-and-changing-the-settings)
+* [The automatic mode and the stronger methods](#The-automatic-mode-and-the-stronger-methods)
 * [Output detail level](#Output-detail-level)
 * [Conversion and clausification](#Conversion-and-clausification)
 * [Arithmetic](#Arithmetic)
+* [Numeric instantiation](#Numeric-instantiation)
 * [Lists](#Lists)
 * [Distinct symbols as strings](#Distinct-symbols-as-strings)
 * [TPTP examples](#TPTP-examples)
@@ -1053,8 +1080,14 @@ Importantly, gkc assumes the *free variables* in formulas or simple clauses
 with the `conjecture` role are not implicitly bound by a universal quantifier (*for all*)
 in the formula: instead, they are implicitly bound by the existential quantifier (*exists*): 
 this corresponds better to the intuitive understanding of free variables in the conjecture.
-Thus  `cnf(question,conjecture,p(X))` is equivalent to `fof(question,conjecture,? [X]: p(X))`
+Thus  `fof(question,conjecture,p(X))` is equivalent to `fof(question,conjecture,? [X]: p(X))`
 which is equivalent to `fof(question,negated_conjecture,! [X]: -p(X))`.
+
+The `cnf` form is different at present: gkc reads `cnf(question,conjecture,p(X))`
+as `cnf(question,negated_conjecture,p(X))`, without a negation (`-clausify -tptp`
+shows it). So with the axiom `cnf(a,axiom,p(a))` it finds no proof. Write the
+negated clause yourself, `cnf(question,negated_conjecture,~p(X))`, or use the
+`fof` form.
 
 The third statement expresses the question to be proved: is 
 there an animal that likes to eat a grain eating animal?
@@ -1274,34 +1307,32 @@ We will not write the whole output here. The proof has the following structure:
 
     result: proof found
     for steam.txt 
-    % SZS status Theorem for steam.txt .
+    % SZS status Theorem for steam.txt 
 
     % SZS output start CNFRefutation for steam.txt 
-    fof('pel47_7_$sk', plain, (((eats(X1,X2) | ((~eats(X2,X3) | ~plant(X3)) | (~much_smaller(X2,X1) | ~animal(X2)))) | (eats(X1,X4) | ~plant(X4))) | ~animal(X1)),
-      inference(negpush_and_skolemize,[],['pel47_7'])).
     fof('pel47_7', axiom, (! [X] : (animal(X) => ((! [Y] : (plant(Y) => eats(X,Y))) | (! [Y1] : (((animal(Y1) & much_smaller(Y1,X)) & (? [Z] : (plant(Z) & eats(Y1,Z)))) => eats(X,Y1)))))),
-      input). 
-    fof('pel47_8_$sk', plain, (much_smaller(X2,X1) | ((~caterpillar(X2) & ~snail(X2)) | ~bird(X1))),
-      inference(negpush_and_skolemize,[],['pel47_8'])).
-    fof('pel47_8', axiom, (! [X,Y] : ((bird(Y) & (snail(X) | caterpillar(X))) => much_smaller(X,Y))),
-      input). 
+      file('steam.txt','pel47_7')). 
+    fof('pel47_7_$sk', plain, ! [X1,X2,X3,X4] : ((((eats(X1,X2) | (((~eats(X2,X3) | ~plant(X3)) | ~much_smaller(X2,X1)) | ~animal(X2))) | (eats(X1,X4) | ~plant(X4))) | ~animal(X1))),
+      inference(negpush_and_skolemize,[status(esa)],['pel47_7'])).
+    fof('pel47_6_2', axiom, (! [X1] : (grain(X1) => plant(X1))),
+      file('steam.txt','pel47_6_2')). 
+    fof('pel47_6_2_$sk', plain, ! [X1] : ((plant(X1) | ~grain(X1))),
+      inference(negpush_and_skolemize,[status(esa)],['pel47_6_2'])).
+    fof('pel47_6_1', axiom, (? [X] : grain(X)),
+      file('steam.txt','pel47_6_1')). 
     ...
     cnf('1', plain, (~much_smaller(X,Y) | ~eats(X,Z) | eats(Y,U) | eats(Y,X) | ~plant(U) | ~plant(Z) | ~animal(X) | ~animal(Y)),
-      inference(cnf_transformation,[],['pel47_7_$sk'])).
-    cnf('2', plain, (much_smaller(X,Y) | ~snail(X) | ~bird(Y)),
-      inference(cnf_transformation,[],['pel47_8_$sk'])).
-    cnf('3', plain, (snail($sk3)),
-      inference(cnf_transformation,[],['pel47_5_2_$sk'])).
+      inference(cnf_transformation,[status(thm)],['pel47_7_$sk'])).
+    cnf('2', plain, (~grain(X) | plant(X)),
+      inference(cnf_transformation,[status(thm)],['pel47_6_2_$sk'])).
+    cnf('3', plain, (grain('$sk2')),
+      inference(cnf_transformation,[status(thm)],['pel47_6_1_$sk'])).
     ...
-    cnf('11', plain, (animal($sk3)),
-      inference(resolution,[],['10','3'])).
-    cnf('12', plain, (~bird(X) | animal(X)),
-      inference(cnf_transformation,[],['pel47_3_1_$sk'])).
-    cnf('13', plain, (animal($sk5)),
-      inference(resolution,[],['12','5'])).
-    ...
-    cnf('58', plain, ($false),
-      inference(resolution,[then_simplify],['41','57','40'])).
+    cnf('53', plain, (~eats(X,'$sk6') | ~wolf(X)),
+      inference(resolution,[status(thm)],['52','26'])).
+    cnf('54', plain, ($false),
+      inference(resolution,[status(thm),then_simplify],['51','53','50'])).
+
     % SZS output end CNFRefutation for steam.txt
 
 where each statement has either a form with a fof-formula
@@ -1316,16 +1347,18 @@ or a form with a simple clause
 
 The cnf-statements are also allowed in the TPTP format as valid input.
 
-The first block with fof formulas contains the input formulas after some trivial
-simplifications along with one intermediate step of pushing negation inwards and skolemizing
-like
+The first block with fof formulas contains the input formulas, each with its
+source `file('steam.txt',name)`, and after each one the step of pushing
+negation inwards and skolemizing, like
 
-    inference(negpush_and_skolemize,[],['pel47_6_1'])).
+    inference(negpush_and_skolemize,[status(esa)],['pel47_6_1'])).
+
+A Skolem constant prints in quotes: `'$sk2'`.
 
 The second block contains cnf clauses, which are either input like
-    inference(cnf_transformation,[],['pel47_6_1_$sk'])) 
+    inference(cnf_transformation,[status(thm)],['pel47_6_1_$sk'])) 
 or derived by proof search like
-    inference(resolution,[then_simplify],['52','54','51'])).
+    inference(resolution,[status(thm),then_simplify],['51','53','50'])).
 
 The cnf clauses are the same clauses as output by the simple default format,
 just presented in the TPTP language along with the TPTP-style derivation step
@@ -1370,7 +1403,7 @@ The results of successful searches are json objects with two keys:
   the formula id as a first element and the rest indicating an exact position in the source formula.
 
 Have a look at the *JSON* examples explained in the later section or try out
-the [JSON-LD-LOGIC playground](http://localhost:8000/json.html).
+the [JSON-LD-LOGIC playground](https://logictools.org/json.html).
 
 
 ###  Telling gkc what is actually the question clause in input 
@@ -1436,10 +1469,10 @@ or alternatively giving the strategy json text directly on the command line:
 
 There are two somewhat different ways to write the strategy file:
 either indicate a single strategy (single run) like in the previous example,
-or multiple runs like this (try strategy example `runs.txt`):
+or multiple runs like this (the strategy example `runs.txt` is a longer file
+of the same kind):
 
     {
-    "print_level": 15,
     "runs":[
     {"max_seconds": 1,"strategy":["unit"],"query_preference":0},
     {"max_seconds": 1,"strategy":["unit"],"query_preference":1},
@@ -1467,7 +1500,8 @@ with many runs, which you can simply copy and paste into your own file for later
 The default value for limit-type fields starting with max_ is 0, indicating that no limit is set.
 
 In case "equality": N is not set to 0, GKC uses reflexivity, paramodulation and demodulation 
-with knuth-bendix ordering for handling equality.
+with the Knuth-Bendix ordering (the default) or the lexicographic path ordering
+(`term_ordering`, see below) for handling equality.
 
 The list "strategy": [...] contains the main search strategy indicators, default off:
 
@@ -1498,8 +1532,8 @@ Other useful parameters, to be used outside the "strategy": [...] list:
 *  "weight_select_ratio": N indicating the ratio of picking by order derived / clause weight, default is 5.
 *  "max_answers": N indicating the maximal number of proofs searched for until search stops, default is 1.
 *  "reverse_clauselist": N either default 0 or 1, where 1 follows the actual order for input clauses, starting from the end.
-*  "sine": input filter with N either 1 or 2 where 1 is a less restrictive (accepts more clauses) and 2 more restrictive. NB! Sine is automatically switched off if the -provekb switch is used.
-*  "depth_penalty": additional penalty for clause depth, default 1
+*  "sine": input filter with N either 1 or 2 where 1 is a less restrictive (accepts more clauses) and 2 more restrictive.
+*  "depth_penalty": additional penalty for clause depth, default 0
 *  "length_penalty": additional penalty for clause length, default 1
 *  "var_weight": weight of a variable, default 5
 *  "repeat_var_weight": additional weight of a repeated variable, default 7
@@ -1513,6 +1547,61 @@ For "max_seconds"<2 gkc will automatically use immediate check for contradiction
 
 See [`Doc/strategy_reference.md`](../Doc/strategy_reference.md) for the
 complete, source-checked strategy reference.
+
+### The automatic mode and the stronger methods
+
+Without a strategy, gkc analyses the input and writes a schedule of its own:
+several hundred runs in five blocks with the limits 0.1, 1, 5, 25 and 125
+seconds. The runs of the schedule depend on the kind of the problem: unit
+equality (only equations), equality, or no equality, and on the number of
+input clauses. With four processes (the default on Linux and macOS) the runs
+are spread over four forks. In most cases the automatic mode is the best
+choice: give a time limit and let gkc choose.
+
+    ./gkc problem.p -seconds 60
+
+These options help to see and change the automatic mode:
+
+* `-print 12` shows every run with its strategy as it starts, and `-print 13`
+  prints the whole schedule first. Copy a run from there into your own
+  strategy file to try it alone, and keep its `max_dseconds`: the search of a
+  run depends on its time limit, so with another limit it may not find the
+  same proof.
+* `-strategies all` uses every run of the schedule. Without it, gkc leaves
+  out the 1 s and 5 s runs that proved nothing in tests of problems like
+  yours. `-strategies strong` leaves out more: a shorter schedule, useful for
+  short time limits.
+* `-addkeys '{...}'` adds keys to every run, also of the automatic schedule.
+  For example `-addkeys '{"ground_block":0}'` leaves out the block of ground
+  methods, and `-addkeys '{"ground_block":2}'` runs that block alone.
+
+The schedule uses many methods that the strategy keys can also turn on in a
+run of your own. The most useful ones:
+
+| Method | Keys | When it helps |
+|---|---|---|
+| Unit cut and subsumption by more general units, full simplification of the picked clause | on by default | always |
+| Clausification with short definitions; equality resolution of the input; presaturation of the input | `cnf_naming` 24, `cnf_eq_res_del` 1, `presat` 2, all default | larger first-order inputs |
+| Goal symbols weigh less | `conj_sym_weight` 20, default | problems with a conjecture |
+| Axiom selection (SInE) | `sine`, `sine_v2` | large axiom sets |
+| Term orderings | `"term_ordering": "lpo"` or `"kbo"`, `term_precedence` | equality problems |
+| Backward demodulation | `back_demod` 1 | unit equality |
+| Unfolding of definitions, flattening of the goal | `eq_unfold`, `flatten_goal` | unit equality |
+| Ground methods: the input clauses grounded and given to a SAT solver, with congruence closure and E-matching | `ground_check_run`, `ground_sat`, `ground_cc`, `ground_match` | problems close to propositional, few function symbols |
+| AVATAR: splitting of clauses with a SAT solver | `avatar` 1 and the `avatar_*` keys | some non-Horn problems |
+| Unit-resulting resolution | `unit_resulting_resolution` 1 | Horn-like problems with many units |
+| Literal selection functions | `literal_selection` | first-order problems |
+
+For example, a run with AVATAR and a run with LPO and backward demodulation:
+
+    ./gkc steam.txt -parallel 0 -strategytext '{"strategy":["negative_pref"],"avatar":1,"max_seconds":5}'
+    ./gkc group.txt -parallel 0 -strategytext '{"strategy":["unit"],"term_ordering":"lpo","back_demod":1,"max_seconds":5}'
+
+The documents in [`Doc/`](../Doc/README.md) describe each method: the keys
+are in [`Doc/strategy_reference.md`](../Doc/strategy_reference.md), the ground
+methods in [`Doc/GROUND_METHODS.md`](../Doc/GROUND_METHODS.md), AVATAR in
+[`Doc/AVATAR_AND_SPLITTING.md`](../Doc/AVATAR_AND_SPLITTING.md), and the
+schedule in [`Doc/AUTOMATIC_SCHEDULE.md`](../Doc/AUTOMATIC_SCHEDULE.md).
 
 ### Output detail level
 
@@ -1596,7 +1685,9 @@ plus a few convenience operators for writing infix terms:
   $quotient_t truncates the quotient towards zero, $quotient_f rounds it down
   (floor), and $quotient_e makes the remainder non-negative (euclidean);
   each $remainder_x is the remainder of the quotient $quotient_x, and
-  $remainder is $remainder_e. For two reals the quotient is an integral real.
+  $remainder is $remainder_e. For two reals $quotient_t, $quotient_f and
+  $quotient_e give an integral real; plain $quotient divides exactly
+  ($quotient(7.0,2.0) is 3.5).
   Example: $quotient_e(-7,2) is -4 and $remainder_e(-7,2) is 1;
   $quotient_t(-7,2) is -3 and $remainder_t(-7,2) is -1. $quotient of two
   integers truncates: $quotient(7,2) is 3. A division by zero, or a result
@@ -1642,20 +1733,26 @@ Try the simple examples `arithmetic1.txt`, `arithmetic2.txt`, `arithmetic3.txt`,
     for arithmetic4.txt 
 
     proof:
-    1: [in] p($product(2,X)) | -p(X).
-    2: [in] p(2.100000).
-    3: [mp, 1.1, 2] p(4.200000).
-    4: [mp, 3, 1.1] p(8.400000).
-    5: [mp, 4, 1.1] p(16.800000).
-    6: [mp, 5, 1.1] p(33.600000).
-    7: [mp, 6, 1.1] p(67.200000).
-    8: [mp, 7, 1.1] p(134.400000).
-    9: [in] $less(X,128) | -p(X).
-    10: [mp, 8, 9.1] false
+     1: [in] p($product(2,X)) | -p(X).
+     2: [in] p(2.100000).
+     3: [mp, 1.1, 2] p(4.200000).
+     4: [mp, 3, 1.1] p(8.400000).
+     5: [mp, 4, 1.1] p(16.799999).
+     6: [mp, 5, 1.1] p(33.599998).
+     7: [mp, 6, 1.1] p(67.199997).
+     8: [mp, 7, 1.1] p(134.399994).
+     9: [in] $less(X,128) | -p(X).
+     10: [mp, 8, 9.1] false
+
+A 64-bit build keeps a real number as a 4-byte float, so a real has about seven
+significant digits: `16.8` prints as `16.799999`.
 
 ### Numeric instantiation
 
-Conservative mode 1 is the default. In
+Conservative mode 1 is the default. The option `-arith` sets the mode for all
+runs: `auto` (the default) adds the stronger mode 2 runs when the input has a
+number with arithmetic or equality, `on` makes it at least 1 in every run and
+adds these runs, and `off` turns it off. In
 [`arithmetic_instantiation_apples.txt`](arithmetic_instantiation_apples.txt),
 the equation “John had `X` apples; two more made 10” produces `$ans(8)`:
 
@@ -1763,8 +1860,8 @@ Gkc defines a function and three predicates on distinct symbols:
 * `$substrat(A,B,C)` evaluates to *true* if a distinct symbol A is a substring of a 
      distinct symbol B exactly at the integer position C (starting from 0), and *false* otherwise,
      provided that A and B are distinct symbols and C is an integer.  
-* `$is_distinct(A)` evaluates to *true* if A is a distinct symbol and 
-  *false* if A is a number or a list.  
+* `$is_distinct(A)` is meant to evaluate to *true* if A is a distinct symbol and 
+  *false* if A is a number or a list; at present gkc does not evaluate it.
 
 The example [distinct.txt](distinct.txt) gives output  
 
@@ -1772,18 +1869,17 @@ The example [distinct.txt](distinct.txt) gives output
     for distinct.txt 
 
     proof:
-    1: [in] -type(X,Y) | -type(Z,U) | -=(Z,X) | =(U,Y).
-    2: [r=, 1.2] -type(X,Y) | -type(X,Z) | =(Y,Z).
-    3: [in] =(smith1,smith2).
-    4: [in] type(smith1,'John Smith').
-    5: [=, 3, 4.0.1] type(smith2,'John Smith').
-    6: [mp, 2, 5] -type(smith2,X) | =('John Smith',X).
-    7: [in] type(smith2,"dog").
-    8: [mp, 6, 7] =('John Smith',"dog").
-    9: [in] type(smith1,"person").
-    10: [=, 3, 9.0.1] type(smith2,"person").
-    11: [mp, 6, 10] =('John Smith',"person").
-    12: [=, 8, 11.0.1] false
+     1: [in] -=(X0,X1) | =(X2,X3) | -type(X1,X3) | -type(X0,X2).
+     2: [r=, 1.0] -type(X,Y) | -type(X,Z) | =(Z,Y).
+     3: [in] =(smith1,smith2).
+     4: [in] type(smith2,"dog").
+     5: [=, 3.0.R, 4.0.1] type(smith1,"dog").
+     6: [mp, 2, 5] -type(smith1,X) | =(X,"dog").
+     7: [in] type(smith1,"person").
+     8: [mp, 6, 7] false
+
+In step 8 the literal `"person"="dog"` is false at once, since two different
+distinct symbols are not equal.
 
 
 Finding the last proof is, in a sense, nontrivial. Since gkc does not assume any axioms 

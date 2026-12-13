@@ -24,7 +24,7 @@
 [ -z "$EMCC" ] && EMCC="/opt/gkcjs/emsdk/upstream/emscripten/emcc"
 CC="$EMCC"
 
-# PicoSAT (Picosat/, MIT licence) on its own, with the flags E uses (-DTRACE for the clausal core)
+# PicoSAT (Picosat/, MIT licence) on its own, with the flags -DTRACE -DNDEBUG (-DTRACE for the clausal core)
 
 ${CC} -O2 -DTRACE -DNDEBUG -c -o Picosat/picosat.wasm.o Picosat/picosat.c || exit 1
 

@@ -41,14 +41,23 @@ int wr_gj_auto=1;         // ground join runs of unit equality with a commutativ
 int wr_eqw_auto=1;        // the equation weight runs of unit equality
 int wr_sine_auto=1;       // the sine_v2 runs from 50 input clauses on
 int wr_urr_auto=1;        // the unit resulting resolution runs of the first two blocks
-/* the key compactstrats (also the option -compactstrats): 1 leaves out the runs
-   without a known proof in any row (the column proofs of
-   Reasoner/schedule/order.tsv and order_web.tsv). The browser build has it on
-   by default */
+/* the key strategies (also the option -strategies): which rows of the tables
+   the schedule uses, by the column keep of Reasoner/schedule/order.tsv and
+   order_web.tsv. 0 (all): every row; 1 (default): the rows marked default or
+   strong; 2 (strong): the rows marked strong. The prop block and the special
+   block are never cut. The browser build uses strong by default */
+/* the key arith (also the option -arith): numeric instantiation
+   (Reasoner/arithinst.c). 0 (auto): as the runs set it, also at number = term
+   literals when the input has a number and equality, and the rows with the
+   condition numarith when the input has a number and arithmetic or equality;
+   1 (on): every run at least mode 1, the literals number = term and the rows
+   numarith always; -1 (off): mode 0 in every run, no rows numarith. Avatar
+   runs keep it off */
+int wr_arith_mode=0;
 #ifdef __EMSCRIPTEN__
-int wr_compactstrats=1;
+int wr_strategies=2;
 #else
-int wr_compactstrats=0;
+int wr_strategies=1;
 #endif
 
 /* The special block. A stage is a set of keys that act on the whole input
@@ -133,13 +142,12 @@ int special_stage_text(int i, char* buf, int bufsize, int fd) {
 
    The runs come from the tables of Reasoner/schedule (runs.tsv: the texts;
    order.tsv: the rows of each list, in their order; order_web.tsv: the lists
-   of the browser build), by Reasoner/schedule/gen.py, which
+   for one process), by Reasoner/schedule/gen.py, which
    writes Reasoner/schedule_tables.h. A list is the runs of one division
    (UEQ, FEQ, FNE), one size class (the input clause count) and one block.
-   The browser build (sequential, one process) has its own lists
-   (gs_lists_web): one list per division and size class in the first block,
-   with the limits as numbers, ordered by the known proofs per second of run
-   time; the runs without a count after them, by the limit. */
+   One process (the browser build, or -parallel 0 or 1: the fact single) uses
+   its own lists (gs_lists_web): the blocks of order.tsv with the few moves of
+   moves.tsv, written by Reasoner/schedule/single.py. */
 
 #include "schedule_tables.h"
 
@@ -171,7 +179,8 @@ static int gs_query(int rule, const guide_facts* f) {
    from 500 input clauses (else 2), {F} the key flatten_goal 2 for eqpre small
    and large. The added keys go before the closing brace: L the LPO keys of
    lpo_auto from 50 input clauses, E the keys of eqpre_auto, B the keys of
-   back_demod_auto 1, F flatten_goal 1 of eqpre_auto for FEQ */
+   back_demod_auto 1, F flatten_goal 1 of eqpre_auto for FEQ, A
+   arith_instantiation 2, N arith_instantiation 2 only with the fact numarith */
 static int gs_write_row(char* buf, int pos, const gs_row* r, const guide_facts* f, int dsecs) {
   const char* t=gs_runs[r->run];
   const char* a;
@@ -192,6 +201,8 @@ static int gs_write_row(char* buf, int pos, const gs_row* r, const guide_facts* 
       pos+=sprintf(buf+pos,"%s",(f->eqpre==EQPRE_UEQ_MEDIUM ? ", \"eq_unfold\": 2, \"flatten_goal\": 2" : ", \"eq_unfold\": 2"));
     else if (*a=='B' && f->bd==1) pos+=sprintf(buf+pos,"%s",BD_AUTO_KEYS);
     else if (*a=='F' && f->eqpre_feq) pos+=sprintf(buf+pos,", \"flatten_goal\": 1");
+    else if (*a=='A') pos+=sprintf(buf+pos,", \"arith_instantiation\": 2");
+    else if (*a=='N' && f->numarith) pos+=sprintf(buf+pos,", \"arith_instantiation\": 2");
   }
   return pos+sprintf(buf+pos,"},\n");
 }
@@ -199,14 +210,11 @@ static int gs_write_row(char* buf, int pos, const gs_row* r, const guide_facts* 
 /* the runs of the list of the input for block i (from 0) with the limit dsecs */
 static int gs_write_block(char* buf, int pos, int bufsize, const guide_facts* f, int i, int dsecs) {
   int div=(f->ueq ? 0 : (f->eq ? 1 : 2)), sc=gs_sizeclass(f), k;
-#ifdef __EMSCRIPTEN__
-  const int* list=gs_lists_web[div][sc][i];
-#else
-  const int* list=gs_lists[div][sc][i];
-#endif
+  // one process: the lists of order_web.tsv; else the block lists of order.tsv
+  const int* list=(f->single ? gs_lists_web[div][sc][i] : gs_lists[div][sc][i]);
   for(k=list[0];k<list[0]+list[1];k++) {
     const gs_row* r=&gs_rows[k];
-    if (wr_compactstrats && !r->known) continue;
+    if (r->keep<wr_strategies) continue;
     if (!gs_cond(r->cond,f) || (r->unless && gs_cond(r->unless,f))) continue;
     if (pos+GS_MAXTEXT>=bufsize) break;
     pos=gs_write_row(buf,pos,r,f,dsecs);
@@ -230,7 +238,7 @@ int make_auto_runs(char* buf, int pos, int bufsize, const guide_facts* f,
       // the special block (Reasoner/makeguide.h) starts after the 1 s block
       if (i==1) *special_pos=pos;
       // the key ground_block: the block of propositional methods after the runs
-      // of the second iteration (1 s per run)
+      // of the second iteration (GROUND_BLOCK_DSECS, 5 s per run, Reasoner/analyze.c)
       if (f->ground_block && f->guideparam!=1 && !f->kb && i==1) pos=ground(ctx,buf,pos,f->eq,f->ueq);
     }
     // the end of a block
@@ -243,3 +251,23 @@ int make_auto_runs(char* buf, int pos, int bufsize, const guide_facts* f,
 #ifdef __cplusplus
 }
 #endif
+
+/* the value of the key arith for its text: auto 0, on 1, off -1; -2 for
+   another text */
+int wr_arith_mode_value(const char* s) {
+  if (!s) return -2;
+  if (!strcmp(s,"auto")) return 0;
+  if (!strcmp(s,"on")) return 1;
+  if (!strcmp(s,"off")) return -1;
+  return -2;
+}
+
+/* the value of the key strategies for its text: all 0, default 1, strong 2;
+   -1 for another text */
+int wr_strategies_value(const char* s) {
+  if (!s) return -1;
+  if (!strcmp(s,"all")) return 0;
+  if (!strcmp(s,"default")) return 1;
+  if (!strcmp(s,"strong")) return 2;
+  return -1;
+}

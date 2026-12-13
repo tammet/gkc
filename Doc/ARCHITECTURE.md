@@ -21,7 +21,12 @@ Read this together with:
 
 ## 1. Source Tree and File Map
 
-GKC builds one prover executable from four main source areas. Generated object
+GKC builds one prover executable from four main source areas (`Main/`,
+`Parser/` with `Builtparser/`, `Reasoner/`, `Db/`) and four small areas:
+`Printer/` (`dbotterprint.c`: the printing of clauses and terms in the plain,
+TPTP and JSON forms), `Picosat/` (the PicoSAT solver of the ground step),
+`json/` (`yajl_all.c`: the JSON reader under `Db/dbjson.c`) and `cjson/`
+(`cjson.c`: the JSON tree of strategy texts, read by `Reasoner/guide.c`). Generated object
 files such as `*.o` and parser reports such as `*.output` are build artifacts,
 not architecture boundaries.
 
@@ -39,9 +44,13 @@ Important command paths in `gkc.c`:
 | `main()` / `gkc_main()` | Top-level process control. |
 | `parse_cmdline()` | Decodes command, memory size, format flags, strategy input, time limits, parallelism, and input sources. |
 | `-prove` | Creates a local database, imports input files/strings, then calls `wg_run_reasoner()`. |
-| `-readkb` / `-loadkb` / `-readwritekb` | Builds or loads a shared KB segment and initializes shared indexes. |
+| `-readkb` / `-readwritekb` | Builds a shared KB segment and initializes shared indexes (`-readwritekb` also dumps it to a file). |
+| `-loadkb` | Loads a dump into a new shared segment; the indexes come with the dump. |
+| `-writekb` / `-deletekb` | Dumps the shared KB to a file; removes the segment. |
 | `-usekb` | Attaches an existing shared KB and creates a local child DB for the query. |
 | `-convert` / `-clausify` | Parses/converts input without running the proof search. |
+| `-help` / `-version` | Print the usage text or the version. |
+| `gkc_ltb_main()` | The TPTP LTB batch mode (a batch file as the only argument; `Doc/cli_reference.md`). |
 
 Other `Main/` files are support utilities or tests:
 
@@ -188,7 +197,19 @@ item as an include, TPTP `cnf`, TPTP `fof`, or unwrapped Otter-style formula.
 Includes recursively import another file. A `cnf` item keeps its clause body;
 FOF and unwrapped formulas call `wr_clausify_formula()`.
 
-`wr_clausify_formula()` performs these transformations in order:
+With the default `cnf_naming` 24, `wr_clausify_formula()` first runs
+`cnf_name()`: before the negation push, a subformula that would make more than
+24 clauses is replaced by a new predicate `$dfK` of its free variables, with a
+definition in the direction of its place (`Doc/INPUT_PROCESSING.md`, step 3).
+It then turns `parse_newpred_strat` off for the formula, so the older
+definitions of step 5 below are not made, and it ends with `cnf_clean()`. A
+definition prints in a TPTP proof as a formula of its own. With `cnf_naming` 0
+the older path below is the whole clausification. Before the clausification,
+`pre_sine` (when set) selects the formulas in the parser (`Reasoner/sine.c`).
+A large input is clausified formula by formula; when the input pool would pass
+`CNF_HUGE_POOL_BYTES` (2e9 bytes), each later formula gets a pool of its own.
+
+`wr_clausify_formula()` then performs these transformations in order:
 
 1. Discover free variable occurrences with `wr_parse_freeoccs()`. Free
    variables are wrapped in an implicit universal quantifier before the main
@@ -204,11 +225,11 @@ FOF and unwrapped formulas call `wr_clausify_formula()`.
    its outer scope. The database header's `parse_skolem_nr` supplies unique
    suffixes.
 5. `wr_clausify_distribute()` distributes disjunction over conjunction to form
-   CNF. When `parse_newpred_strat` is enabled, a sufficiently complex case with
+   CNF. When `parse_newpred_strat` is enabled (only with `cnf_naming` 0), a sufficiently complex case with
    conjunctions on both sides can use `wr_clausify_makedef()` instead of full
    expansion. The new predicate contains the subformula's collected variables;
-   clauses for both directions of the definition are accumulated and conjoined
-   with the main result. `parse_newpred_nr` supplies unique suffixes.
+   clauses for both directions of the definition (one direction with
+   `cnf_def_onedir` 1) are accumulated and conjoined with the main result. `parse_newpred_nr` supplies unique suffixes.
 
 The distribution threshold is `MAKEDEF_COMPLEXITY_THRESHOLD` in
 `Parser/dbclausify.c`; it is an implementation heuristic, not a syntax or
@@ -254,7 +275,11 @@ Its first job is to normalize the database view:
   shared KB's stored `glb`.
 
 Then `wg_run_reasoner()` creates a lightweight `analyze_g`, initializes its
-varbanks/varstack, and calls `wr_analyze_clause_list(analyze_g, db, child_db)`.
+varbanks/varstack, and, without a shared KB, runs the whole-input steps on the
+clause list: `cnf_eq_res_del`, `cnf_pure`, `cnf_pred_elim` and `presat`
+(`Reasoner/cnfsimp.c`; `Doc/INPUT_PROCESSING.md`, steps 4 to 7). It then calls
+`wr_analyze_clause_list(analyze_g, db, child_db)`, and after it prepares the
+equality axioms of `cnf_eq_axioms`.
 Analysis counts input roles, equality presence, goals, symbols, SINE data, and
 other statistics used by strategy selection. It also records whether local or
 attached-KB input contains recognized non-ground arithmetic; that flag gates
@@ -266,12 +291,20 @@ The strategy guide controls how many runs are attempted and how each run is
 configured.
 
 1. If a strategy file or strategy string was supplied, `guide.c` parses it.
-2. If no guide was supplied, `make_auto_guide()` builds one from `analyze_g` and
-   any shared KB statistics.
+2. If no guide was supplied, `make_auto_guide()` (`Reasoner/analyze.c`) builds
+   one from `analyze_g` and any shared KB statistics; its runs come from the
+   schedule tables through `make_auto_runs()` (`Reasoner/makeguide.c`).
 3. For each guide section, `wr_parse_guide_section()` writes strategy fields
    into a fresh per-run `glb`.
-4. Parallel mode may fork multiple strategy runs. On Windows and Emscripten,
-   parallelism is disabled.
+4. `wr_apply_addkeys()` adds the keys of `-addkeys` to every run.
+5. Before the forks, `wr_eqp_prepare()` makes one clause list for each triple
+   of `eq_unfold`, `flatten_goal` and `ineq_split` that a run uses, and, when
+   the block of the ground methods has a check run, the input clauses are
+   copied (`wr_ground_copy_input()`).
+6. Parallel mode may fork multiple strategy runs. On Windows and Emscripten,
+   parallelism is disabled. With 4 or more processes on Linux the last fork
+   also starts the helper processes of the special block
+   (`Doc/AUTOMATIC_SCHEDULE.md`).
 
 The guide affects queue selection, equality, hyperresolution, SINE, limits,
 query focus, rewriting, literal preference, arithmetic-instantiation mode and
@@ -289,12 +322,17 @@ For each strategy run, `wg_run_reasoner()`:
 5. Validates mode-derived arithmetic bounds with `wr_arithinst_configure()`.
 6. Initializes shared-style structures with `wr_glb_init_shared_complex()` and
    local run structures with `wr_glb_init_local_complex()`.
-7. Resets run-local arithmetic counters/candidate state with
-   `wr_arithinst_reset_run()`; the duplicate cache remains lazy until an actual
-   probe path.
+7. Starts with zero arithmetic counters and candidate state, since each run
+   gets a new `glb`; only the parts of a sequence run (one `glb` for several
+   sections) call `wr_arithinst_reset_run()` between the parts. The duplicate
+   cache remains lazy until an actual probe path.
 8. Disables equality if the analyzed input has no positive or negative equality
    clauses.
-9. Initializes active/passive lists with `wr_init_active_passive_lists_from_one()`.
+9. Takes the clause list of its `eq_unfold`/`flatten_goal`/`ineq_split`
+   triple, if it has one, and applies the selection of `sine_v2` or `sine`, or
+   the automatic SInE order for 100 to 10000 clauses, and the weights of
+   `conj_sym_weight` (`Doc/INPUT_PROCESSING.md`, steps 10 to 12).
+10. Initializes active/passive lists with `wr_init_active_passive_lists_from_one()`.
 
 In an ordinary one-segment run, initialization reads the single database clause
 list. In a shared-KB run, initialization may read the shared KB clause list and
@@ -322,6 +360,12 @@ strategy section.
 `Reasoner/rgenloop.c` `wr_genloop()` implements the active/passive saturation
 loop. Its inputs are the passive queues, active indexes, strategy flags, and
 representation buffers already installed in `glb`.
+
+The list below gives the main order. `Doc/SEARCH_AND_DERIVATION_PIPELINE.md`
+gives the complete order, with the steps this list leaves out: the AVATAR
+context of a picked clause, unit propagation, Inst-Gen and the ground step,
+the queue of back demodulation, unit-resulting resolution, and the
+`queue_weight_limit` / `queue_bound` drops.
 
 The loop proceeds in this order:
 
@@ -368,7 +412,8 @@ The loop uses two representations of the selected clause:
 
 Candidate selection is strategy-dependent. `hyper_queue` supports partial
 hyperresolution work. Ordinary clause-pick queues use priority and FIFO-like
-structures maintained by `clstore.c` and strategy weights from `strat.c`.
+structures maintained by `clstore.c` and strategy weights from `strat.c`
+(the term orderings are in `order.c`).
 
 Endgame mode is time-ratio driven: as the run approaches its time limit,
 `wr_genloop()` tightens resolution argument-length limits and eventually biases
@@ -596,6 +641,11 @@ loop. Important index families:
   rewrite indexes.
 * `clactivesubsume`: compact active clause meta blocks used before full
   subsumption.
+* `fsi_index` (`Reasoner/subsume.c`, 64-bit builds): the forward subsumption
+  index over the clauses of `clactivesubsume`.
+
+`Doc/INDEXES_AND_CUTS.md` lists all indexes, with the trees of the
+demodulators and of the unit cuts.
 
 When a clause becomes active, `wr_add_given_cl_active_list()` rebuilds it into
 the active term buffer, pushes it into `clactive`, possibly into
@@ -654,8 +704,13 @@ Clause history records are defined in `Reasoner/history.h`. With
 | `HISTORY_GIVEN_ORDER_POS` | Given-clause order stamp. |
 
 Then comes `HISTORY_DERIVATION_TAG_POS` and tag-specific parent/cut/path
-fields. Tags include resolve, factorial, para, equality reflexive, simplify,
-propagate, propinst, instgen, external prop, and ARITHINST.
+fields. The tags (`Reasoner/history.h`) are 1 resolve, 2 factorial, 3 para,
+4 equality reflexive, 5 simplify, 6 propagate, 7 propinst, 8 instgen, 9
+external prop, 10 ARITHINST, 11 ground SAT, 12 and 13 ground split and its
+definition, 14 a conflict clause of the congruence closure, 15 a
+`flatten_goal` definition, 16 unit-resulting resolution, 17 an `ineq_split`
+definition and 18 AVATAR; 20 (`WR_HISTORY_TAG_SHIFT`) is the shift of the
+tag in the history field.
 
 Input histories are built with `wr_build_input_history()`. Derived histories
 are built by operation-specific helpers such as:
@@ -682,7 +737,7 @@ history record.
 ## 13. Strategy and Queue Semantics
 
 Strategy JSON is parsed in `Reasoner/guide.c` and stored in `glb` fields. The
-user-level fields are summarized in `README.md`.
+user-level fields are described in `Doc/strategy_reference.md`.
 
 Important strategy effects in gkc:
 

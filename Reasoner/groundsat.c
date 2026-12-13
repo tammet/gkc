@@ -964,7 +964,7 @@ static gint em_trig[32]; static int em_ntrig=0; static int* em_nums=NULL; static
 static int em_B[64];                                               // the clause variable i -> a term id of its class, -1 free
 static gint em_gp[4096]; static int em_gc[4096];                   // the pending goals: a pattern and a term id
 static int (*em_cb)(glb*,void*,int)=NULL; static void* em_ctx=NULL; static long em_steps=0;
-/* ground_match 6, the linear rule of cvc5's multi-triggers: in one matching of
+/* ground_match 6, the linear rule of the multi-triggers: in one matching of
    a clause (one call), a ground term that served at a trigger position in a
    made instance is not used at that position again; and a cap of the steps of
    the call (ground_match_steps) */
@@ -1368,7 +1368,7 @@ int wr_ground_sat_value(glb* g, int var) {
 }
 
 /* instgen 3: solve when the ground clauses passed 2 n + 1 of the last solve
-   (n: their number then) or after 1400 given clauses, as iProver does, or
+   (n: their number then) or after 1400 given clauses, or
    always with force (the queue is empty).
    Returns 2 on a proof, 1 after a solve that gave a new model, else 0. */
 int wr_instgen_solver_check(glb* g, int force) {
@@ -1382,7 +1382,7 @@ int wr_instgen_solver_check(glb* g, int force) {
   if (wr_ground_sat_add(g)<0) return 0;
   (g->stat_instgen_solves)++;
   {
-    // no decision limit, as iProver: the selection needs a model; the end of
+    // no decision limit: the selection needs a model; the end of
     // the slice of the run stops a long solve (then no model, as at a limit)
     double lim=0; clock_t start=(g->run_start_clock);
     if (g->max_run_dseconds) lim=(g->max_run_dseconds)/10.0;

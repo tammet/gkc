@@ -474,7 +474,10 @@ gptr wr_alloc_from_cvec(glb* g, cvec buf, gint gints) {
       (g->pick_rewrite_overflow)=1;
       return NULL;
     }
-    wr_alloc_err(g," local temp buffer overflow");
+    // a term buffer of the run is full: the run ends and the next run of the
+    // schedule goes on. The browser build has smaller buffers, so this is
+    // common there; the message only from print level 12 (the runs) on
+    if ((g->print_level_flag)>11) wr_alloc_err(g," local temp buffer overflow");
     //printf("\n cpx12 CVEC_LEN(buf): %d, pos: %d, gints: %d\n",CVEC_LEN(buf),pos,gints);
     (g->alloc_err)=1;
     return NULL;    

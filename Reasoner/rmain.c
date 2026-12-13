@@ -312,6 +312,8 @@ static int wr_run_special_helpers(void* db, char* inputname) {
     argv[k++]="-print"; argv[k++]=pl;
     argv[k++]="-strategytext"; argv[k++]=text;
     if (wr_addkeys_text) { argv[k++]="-addkeys"; argv[k++]=wr_addkeys_text; }
+    // the key arith on or off holds in the helper too
+    if (wr_arith_mode) { argv[k++]="-arith"; argv[k++]=(wr_arith_mode>0 ? "on" : "off"); }
     // the input: gkc joins its input files with spaces (Main/gkc.c)
     if (strlen(inputname)>=sizeof(names)) return 0;
     strcpy(names,inputname);
@@ -1132,7 +1134,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       else (g->use_equality)=(g->use_equality_strat);
       if (((g->instgen_strat)==3 || (g->instgen_strat)==4) && wr_cnf_eq_axioms) {
         // instgen 3 and 4 with the equality axioms: equality is a predicate only,
-        // no paramodulation and no rewriting (as iProver's instantiation part);
+        // no paramodulation and no rewriting (the instantiation calculus);
         // instgen 5 keeps paramodulation (its resolution part)
         (g->use_equality)=0; (g->use_rewrite_terms_strat)=0;
       }
@@ -1172,7 +1174,7 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       else (g->use_equality)=(g->use_equality_strat);
       if (((g->instgen_strat)==3 || (g->instgen_strat)==4) && wr_cnf_eq_axioms) {
         // instgen 3 and 4 with the equality axioms: equality is a predicate only,
-        // no paramodulation and no rewriting (as iProver's instantiation part);
+        // no paramodulation and no rewriting (the instantiation calculus);
         // instgen 5 keeps paramodulation (its resolution part)
         (g->use_equality)=0; (g->use_rewrite_terms_strat)=0;
       }
@@ -1202,8 +1204,16 @@ int wg_run_reasoner(void *db, char* inputname, char* stratfile, int informat,
       wr_glb_free(g);
       break;
     } else if (!clause_count) {
-      // no clauses found: this run has none (the next run can have some);
-      // json output prints no text
+      // no clauses found. With sine the selection of this run left none: the
+      // next run goes on (a schedule ended here before 2026-12-13). Else the
+      // input has none and the search ends; json output prints no text
+      if (g->sine_strat) {
+        if ((g->print_flag) && (g->print_runs)) wr_printf("\nNo clauses selected by sine.\n");
+        if (local_db) (dbmemsegh(local_db)->local_g)=NULL;
+        wr_glb_free(g);
+        if ((iter+1)>=guideres) break;
+        continue;
+      }
       if (!(g->print_json)) wr_printf("\nNo clauses found.\n");
       wr_glb_free(g);
       if (analyze_g) analyze_g=wr_free_analyze_g(analyze_g);
@@ -1686,6 +1696,11 @@ int wg_import_otter_file(void *db, char* filename, int iskb, int* informat) {
     res=1;
   }
   if (g->in_has_fof) *informat|=(g->in_has_fof);
+#ifdef __EMSCRIPTEN__
+  // wasm: the name prefixes of wr_import_otter_file / wr_import_js_file
+  wr_str_free(g,(g->parse_skolem_prefix));
+  wr_str_free(g,(g->parse_newpred_prefix));
+#endif
   sys_free(g); // no complex values given to glb elements
   //dprintf("wg_import_otterfile ends with res\n",res); 
   return res;  
@@ -1714,6 +1729,11 @@ int wg_import_otter_string(void *db, char* instr, int iskb, int* informat) {
     res=1;
   } 
   if (g->in_has_fof) *informat|=(g->in_has_fof);
+#ifdef __EMSCRIPTEN__
+  // wasm: the name prefixes of wr_import_otter_file / wr_import_js_file
+  wr_str_free(g,(g->parse_skolem_prefix));
+  wr_str_free(g,(g->parse_newpred_prefix));
+#endif
   sys_free(g); // no complex values given to glb elements
   //dprintf("wg_import_otterfile ends with res\n",res); 
   return res;  

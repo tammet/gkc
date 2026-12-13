@@ -95,6 +95,9 @@ int wr_clterm_hashlist_len(glb* g, vec hashvec, gint hash);
 gint wr_clterm_hashlist_start(glb* g, vec hashvec, gint hash);
 gint wr_clterm_hashlist_next(glb* g, vec hashvec, gint lastel);
 int wr_clterm_hashlist_unlink(glb* g, vec hashvec, gint hash, gint prev, gint node);
+#ifdef __EMSCRIPTEN__
+void wr_clterm_free_unlinked(glb* g);
+#endif
 
 gptr wr_clterm_alloc_hashnode(glb* g);
 void wr_clterm_free_hashnode(glb* g, gptr node);

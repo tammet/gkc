@@ -5,7 +5,7 @@
 @rem * configuration is set in config-w32.h
 @rem * compiler switches /w... suppress specific unnecessary warnings
 
-@rem PicoSAT (Picosat/, MIT licence) on its own, with the flags E uses (TRACE for the clausal core)
+@rem PicoSAT (Picosat/, MIT licence) on its own, with the flags TRACE and NDEBUG (TRACE for the clausal core)
 @rem NGETRUSAGE: Windows has no getrusage; gkc does not use the PicoSAT time
 cl /O2 /DTRACE /DNDEBUG /DNGETRUSAGE /c /FoPicosat/picosat.obj Picosat/picosat.c
 cl /O2 /W2 /w34005 /wd4477 /wd4311 /wd4133 /Fegkc ^

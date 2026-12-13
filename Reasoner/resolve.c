@@ -84,7 +84,7 @@ static int wr_instgen_unit_cl(glb* g, gptr cl) {
 }
 
 /* instgen 2 and 3: 1 when the unifier changes the one-constant grounding of the
-   atom (iProver's condition L sigma bot != L bot): some variable of the atom is
+   atom (the condition L sigma bot != L bot): some variable of the atom is
    bound to a term that is not a variable and not the constant of the grounder */
 static int wr_instgen_changes_atom(glb* g, gint t, gint bot) {
   gptr tp; int i, len;

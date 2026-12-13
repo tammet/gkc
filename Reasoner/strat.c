@@ -897,8 +897,7 @@ static int wr_term_cmp(glb* g, gint a, gint b, gptr vb) {
   return wr_kbo_cmp(g,a,b,vb);
 }
 
-/* Superposition literal order. Predicate atoms are above proper equalities
-   (as in iProver). For equations use the multiset extension of KBO on the
+/* Superposition literal order. Predicate atoms are above proper equalities. For equations use the multiset extension of KBO on the
    two sides, repeating both sides of a disequality. */
 static int wr_sel_eq_sides(glb* g, gint atom, gint* sides) {
   gptr rec=rotp(g,atom);
@@ -1108,7 +1107,7 @@ static int wr_single_best_literal(glb* g, gptr cl, int len) {
   return best;
 }
 
-/* The standard term weight of E: 2 for a symbol (a function symbol, a
+/* The standard term weight: 2 for a symbol (a function symbol, a
    constant, a string or a number), 1 for a variable. */
 
 static long wr_sel_std_weight(glb* g, gint t) {
@@ -1142,7 +1141,7 @@ static int wr_unique_max_explicit(glb* g, gptr cl, int len) {
   return nmax>=2;
 }
 
-/* unique_max_or_complex (E's SelectMaxLComplexAvoidPosPred): mask holds the
+/* unique_max_or_complex: mask holds the
    maximal flags of the ordinary literals. With no negative or at most one
    maximal literal the maximal set stays. Otherwise one negative: the least
    of (w1, w2, w3), the first in the clause on a tie: w1 = 100 if not

@@ -21,7 +21,7 @@ fi
 # * the -static flag is for static linking, can be safely removed
 # * optionally add other switches, like -pg switch for profiling:
 
-# PicoSAT (Picosat/, MIT licence) on its own, with the flags E uses (-DTRACE for the clausal core)
+# PicoSAT (Picosat/, MIT licence) on its own, with the flags -DTRACE -DNDEBUG (-DTRACE for the clausal core)
 
 ${CC} -O3 -DTRACE -DNDEBUG -c -o Picosat/picosat.o Picosat/picosat.c || exit 1
 

@@ -411,7 +411,7 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
     } else if (!strcmp(key,"kbo_scheme")) {
       // a short form of kbo_weights and kbo_precedence: "equal" (equal,
       // fields_gint; the default), "invfreq" (invfreqrank, invfreq: the main
-      // pair of E), "invfreqconstmin", "invfreqconjmax", "unary_first", "arity"
+      // pair), "invfreqconstmin", "invfreqconjmax", "unary_first", "arity"
       // (invfreqrank with that precedence), "precedence" (the weights
       // precedence, the precedence invfreq); kbo_weights or kbo_precedence go
       // before it for their part. With term_ordering lpo only its precedence is used.
@@ -431,7 +431,7 @@ int wr_parse_guide_section(glb* g, cJSON *guide, int runnr, char** outstr, int s
     } else if (!strcmp(key,"kbo_weights")) {
       // the weights of KBO (only with term_ordering kbo; lpo has no weights and
       // ignores the key): "equal" (every symbol, constant and variable the same
-      // weight), "invfreqrank" (E's scheme) or "precedence" (the place in the precedence)
+      // weight), "invfreqrank" (the rank of the frequency) or "precedence" (the place in the precedence)
       if (json_isstring(elem) && json_valuestring(elem) && !strcmp(json_valuestring(elem),"equal")) {
         (g->kbo_weights)=KBO_WEIGHTS_EQUAL; (g->kbo_weights_set)=1;
       } else if (json_isstring(elem) && json_valuestring(elem) && !strcmp(json_valuestring(elem),"invfreqrank")) {
@@ -1010,7 +1010,8 @@ static const wr_preparse_key wr_preparse_keys[]={
   {"helper_stage",NULL,0,0,0,0,NULL},
   {"eqw_auto",&wr_eqw_auto,0,1,1,0,"the value of eqw_auto must be 0 or 1"},
   {"urr_auto",&wr_urr_auto,0,1,1,0,"the value of urr_auto must be 0 or 1"},
-  {"compactstrats",&wr_compactstrats,0,1,1,0,"the value of compactstrats must be 0 or 1"},
+  {"strategies",NULL,0,0,0,0,NULL},
+  {"arith",NULL,0,0,0,0,NULL},
   {NULL,NULL,0,0,0,0,NULL}
 };
 
@@ -1040,6 +1041,16 @@ static int wr_set_preparse_key_other(const char* key, cJSON* it) {
       wr_helper_mode=1;
     }
 #endif
+  } else if (!strcmp(key,"strategies")) {
+    // the rows of the schedule tables to use (Reasoner/makeguide.c)
+    int v=(cJSON_IsString(it) ? wr_strategies_value(it->valuestring) : -1);
+    if (v<0) { wr_errprint("the value of strategies must be all, default or strong"); return -1; }
+    wr_strategies=v;
+  } else if (!strcmp(key,"arith")) {
+    // numeric instantiation: auto, on or off (Reasoner/makeguide.c)
+    int v=(cJSON_IsString(it) ? wr_arith_mode_value(it->valuestring) : -2);
+    if (v<-1) { wr_errprint("the value of arith must be auto, on or off"); return -1; }
+    wr_arith_mode=v;
   } else if (!strcmp(key,"helper_stage")) {
     if (cJSON_IsNumber(it) && it->valueint>0) wr_helper_stage=it->valueint;
   }

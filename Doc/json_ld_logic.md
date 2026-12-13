@@ -4,8 +4,10 @@ JSON-LD-LOGIC Input Format
 JSON-LD-LOGIC is GKC's JSON input format. It embeds classical first-order
 formulas in JSON, with optional semantic-web compatibility via JSON-LD keys.
 
-Files typically use the `.js` extension and are valid JSON with the
-addition of C-style comments (`//` line comments and `/* ... */` block comments).
+A file is read as JSON-LD-LOGIC only when the suffix of its name starts with
+`.js` (`.jss` selects the streaming reader); any other file goes to the TPTP
+and simple-syntax parser. The files are JSON with the addition of C-style
+comments (`//` line comments and `/* ... */` block comments).
 
 See also https://github.com/tammet/json-ld-logic for the format proposal.
 
@@ -48,7 +50,8 @@ Top-Level JSON Keys
 ### Metadata keys
 
   * **`@name`** (string): Name identifier for the clause, used in
-    proof output.
+    proof output. A formula without a name gets the name `frm_N`, where N is
+    its place in the file: `[in,frm_1] bird(tweety).`
 
   * **`@role`** (string): Role of the statement in the problem. Values:
     - `"axiom"`: background knowledge (default if no role specified)
@@ -59,6 +62,12 @@ Top-Level JSON Keys
     - `"question"`: question to answer (like conjecture but may seek
       variable bindings)
 
+    Another role value is an input error:
+    `{"error": "error in formula nr 2: unknown role value used"}`. A key that
+    starts with `@` and is not listed here is ignored. A `"conjecture"` of a
+    JSON file gives `% SZS status Unsatisfiable` with `-tptp`; only a TPTP
+    `fof` conjecture gives `Theorem`.
+
 ### Structural keys (JSON-LD compatibility)
 
   * **`@context`**: JSON-LD context for URI expansion
@@ -68,13 +77,21 @@ Top-Level JSON Keys
   * **`@list`**: Marks a list structure
   * **`@set`**: Marks a set structure
   * **`@base`**: Base URI for relative references when used inside `@context`
+  * **`@value`**, **`@vocab`**: read as in JSON-LD
+
+A JSON-LD node object without `@logic` becomes triples: `{"@id":"john",
+"father":"pete"}` gives `$arc(john,father,pete)`. Inside `{"@id":"g1",
+"@graph":[...]}` the same object gives `$narc(john,father,pete,g1)`. `@base`
+expands an id: `'http://x.org/john'`.
 
 ### Include key
 
   * **`@include`** (string): Path to a file to include. The file is parsed
     and its contents added to the problem. Searched in: the folder of the
     JSON file that contains it; if not found there, the folder of the `TPTP`
-    environment variable, or `/opt/TPTP/` when `TPTP` is not set.
+    environment variable, or `/opt/TPTP/` when `TPTP` is not set. A file whose
+    name does not have a suffix starting with `.js` is read as TPTP or simple
+    syntax.
 
 GKC is a classical prover. GK-only confidence annotations, default-rule
 blockers, and similarity metadata are outside this format reference and are
@@ -108,7 +125,7 @@ Use `=>` as an infix operator in a three-element array:
 
     [["bird","?:X"], "=>", ["flies","?:X"]]
 
-This is equivalent to the clause `["-bird","?:X"], ["flies","?:X"]`.
+This is equivalent to the clause `[["-bird","?:X"], ["flies","?:X"]]`.
 
 Reverse implication:
 
@@ -168,7 +185,12 @@ Variables are strings prefixed with `?:`:
 
 Free variables in a clause are implicitly universally quantified.
 
-Blank nodes (JSON-LD style) use `_:` prefix: `"_:node1"`.
+The variable list of a quantifier may also give a plain capitalized name:
+`["forall", ["X"], ["p","X"]]` binds `X`. `-convert -json` writes variables
+in this form. Outside a quantifier, `"X"` is a constant.
+
+Blank nodes (JSON-LD style) use `_:` prefix: `"_:node1"`. A blank node is a
+plain constant: an answer shows it as `$ans('_:node1')`.
 
 
 Special Predicates
@@ -191,7 +213,7 @@ The convenience `@question` form constructs the corresponding answer query:
 For semantic web / RDF data:
 
     ["$arc", subject, predicate, object]        // unnamed triple
-    ["$narc", subject, predicate, object, id]   // named triple
+    ["$narc", subject, predicate, object, id]   // a triple of the graph id (the @id of the enclosing @graph)
 
 ### List operations
 
@@ -199,20 +221,34 @@ For semantic web / RDF data:
   * `$first`: first element of a list
   * `$rest`: rest of a list (tail)
   * `$nil`: empty list
-  * `$is_list`: test if argument is a list
+  * `$is_list`: meant as a test if the argument is a list; gkc does not
+    evaluate it at present (`-$is_list($list(1,$nil)).` gives no proof)
 
-Lists can also be written in bracket notation: `[1, 2, 3]` within terms.
+A list is written `{"@list":[1,2,3]}` (or `{"@set":[...]}`), which gives
+`$list(1,$list(2,$list(3,$nil)))`, or with `["$list",head,tail]`. A plain JSON
+array `[1,2,3]` in the place of a term is an error: it is read as an atom.
 
-### Arithmetic predicates
+### Arithmetic
+
+Predicates:
 
   * `$less`, `$greater`, `$lesseq`, `$greatereq`: comparison
-  * `$sum`, `$product`, `$difference`, `$quotient`, `$remainder`: operations
+  * `$is_int`, `$is_real`, `$is_number`, `$is_atom`, `$is_map`: type tests
+
+Functions:
+
+  * `$sum`, `$product`, `$difference`, `$quotient`, `$uminus`: operations
+  * `$quotient_e`, `$quotient_t`, `$quotient_f`, `$remainder_e`,
+    `$remainder_t`, `$remainder_f`: integral quotients and remainders
   * `$floor`, `$ceiling`, `$round`, `$truncate`: rounding
-  * `$is_int`, `$is_real`, `$is_number`: type tests
+  * `$to_int`, `$to_real`: conversions
 
 Infix shorthand: `+`, `-`, `*`, `/` in terms.
 
-The strings `"+"`, `"-"`, `"*"`, `"/"` and `"<"` are the arithmetic of gkc. A
+The strings `"+"`, `"-"`, `"*"` and `"/"` are the arithmetic of gkc. A
+comparison is written `$less` and the others above: an atom `["<",1,2]` is not
+evaluated (the TPTP printer prints an atom named `<` as `$less`, but gkc does
+not compute it). A
 plain symbol with one of these names, such as the quoted name `'+'` of a TPTP
 problem, is written with single quotes inside the string: `"'+'"`. The JSON
 output of gkc writes such a symbol in this form, so a proof read back keeps its
@@ -220,8 +256,9 @@ meaning.
 
 ### String predicates
 
-  * `$is_distinct`: test if argument is a string (distinct symbol)
-  * `$strlen`: string length
+  * `$is_distinct`: meant as a test if the argument is a string (distinct
+    symbol); gkc does not evaluate it at present
+  * `$strlen` (a function): string length, `[["$strlen","#:abc"],"=",3]`
   * `$substr(A,B)`: test whether distinct symbol A is a substring of B
   * `$substrat(A,B,N)`: test whether A occurs in B at zero-based position N
 

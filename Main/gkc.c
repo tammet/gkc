@@ -201,9 +201,21 @@ void* global_shmptr; // this is used by signal_handler of timer signal to cleanu
 
 /** top level */
 
+#ifdef __EMSCRIPTEN__
+// wasm: the arrays of parse_cmdline, freed after gkc_main. A browser page calls
+// main again and again in one wasm memory.
+static char** gkc_cmdline_arrays[4];
+#endif
+
 int main(int argc, char **argv) {
   int code;
   code=gkc_main(argc,argv);
+#ifdef __EMSCRIPTEN__
+  for(int k=0;k<4;k++) {
+    if (gkc_cmdline_arrays[k]) free(gkc_cmdline_arrays[k]);
+    gkc_cmdline_arrays[k]=NULL;
+  }
+#endif
   //printf("\n exit code %d\n",code);
   return code;
 }
@@ -420,7 +432,9 @@ int gkc_main(int argc, char **argv) {
       return(1);   
     } else {
       //err_printf(json,"error when reading file or text");     
-      if (tptp) printf("%% SZS status InputError for %s\n",inputname);
+      // -convert of json input ends here after the converted text: no proof
+      // attempt, so no SZS status line
+      if (tptp && !convert) printf("%% SZS status InputError for %s\n",inputname);
 #ifdef __EMSCRIPTEN__
       if (dbmemsegh(shmptr)->infrm_mpool) wg_free_mpool(shmptr, dbmemsegh(shmptr)->infrm_mpool);
       wg_delete_local_database(shmptr);
@@ -1088,7 +1102,7 @@ void usage(char *prog) {
          "\n"\
          "options and parameters for using the shared memory database of axioms:\n"\
          "  -usekb <query file>\n"\
-         "     use the shared-memory axioms with the required local query file\n"\
+         "     use the shared-memory axioms with a local query file (or -text, -jstext)\n"\
          "  -mbnr <shared memory database nr>\n"\
          "     if omitted, number 1000 is used\n"\
          "  gkc -readkb <logic file>\n"\
@@ -1125,13 +1139,19 @@ void usage(char *prog) {
          "     if present, convert to clauses only, otherwise search for proof\n"\
          "  -derived\n"\
          "     print out all the derived clauses\n"\
-         "  -compactstrats\n"\
-         "     leave out the runs of the automatic schedule that have no known proof\n"\
          "  -version\n"\
          "     show gkc version\n"\
          "  -help\n"\
          "     show this help text;\n"\
-         "     see https://github.com/tammet/gkc for details and examples\n");
+         "     see https://github.com/tammet/gkc for details and examples\n"\
+         "\n"\
+         "options with a word value:\n"\
+         "  -strategies VALUE\n"\
+         "     the rows of the automatic schedule to use: all, default (the default)\n"\
+         "     or strong; default and strong leave out rows without known proofs\n"\
+         "  -arith VALUE\n"\
+         "     numeric instantiation for arithmetic: auto (the default), on or off;\n"\
+         "     on forces it in every run, off prohibits it\n");
 }
 
 /** Handle the user-supplied database size (or pick a reasonable
@@ -1239,6 +1259,11 @@ char** parse_cmdline(int argc, char **argv, char** cmdstr, int* mbnr, int* mbsiz
   lstrings=(char**)malloc(sizeof(char*)*maxlstrings);
   ljstrings=(char**)malloc(sizeof(char*)*maxlstrings);
   lfiles=(char**)malloc(sizeof(char*)*maxlfiles);
+#ifdef __EMSCRIPTEN__
+  // the end of this function frees the unused ones and records the others
+  gkc_cmdline_arrays[0]=nargv; gkc_cmdline_arrays[1]=lstrings;
+  gkc_cmdline_arrays[2]=ljstrings; gkc_cmdline_arrays[3]=lfiles;
+#endif
 
   // loop over all command line elements
   for(i=0; i<argc; i++) {
@@ -1373,10 +1398,28 @@ char** parse_cmdline(int argc, char **argv, char** cmdstr, int* mbnr, int* mbsiz
         }   
       } else if (!(strncmp(arg,"-derived",8))) {
         *printderived=1;    
-      } else if (!strcmp(arg,"-compactstrats")) {
-        // the automatic schedule without the runs that have no known proof
-        extern int wr_compactstrats;
-        wr_compactstrats=1;
+      } else if (!strcmp(arg,"-strategies")) {
+        // the rows of the automatic schedule to use (Reasoner/makeguide.c)
+        extern int wr_strategies;
+        int wr_strategies_value(const char* s);
+        int v=(i+1<argc ? wr_strategies_value(argv[i+1]) : -1);
+        if (v<0) {
+          printf("Error: -strategies needs the value all, default or strong\n");
+          exit(1);
+        }
+        wr_strategies=v;
+        i++;
+      } else if (!strcmp(arg,"-arith")) {
+        // numeric instantiation (Reasoner/arithinst.c, Reasoner/makeguide.c)
+        extern int wr_arith_mode;
+        int wr_arith_mode_value(const char* s);
+        int v=(i+1<argc ? wr_arith_mode_value(argv[i+1]) : -2);
+        if (v<-1) {
+          printf("Error: -arith needs the value auto, on or off\n");
+          exit(1);
+        }
+        wr_arith_mode=v;
+        i++;
       } else if (!(strncmp(arg,"-tptp",5))) {
         *tptp=1;       
       } else if (!(strncmp(arg,"-json",5))) {
@@ -1497,6 +1540,10 @@ char** parse_cmdline(int argc, char **argv, char** cmdstr, int* mbnr, int* mbsiz
     *lfilesptr=NULL;
     free(lfiles);
   } 
+#ifdef __EMSCRIPTEN__
+  gkc_cmdline_arrays[1]=*lstringsptr; gkc_cmdline_arrays[2]=*ljstringsptr;
+  gkc_cmdline_arrays[3]=*lfilesptr;
+#endif
   //printf("\nexiting\n");
   return nargv;
 }

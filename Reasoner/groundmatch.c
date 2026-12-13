@@ -44,15 +44,15 @@ extern "C" {
    that stay free take the list of constants; with 2 all literals but at most
    one must match an atom of the set (of any round) with the other sign; with
    3 all literals must match (hyper-linking, Lee and Plaisted 1992); with 4
-   the trigger form of cvc5 (E-matching without congruence): the minimal
+   the trigger form of E-matching without congruence: the minimal
    compound terms of a clause that contain its variables are matched against
    the ground terms of the ground set (an atom other than an equality is a
    term too, of the sort Bool); a term with all variables of the clause
    is a single trigger, else a set of terms that together have them all is a
-   multi-trigger (cvc5's default selection). Value 5 matches the triggers
+   multi-trigger. Value 5 matches the triggers
    modulo the classes of the congruence closure when it is ready
    (groundsat.c; else as value 4), value 6 adds
-   the linear rule of cvc5's multi-triggers and the step cap
+   the linear rule of the multi-triggers and the step cap
    ground_match_steps, and value 7 grounds over the reachable atoms (the
    functions wr_gr_* below). Every instance is an instance of a clause of the
    run, made by
@@ -243,7 +243,7 @@ static int wr_gm_update(glb* g) {
       if (wr_gm_tadded[pv]) continue;
       wr_gm_tadded[pv]=1;
       at=gr[2*pv]; ap=decode_record(g->db,at); al=get_record_len(ap);
-      // an atom other than an equality is a term too (of the sort Bool, as in cvc5)
+      // an atom other than an equality is a term too (of the sort Bool)
       if (!wr_equality_atom(g,at) && wr_gm_tpush(&wr_gm_tnew,&wr_gm_ntnew,&wr_gm_captnew,wr_gm_all[e].sym,at)<0) return -1;
       for(ai=RECORD_HEADER_GINTS+(g->unify_firstuseterm)+1; ai<RECORD_HEADER_GINTS+al; ai++) {
         int r=wr_gm_tcollect(g,ap[ai],1);
@@ -429,8 +429,7 @@ static int wr_gm_has_skolem(glb* g, gint t) {
    or atom is in the table now (value 2, decided in each round: a symbol that an
    instance gives a ground term is allowed again). Such a term has no ground
    instance before an instance of the clause makes one, so as a trigger it
-   blocks the clause; cvc5 has no Skolem term (its nested quantifier stays a
-   literal), and with --multi-trigger-when-single it adds a multi-trigger of
+   blocks the clause; the key ground_trig_multi then adds a multi-trigger of
    the other terms */
 static long wr_gm_tfirst(wr_gm_tentry* e, long n, gint sym);
 static int wr_gm_nosk=0, wr_gm_modcc=0;
@@ -450,7 +449,7 @@ static int wr_gm_has_unground(glb* g, gint t) {
 }
 
 /* the candidates: the compound terms with variables (not the atoms); a term
-   is left out when one of its subterms has the same variables (cvc5's min) */
+   is left out when one of its subterms has the same variables (only the minimal terms) */
 static void wr_gm_tcands(glb* g, gint t, wr_gm_state* s, gint* cands, uint64_t* cmask, int* nc) {
   gptr tp; int i, len, sub=0; uint64_t m;
   if (!isdatarec(t)) return;
@@ -536,8 +535,8 @@ static void wr_gm_triggers(glb* g, wr_gm_state* s) {
       }
     }
     if (!(g->ground_trig_multi)) return;
-    // ground_trig_multi: also the multi-trigger of the other terms (as cvc5's
-    // --multi-trigger-when-single); it shares the budget of the clause
+    // ground_trig_multi: also the multi-trigger of the other terms, also when
+    // a single trigger exists; it shares the budget of the clause
     if (s->count>=s->budget || s->res==2 || s->res<0 || wr_ground_deadline_hit) return;
     for(i=0,k=0;i<nc;i++) if (cmask[i]!=all) { cands[k]=cands[i]; cmask[k]=cmask[i]; k++; }
     nc=k;
@@ -557,7 +556,7 @@ static void wr_gm_triggers(glb* g, wr_gm_state* s) {
     for(i=0;i<nc && have!=all;i++) if ((cmask[i]&~have)!=0) { trig[ntrig++]=cands[i]; have|=cmask[i]; }
   }
   if (have!=all) {
-    // some variable is in no compound term: no trigger (as cvc5); with
+    // some variable is in no compound term: no trigger; with
     // ground_trig_free the terms found are the trigger and the variables they
     // leave free take the constants of the list (wr_gm_emit), within the budget
     // of the clause; with no term at all the clause gets those instances alone

@@ -354,7 +354,7 @@ eqpre_auto_ueq_large	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test
 eqpre_auto_ueq_noflat	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1,"long_auto":0,"gj_auto":0,"eqw_auto":0}' Test/eqpre/u4_ueq_noflat.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2, "back_demod": 1},;;!"flatten_goal";;SZS status Unsatisfiable	10
 eqpre_auto_feq_small	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/f1_feq_small.p	output:"query_preference":0, "flatten_goal": 1},;;!"eq_unfold";;SZS status Unsatisfiable	10
 # "flatten_goal": with a space is the text of eqpre_auto; the avatar and SInE runs (makeguide.c avatar_runs) write "flatten_goal":1
-eqpre_auto_feq_large	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/f2_feq_large.p	output:!"flatten_goal": ;;!"eq_unfold";;SZS status Unsatisfiable	10
+eqpre_auto_feq_large	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/f2_feq_large.p	output:!"flatten_goal": ;;!"eq_unfold": ;;SZS status Unsatisfiable	10
 eqpre_auto_feq_noflat	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":1}' Test/eqpre/g3_vars.p	output:!"flatten_goal";;!"eq_unfold";;SZS status Unsatisfiable	10
 eqpre_auto_off	-tptp -print 13 -seconds 5 -addkeys '{"eqpre_auto":0,"long_auto":0,"gj_auto":0,"eqw_auto":0}' Test/eqpre/g2_small.p	output:!"flatten_goal";;!"eq_unfold";;SZS status Unsatisfiable	10
 eqpre_auto_default_ueq	-tptp -print 13 -seconds 5 Test/eqpre/g2_small.p	output:{"max_dseconds": 1, "strategy":["unit"], "query_preference": 1, "eq_unfold": 2, "back_demod": 1},;;{"max_dseconds": 1, "strategy":["unit"], "query_preference": 0, "weight_select_ratio":20, "depth_penalty":100, "eq_unfold": 2, "flatten_goal": 2, "back_demod": 1},;;SZS status Unsatisfiable	10
@@ -504,7 +504,7 @@ match_m6_multi_5	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"ground
 match_m7_unit_eq_5	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"ground_cc_check":1,"ground_sat_input_ms":2000,"max_given":1,"strategy":["negative_pref"],"max_dseconds":1,"ground_match":5}' Test/match/m7_unit_equation_goal_unsat.p	output:stat_ground_sat_input_proofs: 1;;stat_ground_cc_check_diff: 0	10
 # the deadline inside the rounds of matching: the check with 500 ms stops near it
 match_m8_round_deadline	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"ground_sat_input_ms":500,"ground_sat_input_only":1,"ground_match":5,"max_given":1,"strategy":["negative_pref"],"max_dseconds":1}' Test/match/m8_round_deadline_sat.p	output:result: proof not found.	5
-# ground_match 6, the linear rule of cvc5's multi-triggers: a large product (m9), and the needed instance kept (m10)
+# ground_match 6, the linear rule of the multi-triggers: a large product (m9), and the needed instance kept (m10)
 match_m9_linear_6	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"ground_cc_check":1,"ground_sat_input_ms":2000,"ground_sat_input_only":1,"max_given":1,"strategy":["negative_pref"],"max_dseconds":1,"ground_match":6}' Test/match/m9_linear_product_unsat.p	output:stat_ground_sat_input_proofs: 1;;stat_ground_cc_check_diff: 0	10
 match_m10_linear_6	-print 15 -strategytext '{"ground_sat":20,"ground_cc":1,"ground_cc_check":1,"ground_sat_input_ms":2000,"ground_sat_input_only":1,"max_given":1,"strategy":["negative_pref"],"max_dseconds":1,"ground_match":6}' Test/match/m10_linear_keeps_needed_unsat.p	output:stat_ground_sat_input_proofs: 1;;stat_ground_cc_check_diff: 0	10
 # a clause changed by cnf_eq_res_del is a source of the matching
@@ -898,11 +898,13 @@ order_kbo_cases_occurrence	Test/ordering/o1_cases.p -strategytext '{"strategy":[
 special_block_forced	-tptp -parallel 4 -seconds 1 -print 16 -addkeys '{"special_block":2,"presat":0}' Test/ordering/lpo_auto_feq50.p	output:special block: stages 31	10
 special_block_none	-tptp -parallel 4 -seconds 1 -print 16 -addkeys '{"presat":0}' Test/ordering/lpo_auto_feq50.p	output:special block: stages 0, first run after the 1 s block -1	10
 special_helper_bad_fd	-tptp -parallel 1 -strategytext '{"helper_fd":1,"runs":[{"max_dseconds":10,"strategy":["negative_pref"]}]}' Test/ordering/lpo_auto_feq50.p	output:!SZS status;;!result	10
-compactstrats_option	-print 13 -seconds 1 -compactstrats Test/ordering/lpo_auto_feq49.p	output:{"max_dseconds":1, "strategy":["hardness_pref", "max_ground_weight"], "query_preference":0, "flatten_goal": 1};;!{"max_dseconds":1, "sine":5, "strategy":["negative_pref"], "query_preference":1, "flatten_goal": 1}	10
-compactstrats_key	-print 13 -seconds 1 -addkeys '{"compactstrats":1}' Test/ordering/lpo_auto_feq49.p	output:{"max_dseconds":1, "strategy":["hardness_pref", "max_ground_weight"], "query_preference":0, "flatten_goal": 1};;!{"max_dseconds":1, "sine":5, "strategy":["negative_pref"], "query_preference":1, "flatten_goal": 1}	10
-compactstrats_default	-print 13 -seconds 1 Test/ordering/lpo_auto_feq49.p	output:{"max_dseconds":1, "strategy":["hardness_pref", "max_ground_weight"], "query_preference":0, "flatten_goal": 1};;{"max_dseconds":1, "sine":5, "strategy":["negative_pref"], "query_preference":1, "flatten_goal": 1}	10
-compactstrats_key_off	-print 13 -seconds 1 -compactstrats -addkeys '{"compactstrats":0}' Test/ordering/lpo_auto_feq49.p	output:{"max_dseconds":1, "strategy":["hardness_pref", "max_ground_weight"], "query_preference":0, "flatten_goal": 1};;{"max_dseconds":1, "sine":5, "strategy":["negative_pref"], "query_preference":1, "flatten_goal": 1}	10
-compactstrats_bad	-seconds 1 -addkeys '{"compactstrats":2}' Test/ordering/lpo_auto_feq49.p	error:the value of compactstrats must be 0 or 1	10
+strategies_all	-print 13 -seconds 1 -strategies all Test/ordering/lpo_auto_feq49.p	output:{"max_dseconds":10, "strategy":["unit"], "query_preference":1, "term_ordering":"lpo", "term_precedence":"unary_first", "flatten_goal": 1};;{"max_dseconds":1, "strategy":["unit"], "query_preference":0, "flatten_goal": 1}	10
+strategies_none	-print 13 -seconds 1 Test/ordering/lpo_auto_feq49.p	output:!{"max_dseconds":10, "strategy":["unit"], "query_preference":1, "term_ordering":"lpo", "term_precedence":"unary_first", "flatten_goal": 1};;{"max_dseconds":1, "strategy":["unit"], "query_preference":0, "flatten_goal": 1}	10
+strategies_default	-print 13 -seconds 1 -strategies default Test/ordering/lpo_auto_feq49.p	output:!{"max_dseconds":10, "strategy":["unit"], "query_preference":1, "term_ordering":"lpo", "term_precedence":"unary_first", "flatten_goal": 1};;{"max_dseconds":1, "strategy":["unit"], "query_preference":0, "flatten_goal": 1}	10
+strategies_strong	-print 13 -seconds 1 -strategies strong Test/ordering/lpo_auto_feq49.p	output:!{"max_dseconds":10, "strategy":["unit"], "query_preference":1, "term_ordering":"lpo", "term_precedence":"unary_first", "flatten_goal": 1};;!{"max_dseconds":1, "strategy":["unit"], "query_preference":0, "flatten_goal": 1}	10
+strategies_key	-print 13 -seconds 1 -addkeys '{"strategies":"all"}' Test/ordering/lpo_auto_feq49.p	output:{"max_dseconds":10, "strategy":["unit"], "query_preference":1, "term_ordering":"lpo", "term_precedence":"unary_first", "flatten_goal": 1};;{"max_dseconds":1, "strategy":["unit"], "query_preference":0, "flatten_goal": 1}	10
+strategies_key_bad	-seconds 1 -addkeys '{"strategies":"compact"}' Test/ordering/lpo_auto_feq49.p	error:the value of strategies must be all, default or strong	10
+strategies_option_bad	-seconds 1 -strategies 1 Test/ordering/lpo_auto_feq49.p	output:Error: -strategies needs the value all, default or strong	10
 #
 # The strategy keys without a case before (Test/keys/README.md): one case per key, under 1 s
 key_max_length	-print 15 Examples/dreadbury.txt -strategytext '{"strategy":["negative_pref"],"query_preference":0,"max_seconds":2,"max_length":1}'	noproof	10
@@ -941,6 +943,13 @@ key_arith_inst_global_limit	-print 15 Test/arithmetic/arithmetic_instantiation13
 key_arith_inst_keep_limit	-print 15 Test/arithmetic/arithmetic_instantiation13_cars_answer.txt -strategytext '{"strategy":["unit"],"query_preference":0,"max_given":200,"arith_inst_keep_limit":1}'	output:result: proof found;;kept=1 proofs=0	10
 key_arith_inst_max_vars	Test/arithmetic/arithmetic_instantiation13_cars_answer.txt -strategytext '{"strategy":["unit"],"query_preference":0,"max_given":200,"arith_inst_max_vars":1}'	output:result: proof found;;!unknown setting	10
 key_arith_inst_depth_limit	Test/arithmetic/arithmetic_instantiation13_cars_answer.txt -strategytext '{"strategy":["unit"],"query_preference":0,"max_given":200,"arith_inst_depth_limit":1}'	output:result: proof found;;!unknown setting	10
+arith_key_off	Examples/arithmetic_instantiation_apples.txt -seconds 5 -arith off	output:proof not found	15
+arith_key_on_product	Examples/arithmetic_instantiation_product.txt -seconds 20 -arith on	proof	30
+arith_auto_product	Examples/arithmetic_instantiation_product.txt -seconds 20	proof	30
+arith_eq_frontier	Test/arithmetic/arithmetic_instantiation_eq_frontier.txt -strategytext '{"strategy":["negative_pref"],"query_preference":0,"max_dseconds":10}'	proof	10
+arith_eq_frontier_off	Test/arithmetic/arithmetic_instantiation_eq_frontier.txt -arith off -strategytext '{"strategy":["negative_pref"],"query_preference":0,"max_dseconds":10}'	noproof	10
+arith_key_bad	-seconds 1 -addkeys '{"arith":"yes"}' Examples/arithmetic_instantiation_apples.txt	error:the value of arith must be auto, on or off	10
+arith_option_bad	-seconds 1 -arith 2 Examples/arithmetic_instantiation_apples.txt	output:Error: -arith needs the value auto, on or off	10
 fork_bad_second_run	Test/defects/fork_bad_second_run.txt -parallel 2 -strategytext '{"runs":[{"strategy":["unit"],"max_depth":2,"max_seconds":3}, 5, {"strategy":["unit"]}]}'	proof	10
 tptp_name_quote	-tptp Test/defects/tptp_name_quote.p	output:fof('ax\'1', axiom, p(c),;;file('Test/defects/tptp_name_quote.p','ax\'1'));;[status(thm)],['ax\'1']	10
 tptp_name_integer	-tptp Test/defects/tptp_name_integer.p	output:fof(3, conjecture, q(c),;;file('Test/defects/tptp_name_integer.p',3));;fof('3_$neg', negated_conjecture;;[status(cth)],[3]));;fof(1, axiom,	10

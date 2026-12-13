@@ -425,8 +425,11 @@ gint wr_build_calc_term(glb* g, gint x) {
       if (comp) {        
         res=wr_compute_from_termptr(g,yptr,comp); 
         if (res==WG_ILLEGAL) return WG_ILLEGAL;  
-        if (g->arith_inst_probe_active && wr_computation_is_arithmetic(comp) &&
-            res!=encode_record(db,yptr)) {
+        // a probe of numeric instantiation counts a calculation; with the key
+        // arith also a computed equality (number = number)
+        if (g->arith_inst_probe_active && res!=encode_record(db,yptr) &&
+            (wr_computation_is_arithmetic(comp) ||
+             (comp==COMP_FUN_EQUAL && g->arith_eq_frontiers))) {
           ++(g->tmp_arithinst_calc_count);
         }
         if (res==ACONST_TRUE) return ACONST_TRUE;

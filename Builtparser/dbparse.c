@@ -393,6 +393,11 @@ int wr_import_otter_file(glb* g, char* filename, char* strasfile, cvec clvec, in
   // set globals for parsing
   (g->filename)=filename;
   (g->parse_is_included_file)=isincluded;
+#ifdef __EMSCRIPTEN__
+  // wasm: an included file comes here again with the same g
+  wr_str_free(g,(g->parse_skolem_prefix));
+  wr_str_free(g,(g->parse_newpred_prefix));
+#endif
   (g->parse_skolem_prefix)=wr_str_new(g,100);
   strncpy((g->parse_skolem_prefix),DEFAULT_SKOLEM_PREFIX,99);
   //(g->parse_skolem_nr)=0;

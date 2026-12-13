@@ -100,18 +100,18 @@
 #define SOS_ORDERING_NONE 2     // "none": query_focus uses the ordering in no place
 #define WR_QF_FORCE3(g) ((g)->queryfocus_strat && (g)->sos_ordering!=SOS_ORDERING_FULL) // the places where query_focus sets 3 or leaves out a test
 #define KBO_WEIGHTS_EQUAL 0        // strategy key kbo_weights "equal": every symbol, constant and variable 10
-#define KBO_WEIGHTS_INVFREQRANK 1  // "invfreqrank" (E): a function symbol by the rank of its frequency, a constant and a variable 1 (times 10)
-#define KBO_WEIGHTS_PRECEDENCE 2   // "precedence" (Vampire -kws precedence): the place of the symbol in the precedence (from 1), times 10
+#define KBO_WEIGHTS_INVFREQRANK 1  // "invfreqrank": a function symbol by the rank of its frequency, a constant and a variable 1 (times 10)
+#define KBO_WEIGHTS_PRECEDENCE 2   // "precedence": the place of the symbol in the precedence (from 1), times 10
 #define KBO_PREC_FIELDS_GINT 0     // strategy key kbo_precedence "fields_gint": fewer fields is smaller, then the larger gint is smaller
-#define KBO_PREC_INVFREQ 1         // "invfreq" (E): a symbol with more occurrences is smaller; then the arity, then the first occurrence
-#define KBO_PREC_INVFREQCONSTMIN 2 // "invfreqconstmin" (E): as invfreq, but the constants below all other symbols
-#define KBO_PREC_ARITY 3           // "arity" (Vampire -sp arity, E arity): a higher arity is greater; then more occurrences smaller; then the first occurrence
-#define KBO_PREC_UNARY_FIRST 4     // "unary_first" (E PUnaryFirstFreq): the constants smallest, the unary symbols greatest, the others between; then as invfreq
-#define KBO_PREC_INVFREQCONJMAX 5  // "invfreqconjmax" (E PByInvFreqConjMax): the symbols of goal and assumption clauses greater; then as invfreq
-#define KBO_PREC_OCCURRENCE 7      // "occurrence" (Vampire -sp occurrence): the order in which the symbols were created, a later symbol greater
-#define KBO_PREC_FREQ 6            // "freq" (E PByFrequency): the constants smallest; then more occurrences greater; then the arity, the first occurrence
+#define KBO_PREC_INVFREQ 1         // "invfreq": a symbol with more occurrences is smaller; then the arity, then the first occurrence
+#define KBO_PREC_INVFREQCONSTMIN 2 // "invfreqconstmin": as invfreq, but the constants below all other symbols
+#define KBO_PREC_ARITY 3           // "arity": a higher arity is greater; then more occurrences smaller; then the first occurrence
+#define KBO_PREC_UNARY_FIRST 4     // "unary_first": the constants smallest, the unary symbols greatest, the others between; then as invfreq
+#define KBO_PREC_INVFREQCONJMAX 5  // "invfreqconjmax": the symbols of goal and assumption clauses greater; then as invfreq
+#define KBO_PREC_OCCURRENCE 7      // "occurrence": the order in which the symbols were created, a later symbol greater
+#define KBO_PREC_FREQ 6            // "freq": the constants smallest; then more occurrences greater; then the arity, the first occurrence
 #define KBO_SCHEME_EQUAL 0          // strategy key kbo_scheme "equal": kbo_weights equal, kbo_precedence fields_gint
-#define KBO_SCHEME_INVFREQ 1        // "invfreq": invfreqrank with invfreq, the main pair of E
+#define KBO_SCHEME_INVFREQ 1        // "invfreq": invfreqrank with invfreq, the main pair
 #define KBO_SCHEME_INVFREQCONSTMIN 2 // "invfreqconstmin": invfreqrank with invfreqconstmin
 #define KBO_SCHEME_INVFREQCONJMAX 3  // "invfreqconjmax": invfreqrank with invfreqconjmax
 #define KBO_SCHEME_UNARY_FIRST 4     // "unary_first": invfreqrank with unary_first
@@ -502,6 +502,8 @@ typedef struct glb {
   int arith_inst_global_limit;
   unsigned int arith_inst_explicit_mask;
   int have_nonground_arithmetic;
+  int have_number_eq;      // the input has a number and an equality literal
+  int arith_eq_frontiers;  // numeric instantiation also at number = term literals (key arith)
   int use_rewrite_terms_strat; // general strategy
   int have_rewrite_terms; // observation  
   int use_strong_unit_cutoff; 
@@ -606,7 +608,7 @@ typedef struct glb {
   int stat_instgen_derived_cl;
   int stat_instgen_solves;     // instgen 3: the solver calls during the search
   int stat_instgen_reselected; // instgen 3: active clauses whose selected literal became false in a new model and got a new one
-  int instgen_dismatch;        // strategy key instgen_dismatch: 1 dismatching constraints of the Inst-Gen instances (as iProver)
+  int instgen_dismatch;        // strategy key instgen_dismatch: 1 dismatching constraints of the Inst-Gen instances
   int instgen_runs;            // strategy key instgen_runs: k>1 the instgen keys only in the runs 0, k, 2k, ... (a test switch)
   int instgen_group;           // strategy key instgen_group: 1 the given clause gets one instance per distinct partner literal of a pass
   int instgen_drop_replaced;   // strategy key instgen_drop_replaced: 1 a re-selected clause's old record is no partner any more
@@ -760,6 +762,8 @@ typedef struct glb {
 
   int in_has_fof; // 1: fof formulas, 3: JSON input (Parser/jsparse.c); bit 4: a conjecture
   int in_has_nonground_arithmetic;
+  int in_has_number;   // a number in an input clause
+  int in_has_arith;    // an arithmetic function or predicate in an input clause
 
   int in_clause_count;
   int in_rule_clause_count;
@@ -831,6 +835,8 @@ typedef struct glb {
   int sin_max_const_ucount;
   gint sin_max_occ_const;
   int sin_has_nonground_arithmetic;
+  int sin_has_number;
+  int sin_has_arith;
 
   /* run averages and measures */
   
@@ -847,7 +853,7 @@ typedef struct glb {
   int qwl_sample_next;     // next pair to write in qwl_samples
   double qwl_first_pick_time; // run seconds at the first pick, -1 before it
   void* qwb_cache;         // literal weights of the parent clauses for queue_weight_bound, or NULL
-  void* fsi_index;         // index of clactivesubsume for the forward subsumption of the picked clause, or NULL
+  void* fsi_index;         // index of clactivesubsume for the forward subsumption of the picked clause, or NULL; (void*)1 after a failed allocation (then the list answers)
   void* sci_index;         // index of the stored units for the strong cut, NULL, or 1 after a failed allocation
   clock_t allruns_start_clock;
   //clock_t allruns_end_clock;
@@ -929,6 +935,11 @@ typedef struct glb {
   long stat_bd_requeued;   // back_demod: kept rewritten clauses put into bd_queue
   long stat_bd_candidates; // back_demod: clauses of the index tested by the walk of their terms
   long stat_bd_unlinked;   // back_demod: hash-list nodes of removed clauses unlinked
+#ifdef __EMSCRIPTEN__
+  gptr* bd_unlinked_nodes; // wasm: the unlinked hash-list nodes, freed at the end of the run (no chain holds them)
+  long bd_unlinked_n;      // wasm: the nodes in bd_unlinked_nodes
+  long bd_unlinked_cap;    // wasm: the room of bd_unlinked_nodes
+#endif
   long stat_bd_demods;     // back_demod: picked unit equations that were used as rewriters of the active clauses
   long stat_bd_scanned;    // back_demod: the hash-list nodes of the active terms scanned by these equations
   long stat_bd_unify_ok;   // back_demod: unifications of a side with an active term

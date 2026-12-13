@@ -9,8 +9,22 @@ are. The keys and their values are in `Doc/strategy_reference.md`
 
 All these methods are off in an ordinary run. The automatic schedule uses the
 ground step, the check runs and Inst-Gen in its block of propositional methods
-(key `ground_block`, section 9). It uses `ground_join` in runs of the unit
-equality schedule (key `gj_auto`).
+(key `ground_block`, section 10). It uses `ground_join` in runs of the unit
+equality schedule (key `gj_auto`, section 9). A run with AVATAR switches the
+ground step, the check runs, Inst-Gen and `ground_join` off
+(`wr_avatar_methods_off()` in `Reasoner/rmain.c`).
+
+What the methods give, measured on CASC problems:
+
+* The block alone, on 1,125 FEQ problems of CASC-30, CASC-J12 and CASC-J13,
+  proved 391; 69 of them the automatic mode of that time (60 s, 4 cores) did not
+  prove. On 1,000 UEQ problems it proved 91, 44 of them new. On FNE problems it
+  gave nothing new.
+* On 100 CASC-30 problems without function symbols the block proved 29 that the
+  automatic mode did not; 23 of these came only from the grounding over the
+  reachable atoms (`ground_match` 7).
+* When the block finds no proof, its four FEQ runs cost a median of 18 s of
+  CPU, about 5 s of wall time on 4 cores; the UEQ runs cost a median of 1 s.
 
 ## 1. The parts
 
@@ -94,11 +108,27 @@ clock is read between the slices.
   checked once per process, before its first run: `wr_ground_sat_input_all()`
   and `wr_ground_sat_step()`. With `-parallel` each fork is a process and
   checks once; with `ground_sat_input_ms` only fork 0 checks, with its own
-  time. A proof here ends the call before any search.
+  time. A proof here ends the call before any search. With
+  `ground_sat_input_ms` the first run of fork 0 loads its clauses without
+  grounding them (`wr_ground_sat_input_pending()`), so that the check numbers
+  the atoms itself, in the order of the clause list.
 * **A check run** (`ground_check_run` 1): the run makes only the check of the
   input clauses, from a clean state and without a search
   (`wr_ground_check_run()`); its deadline is the earlier of the run's limit and
-  `ground_sat_input_ms`.
+  `ground_sat_input_ms`. A check run runs in whichever process gets the run,
+  not only in fork 0. It clears the variable banks first
+  (`wr_clear_all_varbanks()`): without the clearing the matching made almost
+  no instances. From print level 16 it prints one line:
+  `% ground_check_run: run N, fork F: K ground clauses, R new atom rounds, T ms, proof` (or `no proof`).
+* **The copies of the input clauses.** A search sorts the literals of each
+  picked clause in place, so a later check in the same process would choose
+  other trigger terms. When the block has a check run,
+  `wr_ground_copy_input()` (`Reasoner/groundsat.c`, called in
+  `Reasoner/rmain.c` before the forks) copies every input clause with two or
+  more literals, and each check reads the copies. Example: GEO511+1 gave
+  10,774 ground clauses in a check after a search, and 10,615 in a check
+  alone. From print level 16 one line gives the count, the time and the bytes
+  of the copies.
 * **During the search.** The grounder makes an instance of each kept clause
   (`wr_cl_create_propinst()`, called from the shared final steps of
   `Reasoner/derive.c`). With `ground_inst_kind` or `ground_inst_budget` a
@@ -168,11 +198,53 @@ with `ground_stages`:
   instance is made only when every condition matches an atom that occurs
   positively in the ground set. This is the method of the grounders of answer
   set programming. A variable in no negative literal takes every constant of
-  the list. With a function symbol of arity 1 or more in a source clause,
-  value 7 makes no instances of that clause.
+  the list, up to 2,000 tuples per match (`GROUND_REACH_FREE_CAP` in
+  `Reasoner/groundmatch.c`); above that the match gives no instance and
+  `stat_ground_reach_capped` counts it. `ground_inst_cap` does not apply. When
+  any source clause has a function symbol of arity 1 or more, value 7 makes no
+  instances at all, and only the ground input clauses are checked; with
+  `ground_reach_depth` N the rounds also take clauses with function symbols, up
+  to term depth N. Without equality and function symbols, the set made by
+  value 7 is satisfiable exactly when the full grounding is; with equality
+  this does not hold.
 
-`ground_trig_noskolem`, `ground_trig_order` and `ground_trig_multi` choose the
-trigger terms. `ground_match_steps` limits the work of one matching.
+`ground_match_steps` limits the work of one matching. Further keys select the
+instances and the trigger terms (the candidates of a clause are at most 32
+terms, `GM_MAXTRIG`):
+
+* `ground_trig_noskolem` 1: a term that is or contains a Skolem term is no
+  trigger. 2: no term with a symbol that has no ground term yet, decided in
+  each round. The rule is dropped for a clause when the other terms leave a
+  variable uncovered.
+* `ground_trig_order` 1: a multi-trigger takes the term with the most
+  uncovered variables first; without the key the terms come in the order of
+  the literals.
+* `ground_trig_multi` 1: a clause with single triggers also gets the
+  multi-trigger of its other terms.
+* `ground_trig_free` 1: a variable in no compound term is covered by the
+  terms found; without it such a clause gets no instance from the matching.
+* `ground_seed_ground_only` 1: a clause with a variable gets no instance from
+  the grounding by constants; all its instances come from the matching. The
+  test is in the grounder, so it holds for every grounding.
+* `ground_eq_res` 1: the check reads copies of the input clauses after
+  equality resolution with deletion (`wr_cnf_eq_res_clause()` in
+  `Reasoner/cnfsimp.c`); the search keeps the originals. The key acts only
+  when `cnf_eq_res_del` is 0; that key is 1 by default and then already
+  applies the same step to the input, so `ground_eq_res` changes nothing in a
+  default run.
+* `ground_match_new_only`, `ground_check_reverse` (the check reads the input
+  clauses from the end of the clause list), `ground_sat_input_only`,
+  `ground_check_all` and `ground_reach_depth`: see
+  `Doc/strategy_reference.md`.
+
+**The trigger check.** `ground_match` 5 together with
+`ground_trig_noskolem` 1, `ground_trig_order` 1 and `ground_seed_ground_only`
+1 makes a check of the input clauses in the way of the E-matching of cvc5:
+the seed is the ground input clauses only, and every other instance comes from
+matching triggers modulo the classes of the closure. Most check runs of the
+block use it. Alone with 5 s, on 1,400 FOF problems of three CASC
+competitions, it proved 338 problems; 47 of these the automatic mode of that
+time did not prove, all in FEQ, and 40 of the 47 within 0.5 s.
 
 The code is `wr_ground_match_round()` in `Reasoner/groundmatch.c`, called by
 `wr_ground_sat_step()` once per round. The matcher keeps the ground atoms with
@@ -256,6 +328,9 @@ in `/tmp` and calls an external solver (`wr_prop_solve_current()` in
 `Reasoner/prop.c`). That solver is not part of gkc. With `ground_sat` the
 ground set goes to PicoSAT.
 
+`instgen_drop_replaced` 1 drops an instance whose source clause was replaced
+(the block's Inst-Gen run uses it); `instgen_runs` is a test key.
+
 ## 8. The interface to PicoSAT
 
 `Reasoner/satsolver.c` holds every call of PicoSAT:
@@ -272,13 +347,26 @@ ground set goes to PicoSAT.
 | `wr_sat_set_slice(s, n)`, `wr_sat_set_phase(s, p)` | the propagations of a slice; the default phase (the test key `ground_sat_phase`) |
 | `wr_sat_free(s)` | frees the solver |
 
-PicoSAT is built with `-DTRACE`, as E builds it, so that the clausal core is
+PicoSAT is built with `-DTRACE`, so that the clausal core is
 known. All builds include it: Linux, macOS, Windows and the browser build. The
 automatic schedule of the browser build has no ground block (`ground_block` is
 0 there by default), but the keys of the ground methods work in a strategy of
 the browser build.
 
-## 9. The block in the automatic schedule
+## 9. Ground joinability (`ground_join`)
+
+`ground_join` 1 discards a picked positive unit equation whose two sides join
+by the rewrite rules in every order of its variables (up to 541 orders, for 5
+variables). Value 2 also tests a derived equation before it is kept. The code
+is `Reasoner/gjoin.c`; it uses no SAT solver. The unit equality schedule has
+three runs with `ground_join` 1 and `demod_unoriented` 1 (r098, r099, r100,
+key `gj_auto`), only when the input has a commutativity axiom. For UEQ inputs
+under 10 clauses, r098 and r100 have the cut level `all`, so the default
+schedule there has only r099. Together with the `long_auto` runs
+they raised the proofs of CASC-J13 UEQ at 60 s from 174 to 200 with no loss;
+19 of the 26 new proofs came from the ground joinability runs.
+
+## 10. The block in the automatic schedule
 
 The block of propositional methods stands after the 1 s block of the automatic
 schedule, with 5 s per run. Its runs depend on the class of the problem: unit
@@ -288,7 +376,25 @@ block are check runs (`ground_check_run` 1): a check of the input clauses with
 the congruence closure and matching, without a search. The table of the runs
 is under `ground_block` in `Doc/strategy_reference.md`.
 
-## 10. Proofs
+The code is `make_ground_block()` in `Reasoner/analyze.c`:
+
+* Each run has 5 s (`GROUND_BLOCK_DSECS`).
+* Every check run has `ground_check_run` 1, `ground_sat` 20,
+  `ground_sat_input_ms` 5000, `ground_sat_input_only` 1, `ground_cc` 1 and the
+  constant order `freq_question_assumption_rest`.
+* Unit equality: 2 runs, the trigger check and the matching modulo the
+  closure, both with 1000 instances per clause and round.
+* No function symbols (`sin_max_depth` at most 1, Skolem functions counted):
+  the trigger check, the grounding over the reachable atoms, the grounding
+  in stages when the estimated full grounding has at most 3,000,000 clauses
+  (`GROUND_BLOCK_STAGES_CAP`), and without equality an Inst-Gen run.
+* Equality with function symbols: 4 runs of the trigger check, with 64 and
+  1000 instances, with the wider trigger rules, and with the input clauses
+  read from the end.
+* No equality and function symbols: no block.
+* No block with a KB, in the LTB mode or with a strategy file.
+
+## 11. Proofs
 
 A ground step prints each ground clause of the contradictory set as an
 instance of its source clause, and the empty clause as one step from that set:
@@ -328,7 +434,7 @@ In December 2026 E and Vampire checked the 93 TPTP proofs of a run of the
 ground methods on test problems: both parsed each proof and found it
 contradictory.
 
-## 11. Tests
+## 12. Tests
 
 | Folder | What it tests |
 | --- | --- |

@@ -244,14 +244,11 @@ int wr_order_eqterms(glb* g, gint a, gint b, gptr vb) {
    the precedence, indexed by its id (LONGSTR_ID_POS, a dense counter of the
    database): read without a search. wr_kbo_scheme_init builds it at the start
    of a run from one walk of the input clauses: the occurrences of each
-   symbol (as E counts them: every occurrence in every literal, predicates
-   included), its largest arity, and the rank of its first occurrence (in
-   postorder, as E's ClauseComputeFunctionRanks). The schemes follow E
-   (che_to_weightgen.c, che_to_precgen.c):
+   symbol (every occurrence in every literal, predicates included), its
+   largest arity, and the rank of its first occurrence (in postorder):
    * invfreqrank: the symbols with the most occurrences weigh 1, each next
-     smaller number of occurrences one more; a constant weighs 1 (E's
-     to_const_weight 1 or 0, the values of the 213 definitions of E with
-     KBO6, invfreqrank and invfreq); a variable weighs 1. Times
+     smaller number of occurrences one more; a constant weighs 1; a variable
+     weighs 1. Times
      EQ_ORDER_VAR_WEIGHT, so the variable weight stays 10.
    * invfreq: sorted by the occurrences (more is smaller), then the arity
      (smaller is smaller), then the first occurrence (earlier is smaller).
@@ -639,16 +636,15 @@ int wr_kbo_cmp(glb* g, gint a, gint b, gptr vb) {
 
 /* ===== the lexicographic path ordering (term_ordering "lpo") =====
 
-   The comparison of Loechner's clpo, as Vampire's LPO.cpp (compare, clpo,
-   cMA, cLMA, cAA, alpha, and the one-directional lpo, lexMAE, majo): one pass
+   The comparison of Loechner's clpo (the steps compare, clpo, cMA, cLMA, cAA,
+   alpha, and the one-directional lpo, lexMAE, majo): one pass
    decides greater, less, equal or incomparable. The heads are compared by
    wr_order_prec_cmp, the precedence of KBO (the table of kbo_precedence, or
    fields_gint): one strict total order of the symbols for a run. Variables
    are dereferenced through vb at each node; s is greater than a variable x
    when x occurs in s and s is not x (wr_order_eqterms_occurs_in, as KBO).
    Terms are not shared: two equal terms are found equal by the walk.
-   A cap on the depth of the recursion (LPO_MAX_DEPTH, as E's
-   LPORecursionDepthLimit) and on the steps of one comparison
+   A cap on the depth of the recursion (LPO_MAX_DEPTH) and on the steps of one comparison
    (LPO_MAX_STEPS): past either the top-level call gives incomparable, in
    both directions, whatever the inner calls gave. The counters are set at the
    start of each top-level call (wr_lpo_cmp). */
@@ -706,7 +702,7 @@ static int lpo_alpha(glb* g, gint* sl, int n, gint t, gptr vb) {
   return LPO_INC;
 }
 
-/* s greater than each of the arguments tl (n), given that the head of s is greater: as Vampire's cMA */
+/* s greater than each of the arguments tl (n), given that the head of s is greater: the step cMA of clpo */
 static int lpo_cma(glb* g, gint s, gint t, gint* tl, int n, gptr vb) {
   int i, r;
   for(i=0;i<n;i++) {
@@ -717,7 +713,7 @@ static int lpo_cma(glb* g, gint s, gint t, gint* tl, int n, gptr vb) {
   return LPO_GT;
 }
 
-/* the rest of the arguments after an incomparable pair, as Vampire's cAA:
+/* the rest of the arguments after an incomparable pair, the step cAA of clpo:
    LPO_GT when an argument of sl is at least t, else the reverse of an
    argument of tl at least s */
 static int lpo_caa(glb* g, gint s, gint t, gint* sl, gint* tl, int n, gptr vb) {

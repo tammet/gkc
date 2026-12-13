@@ -1,0 +1,8 @@
+division	size	block	run	condition	add_keys	query_rule	to_position	note
+FEQ	10-99	1	r152	-	fg1,lpo	-	1	logictools.org lt18 in the browser: 0.64 to 0.33 s (estimate); chosen from runs measured alone, 2026-12-13
+FEQ	<10	2	r222	ordinary_fo	fg1	-	9	logictools.org ltjson13 and tutorial jsexample13.js, native: 2.3 to 0.3 s; chosen from runs measured alone, 2026-12-13
+FNE	10-99	2	r130	-	-	-	5	tutorial blocks2.txt and blocks3.txt, native: 7.0 to 0.7 s; chosen from runs measured alone, 2026-12-13
+FNE	10-99	2	r343	-	-	-	2	logictools.org lt12 in the browser: 2.1 to 0.5 s (estimate); chosen from runs measured alone, 2026-12-13
+FNE	10-99	1	r156	-	-	-	4	logictools.org lt23 in the browser: 0.68 to 0.53 s (estimate); chosen from runs measured alone, 2026-12-13
+UEQ	10-500000	3	r020	eqpre==3	bd	-	3	logictools.org lt22 in the browser: 8.7 to 0.9 s (estimate); chosen from runs measured alone, 2026-12-13
+UEQ	<10	2	r029	lpo	bd,eqpre	-	4	logictools.org lt25 in the browser: 11.0 to 0.9 s (estimate); chosen from runs measured alone, 2026-12-13

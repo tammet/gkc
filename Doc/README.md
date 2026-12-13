@@ -4,6 +4,22 @@ The top-level [`README.md`](../README.md) is the compact user manual and
 [`Examples/README.md`](../Examples/README.md) is the tutorial. This directory
 contains maintained references and implementation documentation.
 
+## Where to start
+
+| You want to | Read |
+| --- | --- |
+| know what gkc does, how well it performs and how to call it | the top-level [`README.md`](../README.md) |
+| learn the input languages and the output by examples | [`Examples/README.md`](../Examples/README.md) |
+| find the options of the command line | [`cli_reference.md`](cli_reference.md) |
+| find a strategy key, its values and its default | [`strategy_reference.md`](strategy_reference.md) (search it for the key name) |
+| understand what the automatic mode runs and why | [`AUTOMATIC_SCHEDULE.md`](AUTOMATIC_SCHEDULE.md), then [`STRATEGIES_AND_HEURISTICS_DEV.md`](STRATEGIES_AND_HEURISTICS_DEV.md) |
+| understand one method (ground methods, AVATAR, unit cuts, demodulation, input steps) | its document in the table "Current code documentation" below; each one also gives the measured effect of the method |
+| change the code | [`ARCHITECTURE.md`](ARCHITECTURE.md), then [`DEVELOPMENT_GUIDE.md`](DEVELOPMENT_GUIDE.md) |
+
+A program or a language model that helps a user choose keys can rely on
+`strategy_reference.md`: it lists the keys that the code reads, with the
+values, the default and whether the automatic schedule uses the key.
+
 ## User and format references
 
 | Document | Purpose |
@@ -39,5 +55,5 @@ suite is documented in [`Test/arithmetic/README.md`](../Test/arithmetic/README.m
 Documents for GK's confidence/default reasoning and GK-only input languages
 belong in `/opt/gk/Doc`, not in this directory.
 
-Working plans and design scratchpads belong under the ignored top-level
-`Plans/` directory and are not maintained documentation or Git content.
+Working plans and design scratchpads belong under the development folder
+`Dev/Plan/`, which is not in Git, and are not maintained documentation.

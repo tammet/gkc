@@ -1,0 +1,5 @@
+% The key arith: a literal number = term is a frontier of numeric
+% instantiation when the input has a number and equality. With X=3 the literal
+% 3 = 2 becomes false and is removed: p(f(3)) contradicts -p(f(3)).
+X = 2 | p(f(X)).
+-p(f(3)).

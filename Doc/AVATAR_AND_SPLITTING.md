@@ -133,7 +133,15 @@ and the replay stop at the deadline of the run.
 ### The proof
 
 An AVATAR proof needs `-tptp`. It has the definitions of the components, the
-first-order steps with the names as literals, and the propositional steps:
+first-order steps with the names as literals, and the propositional steps. The
+proof below comes from the regress case `avatar_conditional`:
+
+```
+./gkc -tptp -parallel 0 -seconds 3 -strategy Test/avatar/guide.json -addkeys '{"presat":0}' Test/avatar/conditional.p
+```
+
+Without `presat` 0 the input simplification finds a shorter proof without
+AVATAR steps.
 
 ```
 fof('1',definition,(gkc_avatar_1 <=> (! [X1] : (t(X1)))),introduced(definition,[new_symbols(naming,['gkc_avatar_1'])])).
@@ -162,8 +170,28 @@ cnf('16',plain,($false),inference(resolution,[status(thm)],['12','15'])).
 ### In the automatic schedule
 
 `Reasoner/schedule/runs.tsv` has 6 runs with `avatar` 1 (r225, r226, r274,
-r310, r311, r312), with different values of the other AVATAR keys.
-`Reasoner/schedule/order.tsv` puts them into 45 places of the blocks.
+r310, r311, r312). All six have `avatar_kept_reduce` 1, `avatar_simp` 7,
+`avatar_min_model` 1 and `avatar_cond_reduce` 0; r226 and r312 also have
+`avatar_split_keep` 1. r311 and r312 add unit-resulting resolution, and r310
+to r312 add `sine_v2`. `Reasoner/schedule/order.tsv` puts them into 45 places
+of the blocks: r225 and r226 for FEQ and FNE inputs under 500 clauses, r274
+for FEQ inputs of 50 to 999 clauses, r310 to r312 for FEQ inputs of 100 to
+999 clauses. No schedule key turns them off, but the key `strategies` cuts
+some rows: of the 45 rows, 25 are `strong` (r226, r310, r311), 14 `default`
+(r225 everywhere, some rows of r226, r274 and r312) and 6 `all`, so
+`-strategies strong` keeps only rows of r226, r310 and r311. `Reasoner/schedule/arith.py` also made 4
+`numarith` copies of these rows (r310, r311, r312 in FEQ 100-999, r226 in FNE
+under 10 clauses): an AVATAR run sets `arith_instantiation` to 0, so such a
+copy repeats the search of its row when the fact `numarith` holds.
+
+**What AVATAR gives.** With its option keys, AVATAR proved 6 problems that
+the 4-core 180 s runs of the schedule of that time did not prove: GEO310+1 and
+GEO330+1 of CASC-J13, and GEO311+1, GEO317+1, ITP021+1 and SYO606+1 of
+CASC-30. The key `avatar` alone, or without `avatar_kept_reduce`,
+`avatar_min_model`, unit-resulting resolution or the unit cut by matching,
+did not prove GEO310+1. Added to every run of the default schedule, the AVATAR
+keys gave 1 proof on the 101 CASC-J13 FOF problems that the schedule missed;
+so AVATAR stands in a few runs only.
 
 ## 2. Splitting by new predicates (`clause_split`)
 
@@ -173,6 +201,9 @@ not ground, is replaced by:
 * the clause `~n1 | ... | ~nk | G` of the names of the parts and the ground
   literals `G`;
 * for a part `L` named for the first time, the definition clause `n | L`.
+
+At print level 16 and more, `clause_split` prints one line per split:
+`% csplit len L parts P ground G new N depth D` (`Reasoner/avatar.c`).
 
 A name is a propositional symbol `gkc_split_K`, defined as
 `n <=> ~(! [X] : L)`. A part equal to an earlier part up to the names of its

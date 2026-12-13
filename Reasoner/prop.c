@@ -237,7 +237,7 @@ int wr_ground_make_consts(glb* g) {
   wr_gc_base=t.e; wr_gc_cmp_freq=1;
   if (n) qsort(byfreq,n,sizeof(int),wr_gc_cmp);
   if ((g->ground_const_order)==GROUND_ORDER_RAREST_CONJ) {
-    // the constants of the question, the rarest first (E's rule), then the rest by frequency
+    // the constants of the question, the rarest first, then the rest by frequency
     int* byrare=(int*)sys_malloc(sizeof(int)*(n+1));
     if (byrare) {
       for(i=0;i<n;i++) byrare[i]=i;
@@ -574,7 +574,7 @@ static int wr_ground_pos_cands(glb* g, gptr cl, int v, gint* cand, int max) {
    literals fall into two parts C1, C2 whose other variables are disjoint:
    C1 | S(V) and ~S(V) | C2 with a new predicate S, each with fewer variables
    than C; the split is repeated on the two new clauses. Of several parts, C1 is
-   the one with the fewest variables (Paradox's rule, the least connected
+   the one with the fewest variables (the least connected
    part); a literal whose variables are all in V goes to C2. The definition of
    S is S(V) <=> ![W]: C2 (W: the other variables of C2): the clause
    ~S(V) | C2 follows from it, and C1 | S(V) from C and it. */

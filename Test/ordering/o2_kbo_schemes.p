@@ -1,4 +1,4 @@
-% The self test of the weights and the precedence of KBO in E's schemes
+% The self test of the weights and the precedence of KBO in the schemes
 % (strategy keys kbo_weights "invfreqrank" and kbo_precedence "invfreq").
 % The occurrences of each symbol in this file decide the scheme. The weight
 % classes count all symbols, constants and predicates too, from the most

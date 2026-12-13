@@ -52,7 +52,7 @@ Common predicates and decoders:
 | `isfloat(x)` | Immediate 4-byte float (64-bit builds) | `wg_decode_double()` |
 | `isfulldouble(x)` | Offset to a double object (32-bit builds only, from arithmetic) | `wg_decode_double()` |
 
-All encodings from `Db/dbdata.h` (lines 305-460), with the answer to the
+All encodings from `Db/dbdata.h` (the table from line 305 and the encoders to line 490), with the answer to the
 question "does one value have exactly one encoding?":
 
 | Encoding | Low bits | Test | One encoding per value | Notes |
@@ -84,7 +84,7 @@ question "does one value have exactly one encoding?":
   not for full integers stored in the word area. Do not use pointer tests as
   a proxy for term kind; records still need their meta bits checked.
 
-The comment table at `Db/dbdata.h:306-338` marks each kind with "= eq" or
+The comment table at `Db/dbdata.h:307-339` marks each kind with "= eq" or
 "= not eq". "= eq" means: two values are equal if and only if their `gint`
 values are equal. "= not eq" means: two different `gint` values can still
 denote equal values.
@@ -156,8 +156,9 @@ Checked by a run (a breakpoint at the return of `wr_parse_primitive()`,
   a float, or the term stays unevaluated (`WR_ARITH_INT`,
   `WR_ARITH_DOUBLE` in `Reasoner/build.c`). The table holds for a 64-bit
   build.
-* The built-in symbols (`ACONST_EQUAL`, `ACONST_PLUS` and the others, below)
-  are immediate anonymous constants.
+* The reasoner uses only two anonymous constants, `ACONST_TRUE` and
+  `ACONST_FALSE` (below). Equality `=` and the arithmetic symbols (`$sum`,
+  `$less` and the others) are URIs, compared as interned URIs.
 
 ### Check an Encoding Claim by a Run
 
@@ -179,9 +180,11 @@ Reasoner anonymous constants are immediate values created with
 `encode_anonconst(n)`. `Db/dballoc.h` reserves ids for boolean/connective and
 comparison/arithmetic symbols such as `ACONST_FALSE`, `ACONST_TRUE`,
 `ACONST_NOT`, `ACONST_AND`, `ACONST_OR`, `ACONST_EQUAL`, `ACONST_LESS`,
-`ACONST_PLUS`, `ACONST_MINUS`, `ACONST_MULTIPLY`, and `ACONST_DIVIDE`. These
-are not URI records and should be tested as encoded constants, not decoded as
-strings.
+`ACONST_PLUS`, `ACONST_MINUS`, `ACONST_MULTIPLY`, and `ACONST_DIVIDE`
+(interned in `Db/dballoc.c`). These are not URI records and should be tested
+as encoded constants, not decoded as strings. The code of `Reasoner/`,
+`Parser/` and `Main/` uses only `ACONST_TRUE` and `ACONST_FALSE`: the parser
+makes `=` and the arithmetic symbols URIs.
 
 ## 2. Offset Converters and Database Bases
 
@@ -786,6 +789,23 @@ mechanisms. Do not mix accessors across families:
    | 1 | `CLTERM_HASHNODE_CL_POS` | Parent clause (`db`-relative offset via `rpto`). |
    | 2 | `CLTERM_HASHNODE_PATH_POS` | Term path for paramodulation/rewrite indexes. |
    | 3 | `CLTERM_HASHNODE_NEXT_POS` | Next node in bucket. |
+
+   **The prefix scheme of the resolution indexes.** `hash_pos_atoms` and
+   `hash_neg_atoms` file an atom under up to three keys
+   (`wr_atom_calc_prefhashes()`, `wr_cl_store_res_terms()` in
+   `Reasoner/clstore.c`). The prefix of an atom is the start of the symbols
+   of the atom in preorder (the predicate, then the symbols of the arguments,
+   function symbols included), at most `ATOM_PREFHASH_MAXLEN` (3) symbols; the
+   prefix ends at the first variable. Each `prefhash[j]` combines the hashes
+   of the first j+1 symbols. With prefix length n the atom is
+   filed n times: the j-th key is `WR_HASH_NORM(WR_HASH_ADD(n-1, prefhash[j]))`.
+   A query atom (`Reasoner/resolve.c`, the loop over `plen`) looks up one key
+   for each prefix length 1 to 3 that a partner can have: `p(X,Z)` asks with
+   its predicate hash and the lengths 0, 1 and 2; `p(a,Z)` asks `p` for length
+   0 and `p,a` for the lengths 1 and 2; `p(a,b)` asks `p`, `p,a` and `p,a,b`.
+   So a candidate list holds only atoms whose prefix agrees with the query to
+   the length of the shorter one. `SIMPLE_ACTIVE_SEARCH_HASH` turns the scheme
+   off: one key, the hash of the predicate.
 
    `CLTERM_HASHNODE_LEN_POS` aliases position 0 for allocation/free-list
    handling. With `MALLOC_HASHNODES` enabled, nodes come from malloc; otherwise

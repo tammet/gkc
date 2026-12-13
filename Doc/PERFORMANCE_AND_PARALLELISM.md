@@ -30,7 +30,8 @@ Key mechanics:
 1. **Platform gating:** Parallel workers are enabled on Unix and disabled on
    `_WIN32` and `__EMSCRIPTEN__` (where `maxforks = 0`).
 2. **Worker cap:** `maxforks` comes from `dbmemsegh(local_db)->max_forks`
-   (configured by `-parallel`). Values above 64 are clamped to 64 (`forkpids[64]`),
+   (configured by `-parallel`; the default is 4, `DEFAULT_PARALLEL` in
+   `Main/gkc.c`, and Windows and wasm force 0). Values above 64 are clamped to 64 (`forkpids[64]`),
    and `maxforks == 1` collapses to `0` (runs directly in the single process
    without calling `fork()`).
 3. **Copy-on-Write boundary:** Forking occurs **after** parsing, clausification,
@@ -65,22 +66,36 @@ Key mechanics:
    * Per-run `max_seconds` / `max_dseconds` and `allruns_start_clock` checks in
      `rmain.c` / `rgenloop.c` use `clock()` (per-worker CPU time).
    * Global CLI `-seconds` and `LTBSPECIAL` timeouts install Unix `alarm()`
-     (wall-clock time).
+     (wall-clock time). `-seconds` is also stored as `max_seconds` and
+     compared with the `clock()` CPU time of each process, so it limits both.
 10. **One result per call (the print token):** Before the forks the parent
    makes a pipe, writes one byte into it and closes the write end. A process
    with a result reads the byte before it prints (`wr_take_print_token()` in
    `rmain.c`). The kernel gives the byte to one reader only. A process that
    does not get it prints nothing and exits with status 3
    (`wr_print_token_or_exit()` in `history.c`). From the read on, `SIGALRM`
-   is blocked, so a time limit does not cut the printing of a proof.
-11. **The special block (Linux, 4 processes or more):** The last fork runs the
+   is blocked, so a time limit does not cut the printing of a proof; a call
+   without forks blocks it in the same way. When a fork exits with 0 (a proof
+   is printed), the parent first calls `alarm(0)`, so no time-limit line
+   follows the proof. In 100 calls with one proof each, the token gave 100
+   outputs with exactly one proof.
+11. **The special block (Linux, 4 processes or more, automatic mode only):** The
+   block starts only with an input file, without an output file, and with a
+   print token. The last fork runs the
    stages of the special block of the automatic schedule, each in a helper
    process (`wr_run_special_helpers()`): a child that calls `execv` on gkc
    with the strategy text of the stage. The helper gets `SIGKILL` when its
    fork ends (`PR_SET_PDEATHSIG`). With `-seconds`, a stage starts only when
    the call has at least 20 s left, and all helpers of a call share 20 s of wall time. A
    helper with a proof takes the print token and prints to the output of the
-   call (`Doc/AUTOMATIC_SCHEDULE.md`).
+   call (`Doc/AUTOMATIC_SCHEDULE.md`). A helper runs `/proc/self/exe` (or the
+   program of the key `special_exe`) with `-parallel 1`, the stage as
+   `-strategytext`, and the `-tptp`, `-json`, `-mbsize`, `-print`, `-addkeys`
+   and `-arith` (when not `auto`) options of the call. Its standard output goes to `/dev/null` until it gets the token
+   (`wr_helper_quiet()`), and a helper without the token never exits with 0.
+   It gets the rest of the 20 s as an `alarm` before `execv`. With `-print`
+   12 or more the fork prints `% special stage N: not started ...` or
+   `no proof` with the exit code or the signal of the helper.
 
 ### Fork-Safety Rules for Developers
 
@@ -109,9 +124,14 @@ allocated once per strategy run and carved linearly by `wr_alloc_from_cvec()`
 | `given_termbuf` | Ephemeral scratch (reset per given clause) | Rebuilding and renaming the selected given clause into Bank 1. |
 | `derived_termbuf` | Ephemeral scratch (reset per derivation) | Half-built resolvents, factors, and paramodulants in Bank 3. |
 | `simplified_termbuf` | Ephemeral scratch (reset per simplification) | Intermediate rewritten/simplified terms and clauses. |
-| `queue_termbuf` | Append-only bump arena (default 200M `gint`s) | Kept passive clauses copied into Bank 0. |
+| `queue_termbuf` | Append-only bump arena (default 200M `gint`s) | Kept passive clauses: input clauses with Bank-0 variables, derived clauses copied without renaming (Bank-3 variables). |
 | `active_termbuf` | Append-only bump arena (default 100M `gint`s) | Activated clauses renamed into Bank 2 and indexed for search. |
 | `hyper_termbuf` | Append-only bump arena (default 100M `gint`s) | Partial hyperresolution clauses. |
+
+The sizes are those of 64-bit Linux and macOS (and 64-bit Windows). The wasm
+build uses 40M, 10M and 5M `int`s for the queue, active and hyper buffers and
+1M for the three scratch buffers; 32-bit Windows uses 20M, 20M and 10M
+(`Reasoner/glb.h`).
 
 Critical arena invariants:
 
@@ -167,6 +187,32 @@ KB (`g->inkb != 0`):
   and store `db`-relative offsets (`rpto`/`rotp`), never raw C pointers. See
   `Doc/SHARED_MEMORY.md`.
 
+### Repeated Runs in One Wasm Memory
+
+A native gkc process ends after one call, and the system frees its memory. A
+browser page (logictools.org) loads the wasm build once and calls `main` again
+for each problem (`Module.callMain`), in the same wasm memory of 1000 MB. So
+memory that one call does not free stays lost for every later call. The wasm
+build frees, only under `__EMSCRIPTEN__` (2026-12-13):
+
+* the local database and its parser pool at the end of `gkc_main`
+  (`wg_delete_local_database`), and `g` at the end of every run;
+* the hash-list nodes that back demodulation took out of their lists
+  (`wr_clterm_hashlist_unlink`): the end of the run frees them with
+  `wr_clterm_free_unlinked` (`Reasoner/hash.c`), since the walks over the lists
+  do not reach them;
+* the two name prefixes of the parser (`parse_skolem_prefix`,
+  `parse_newpred_prefix`), also when an included file allocates them again;
+* the arrays of `parse_cmdline` (`Main/gkc.c`), after `gkc_main` returns.
+
+The native build is unchanged by these frees (the binary is the same).
+Measured with node in one wasm instance, 18 runs of six logictools examples:
+before, the memory in use grew by 20 to 80 KB a run; after, it stays at 0.03
+MB. A test of this kind needs a build with `EXIT_RUNTIME=0`: a sanitizer build
+ends the wasm runtime after the first `main` by default, and later calls print
+nothing. The scripts of this measurement were kept on the development
+machine only (`Dev/`, which is not in Git).
+
 ## 3. Hot-Path Efficiency Rules
 
 GKC's inner inference loops (subsumption, matching, unification, paramodulation
@@ -183,7 +229,8 @@ Follow these rules in hot paths:
 2. **$O(\text{touched})$ rollback, never full-array `memset`:** Variable trails
    (`varstack` + `wr_clear_varstack_topslice`), variable-occurrence counters,
    and temporary marker arrays must clear only the entries touched during the
-   probe. Never zero a 5,000-slot `varbanks` array per candidate.
+   probe. Never zero the 6,000-slot `varbanks` array (`NROF_VARBANKS` 6 times
+   `NROF_VARSINBANK` 1000) per candidate.
 3. **Compare interned `gint` encodings or dense symbol IDs, never strings:**
    Avoid calling `wg_decode_uri()` + `strcmp()` inside matching, ordering,
    hashing, or weighting loops. With `uniquestrflag == 1`, functor/predicate
@@ -220,11 +267,11 @@ Follow these rules in hot paths:
    If isolating a single heuristic or index change, also pass a single-run
    `-strategy` file so portfolio switches do not confound the timing.
 2. **Reading `-print 15` statistics:** Compare:
-   * `given_candidates` vs. `given_used` (measures forward-subsumption /
-     simplification effectiveness);
-   * `derived`, `kept`, and `discarded` clause counts (measures pruning and
-     weight/size limits);
-   * `subsumed` and `backsubsumed` counts;
+   * `stat_given_candidates` vs. `stat_given_used` (measures
+     forward-subsumption / simplification effectiveness);
+   * `stat_built_cl`, `stat_kept_cl` and `stat_weight_discarded_cl` (measures
+     pruning and weight/size limits);
+   * `stat_forward_subsumed` and `stat_backward_subsumed`;
    * wall/CPU time to proof or given-clauses-per-second throughput.
 3. **CPU profiling on Linux (`perf`):** Build with debug symbols (`-g` alongside
    `-O3`) and record a single-process run:

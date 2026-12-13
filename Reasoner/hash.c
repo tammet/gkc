@@ -754,8 +754,32 @@ int wr_clterm_hashlist_unlink(glb* g, vec hashvec, gint hash, gint prev, gint no
   (otp(db,hashvec[hash]))[CLTERM_HASHNODE_LEN_POS]--;
   n[CLTERM_HASHNODE_PATH_POS]=0;
   (g->stat_bd_unlinked)++;
+#if defined(__EMSCRIPTEN__) && defined(MALLOC_HASHNODES)
+  // wasm: remember the node, so that the end of the run frees it
+  if (g->bd_unlinked_n>=g->bd_unlinked_cap) {
+    long cap=(g->bd_unlinked_cap ? 2*(g->bd_unlinked_cap) : 1024);
+    gptr* a=(gptr*)sys_realloc(g->bd_unlinked_nodes,sizeof(gptr)*cap);
+    if (a) { (g->bd_unlinked_nodes)=a; (g->bd_unlinked_cap)=cap; }
+  }
+  if (g->bd_unlinked_n<g->bd_unlinked_cap) (g->bd_unlinked_nodes)[(g->bd_unlinked_n)++]=n;
+#endif
   return 1;
 }
+
+#ifdef __EMSCRIPTEN__
+/* wasm: frees the nodes that wr_clterm_hashlist_unlink took out of their lists,
+   at the end of a run, when no walk stands at them. */
+
+void wr_clterm_free_unlinked(glb* g) {
+  long i;
+  if (!(g->bd_unlinked_nodes)) return;
+  for(i=0;i<(g->bd_unlinked_n);i++) wr_clterm_free_hashnode(g,(g->bd_unlinked_nodes)[i]);
+  sys_free(g->bd_unlinked_nodes);
+  (g->bd_unlinked_nodes)=NULL;
+  (g->bd_unlinked_n)=0;
+  (g->bd_unlinked_cap)=0;
+}
+#endif
 
 gptr wr_clterm_alloc_hashnode(glb* g) {
  

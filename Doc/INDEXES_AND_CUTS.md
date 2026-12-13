@@ -15,7 +15,7 @@ is in `Doc/SEARCH_AND_DERIVATION_PIPELINE.md`.
 | Index | `glb` field | File | Holds | Used by |
 | --- | --- | --- | --- | --- |
 | Atom hash lists | `hash_pos_atoms`, `hash_neg_atoms`, `hash_para_terms`, ... | `Reasoner/clstore.c`, `Reasoner/hash.c` | the literals and terms of the active clauses, by the hashes of their first symbols | resolution, paramodulation, the lists of the strong cut |
-| Unit tables | `hash_pos_groundunits`, `hash_neg_groundunits` and the `active` pair | `Reasoner/subsume.c`, `Reasoner/hash.c` | unit clauses, by the hash of their atom | the cut and subsumption by an equal unit |
+| Unit tables | `hash_pos_groundunits`, `hash_neg_groundunits` and the `active` pair | `Reasoner/subsume.c`, `Reasoner/hash.c` | all kept unit clauses, ground and non-ground, by the hash of their atom (the `active` pair: the active ground units) | the cut and subsumption by an equal unit |
 | Double hash | `hash_pos_grounddoubles`, `hash_neg_grounddoubles`, `hash_doublepairs`, `hash_doublepreds` | `Reasoner/simp.c`, `Reasoner/cutindex.c` | two-literal clauses | the double cut |
 | Unit trees | `ucm_pos`, `ucm_neg` | `Reasoner/termindex.c`, used in `Reasoner/subsume.c` | one perfect discrimination tree of unit atoms per sign | the cut and subsumption by a more general unit |
 | Demodulator trees | `dmi_index`, `dmu_index` | `Reasoner/termindex.c`, used in `Reasoner/rewrite.c` | the greater sides of the oriented unit equations (`dmi_index`); both sides of the unorientable ones (`dmu_index`) | forward demodulation |
@@ -23,23 +23,37 @@ is in `Doc/SEARCH_AND_DERIVATION_PIPELINE.md`.
 | Forward subsumption index | `fsi_index` | `Reasoner/subsume.c` | the clauses of `clactivesubsume`, one literal each | the subsumption of the picked clause |
 | Back demodulation index | `bd_index` | `Reasoner/backdemod.c` | the subterms of the active clauses, by their shapes | backward demodulation |
 | Unit propagation tables | `up_index` | `Reasoner/propagate.c` | the literals of the clauses in the queues | unit propagation |
+| Unit-resulting resolution index | `urr_index[2][2]` (unit or nucleus, then the sign) | `Reasoner/resolve.c` | the literals of the active units and nuclei, by the hashes of the prefixes of their atoms, one key range per prefix length (`URR_BUCKETS` 16381) | unit-resulting resolution |
+| Variable sides of equations | `hash_eq_varsides` | `Reasoner/clstore.c` | one list of the variable sides of the active positive equations | paramodulation from a variable side |
 
 The trees, the strong cut index, the forward subsumption index and the pair
 table of the double cut are built only in 64-bit builds (section 11). The
 trees, the strong cut index, the forward subsumption index, the back
 demodulation index and the unit propagation tables are `NULL` until their
-first insert. The pair table is allocated when the run starts. All of them
-live in the process heap (`sys_malloc`), and `wr_glb_free_shared_complex()`
+first insert. The pair table is allocated when the run starts, with
+`wr_vec_new_zero()` (`wr_malloc`), and its nodes too. The others live in the
+process heap (`sys_malloc`), and `wr_glb_free_shared_complex()`
 (`Reasoner/glb.c`) frees them at the end of a run. The trees, the strong cut
 index, the forward subsumption index and the double cut tables are not filled
 while a shared knowledge base is built (`g->inkb`), since a heap pointer is
 not valid in another process. The back demodulation index and the unit
 propagation tables skip the clauses of an attached knowledge base.
 
+**The unit-resulting resolution index** is filled when a clause becomes active
+(`wr_urr_index_clause()`) and `unit_resulting_resolution` is on. It is off
+with `hyper`, with `instgen` 2 or more, with a knowledge base, and in an
+AVATAR run unless `avatar_simp` has bit 4. A nucleus
+has 2 to `urr_width` literals (default 16, at most 256).
+
+**The variable sides** (`wr_cl_store_varside()`): a side `X` of an active
+positive equation `X = t` (X not in t) or `X = Y` is filed only when the
+ordering cannot orient the equation, and not when `X` occurs in another
+literal of the clause. The counters are
+`stat_varside_filed` and `stat_varside_skip_lit`. No key turns this on or off.
+
 ## 2. The perfect discrimination tree
 
-`Reasoner/termindex.c` is a perfect discrimination tree of terms, as in E
-(`CLAUSES/ccl_pdtrees.c`). It answers one question: which stored terms are
+`Reasoner/termindex.c` is a perfect discrimination tree of terms. It answers one question: which stored terms are
 equal to a query term or more general than it, and with which substitution.
 
 ### The path of a term
@@ -83,8 +97,8 @@ nodes, 256 extensions, 64 skip-list nodes and 512 entries.
   number), the next older entry at the same leaf, a rank, and a second
   payload (`aux`; the demodulator tree keeps the right side there).
 
-The compressed form (`tree_compress` 1, the default in a 64-bit build) is the
-form of the index of Twee. A node also holds a prefix: the run of symbols that
+The compressed form (`tree_compress` 1, the default in a 64-bit build) is a
+radix tree. A node also holds a prefix: the run of symbols that
 every term below it has after the symbol of the node. The prefix is a start
 (`npfx`) and a length (`nplen`) in a pool of symbols (`ptok`, with `pslot` 1
 for a slot symbol). An insert follows the symbols through the prefixes. At the
@@ -161,11 +175,15 @@ equation into `ucm_scratch`.
 * *Lookup of a derived clause* (`wr_derived_cl_cut_and_subsume()`, in
   `Reasoner/subsume.c`). With `unit_cut_match` 1 (the default in a 64-bit
   build) the unit tables are asked first and the tree finds what they miss.
-  With 2 the tree is asked in place of the tables. Subsumption by the tree
-  needs `unit_subsume_match` and `forward_subsume_derived`.
+  With 2 the tree is asked in place of the tables; the tables of an attached
+  knowledge base are still asked. Subsumption by the tree needs
+  `unit_subsume_match` and `forward_subsume_derived`; `unit_subsume_match` 2
+  asks the tree in place of the tables, as `unit_cut_match` 2.
 * *Lookup of the picked clause* (`wr_atom_cut_and_subsume()` through
-  `wr_ucm_pick()`). The picked clause is itself in its tree when it is a unit,
-  so the lookup leaves it out (`ucm_pick_self`).
+  `wr_ucm_pick()`). The values 1 and 2 of `unit_cut_match` and
+  `unit_subsume_match` apply also here: with 1 the tree is asked after the
+  tables. The picked clause is itself in its tree when it is a unit, so the
+  lookup leaves it out (`ucm_pick_self`).
 * *The lookup* (`wr_ucm_find()`) calls `ti_match_first_term()`, and for an
   equality literal without a match once more with the sides swapped. The
   accept function `wr_ucm_accept()` skips the picked clause itself, a clause
@@ -174,14 +192,25 @@ equation into `ucm_scratch`.
 
 **The picked clause in full** (`pick_full_simplify` 1, the default in a 64-bit
 build). The picked clause is rewritten and cut by the unit tables and the
-trees. This repeats until the clause does not change, at most 8 rounds
-(`Reasoner/rgenloop.c`). A picked fact clause whose atom a stored negative
+trees. After the first pass the simplification repeats until the clause does
+not change, at most 8 more times (`Reasoner/rgenloop.c`); `stat_pick_rounds`
+counts the repeats. A picked fact clause whose atom a stored negative
 unit covers gives the empty clause at once (`wr_pick_fact_cut()` in
 `Reasoner/simp.c`). The rewriting of the pick has the limits of section 7.
 
 **The statistics** (print level 13 and up): `stat_ucm_inserted`,
 `stat_ucm_lookups`, `stat_ucm_cut`, `stat_ucm_pick_cut`, `stat_usm_subsumed`,
 `stat_usm_pick_subsumed` and `stat_ucm_stopped`.
+
+**What the defaults give.** The unit cut by matching (`unit_cut_match` 1),
+the full simplification of the pick and the trees of active units became the
+default on 2 December 2026. In the test run of that day on 385 CASC-J13
+problems (60 s, 4 cores), FEQ went from 71 to 74 proofs of 131 problems with
+no loss, FNE stayed at 35 and UEQ went from 75 to 74 (+1/−2). On a set of
+problems that both defaults prove, chosen to compare speed, the old default
+needed 1.31 times the CPU time of the new one in FEQ, 1.98 times in FNE and
+1.01 times in UEQ. `unit_cut_match` 2 and `unit_subsume_match` 1 lost proofs in the same
+tests, so they are not defaults.
 
 **The proof.** A cut is a `simp` step (TPTP: `inference(simplify,...)`) with
 the cut clause and the units as parents. In this example the non-ground unit
@@ -272,7 +301,13 @@ resolvent `B | R` subsumes the clause.
   pair table (`hash_doublepairs`, `Reasoner/subsume.c`) gives the candidates:
   a binary `{P, Q}` has the two keys `(P, Q)` and `(Q, P)`, and the
   candidates are confirmed by `wr_atom_doublecut_aux()` in the order of their
-  filing, so the same binary is found as by a walk of the buckets.
+  filing, so the same binary is found as by a walk of the buckets. The table
+  is used only for a clause of at most `DOUBLEPAIR_MAXLEN` (16) literals, and
+  only when the bucket of the other sign has more than 2 entries per literal
+  probed (`DOUBLEPAIR_MINENTRIES`); with more than `DOUBLEPAIR_MAXCAND` (64)
+  candidates the lookup walks the bucket. On the problems of that speed
+  comparison the share of the double cut in the CPU cycles fell from 12.0% to
+  0.92% with the table.
 * **`double_cut_exact`** (a mask, default 0). Bit 1: after the rewriting,
   calculation and unit cuts of a picked clause, its literals as they stand now
   are checked (`wr_dc_current_cut()` in `Reasoner/cutindex.c`), one cut per
@@ -341,14 +376,20 @@ and `wr_demod_derived()` in `Reasoner/derive.c` and `Reasoner/rewrite.c`);
 then `wr_demod_repair()` merges repeated literals and drops a tautology. A
 partial hyperresolution clause is not rewritten. With `demod_source` 1 (the
 default) a unit equation becomes a demodulator when its clause becomes
-active; with 2 already when it is kept (`wr_demod_file_kept()`).
+active; with 2 already when it is kept (`wr_demod_file_kept()`). With 2 a
+picked unit equation is already a demodulator, so it does not rewrite itself
+at the pick (`g->rewrite_self`).
 
 **Limits.** A literal gets at most `WR_DEMOD_RW_LIMIT` (10000) rewrites, and
 under LPO at most `WR_DEMOD_WORDS_LPO` (2.5 million) words of the build buffer.
 At the limit of rewrites the clause is kept as far as it was rewritten; at the
 LPO word limit the picked clause is kept as it was. A full buffer during the
 rewriting of a pick is no allocation error: the picked clause is kept as it
-was.
+was. A run with a time limit tests the clock during the rewriting by work
+(`Reasoner/rewrite.h`): inside one rewriting after every 4096 rewrites
+(`WR_TIME_STEP_REWRITES`) or 1,000,000 words of the buffer
+(`WR_TIME_STEP_WORDS`), and over many rewritings after 4,000,000 units of
+work (`WR_TIME_STEP_WORK`).
 
 **The proof.** The demodulators are parents of the `simp` step, after the
 clause they rewrite; a derived clause lists them after its other parents.
@@ -378,7 +419,10 @@ equation does the same, for the instances that its instance orients. The step
 runs after the activation of the picked clause and before its inferences, and
 not in the end game, not with the counting of `fewest_inferences` and not for
 a partial hyperresolution clause. The unit equality schedule turns it on
-through `back_demod_auto`.
+through `back_demod_auto` (default 1): its runs get `back_demod` 1, and a
+backup block has the same runs with `back_demod` 0. At 60 s on one core this
+raised the proofs of CASC-J13 UEQ from 159 to 173 (+17/−3) and of CASC-30 UEQ
+from 145 to 158 (+14/−1).
 
 **The index** (`bd_index`, filled by `wr_bdi_insert()` when a clause becomes
 active). Every non-variable subterm at depth 1 or more of a literal (at most
@@ -413,8 +457,19 @@ history values in `bd_set`), and its rewritten form is derived by
 `wr_process_paramodulate_result()` with `demod_derived` on. The rewritten form
 goes to a queue of its own (`wr_bd_queue_push()`) and is picked before the
 other queues. The removal stays when the rewritten form was kept, redundant
-(a tautology, a true literal, subsumed) or a proof. A weight limit, a queue
-limit, a buffer or time limit undoes it (`wr_bd_unmark()`). A removed clause
+(a tautology, a true literal, subsumed) or a proof. While the rewritten form
+is processed, `g->bd_open` is 1, and the form follows its own rules:
+
+* The soft limits do not drop it: no keep weight limit, no queue limit, no
+  `queue_weight_limit` or `queue_weight_bound`, no early weight drop and no
+  literal selection. Only the hard depth and size limits
+  (`HARD_DEPTH_LIMIT`, `HARD_SIZE_LIMIT`), a full buffer and the time limit
+  undo the removal (`wr_bd_unmark()`).
+* It is cut and subsumed only by active units: the tables
+  `hash_pos_active_groundunits` and `hash_neg_active_groundunits`, and the
+  unit trees only when they hold the active units (`unit_tree_units` 2).
+* The strong cut, `avatar_split_keep` and `clause_split` 2 are skipped.
+* A goal rewritten to `s != s` gives a proof at once. A removed clause
 is skipped by the pick, the inferences and the lookups of the other indexes
 (`WR_BD_DEAD()`).
 

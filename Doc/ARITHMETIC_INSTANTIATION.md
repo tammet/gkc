@@ -22,11 +22,49 @@ limits are validated and clamped; see
 
 Mode 1 is initialized in `wr_glb_init_simple()`. An omitted strategy key
 therefore inherits conservative mode. Use this explicit opt-out when comparing
-ordinary proof search:
+ordinary proof search (it holds with the key `arith` `auto`, the default;
+`arith` `on` raises mode 0 to 1, and `arith` `off`, also `-arith off`, turns
+the mechanism off in every run):
 
 ```json
 {"strategy":["unit"],"query_preference":0,"arith_instantiation":0}
 ```
+
+## The key `arith` and the input facts (2026-12-13)
+
+The command-line option `-arith VALUE` and the strategy key `"arith"` (read
+before the input is parsed, like `strategies`) take `auto` (the default), `on`
+or `off`:
+
+| Value | Effect |
+| --- | --- |
+| `auto` | Each run uses its own `arith_instantiation` (mode 1 unless set). When the input has a number and an equality literal, a literal `number = term` with a variable in `term` is also a frontier. When the input has a number and an arithmetic function or predicate or equality (the fact `numarith`), the schedule uses mode 2 in more runs: copies of the two cover runs of each block right after them, and every third run from the fifth on (`Reasoner/schedule/arith.py`). |
+| `on` | Every run uses at least mode 1, the literals `number = term` are frontiers, and the fact `numarith` holds. |
+| `off` | Every run uses mode 0, and the fact `numarith` does not hold. |
+
+Avatar runs keep the pass off in every case (`wr_avatar_methods_off`). The
+helpers of the special block get the option `-arith` when it is `on` or `off`.
+
+`Reasoner/analyze.c` finds the facts in the input clauses (also in an
+attached knowledge base): `in_has_number` for an integer or a real, and
+`in_has_arith` for a computable arithmetic function or predicate, ground or
+not. `have_number_eq` is set when a number and an equality literal occur.
+
+A literal `number = term` (or `term = number`, either sign) whose `term` has a
+variable gives a frontier for the variables of `term`, and the number with its
+neighbours becomes a candidate. A probe counts a computed equality of two
+numbers as a calculation, so the instance is kept when the literal becomes
+false (and is removed) and dropped when it becomes true. A variable that is a
+direct argument of an ordinary predicate is not probed, as for the other
+frontiers: resolution binds it. Example: from `X = 2 | p(f(X))` and
+`-p(f(3))` the instance with `X=3` removes `3 = 2`, and the run finds the proof
+`[arithinst, 1, V0=3, 2] false`. The file is
+`Test/arithmetic/arithmetic_instantiation_eq_frontier.txt`; the regress cases
+`arith_eq_frontier` and `arith_eq_frontier_off` check it.
+
+In CASC-J12, CASC-J13 and CASC-30 (FEQ, FNE, UEQ, 800 problems each) no
+problem has a number in a term (`Dev/Bench/runs/arith-scan-20261213`), so the
+key changes nothing there.
 
 ## Runtime gate and scheduling
 
@@ -44,7 +82,7 @@ but before the ordinary given-clause rebuild and activation. The call requires:
 arith_instantiation != 0
 use_comp_funs_strat != 0
 use_comp_arithmetic != 0
-have_nonground_arithmetic != 0
+have_nonground_arithmetic != 0, or arith_eq_frontiers != 0 (the key arith)
 remaining global probe budget
 ```
 
@@ -125,7 +163,9 @@ The tutorial keeps two examples:
 - [`arithmetic_instantiation_apples.txt`](../Examples/arithmetic_instantiation_apples.txt):
   default mode 1 derives `$ans(8)`;
 - [`arithmetic_instantiation_product.txt`](../Examples/arithmetic_instantiation_product.txt):
-  mode 1 stays within its one-variable bound and mode 2 proves.
+  mode 1 stays within its one-variable bound and mode 2 proves. The automatic
+  mode proves it with a row of the fact `numarith` (mode 2): run 3, in about
+  0.1 s, with four processes and with `-parallel 0`.
 
 The full matrix, ground calculator controls, overflow checks, ordinary-
 unification controls, comparison boundaries, and expected-hard cases live in

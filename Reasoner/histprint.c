@@ -516,7 +516,7 @@ static int df_print_definition(glb* g, void* child_db, void* frm, char* atomstr,
 }
 
 /* the source of an input formula or clause of the name name (NULL: no name) in a TPTP proof,
-   as E and Vampire print it: ,\n  file('<file>','<name in the file>'). A formula
+   in the usual TPTP form: ,\n  file('<file>','<name in the file>'). A formula
    of an included file has the name IMPORTED_NAME_PREFIX<name> and the file that
    the parser recorded for it; a formula of the problem has the problem file. */
 
@@ -988,7 +988,7 @@ int wr_strprint_one_history
       rulestr="instantiation";
       extrastr="[status(thm)]";
     }
-    else if (tag==WR_HISTORY_TAG_GROUNDSAT) { rulestr="cdclpropres"; extrastr="[status(thm)]"; } // the name of E for its SAT step
+    else if (tag==WR_HISTORY_TAG_GROUNDSAT) { rulestr="cdclpropres"; extrastr="[status(thm)]"; } // the usual TPTP name of a SAT step
     else if (tag==WR_HISTORY_TAG_URR) { rulestr="unit_resulting_resolution"; extrastr="[status(thm)]"; }
     else if (tag==WR_HISTORY_TAG_INSTGEN) { rulestr="instgen"; }
     else if (tag==WR_HISTORY_TAG_ARITHINST) { rulestr="arithinst"; extrastr="[status(thm)]"; }

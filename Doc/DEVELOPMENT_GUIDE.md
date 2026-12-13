@@ -9,7 +9,7 @@ variable bindings, or shared-memory KBs.
 
 Before changing code, read:
 
-1. `Doc/README.md`: map of current references versus design records.
+1. `Doc/README.md`: the map of the maintained documents.
 2. `README.md`: build modes, command-line flags, input syntaxes, and strategy
    file basics.
 3. `Examples/README.md`: proof examples and what output should look like.
@@ -28,12 +28,16 @@ Before changing code, read:
 14. `Doc/STRATEGIES_AND_HEURISTICS_DEV.md`: analysis, portfolio scheduling, weighting, multi-queue selection, literal selection, ordering, and completeness rules.
 15. `Doc/ARITHMETIC_INSTANTIATION.md`: numeric frontier, probe, history, and
     budget rules when touching arithmetic or clause construction.
+16. For the subsystem you change, its document of `Doc/README.md`:
+    `INPUT_PROCESSING`, `OUTPUT_FORMATS`, `INDEXES_AND_CUTS`, `GROUND_METHODS`,
+    `AVATAR_AND_SPLITTING`, `AUTOMATIC_SCHEDULE`, and the references
+    `cli_reference` and `strategy_reference`.
 
-Use `rg` first when exploring:
+Use `rg` (ripgrep) or `grep -rn` when exploring:
 
 ```sh
 rg -n "wr_process_resolve_result|wr_build_calc_term|wr_match_term" Reasoner
-rg -n "wg_in_attached_kb|local_db|kb_g" Db Reasoner Main
+grep -rnE "wg_in_attached_kb|local_db|kb_g" Db Reasoner Main
 ```
 
 ## 2. Where to Make a Change
@@ -44,9 +48,9 @@ from fixing the symptom in the loop while leaving the real owner unchanged.
 | Change area | Primary files | Notes |
 | --- | --- | --- |
 | Command-line mode, memory setup, input dispatch | `Main/gkc.c` | Store run options in the local DB header when they must survive into `rmain.c`. |
-| Text/TPTP/JSON parsing | `Parser/dbparse.c`, `Parser/jsparse.c`, parser `.l`/`.y` files, `Builtparser/` generated copies | Keep generated parser files in sync when syntax changes. |
-| FOF-to-clause conversion | `Parser/dbclausify.c` | Free-variable closure, negation push, miniscoping, Skolemization, definition predicates, distribution, and flattening happen before search; see the clausification internals in `Doc/ARCHITECTURE.md`. |
-| Reasoner entry, analysis, strategy runs | `Reasoner/rmain.c`, `Reasoner/analyze.c`, `Reasoner/guide.c`, `Reasoner/makeguide.c` | `rmain.c` owns the database split, `analyze_g`, guide parsing, per-run `glb`, and `wr_genloop()` calls. |
+| Text/TPTP/JSON parsing | `Parser/dbparse.c`, `Parser/jsparse.c`, parser `.l`/`.y` files, and their copies in `Builtparser/` | The build scripts compile `Builtparser/`, not `Parser/`: copy every edit of `dbparse.c`, `jsparse.c`, `dbclausify.c` and their headers to `Builtparser/`, and regenerate the flex/bison outputs there after a grammar change. |
+| FOF-to-clause conversion | `Parser/dbclausify.c` (and its copy `Builtparser/dbclausify.c`, which the build compiles) | Free-variable closure, negation push, miniscoping, Skolemization, definition predicates, distribution, and flattening happen before search; see the clausification internals in `Doc/ARCHITECTURE.md`. |
+| Reasoner entry, analysis, strategy runs | `Reasoner/rmain.c`, `Reasoner/analyze.c` (`make_auto_guide`), `Reasoner/guide.c`, `Reasoner/makeguide.c` (the schedule keys and tables) | `rmain.c` owns the database split, `analyze_g`, guide parsing, per-run `glb`, and `wr_genloop()` calls. |
 | Given-clause lifecycle | `Reasoner/rgenloop.c` | Candidate picking, simplification, forward/back subsumption, active insertion, and inference call order. |
 | Binary resolution, factoring, paramodulation | `Reasoner/resolve.c` | Candidate scanning only; final clause construction belongs in `derive.c`. |
 | Derived clause construction | `Reasoner/derive.c`, `Reasoner/build.c`, `Reasoner/history.c` | Use build setup/cleanup helpers and create histories before queueing. |
@@ -108,9 +112,11 @@ The parser is built in one of two ways. `compile.sh` and the others use the
 generated files of `Builtparser/` and need no flex or bison. The `makefile`
 with `USEBISON = true` (its default) runs flex and bison on the `.l` and `.y`
 files of `Parser/`; `make USEBISON=false` uses `Builtparser/`. After a change
-of the grammar, regenerate the files and copy them to `Builtparser/`. The
-`makefile` does not know the header dependencies: after a change of an `.h`
-file run `make clean` first, or `make -B`.
+of the grammar, regenerate the files and copy them to `Builtparser/`. In the
+`makefile` every object file depends on the common headers, on the header of
+each source and on all headers of `Reasoner/`, so a change of a header
+rebuilds all objects. `compile_wasm.sh` leaves out the Prolog parser
+(`dbprolog.*`), so the browser build reads no Prolog syntax.
 
 Build macros for checks and tests (add `-DNAME` to the compiler call). A check
 build compares a fast path with a slow path on every call and prints the
@@ -182,7 +188,10 @@ For a command-line option:
    is a search option.
 4. If a strategy-file equivalent is needed, add parsing in `guide.c` and a
    field in `glb.h`.
-5. Update `README.md` or a separate reference doc if it is user-visible.
+5. If the option must also hold in the helpers of the special block, add it
+   to their argument list in `wr_run_special_helpers` (`Reasoner/rmain.c`), as
+   `-arith` is.
+6. Update `Doc/cli_reference.md`, and `README.md` if it is a main option.
 
 Watch for the database split:
 
@@ -202,23 +211,27 @@ Checklist:
 3. Parse it in `Reasoner/guide.c`.
 4. Use it in the smallest relevant location, such as `rgenloop.c`,
    `resolve.c`, `derive.c`, or `clstore.c`.
-5. Confirm behavior with a one-run strategy file to avoid auto-strategy noise.
+5. Document it in `Doc/strategy_reference.md`, which lists every key the code
+   reads.
+6. Confirm behavior with a one-run strategy file to avoid auto-strategy noise.
 
 Example one-run strategy:
 
 ```json
 {
-  "print_level": 15,
   "max_seconds": 5,
   "strategy": ["negative_pref"],
   "query_preference": 0
 }
 ```
 
-Run with:
+Run with `-print 15` for the statistics (a `print_level` in the strategy has
+no effect, because the command-line level, 10 by default, overrides it).
+`Examples/example1.txt` is proved by the input simplification, so use an input
+that needs a search:
 
 ```sh
-./gkc Examples/example1.txt -parallel 0 -strategy mystrategy.json
+./gkc Examples/steam.txt -parallel 0 -print 15 -strategy mystrategy.json
 ```
 
 ## 6. Working With Clauses
@@ -581,8 +594,11 @@ index read paths.
 
 ## 15. Parser Changes
 
-Parser source files live in `Parser/`; generated files live in both `Parser/`
-and `Builtparser/`.
+Parser source files live in `Parser/`. The generated flex/bison files are in
+Git only in `Builtparser/`; `make` with `USEBISON=true` regenerates them in
+`Parser/`. `Builtparser/` also holds copies of the hand-written `dbparse.c`,
+`dbclausify.c`, `jsparse.c` and their headers, and the build scripts compile
+these copies: keep them identical to `Parser/`.
 
 When changing syntax:
 
@@ -629,12 +645,13 @@ Use existing print flags or `#ifdef DEBUG` style local diagnostics.
 ### Regression script
 
 `Test/regress.py` runs the cases of `Test/regress_cases.tsv` (Python 3,
-standard library only; about 800 cases, about 5 minutes on one CPU):
+standard library only; 849 cases in December 2026, about 5 minutes on one CPU):
 
 ```sh
 python3 Test/regress.py                         # tests ./gkc
 python3 Test/regress.py --binary /path/to/gkc   # tests another binary
 python3 Test/regress.py --only kb --verbose     # cases whose name contains kb
+python3 Test/regress.py --cases my_cases.tsv    # another case file
 ```
 
 Each case gives the gkc arguments, the expected outcome and a timeout. The
@@ -666,6 +683,10 @@ temporary file, `-deletekb`, `-loadkb` of the file and a `-usekb` query that
 must find a proof. The dump file has about 1 GB and is removed at the end.
 
 The script also calls `Test/arithmetic/check_arithmetic_instantiation.py`.
+
+Other test scripts: `Test/termindex/selftest.sh` (the term index),
+`Test/avatar/check_proof.py` (AVATAR proofs), `Test/sat/run_satsolver_test.sh`
+(the SAT solver) and `Test/eqpre/run_guide_bound_test.sh` (eq_unfold).
 That driver always tests `./gkc`, so `regress.py` skips it for another binary
 and when `--only` is given.
 
@@ -675,8 +696,8 @@ outcome only when the change of behavior is intended and documented.
 
 ### Targeted cases
 
-This repository does not have a single modern test runner covering all
-reasoner behavior, so combine targeted examples with focused new cases.
+`Test/regress.py` is the test runner; for a narrow change, combine it with
+targeted examples and focused new cases.
 
 For a narrow change, create or reuse a small problem in `Examples/` or `Test/`
 that forces the changed path:
@@ -917,6 +938,15 @@ Update the focused document that owns the invariant you changed:
   completeness rules.
 * `Doc/ARITHMETIC_INSTANTIATION.md`: arithmetic gates, candidates, progress,
   limits, cache ownership, histories, and regression boundaries.
+* `Doc/INPUT_PROCESSING.md`, `Doc/OUTPUT_FORMATS.md`, `Doc/json_ld_logic.md`:
+  reading, clausification and input simplification; printed results and
+  proofs; the JSON-LD-LOGIC syntax.
+* `Doc/INDEXES_AND_CUTS.md`, `Doc/GROUND_METHODS.md`,
+  `Doc/AVATAR_AND_SPLITTING.md`: the indexes and cuts; the ground methods;
+  AVATAR and clause splitting.
+* `Doc/AUTOMATIC_SCHEDULE.md`: the schedule tables and their scripts.
+* `Doc/cli_reference.md` and `Doc/strategy_reference.md`: every command-line
+  option and every strategy key.
 * `README.md` and `Examples/README.md`: user-visible commands, examples, and
   expected output behavior.
 

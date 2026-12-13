@@ -3,8 +3,8 @@
 #
 # Builds the gkc executable in the top folder.
 #
-# Beware: the dependences of .h files are not sufficiently defined,
-# thus if you change an .h file, do make clean before make
+# Every object depends on the common headers, the header of its source and
+# all headers of Reasoner/, so a change of a header rebuilds all objects
 #
 # Run as: 
 # make
@@ -107,7 +107,7 @@ parserobjects = $(subst .c,.o,$(parsersources))
 gkc: $(objects) $(parserobjects) Picosat/picosat.o
 	$(CC) -o $@ $^ $(CFLAGS) $(LIBS)
 
-# PicoSAT (Picosat/, MIT licence) with the flags E uses: -DTRACE keeps the trace
+# PicoSAT (Picosat/, MIT licence) with the flags -DTRACE -DNDEBUG: -DTRACE keeps the trace
 # code that the clausal core needs, -DNDEBUG drops its asserts
 
 Picosat/picosat.o: Picosat/picosat.c Picosat/picosat.h

@@ -12,7 +12,7 @@ grounding with one constant; the rounds after it make instances by matching.
   tuple at once (values 1, 3 and 4), among 20 constants.
 * m3: no literal meets an atom of the other sign: the literal form makes no
   instance. The trigger form makes 2, because a trigger does not need the other
-  sign (as in cvc5).
+  sign.
 * m4: only a trigger gives the instance: the literal form makes none, the
   trigger form 3 (g(X) against g(h(a)), and the atoms as terms).
 * m1 also in the normal step (no experiment mode): the matching round at the
@@ -38,7 +38,7 @@ grounding with one constant; the rounds after it make instances by matching.
   too; the case that showed the defect is the TPTP problem SWX038+1 (a check of
   5 s took 12.2 s: the table of terms was built anew and sorted in every round,
   and the term ids of the closure read no deadline; now 5.4 s).
-* m9, m10: the value 6 (the linear rule of cvc5's multi-triggers). m9: the
+* m9, m10: the value 6 (the linear rule of the multi-triggers). m9: the
   multi-trigger p(X,Y), q(Y,Z), r(Z,W) over 30 terms p(a_i,b), 30 terms q(b,c_j)
   and one r(c7,d): value 6 makes the instance and the proof in 141 steps of the
   join; value 5 makes 231 steps and 64 instances (the budget of a clause in a
