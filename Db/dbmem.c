@@ -929,8 +929,10 @@ static int free_shared_memory(int key) {
   int tmp;
 
   errno = 0;
-   // Link to existing segment
-  shmflg=0666;  
+  // Link to existing segment. No access bits are requested: macOS checks them
+  // against all bits of the segment (0600 by default) and gives EACCES for
+  // 0666; shmctl(IPC_RMID) checks that the caller owns the segment
+  shmflg=0;
   shmid=shmget((key_t)key, 0, shmflg);
   if (shmid < 0) {
     switch(errno) {
