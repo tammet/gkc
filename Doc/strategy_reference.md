@@ -143,7 +143,7 @@ In a size class with fewer than 20 proofs in the tests, the proofs of the
 whole division count as the proofs of the class. For FEQ with 10 to 99
 clauses, the first three blocks have 158, 153 and 135 rows with `all`. With
 `default` they have 158, 55 and 78, and with `strong` 57, 55 and 47. (These
-counts leave out the 2 rows of numeric instantiation in each block, which are
+counts leave out the rows of numeric instantiation, at most 2 in each block, which are
 `strong` and are written only with the fact `numarith`.) The prop
 block and the special block are never cut. The key is read before the input is
 parsed, from the guide or with `-addkeys`. The option `-strategies VALUE` sets
@@ -1492,7 +1492,7 @@ initial age order and preserves weight order within each depth.
 ### `pre_sine` (experimental)
 
 Set this top-level key to `1` to select formulas from TPTP input,
-including parsed includes, before clausification. It uses goals and
+including parsed includes, before clausification, with any output mode. It uses goals and
 hypotheses, tolerance 1.5 and three expansion layers. This selection
 affects the input to all runs in the invocation. The default `0` uses
 the full input.

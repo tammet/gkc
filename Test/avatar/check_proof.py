@@ -30,6 +30,12 @@ def fail(message):
     raise ValueError(message)
 
 
+def is_input(node):
+    # the source of an input formula: "input" in the older proof format,
+    # file('<file>','<name>') since the TPTP proofs of 2026-12-11
+    return node.source == "input" or node.source.startswith("file(")
+
+
 def name(token):
     token = token.strip()
     if token[:1] == token[-1:] == "'":
@@ -169,6 +175,7 @@ def check(proof, input_file, tptp, seconds):
     nodes = {}
     deps = {}
     introduced = set()
+    negations = set()  # the nodes made by assume_negation
     todos = []
     skolem_steps = 0
     saw_avatar = False
@@ -221,8 +228,15 @@ def check(proof, input_file, tptp, seconds):
                 fail(f"{node.name}: missing or forward parent {parents}")
             prev=[nodes[p] for p in parents]
             rule=args[0]
-            if rule=="negpush_and_skolemize":
-                if prev[0].source != "input" or any(p.role!="definition" for p in prev[1:]):
+            if rule=="assume_negation":
+                # c_$neg: the negation of the conjecture c, its only parent
+                if len(prev)!=1 or prev[0].role!="conjecture" or node.role!="negated_conjecture":
+                    fail(f"{node.name}: malformed negation of a conjecture")
+                if tokens(node.formula) != tokens(f"~({prev[0].formula})"):
+                    fail(f"{node.name}: not the negation of {prev[0].name}")
+                negations.add(node.name)
+            elif rule=="negpush_and_skolemize":
+                if not (is_input(prev[0]) or prev[0].name in negations) or any(p.role!="definition" for p in prev[1:]):
                     fail(f"{node.name}: Skolemization is not attached to its input")
                 old_symbols=set().union(*(symbols(p.formula) for p in prev))
                 fresh=symbols(node.formula)-old_symbols
@@ -257,7 +271,7 @@ def check(proof, input_file, tptp, seconds):
         if node not in reachable:
             reachable.add(node)
             pending.extend(deps[node])
-    if not any(nodes[n].source == "input" or nodes[n].source.startswith("file(") for n in reachable):
+    if not any(is_input(nodes[n]) for n in reachable):
         fail("empty conclusion has no input ancestor")
     for parents,node,negated in todos:
         result=check_e(parents,node,seconds,negate_first=negated)

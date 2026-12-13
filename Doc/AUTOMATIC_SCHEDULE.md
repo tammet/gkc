@@ -247,9 +247,10 @@ and marks it wrote before, so it can run again. `cut.py` drops them when it read
 `cut.py` run `arith.py`, `single.py` and `gen.py` in this order. The positions of `moves.tsv` count the rows
 without `numarith`.
 
-An AVATAR run sets `arith_instantiation` to 0 (`wr_avatar_methods_off`). So when one of the first two rows of
-a block is an AVATAR run, its `numarith` copy runs the same search as the row itself. This holds for 4 copies:
-r310 in FEQ 100-999 block 3, r311 and r312 in FEQ 100-999 block 4, and r226 in FNE `<10` block 4.
+An AVATAR run sets `arith_instantiation` to 0 (`wr_avatar_methods_off`), so a `numarith` copy of an AVATAR
+row would run the same search as the row itself. `arith.py` makes no copy of a row whose run has `"avatar":1`
+(Tanel 2026-12-13). This leaves out 4 copies: r310 in FEQ 100-999 block 3, r311 and r312 in FEQ 100-999 block
+4, and r226 in FNE `<10` block 4; these blocks have 1 or 0 copies.
 
 **The `proofs` column** holds level 4 of the row. A new row gets `-`.
 
@@ -549,8 +550,8 @@ The proof records themselves would stay outside the repository, because they com
 - **Limits are tenths.** `max_dseconds` 10 is 1 s. A numeric limit in `order.tsv` is in tenths. The browser
   limits reach 62500, so the field is an `int`.
 - **Equal runs.** Two rows that give the same final text in one list run the same search twice. The test rows
-  of December 2026 have no such repeats; the 4 `numarith` copies of AVATAR rows (section 5) repeat their row
-  when the fact `numarith` holds. A new row should be checked for this with the printed guide.
+  of December 2026 have no such repeats; `arith.py` makes no `numarith` copy of an AVATAR row (section 5),
+  which would repeat its row. A new row should be checked for this with the printed guide.
 - **The last comma.** `make_auto_guide` replaces the last comma of the runs by a space. A run text must not end
   with a comma.
 - **Facts outside the tables.** A run that needs a fact that is not in `guide_facts` cannot be a plain row.

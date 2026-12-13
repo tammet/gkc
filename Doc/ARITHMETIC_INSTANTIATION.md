@@ -38,7 +38,7 @@ or `off`:
 
 | Value | Effect |
 | --- | --- |
-| `auto` | Each run uses its own `arith_instantiation` (mode 1 unless set). When the input has a number and an equality literal, a literal `number = term` with a variable in `term` is also a frontier. When the input has a number and an arithmetic function or predicate or equality (the fact `numarith`), the schedule uses mode 2 in more runs: copies of the two cover runs of each block right after them, and every third run from the fifth on (`Reasoner/schedule/arith.py`). |
+| `auto` | Each run uses its own `arith_instantiation` (mode 1 unless set). When the input has a number and an equality literal, a literal `number = term` with a variable in `term` is also a frontier. When the input has a number and an arithmetic function or predicate or equality (the fact `numarith`), the schedule uses mode 2 in more runs: copies of the two cover runs of each block right after them (no copy of an AVATAR run, which turns mode 2 off), and every third run from the fifth on (`Reasoner/schedule/arith.py`). |
 | `on` | Every run uses at least mode 1, the literals `number = term` are frontiers, and the fact `numarith` holds. |
 | `off` | Every run uses mode 0, and the fact `numarith` does not hold. |
 

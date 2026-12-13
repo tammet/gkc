@@ -1083,11 +1083,12 @@ this corresponds better to the intuitive understanding of free variables in the 
 Thus  `fof(question,conjecture,p(X))` is equivalent to `fof(question,conjecture,? [X]: p(X))`
 which is equivalent to `fof(question,negated_conjecture,! [X]: -p(X))`.
 
-The `cnf` form is different at present: gkc reads `cnf(question,conjecture,p(X))`
-as `cnf(question,negated_conjecture,p(X))`, without a negation (`-clausify -tptp`
-shows it). So with the axiom `cnf(a,axiom,p(a))` it finds no proof. Write the
-negated clause yourself, `cnf(question,negated_conjecture,~p(X))`, or use the
-`fof` form.
+The same holds for the `cnf` form: gkc reads `cnf(question,conjecture,p(X))` as
+`fof(question,conjecture,p(X))`, so it negates the clause to `~p(X)` with the
+role `negated_conjecture`. A clause `p(X) | q(X)` with the role `conjecture`
+gives the two clauses `~p(X)` and `~q(X)`. (The problems of the TPTP library
+never use this role in `cnf`: they give the negated conjecture as
+`negated_conjecture` clauses, which gkc reads as they are.)
 
 The third statement expresses the question to be proved: is 
 there an animal that likes to eat a grain eating animal?
@@ -1806,7 +1807,7 @@ elements of A and B are unequal typed values: numbers, lists or distinct symbols
 
 The following predicate and two functions are defined on lists:
 
-* `$is_list(L)`  evaluates to *true* if A is a list and *false* is A 
+* `$is_list(L)`  evaluates to *true* if L is a list and *false* if L 
   is a number or a distinct symbol.
 * `$first(L)`  returns the first element of the list.
 * `$rest(L)`  returns the rest of the list, i.e. the result of removing the first element.
@@ -1860,8 +1861,8 @@ Gkc defines a function and three predicates on distinct symbols:
 * `$substrat(A,B,C)` evaluates to *true* if a distinct symbol A is a substring of a 
      distinct symbol B exactly at the integer position C (starting from 0), and *false* otherwise,
      provided that A and B are distinct symbols and C is an integer.  
-* `$is_distinct(A)` is meant to evaluate to *true* if A is a distinct symbol and 
-  *false* if A is a number or a list; at present gkc does not evaluate it.
+* `$is_distinct(A)` evaluates to *true* if A is a distinct symbol and 
+  *false* if A is a number or a list.  
 
 The example [distinct.txt](distinct.txt) gives output  
 

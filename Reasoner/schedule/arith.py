@@ -14,6 +14,9 @@
 #   the fact numarith holds, else the row is as before.
 # numarith: the input has a number with an arithmetic function or predicate or
 # with equality, or the key arith is on (Doc/ARITHMETIC_INSTANTIATION.md).
+# A covering row of an AVATAR run ("avatar":1) gets no copy (Tanel 2026-12-13):
+# AVATAR turns numeric instantiation off, so with a TPTP proof print the copy
+# would repeat the search of its original.
 import collections, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -28,7 +31,16 @@ def add(adds, code):
   a = [x for x in adds.split(',') if x != '-']
   return ','.join(a + [code])
 
+def avatar_runs():
+  # the runs of runs.tsv (name TAB strategy text) with "avatar":1
+  out = set()
+  for l in open(os.path.join(HERE, 'runs.tsv')):
+    f = l.rstrip('\n').split('\t')
+    if len(f) > 1 and '"avatar":1' in f[1]: out.add(f[0])
+  return out
+
 def main():
+  avatar = avatar_runs()
   lines = open(os.path.join(HERE, 'order.tsv')).read().rstrip('\n').split('\n')
   hdr, rows = lines[0], [l.split('\t') for l in lines[1:]]
   blocks = collections.OrderedDict()
@@ -36,7 +48,7 @@ def main():
     if 'numarith' in r[6].split(): continue   # a copy written before
     r[8] = strip(r[8], 'nai2')
     blocks.setdefault((r[0], r[1], r[2]), []).append(r)
-  out = []; ncopy = nmark = 0
+  out = []; ncopy = nmark = nskip = 0
   for key, rs in blocks.items():
     seq = []
     for i, r in enumerate(rs):
@@ -46,6 +58,8 @@ def main():
       seq.append(r)
       if p == min(COVER, len(rs)):
         for src in rs[:COVER]:
+          if src[4] in avatar:
+            nskip += 1; continue
           c = list(src)
           c[6] = 'numarith' if c[6] == '-' else c[6] + ' numarith'
           c[8] = add(c[8], 'ai2')
@@ -56,7 +70,7 @@ def main():
   with open(os.path.join(HERE, 'order.tsv'), 'w') as f:
     f.write(hdr + '\n')
     for r in out: f.write('\t'.join(r) + '\n')
-  print('order.tsv: %d copied rows (ai2), %d marked rows (nai2) in %d blocks' % (ncopy, nmark, len(blocks)))
+  print('order.tsv: %d copied rows (ai2), %d AVATAR rows not copied, %d marked rows (nai2) in %d blocks' % (ncopy, nskip, nmark, len(blocks)))
 
 if __name__ == '__main__':
   main()

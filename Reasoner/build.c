@@ -822,7 +822,7 @@ int wr_specialcomp_lit(glb* g, gint atom) {
         && str[6]=='r' && str[7]=='a'&& str[8]=='t' && str[9]=='\0')
        return 1;    
 
-    if (str[1]!='i' && str[2]!='s' && str[3]!='_') return 0;
+    if (str[1]!='i' || str[2]!='s' || str[3]!='_') return 0;
 
     // atom
     if (str[4]=='a' && str[5]=='t' 
@@ -831,7 +831,7 @@ int wr_specialcomp_lit(glb* g, gint atom) {
     // distinct
     if (str[4]=='d' && str[5]=='i' 
         && str[6]=='s' && str[7]=='t' && str[8]=='i' && str[9]=='n' && str[10]=='c' 
-        && str[11]=='t' && str[11]=='\0' &&        
+        && str[11]=='t' && str[12]=='\0' &&        
         wg_decode_uri_prefix(g->db,fun)==NULL) return 1;    
     // list    
     if (str[4]=='l' && str[5]=='i' 
@@ -1110,6 +1110,10 @@ gint wr_compute_from_termptr(glb* g, gptr tptr, int comp) {
     case COMP_FUN_IS_MAP:
     case COMP_FUN_IS_ATOM:
     case COMP_FUN_IS_UNIQUE:
+      // the type tests: wr_compute_fun_arith1 has their cases for numbers,
+      // records and URIs
+      res=wr_compute_fun_arith1(g,tptr,comp);
+      break;
     case COMP_FUN_FIRST:  
       res=wr_compute_fun_list(g,tptr,1);
       break;

@@ -223,8 +223,9 @@ For semantic web / RDF data:
   * `$first`: first element of a list
   * `$rest`: rest of a list (tail)
   * `$nil`: empty list
-  * `$is_list`: meant as a test if the argument is a list; gkc does not
-    evaluate it at present (`-$is_list($list(1,$nil)).` gives no proof)
+  * `$is_list`: test if the argument is a list: true for a `$list` term and
+    `$nil`, false for a number and a distinct symbol; for another constant or
+    term it stays unevaluated, since equality could make it a list
 
 A list is written `{"@list":[1,2,3]}` (or `{"@set":[...]}`), which gives
 `$list(1,$list(2,$list(3,$nil)))`, or with `["$list",head,tail]`. A plain JSON
@@ -258,8 +259,9 @@ meaning.
 
 ### String predicates
 
-  * `$is_distinct`: meant as a test if the argument is a string (distinct
-    symbol); gkc does not evaluate it at present
+  * `$is_distinct`: test if the argument is a string (distinct symbol): true
+    for a distinct symbol, false for a number and a list; for another constant
+    or term it stays unevaluated
   * `$strlen` (a function): string length, `[["$strlen","#:abc"],"=",3]`
   * `$substr(A,B)`: test whether distinct symbol A is a substring of B
   * `$substrat(A,B,N)`: test whether A occurs in B at zero-based position N

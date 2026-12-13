@@ -179,10 +179,10 @@ for FEQ inputs of 50 to 999 clauses, r310 to r312 for FEQ inputs of 100 to
 999 clauses. No schedule key turns them off, but the key `strategies` cuts
 some rows: of the 45 rows, 25 are `strong` (r226, r310, r311), 14 `default`
 (r225 everywhere, some rows of r226, r274 and r312) and 6 `all`, so
-`-strategies strong` keeps only rows of r226, r310 and r311. `Reasoner/schedule/arith.py` also made 4
-`numarith` copies of these rows (r310, r311, r312 in FEQ 100-999, r226 in FNE
-under 10 clauses): an AVATAR run sets `arith_instantiation` to 0, so such a
-copy repeats the search of its row when the fact `numarith` holds.
+`-strategies strong` keeps only rows of r226, r310 and r311.
+`Reasoner/schedule/arith.py` makes no `numarith` copy of an AVATAR row: an
+AVATAR run sets `arith_instantiation` to 0, so a copy would repeat the search
+of its row.
 
 **What AVATAR gives.** With its option keys, AVATAR proved 6 problems that
 the 4-core 180 s runs of the schedule of that time did not prove: GEO310+1 and

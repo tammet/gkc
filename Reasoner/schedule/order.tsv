@@ -2574,186 +2574,183 @@ FEQ	100-999	2	168	r217	B	!kb	-	lpo	-	0	all
 FEQ	100-999	2	169	r221	B	ordinary_fo	-	lpo,nai2	-	0	all
 FEQ	100-999	3	1	r310	B	ordinary_fo	-	-	-	2	strong
 FEQ	100-999	3	2	r131	B	-	-	lpo	-	2	strong
-FEQ	100-999	3	3	r310	B	ordinary_fo numarith	-	ai2	-	-	strong
-FEQ	100-999	3	4	r131	B	numarith	-	lpo,ai2	-	-	strong
-FEQ	100-999	3	5	r200	B	-	-	lpo	-	1	strong
-FEQ	100-999	3	6	r239	B	sine_auto	-	lpo	q1	10	strong
-FEQ	100-999	3	7	r254	B	-	-	lpo,nai2	-	4	strong
-FEQ	100-999	3	8	r123	B	qp1ok	-	lpo	-	2	default
-FEQ	100-999	3	9	r311	B	ordinary_fo	-	-	-	2	strong
-FEQ	100-999	3	10	r282	B	-	-	lpo,nai2	-	17	strong
-FEQ	100-999	3	11	r242	B	-	-	lpo	-	15	strong
-FEQ	100-999	3	12	r229	B	-	-	lpo	-	9	strong
-FEQ	100-999	3	13	r232	B	lpo	-	nai2	q1	6	strong
-FEQ	100-999	3	14	r124	B	-	-	lpo	-	5	strong
-FEQ	100-999	3	15	r280	B	-	-	lpo	-	5	strong
-FEQ	100-999	3	16	r283	B	lpo	-	nai2	-	3	strong
-FEQ	100-999	3	17	r121	B	-	-	lpo	-	24	default
-FEQ	100-999	3	18	r224	B	ordinary_fo	-	lpo	-	1	strong
-FEQ	100-999	3	19	r152	B	-	-	lpo,nai2	-	1	strong
-FEQ	100-999	3	20	r210	B	qp1ok	-	lpo	-	1	all
-FEQ	100-999	3	21	r146	B	qp1ok	-	lpo	-	1	default
-FEQ	100-999	3	22	r252	B	qp1ok	-	lpo,nai2	-	1	default
-FEQ	100-999	3	23	r192	B	-	-	lpo	-	1	strong
-FEQ	100-999	3	24	r299	B	-	-	lpo	-	1	strong
-FEQ	100-999	3	25	r169	B	qp1ok	-	lpo,nai2	-	1	strong
-FEQ	100-999	3	26	r187	B	-	-	lpo	-	1	strong
-FEQ	100-999	3	27	r189	B	-	-	lpo	-	1	default
-FEQ	100-999	3	28	r259	B	queryok qp2ok	-	lpo,nai2	-	1	default
-FEQ	100-999	3	29	r312	B	ordinary_fo	-	-	-	1	all
-FEQ	100-999	3	30	r313	B	ordinary_fo	-	-	-	1	strong
-FEQ	100-999	3	31	r309	B	qp2ok	-	lpo,nai2	-	1	strong
-FEQ	100-999	3	32	r230	B	-	-	lpo	-	1	strong
-FEQ	100-999	3	33	r130	B	-	-	lpo	-	25	strong
-FEQ	100-999	3	34	r139	B	queryok qp1ok	-	lpo,nai2	-	22	default
-FEQ	100-999	3	35	r143	B	qp1ok	-	lpo	-	14	default
-FEQ	100-999	3	36	r142	B	qp1ok	-	lpo	-	9	default
-FEQ	100-999	3	37	r141	B	queryok qp1ok	-	lpo,nai2	-	9	default
-FEQ	100-999	3	38	r122	B	-	-	lpo	-	6	strong
-FEQ	100-999	3	39	r286	B	sine_auto	-	lpo	-	5	default
-FEQ	100-999	3	40	r233	B	queryok lpo	-	nai2	q1	4	strong
-FEQ	100-999	3	41	r128	B	-	-	lpo	-	4	strong
-FEQ	100-999	3	42	r220	B	ordinary_fo	-	lpo	-	4	strong
-FEQ	100-999	3	43	r281	B	-	-	lpo,nai2	-	4	all
-FEQ	100-999	3	44	r144	B	qp1ok	-	lpo	-	3	strong
-FEQ	100-999	3	45	r279	B	-	-	lpo	-	3	strong
-FEQ	100-999	3	46	r126	B	-	-	lpo,nai2	-	3	strong
-FEQ	100-999	3	47	r151	B	queryok qp2ok	-	lpo	-	5	default
-FEQ	100-999	3	48	r140	B	qp1ok	-	lpo	-	3	default
-FEQ	100-999	3	49	r145	B	queryok qp3ok	-	lpo,nai2	-	3	default
-FEQ	100-999	3	50	r164	B	-	-	lpo	-	3	default
-FEQ	100-999	3	51	r231	B	lpo	-	-	q1	2	default
-FEQ	100-999	3	52	r155	B	-	-	lpo,nai2	-	2	strong
-FEQ	100-999	3	53	r157	B	queryok qp1ok	-	lpo	-	2	default
-FEQ	100-999	3	54	r246	B	qp2ok	-	lpo	-	2	strong
-FEQ	100-999	3	55	r154	B	queryok qp1ok	-	lpo,nai2	-	2	strong
-FEQ	100-999	3	56	r190	B	queryok qp1ok	-	lpo	-	2	default
-FEQ	100-999	3	57	r202	B	queryok qp1ok	-	lpo	-	2	default
-FEQ	100-999	3	58	r253	B	queryok qp1ok	-	lpo,nai2	-	2	strong
-FEQ	100-999	3	59	r260	B	queryok	-	lpo	-	2	default
-FEQ	100-999	3	60	r270	B	qp2ok	-	lpo	-	2	all
-FEQ	100-999	3	61	r240	B	queryok qp1ok sine_auto	-	lpo,nai2	-	3	default
-FEQ	100-999	3	62	r197	B	-	-	lpo	-	2	default
-FEQ	100-999	3	63	r149	B	queryok	-	lpo	-	2	default
-FEQ	100-999	3	64	r160	B	-	-	lpo,nai2	-	1	default
-FEQ	100-999	3	65	r147	B	queryok qp1ok	-	lpo	-	1	strong
-FEQ	100-999	3	66	r150	B	qp1ok	-	lpo	-	1	default
-FEQ	100-999	3	67	r159	B	-	-	lpo,nai2	-	1	default
-FEQ	100-999	3	68	r167	B	-	-	lpo	-	1	default
-FEQ	100-999	3	69	r181	B	-	-	lpo	-	1	default
-FEQ	100-999	3	70	r305	B	queryok qp1ok	-	lpo,nai2	-	1	strong
-FEQ	100-999	3	71	r258	B	-	-	lpo	-	1	strong
-FEQ	100-999	3	72	r184	B	-	-	lpo	-	1	default
-FEQ	100-999	3	73	r186	B	-	-	lpo,nai2	-	1	all
-FEQ	100-999	3	74	r244	B	qp2ok	-	lpo	-	1	default
-FEQ	100-999	3	75	r264	B	queryok qp1ok	-	lpo	-	1	strong
-FEQ	100-999	3	76	r271	B	queryok qp1ok	-	lpo,nai2	-	1	default
-FEQ	100-999	3	77	r284	B	sine_auto	-	lpo	q1	1	default
-FEQ	100-999	3	78	r148	B	-	-	lpo	-	1	default
-FEQ	100-999	3	79	r120	B	-	-	lpo,nai2	-	4	default
-FEQ	100-999	3	80	r201	B	qp1ok	-	lpo	-	3	all
-FEQ	100-999	3	81	r255	B	qp1ok	-	lpo	-	3	all
-FEQ	100-999	3	82	r158	B	queryok qp1ok	-	lpo,nai2	-	2	all
-FEQ	100-999	3	83	r223	B	ordinary_fo	-	lpo	-	1	all
-FEQ	100-999	3	84	r180	B	queryok qp1ok	-	lpo	-	1	all
-FEQ	100-999	3	85	r226	B	ordinary_fo probsize<500	-	nai2	-	1	default
-FEQ	100-999	3	86	r173	B	queryok qp1ok	-	lpo	-	1	all
-FEQ	100-999	3	87	r234	B	!queryok lpo	-	-	-	0	all
-FEQ	100-999	3	88	r285	B	sine_auto	-	lpo,nai2	q1	0	all
-FEQ	100-999	3	89	r287	B	sine_auto	queryok qp1ok	lpo	q1	0	all
-FEQ	100-999	3	90	r297	B	-	-	lpo	-	0	all
-FEQ	100-999	3	91	r153	B	queryok	-	lpo,nai2	-	0	all
-FEQ	100-999	3	92	r256	B	queryok qp1ok	-	lpo	-	0	all
-FEQ	100-999	3	93	r257	B	-	-	lpo	-	0	all
-FEQ	100-999	3	94	r156	B	-	-	lpo,nai2	-	0	all
-FEQ	100-999	3	95	r162	B	-	-	lpo	-	0	all
-FEQ	100-999	3	96	r166	B	qp1ok	-	lpo	-	0	all
-FEQ	100-999	3	97	r168	B	queryok qp1ok	-	lpo,nai2	-	0	all
-FEQ	100-999	3	98	r172	B	-	-	lpo	-	0	all
-FEQ	100-999	3	99	r300	B	queryok qp1ok	-	lpo	-	0	all
-FEQ	100-999	3	100	r176	B	qp2ok	-	lpo,nai2	-	0	all
-FEQ	100-999	3	101	r301	B	qp2ok	-	lpo	-	0	all
-FEQ	100-999	3	102	r177	B	qp1ok	-	lpo	-	0	all
-FEQ	100-999	3	103	r178	B	qp1ok	-	lpo,nai2	-	0	strong
-FEQ	100-999	3	104	r179	B	-	-	lpo	-	0	all
-FEQ	100-999	3	105	r302	B	-	-	lpo	-	0	all
-FEQ	100-999	3	106	r185	B	queryok qp1ok	-	lpo,nai2	-	0	all
-FEQ	100-999	3	107	r188	B	-	-	lpo	-	0	all
-FEQ	100-999	3	108	r195	B	qp1ok	-	lpo	-	0	all
-FEQ	100-999	3	109	r303	B	-	-	lpo,nai2	-	0	all
-FEQ	100-999	3	110	r304	B	qp1ok	-	lpo	-	0	all
-FEQ	100-999	3	111	r306	B	-	-	lpo	-	0	all
-FEQ	100-999	3	112	r204	B	qp1ok	-	lpo,nai2	-	0	all
-FEQ	100-999	3	113	r307	B	qp1ok	-	lpo	-	0	all
-FEQ	100-999	3	114	r205	B	queryok qp1ok	-	lpo	-	0	all
-FEQ	100-999	3	115	r268	B	-	-	lpo,nai2	-	0	all
-FEQ	100-999	3	116	r269	B	qp1ok	-	lpo	-	0	all
-FEQ	100-999	3	117	r208	B	queryok qp1ok	-	lpo	-	0	all
-FEQ	100-999	3	118	r272	B	-	-	lpo,nai2	-	0	all
-FEQ	100-999	3	119	r211	B	-	-	lpo	-	0	all
-FEQ	100-999	3	120	r161	B	-	-	lpo	-	0	all
-FEQ	100-999	3	121	r308	B	-	-	lpo,nai2	-	0	all
-FEQ	100-999	3	122	r163	B	queryok qp2ok	-	lpo	-	0	all
-FEQ	100-999	3	123	r165	B	-	-	lpo	-	0	default
-FEQ	100-999	3	124	r170	B	-	-	lpo,nai2	-	0	all
-FEQ	100-999	3	125	r171	B	-	-	lpo	-	0	all
-FEQ	100-999	3	126	r174	B	qp2ok	-	lpo	-	0	all
-FEQ	100-999	3	127	r247	B	-	-	lpo,nai2	-	0	all
-FEQ	100-999	3	128	r175	B	-	-	lpo	-	0	all
-FEQ	100-999	3	129	r248	B	-	-	lpo	-	0	all
-FEQ	100-999	3	130	r262	B	queryok qp1ok	-	lpo,nai2	-	0	all
-FEQ	100-999	3	131	r182	B	-	-	lpo	-	0	all
-FEQ	100-999	3	132	r183	B	queryok	-	lpo	-	0	default
-FEQ	100-999	3	133	r263	B	-	-	lpo,nai2	-	0	all
-FEQ	100-999	3	134	r249	B	queryok qp1ok	-	lpo	-	0	all
-FEQ	100-999	3	135	r191	B	-	-	lpo	-	0	all
-FEQ	100-999	3	136	r193	B	qp1ok	-	lpo,nai2	-	0	default
-FEQ	100-999	3	137	r194	B	qp1ok	-	lpo	-	0	all
-FEQ	100-999	3	138	r265	B	qp1ok	-	lpo	-	0	all
-FEQ	100-999	3	139	r196	B	qp1ok	-	lpo,nai2	-	0	all
-FEQ	100-999	3	140	r198	B	-	-	lpo	-	0	all
-FEQ	100-999	3	141	r199	B	-	-	lpo	-	0	default
-FEQ	100-999	3	142	r203	B	queryok qp1ok	-	lpo,nai2	-	0	default
-FEQ	100-999	3	143	r206	B	queryok qp1ok	-	lpo	-	0	all
-FEQ	100-999	3	144	r207	B	qp1ok	-	lpo	-	0	all
-FEQ	100-999	3	145	r209	B	-	-	lpo,nai2	-	0	default
-FEQ	100-999	3	146	r273	B	qp2ok	-	lpo	-	0	all
-FEQ	100-999	3	147	r221	B	ordinary_fo	-	lpo	-	0	all
+FEQ	100-999	3	3	r131	B	numarith	-	lpo,ai2	-	-	strong
+FEQ	100-999	3	4	r200	B	-	-	lpo	-	1	strong
+FEQ	100-999	3	5	r239	B	sine_auto	-	lpo	q1	10	strong
+FEQ	100-999	3	6	r254	B	-	-	lpo,nai2	-	4	strong
+FEQ	100-999	3	7	r123	B	qp1ok	-	lpo	-	2	default
+FEQ	100-999	3	8	r311	B	ordinary_fo	-	-	-	2	strong
+FEQ	100-999	3	9	r282	B	-	-	lpo,nai2	-	17	strong
+FEQ	100-999	3	10	r242	B	-	-	lpo	-	15	strong
+FEQ	100-999	3	11	r229	B	-	-	lpo	-	9	strong
+FEQ	100-999	3	12	r232	B	lpo	-	nai2	q1	6	strong
+FEQ	100-999	3	13	r124	B	-	-	lpo	-	5	strong
+FEQ	100-999	3	14	r280	B	-	-	lpo	-	5	strong
+FEQ	100-999	3	15	r283	B	lpo	-	nai2	-	3	strong
+FEQ	100-999	3	16	r121	B	-	-	lpo	-	24	default
+FEQ	100-999	3	17	r224	B	ordinary_fo	-	lpo	-	1	strong
+FEQ	100-999	3	18	r152	B	-	-	lpo,nai2	-	1	strong
+FEQ	100-999	3	19	r210	B	qp1ok	-	lpo	-	1	all
+FEQ	100-999	3	20	r146	B	qp1ok	-	lpo	-	1	default
+FEQ	100-999	3	21	r252	B	qp1ok	-	lpo,nai2	-	1	default
+FEQ	100-999	3	22	r192	B	-	-	lpo	-	1	strong
+FEQ	100-999	3	23	r299	B	-	-	lpo	-	1	strong
+FEQ	100-999	3	24	r169	B	qp1ok	-	lpo,nai2	-	1	strong
+FEQ	100-999	3	25	r187	B	-	-	lpo	-	1	strong
+FEQ	100-999	3	26	r189	B	-	-	lpo	-	1	default
+FEQ	100-999	3	27	r259	B	queryok qp2ok	-	lpo,nai2	-	1	default
+FEQ	100-999	3	28	r312	B	ordinary_fo	-	-	-	1	all
+FEQ	100-999	3	29	r313	B	ordinary_fo	-	-	-	1	strong
+FEQ	100-999	3	30	r309	B	qp2ok	-	lpo,nai2	-	1	strong
+FEQ	100-999	3	31	r230	B	-	-	lpo	-	1	strong
+FEQ	100-999	3	32	r130	B	-	-	lpo	-	25	strong
+FEQ	100-999	3	33	r139	B	queryok qp1ok	-	lpo,nai2	-	22	default
+FEQ	100-999	3	34	r143	B	qp1ok	-	lpo	-	14	default
+FEQ	100-999	3	35	r142	B	qp1ok	-	lpo	-	9	default
+FEQ	100-999	3	36	r141	B	queryok qp1ok	-	lpo,nai2	-	9	default
+FEQ	100-999	3	37	r122	B	-	-	lpo	-	6	strong
+FEQ	100-999	3	38	r286	B	sine_auto	-	lpo	-	5	default
+FEQ	100-999	3	39	r233	B	queryok lpo	-	nai2	q1	4	strong
+FEQ	100-999	3	40	r128	B	-	-	lpo	-	4	strong
+FEQ	100-999	3	41	r220	B	ordinary_fo	-	lpo	-	4	strong
+FEQ	100-999	3	42	r281	B	-	-	lpo,nai2	-	4	all
+FEQ	100-999	3	43	r144	B	qp1ok	-	lpo	-	3	strong
+FEQ	100-999	3	44	r279	B	-	-	lpo	-	3	strong
+FEQ	100-999	3	45	r126	B	-	-	lpo,nai2	-	3	strong
+FEQ	100-999	3	46	r151	B	queryok qp2ok	-	lpo	-	5	default
+FEQ	100-999	3	47	r140	B	qp1ok	-	lpo	-	3	default
+FEQ	100-999	3	48	r145	B	queryok qp3ok	-	lpo,nai2	-	3	default
+FEQ	100-999	3	49	r164	B	-	-	lpo	-	3	default
+FEQ	100-999	3	50	r231	B	lpo	-	-	q1	2	default
+FEQ	100-999	3	51	r155	B	-	-	lpo,nai2	-	2	strong
+FEQ	100-999	3	52	r157	B	queryok qp1ok	-	lpo	-	2	default
+FEQ	100-999	3	53	r246	B	qp2ok	-	lpo	-	2	strong
+FEQ	100-999	3	54	r154	B	queryok qp1ok	-	lpo,nai2	-	2	strong
+FEQ	100-999	3	55	r190	B	queryok qp1ok	-	lpo	-	2	default
+FEQ	100-999	3	56	r202	B	queryok qp1ok	-	lpo	-	2	default
+FEQ	100-999	3	57	r253	B	queryok qp1ok	-	lpo,nai2	-	2	strong
+FEQ	100-999	3	58	r260	B	queryok	-	lpo	-	2	default
+FEQ	100-999	3	59	r270	B	qp2ok	-	lpo	-	2	all
+FEQ	100-999	3	60	r240	B	queryok qp1ok sine_auto	-	lpo,nai2	-	3	default
+FEQ	100-999	3	61	r197	B	-	-	lpo	-	2	default
+FEQ	100-999	3	62	r149	B	queryok	-	lpo	-	2	default
+FEQ	100-999	3	63	r160	B	-	-	lpo,nai2	-	1	default
+FEQ	100-999	3	64	r147	B	queryok qp1ok	-	lpo	-	1	strong
+FEQ	100-999	3	65	r150	B	qp1ok	-	lpo	-	1	default
+FEQ	100-999	3	66	r159	B	-	-	lpo,nai2	-	1	default
+FEQ	100-999	3	67	r167	B	-	-	lpo	-	1	default
+FEQ	100-999	3	68	r181	B	-	-	lpo	-	1	default
+FEQ	100-999	3	69	r305	B	queryok qp1ok	-	lpo,nai2	-	1	strong
+FEQ	100-999	3	70	r258	B	-	-	lpo	-	1	strong
+FEQ	100-999	3	71	r184	B	-	-	lpo	-	1	default
+FEQ	100-999	3	72	r186	B	-	-	lpo,nai2	-	1	all
+FEQ	100-999	3	73	r244	B	qp2ok	-	lpo	-	1	default
+FEQ	100-999	3	74	r264	B	queryok qp1ok	-	lpo	-	1	strong
+FEQ	100-999	3	75	r271	B	queryok qp1ok	-	lpo,nai2	-	1	default
+FEQ	100-999	3	76	r284	B	sine_auto	-	lpo	q1	1	default
+FEQ	100-999	3	77	r148	B	-	-	lpo	-	1	default
+FEQ	100-999	3	78	r120	B	-	-	lpo,nai2	-	4	default
+FEQ	100-999	3	79	r201	B	qp1ok	-	lpo	-	3	all
+FEQ	100-999	3	80	r255	B	qp1ok	-	lpo	-	3	all
+FEQ	100-999	3	81	r158	B	queryok qp1ok	-	lpo,nai2	-	2	all
+FEQ	100-999	3	82	r223	B	ordinary_fo	-	lpo	-	1	all
+FEQ	100-999	3	83	r180	B	queryok qp1ok	-	lpo	-	1	all
+FEQ	100-999	3	84	r226	B	ordinary_fo probsize<500	-	nai2	-	1	default
+FEQ	100-999	3	85	r173	B	queryok qp1ok	-	lpo	-	1	all
+FEQ	100-999	3	86	r234	B	!queryok lpo	-	-	-	0	all
+FEQ	100-999	3	87	r285	B	sine_auto	-	lpo,nai2	q1	0	all
+FEQ	100-999	3	88	r287	B	sine_auto	queryok qp1ok	lpo	q1	0	all
+FEQ	100-999	3	89	r297	B	-	-	lpo	-	0	all
+FEQ	100-999	3	90	r153	B	queryok	-	lpo,nai2	-	0	all
+FEQ	100-999	3	91	r256	B	queryok qp1ok	-	lpo	-	0	all
+FEQ	100-999	3	92	r257	B	-	-	lpo	-	0	all
+FEQ	100-999	3	93	r156	B	-	-	lpo,nai2	-	0	all
+FEQ	100-999	3	94	r162	B	-	-	lpo	-	0	all
+FEQ	100-999	3	95	r166	B	qp1ok	-	lpo	-	0	all
+FEQ	100-999	3	96	r168	B	queryok qp1ok	-	lpo,nai2	-	0	all
+FEQ	100-999	3	97	r172	B	-	-	lpo	-	0	all
+FEQ	100-999	3	98	r300	B	queryok qp1ok	-	lpo	-	0	all
+FEQ	100-999	3	99	r176	B	qp2ok	-	lpo,nai2	-	0	all
+FEQ	100-999	3	100	r301	B	qp2ok	-	lpo	-	0	all
+FEQ	100-999	3	101	r177	B	qp1ok	-	lpo	-	0	all
+FEQ	100-999	3	102	r178	B	qp1ok	-	lpo,nai2	-	0	strong
+FEQ	100-999	3	103	r179	B	-	-	lpo	-	0	all
+FEQ	100-999	3	104	r302	B	-	-	lpo	-	0	all
+FEQ	100-999	3	105	r185	B	queryok qp1ok	-	lpo,nai2	-	0	all
+FEQ	100-999	3	106	r188	B	-	-	lpo	-	0	all
+FEQ	100-999	3	107	r195	B	qp1ok	-	lpo	-	0	all
+FEQ	100-999	3	108	r303	B	-	-	lpo,nai2	-	0	all
+FEQ	100-999	3	109	r304	B	qp1ok	-	lpo	-	0	all
+FEQ	100-999	3	110	r306	B	-	-	lpo	-	0	all
+FEQ	100-999	3	111	r204	B	qp1ok	-	lpo,nai2	-	0	all
+FEQ	100-999	3	112	r307	B	qp1ok	-	lpo	-	0	all
+FEQ	100-999	3	113	r205	B	queryok qp1ok	-	lpo	-	0	all
+FEQ	100-999	3	114	r268	B	-	-	lpo,nai2	-	0	all
+FEQ	100-999	3	115	r269	B	qp1ok	-	lpo	-	0	all
+FEQ	100-999	3	116	r208	B	queryok qp1ok	-	lpo	-	0	all
+FEQ	100-999	3	117	r272	B	-	-	lpo,nai2	-	0	all
+FEQ	100-999	3	118	r211	B	-	-	lpo	-	0	all
+FEQ	100-999	3	119	r161	B	-	-	lpo	-	0	all
+FEQ	100-999	3	120	r308	B	-	-	lpo,nai2	-	0	all
+FEQ	100-999	3	121	r163	B	queryok qp2ok	-	lpo	-	0	all
+FEQ	100-999	3	122	r165	B	-	-	lpo	-	0	default
+FEQ	100-999	3	123	r170	B	-	-	lpo,nai2	-	0	all
+FEQ	100-999	3	124	r171	B	-	-	lpo	-	0	all
+FEQ	100-999	3	125	r174	B	qp2ok	-	lpo	-	0	all
+FEQ	100-999	3	126	r247	B	-	-	lpo,nai2	-	0	all
+FEQ	100-999	3	127	r175	B	-	-	lpo	-	0	all
+FEQ	100-999	3	128	r248	B	-	-	lpo	-	0	all
+FEQ	100-999	3	129	r262	B	queryok qp1ok	-	lpo,nai2	-	0	all
+FEQ	100-999	3	130	r182	B	-	-	lpo	-	0	all
+FEQ	100-999	3	131	r183	B	queryok	-	lpo	-	0	default
+FEQ	100-999	3	132	r263	B	-	-	lpo,nai2	-	0	all
+FEQ	100-999	3	133	r249	B	queryok qp1ok	-	lpo	-	0	all
+FEQ	100-999	3	134	r191	B	-	-	lpo	-	0	all
+FEQ	100-999	3	135	r193	B	qp1ok	-	lpo,nai2	-	0	default
+FEQ	100-999	3	136	r194	B	qp1ok	-	lpo	-	0	all
+FEQ	100-999	3	137	r265	B	qp1ok	-	lpo	-	0	all
+FEQ	100-999	3	138	r196	B	qp1ok	-	lpo,nai2	-	0	all
+FEQ	100-999	3	139	r198	B	-	-	lpo	-	0	all
+FEQ	100-999	3	140	r199	B	-	-	lpo	-	0	default
+FEQ	100-999	3	141	r203	B	queryok qp1ok	-	lpo,nai2	-	0	default
+FEQ	100-999	3	142	r206	B	queryok qp1ok	-	lpo	-	0	all
+FEQ	100-999	3	143	r207	B	qp1ok	-	lpo	-	0	all
+FEQ	100-999	3	144	r209	B	-	-	lpo,nai2	-	0	default
+FEQ	100-999	3	145	r273	B	qp2ok	-	lpo	-	0	all
+FEQ	100-999	3	146	r221	B	ordinary_fo	-	lpo	-	0	all
 FEQ	100-999	4	1	r311	B	ordinary_fo	-	-	-	2	strong
 FEQ	100-999	4	2	r312	B	ordinary_fo	-	-	-	1	default
-FEQ	100-999	4	3	r311	B	ordinary_fo numarith	-	ai2	-	-	strong
-FEQ	100-999	4	4	r312	B	ordinary_fo numarith	-	ai2	-	-	strong
-FEQ	100-999	4	5	r131	B	-	-	lpo	-	2	strong
-FEQ	100-999	4	6	r130	B	-	-	lpo	-	25	strong
-FEQ	100-999	4	7	r139	B	queryok qp1ok	-	lpo,nai2	-	22	strong
-FEQ	100-999	4	8	r232	B	lpo	-	-	q1	6	strong
-FEQ	100-999	4	9	r254	B	-	-	lpo	-	4	strong
-FEQ	100-999	4	10	r144	B	qp1ok	-	lpo,nai2	-	3	strong
-FEQ	100-999	4	11	r140	B	qp1ok	-	lpo	-	3	strong
-FEQ	100-999	4	12	r145	B	queryok qp3ok	-	lpo	-	3	strong
-FEQ	100-999	4	13	r231	B	lpo	-	nai2	q1	2	strong
-FEQ	100-999	4	14	r155	B	-	-	lpo	-	2	strong
-FEQ	100-999	4	15	r246	B	qp2ok	-	lpo	-	2	strong
-FEQ	100-999	4	16	r147	B	queryok qp1ok	-	lpo,nai2	-	1	strong
-FEQ	100-999	4	17	r150	B	qp1ok	-	lpo	-	1	strong
-FEQ	100-999	4	18	r152	B	-	-	lpo	-	1	strong
-FEQ	100-999	4	19	r159	B	-	-	lpo,nai2	-	1	strong
-FEQ	100-999	4	20	r167	B	-	-	lpo	-	1	strong
-FEQ	100-999	4	21	r169	B	qp1ok	-	lpo	-	1	strong
-FEQ	100-999	4	22	r284	B	sine_auto	-	lpo,nai2	q1	1	strong
-FEQ	100-999	4	23	r120	B	-	-	lpo	-	4	strong
-FEQ	100-999	4	24	r255	B	qp1ok	-	lpo	-	3	default
-FEQ	100-999	4	25	r226	B	ordinary_fo probsize<500	-	nai2	-	1	strong
-FEQ	100-999	4	26	r285	B	sine_auto	-	lpo	q1	0	default
-FEQ	100-999	4	27	r153	B	queryok	-	lpo	-	0	default
-FEQ	100-999	4	28	r256	B	queryok qp1ok	-	lpo,nai2	-	0	default
-FEQ	100-999	4	29	r257	B	-	-	lpo	-	0	default
-FEQ	100-999	4	30	r156	B	-	-	lpo	-	0	default
-FEQ	100-999	4	31	r162	B	-	-	lpo,nai2	-	0	default
-FEQ	100-999	4	32	r166	B	qp1ok	-	lpo	-	0	default
-FEQ	100-999	4	33	r168	B	queryok qp1ok	-	lpo	-	0	default
-FEQ	100-999	4	34	r172	B	-	-	lpo,nai2	-	0	default
-FEQ	100-999	4	35	r178	B	qp1ok	-	lpo	-	0	default
+FEQ	100-999	4	3	r131	B	-	-	lpo	-	2	strong
+FEQ	100-999	4	4	r130	B	-	-	lpo	-	25	strong
+FEQ	100-999	4	5	r139	B	queryok qp1ok	-	lpo,nai2	-	22	strong
+FEQ	100-999	4	6	r232	B	lpo	-	-	q1	6	strong
+FEQ	100-999	4	7	r254	B	-	-	lpo	-	4	strong
+FEQ	100-999	4	8	r144	B	qp1ok	-	lpo,nai2	-	3	strong
+FEQ	100-999	4	9	r140	B	qp1ok	-	lpo	-	3	strong
+FEQ	100-999	4	10	r145	B	queryok qp3ok	-	lpo	-	3	strong
+FEQ	100-999	4	11	r231	B	lpo	-	nai2	q1	2	strong
+FEQ	100-999	4	12	r155	B	-	-	lpo	-	2	strong
+FEQ	100-999	4	13	r246	B	qp2ok	-	lpo	-	2	strong
+FEQ	100-999	4	14	r147	B	queryok qp1ok	-	lpo,nai2	-	1	strong
+FEQ	100-999	4	15	r150	B	qp1ok	-	lpo	-	1	strong
+FEQ	100-999	4	16	r152	B	-	-	lpo	-	1	strong
+FEQ	100-999	4	17	r159	B	-	-	lpo,nai2	-	1	strong
+FEQ	100-999	4	18	r167	B	-	-	lpo	-	1	strong
+FEQ	100-999	4	19	r169	B	qp1ok	-	lpo	-	1	strong
+FEQ	100-999	4	20	r284	B	sine_auto	-	lpo,nai2	q1	1	strong
+FEQ	100-999	4	21	r120	B	-	-	lpo	-	4	strong
+FEQ	100-999	4	22	r255	B	qp1ok	-	lpo	-	3	default
+FEQ	100-999	4	23	r226	B	ordinary_fo probsize<500	-	nai2	-	1	strong
+FEQ	100-999	4	24	r285	B	sine_auto	-	lpo	q1	0	default
+FEQ	100-999	4	25	r153	B	queryok	-	lpo	-	0	default
+FEQ	100-999	4	26	r256	B	queryok qp1ok	-	lpo,nai2	-	0	default
+FEQ	100-999	4	27	r257	B	-	-	lpo	-	0	default
+FEQ	100-999	4	28	r156	B	-	-	lpo	-	0	default
+FEQ	100-999	4	29	r162	B	-	-	lpo,nai2	-	0	default
+FEQ	100-999	4	30	r166	B	qp1ok	-	lpo	-	0	default
+FEQ	100-999	4	31	r168	B	queryok qp1ok	-	lpo	-	0	default
+FEQ	100-999	4	32	r172	B	-	-	lpo,nai2	-	0	default
+FEQ	100-999	4	33	r178	B	qp1ok	-	lpo	-	0	default
 FEQ	100-999	5	1	r130	B	-	-	lpo	-	25	strong
 FEQ	100-999	5	2	r139	B	queryok qp1ok	-	lpo	-	22	strong
 FEQ	100-999	5	3	r130	B	numarith	-	lpo,ai2	-	-	strong
@@ -4359,15 +4356,14 @@ FNE	<10	3	43	r346	B	queryok qp1ok	-	nai2	-	0	all
 FNE	<10	4	1	r121	B	-	-	-	-	23	strong
 FNE	<10	4	2	r226	B	ordinary_fo	-	-	-	1	strong
 FNE	<10	4	3	r121	B	numarith	-	ai2	-	-	strong
-FNE	<10	4	4	r226	B	ordinary_fo numarith	-	ai2	-	-	strong
-FNE	<10	4	5	r130	B	-	-	-	-	8	strong
-FNE	<10	4	6	r120	B	-	-	-	-	4	strong
-FNE	<10	4	7	r140	B	qp1ok	-	nai2	-	1	strong
-FNE	<10	4	8	r131	B	-	-	-	-	1	default
-FNE	<10	4	9	r143	B	qp1ok	-	-	-	6	default
-FNE	<10	4	10	r138	B	-	-	nai2	-	0	default
-FNE	<10	4	11	r335	B	-	-	-	-	0	default
-FNE	<10	4	12	r198	B	-	-	-	-	0	default
+FNE	<10	4	4	r130	B	-	-	-	-	8	strong
+FNE	<10	4	5	r120	B	-	-	-	-	4	strong
+FNE	<10	4	6	r140	B	qp1ok	-	nai2	-	1	strong
+FNE	<10	4	7	r131	B	-	-	-	-	1	default
+FNE	<10	4	8	r143	B	qp1ok	-	-	-	6	default
+FNE	<10	4	9	r138	B	-	-	nai2	-	0	default
+FNE	<10	4	10	r335	B	-	-	-	-	0	default
+FNE	<10	4	11	r198	B	-	-	-	-	0	default
 FNE	<10	5	1	r121	B	-	-	-	-	23	strong
 FNE	<10	5	2	r130	B	-	-	-	-	8	strong
 FNE	<10	5	3	r121	B	numarith	-	ai2	-	-	strong

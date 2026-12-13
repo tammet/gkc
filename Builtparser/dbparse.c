@@ -126,6 +126,7 @@ void* wr_parse_injson_term(glb* g, cJSON* term);
 
 int wr_is_tptp_cnf_clause(void* db, void* cl);
 int wr_is_tptp_fof_clause(void* db, void* cl);
+static int wr_frm_has_quantifier(void* db, void* frm);
 int wr_is_tptp_import_clause(void* db, void* cl);
 
 //void* wr_preprocess_tptp_cnf_clause(glb* g, void* mpool, void* cl);
@@ -505,8 +506,10 @@ int wr_import_otter_file(glb* g, char* filename, char* strasfile, cvec clvec, in
       printf("\nOtter parser result:\n");    
       wg_mpool_print(db,pp.result);
     }        
+    // pre_sine acts with every output mode: the helpers of the special block
+    // run with the output options of the call, often without -tptp
     if (g->sine_parse_input || (wr_pre_sine && !isincluded && !(g->inkb) &&
-        !(dbmemsegh(db)->convert) && (dbmemsegh(db)->tptp))) {
+        !(dbmemsegh(db)->convert))) {
       // The parser already holds this input in the pool. Nested includes
       // now open their own input stream through the usual resolver.
       if (fp) { fclose(fp); fp=NULL; }
@@ -701,6 +704,19 @@ void* wr_preprocess_clauselist
     }  
 */    
 #endif 
+    if (wr_is_tptp_cnf_clause(db,cl) && wg_islog_uri(db,wg_nth(db,cl,2),"conjecture")) {
+      // a cnf conjecture is read as the fof conjecture of the same disjunction
+      // (the parser gives both the same form): the fof path negates it, and
+      // its free variables are existential, as in a fof conjecture. A cnf
+      // formula still must not contain a quantifier.
+      if (wr_frm_has_quantifier(db,wg_nth(db,cl,3))) {
+        wr_show_parse_error(g,"a cnf formula must not contain an explicit "
+          "quantifier (cnf variables are universally quantified already): "
+          "drop it, or use fof");
+        return NULL;
+      }
+      wg_replacepair_first(db,cl,wg_mkatom(db,mpool,WG_URITYPE,"fof",NULL));
+    }
     if (wr_is_tptp_import_clause(db,cl)) {
       // tptp import clause 
       wr_process_tptp_import_clause(g,mpool,cl);

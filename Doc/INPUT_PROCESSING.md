@@ -57,9 +57,8 @@ applies only to its own size class of the problem (`special_stages` in
 | 4 | `pre_sine` 1 with its defaults | 100 to 999 | no |
 | 5 | `presat` 0, with a ground check run | 1000 to 10000 | yes |
 
-`pre_sine` acts only with `-tptp` (step 2), and a helper gets `-tptp` only
-when the call has it. So in a call without `-tptp`, the helpers of stages 1, 2
-and 4 run their one run without the selection.
+A helper gets the output options of the call (`-tptp`, `-json`), and
+`pre_sine` acts with every output mode (step 2).
 
 `pre_sine` is not a default because it loses proofs as a key of the whole
 call: on the 143 CASC-J13 problems with 1000 or more clauses, `pre_sine` 1
@@ -107,10 +106,18 @@ formulas reachable from the seeds through the triggers, at most
 `pre_sine_depth` (3; 0 unbounded) steps deep, are kept and the others
 dropped. The graph of the formulas and symbols (`struct sine_graph`) is made
 for one selection and freed after it. The selection affects all runs of the
-call. `pre_sine` acts only with the output option `-tptp`. It does not act
-with `-convert`, during `-readkb`, or on an included file by itself.
+call. `pre_sine` acts with every output mode, on the input of the TPTP and
+simple-syntax parser (a clause of the simple syntax has no role, so it is a
+seed and is kept; JSON input is not selected). It does not act with
+`-convert`, during `-readkb`, or on an included file by itself.
 
 ### Step 3: clausification
+
+A conjecture is negated first: `fof(c,conjecture,F)` becomes `~F` with the
+role `negated_conjecture`, and its free variables are existential. A clause
+`cnf(c,conjecture,C)` is read as `fof(c,conjecture,C)` and negated in the same
+way (a clause with n literals gives n unit clauses); a `cnf` formula with a
+quantifier is still an input error. A `negated_conjecture` is read as it is.
 
 Negation normal form, miniscoping, Skolemization and distribution
 (`Parser/dbclausify.c`). With `cnf_naming` N, a subformula that would make
