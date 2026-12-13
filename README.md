@@ -10,6 +10,11 @@ GKC is also built for large knowledge bases. It can load millions of
 axioms into shared memory once and then answer many queries against them,
 each in a separate fast process.
 
+You can try GKC in a browser at [logictools.org](https://logictools.org/),
+which runs the current version compiled to WebAssembly. The page
+[logictools.org/json.html](https://logictools.org/json.html) takes logic in
+JSON (JSON-LD-LOGIC).
+
 ## What GKC reads and writes
 
 * **Input:** TPTP FOF and CNF, a simpler Prolog-like notation of the same
