@@ -8,7 +8,7 @@ contains maintained references and implementation documentation.
 
 | You want to | Read |
 | --- | --- |
-| know what gkc does, how well it performs and how to call it | the top-level [`README.md`](../README.md) |
+| know what gkc does and how to call it | the top-level [`README.md`](../README.md) |
 | learn the input languages and the output by examples | [`Examples/README.md`](../Examples/README.md) |
 | find the options of the command line | [`cli_reference.md`](cli_reference.md) |
 | find a strategy key, its values and its default | [`strategy_reference.md`](strategy_reference.md) (search it for the key name) |

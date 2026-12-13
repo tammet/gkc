@@ -10,7 +10,9 @@ GKC executables and the paths the build outputs use:
 | WebAssembly | `html/gkcjs.wasm` and `html/gkcjs.js` |
 
 The macOS, Windows, and WebAssembly files are checked in. The macOS and Windows files
-in this folder are builds of version 1.0.5; they are rebuilt by the workflows below. The Linux file is
+in this folder are builds of version 2.0.0 (commit f6732da); they are rebuilt by the workflows below.
+The macOS shared memory knowledge base (`-readkb`, `-usekb`) needs a higher System V limit than
+the default of 4 MB, for example `sudo sysctl -w kern.sysv.shmmax=1073741824 kern.sysv.shmall=262144`. The Linux file is
 produced by `compile.sh`, which links it statically at `gkc`.
 
 Every binary takes the same command-line arguments. Run one with `-help` for

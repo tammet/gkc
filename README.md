@@ -24,71 +24,11 @@ each in a separate fast process.
   GKC does not build models: it reports a proof, or that it found none in the
   time given. It never claims that a problem has no proof.
 
-## How well it performs
-
-The CASC competition is the yearly contest of theorem provers. The tables
-below give the problems proved by GKC on CASC problems, on a 6-core Linux
-machine, with 4 processes and 180 s per problem (`-tptp -parallel 4 -seconds
-180`), December 2026. The CASC results of the other provers come from the
-competition: 8 cores, 180 s, on other hardware. So the counts show the level
-of GKC; they are not an exact timed comparison.
-
-**CASC-J13 (2026).** "FOF" is first-order problems (FEQ: with equality, FNE:
-without), "UEQ" is problems with only equations.
-
-| Prover | FOF (400) | of these FEQ (300) | of these FNE (100) | UEQ (400) |
-|---|---:|---:|---:|---:|
-| Vampire 5.0.1 | 381 | | | 370 |
-| Vampire 5.0 | 328 | | | 322 |
-| **GKC 2.0 (commit bfa8b20)** | **312** | 234 | 78 | **281** |
-| Twee 2.7 | - | | | 286 |
-| E 3.5.1 | 264 | | | 255 |
-| CSI_PP 1.0 | 264 | | | 258 |
-| iProver 3.9.4 | 250 | | | 198 |
-| Prover9 2026-6A | | | | 208 |
-
-The GKC run used commit bfa8b20 of 12 December 2026; the commits after it up
-to bd6e82d (13 December 2026) changed the reading of the input and the output,
-not the search. An empty
-cell means that the prover took no part in that division, or that its count
-is not given here.
-
-The automatic schedule of GKC was built mainly on the CASC-J13 problems, so
-the CASC-J13 counts are better than what GKC gives on new problems. The next
-table uses the 466 problems of CASC-30 (2025) that are not in CASC-J13
-(UEQ 68, FNE 63, FEQ 335):
-
-| Prover | UEQ (68) | FNE (63) | FEQ (335) |
-|---|---:|---:|---:|
-| Vampire 5.0 | 65 | 57 | 307 |
-| Twee 2.6.0 | 66 | - | - |
-| **GKC 2.0 (commit 1f7b642)** | **62** | **49** | **260** |
-| iProver 3.9.3 | 60 | 47 | 249 |
-| E 3.3.0 | 56 | 44 | 243 |
-| GKC 1.0.4 (60 s) | 31 | 40 | 201 |
-
-GKC proved 371 of these 466 problems: 358 within 60 s and 214 within 1 s.
-The row of GKC 1.0.4, an earlier release, comes from a run with 60 s per
-problem. Compared with it, the largest gains are in unit equality and in
-first-order problems with equality.
-
-GKC is strong on:
-
-* first-order problems with equality of small and medium size;
-* problems that become easy when grounded and given to a SAT solver;
-* large axiom sets, through axiom selection (SInE) and the shared-memory
-  knowledge base;
-* queries with answers, also several answers to one question.
-
-It is weaker than Vampire on hard problems that need long searches, and on
-problems that need special methods GKC lacks, such as full AC reasoning
-(Twee and Vampire are stronger in hard unit equality).
-
 ## Running GKC
 
 The Linux binary is built by `./compile.sh` at `gkc`. The binaries for macOS
-and Windows in `bin/` are builds of the older version 1.0.5, and the browser
-build in `html/` is version 1.0.4: they do not have the options and keys of
+and Windows in `bin/` are builds of version 2.0.0. The browser build in
+`html/` is the older version 1.0.4: it does not have the options and keys of
 version 2.0 (such as `-strategies`, `-addkeys`, `-arith`, `avatar` and
 `term_ordering`). [`bin/README.md`](bin/README.md) gives the build commands of
 each platform (`compile.sh`, `compile_osx.sh`, `compile.bat`,
