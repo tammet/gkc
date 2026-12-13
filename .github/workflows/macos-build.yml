@@ -91,13 +91,13 @@ jobs:
             fi
           done
           # shared-memory KB roundtrip. macOS allows a System V shared memory
-          # segment of 4 MB by default; gkc needs at least 10 MB, so the limit
+          # segment of 4 MB by default; -readkb needs at least 1000 MB, so the limit
           # is raised first (shmall counts 4096-byte pages)
           echo "===== shared KB ====="
           sysctl kern.sysv.shmmax kern.sysv.shmall || true
           sudo sysctl -w kern.sysv.shmmax=1073741824 kern.sysv.shmall=262144 || echo "sysctl: the limit was not raised"
           sysctl kern.sysv.shmmax kern.sysv.shmall || true
-          ./gkc -readkb Examples/steam.txt -mbsize 100 > smoke-results/readkb.out 2>&1 || true
+          ./gkc -readkb Examples/steam.txt -mbsize 1000 > smoke-results/readkb.out 2>&1 || true
           cat smoke-results/readkb.out
           printf -- '-animal(X) | $ans(X).\n' > q.txt
           ./gkc -usekb q.txt -strategytext '{"strategy":["query_focus"],"query_preference":1}' -parallel 1 -seconds 10 > smoke-results/usekb.out 2>&1 || true
