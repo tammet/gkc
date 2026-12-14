@@ -72,7 +72,8 @@ The makefile does not track every header dependency. Rebuild after header
 changes with `make -f makefile -B`.
 
 The macOS and Windows builds are also defined as GitHub Actions workflows,
-which build and smoke-test the binaries checked in here:
+which build and smoke-test the binaries checked in here. They start only by
+hand, for example `gh workflow run macos-build.yml --ref master`:
 
 - `../.github/workflows/macos-build.yml`
 - `../.github/workflows/windows-build.yml`

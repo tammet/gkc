@@ -1,14 +1,8 @@
 name: Windows build
 
+# Started only by hand: gh workflow run <this file> --ref <branch>
 on:
   workflow_dispatch:
-  push:
-    branches: [master]
-    paths:
-      - '**.c'
-      - '**.h'
-      - 'compile.bat'
-      - '.github/workflows/windows-build.yml'
 
 jobs:
   build:
